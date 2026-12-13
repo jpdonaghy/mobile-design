@@ -119,6 +119,16 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('in list, a current step one past the last makes every step complete', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pumpAura(tester, _list(3, _three));
+    expect(find.text('Complete'), findsNWidgets(3));
+    expect(find.text('Current'), findsNothing);
+    expect(find.bySemanticsLabel('Step 3 of 3, Review, complete'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    handle.dispose();
+  });
+
   testWidgets('segments semantics: the place and name, then a track with a node for each step', (tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pumpAura(tester, _seg(2));

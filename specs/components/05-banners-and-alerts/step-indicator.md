@@ -24,7 +24,7 @@ A task with a few steps says where you are: "Step 3 of 5", the step's name, and 
 **Use when**
 - A task has three to seven steps taken in order, like a set-up or a request with a review at the end.
 - People should see which steps are done, which one they are on and which one needs them.
-- A day's punches stand in order with now among them: in, now, a meal to come, out. Use `list`, each time as the step's `status` (decision `punch-list-form`).
+- A day's punches stand in order with now among them: in, now, a meal to come, out. Use `list`, each time as the step's `status` (decision `punch-list-form`). A day that is over has every punch complete.
 
 **Don't use when**
 - You show how much of one thing is done. Use [Progress bar](progress-bar.md).
@@ -82,7 +82,7 @@ There are no sizes and no tones. The states below are the only colours.
 | Body | `s3` (12) under the step's words; as wide as the words' column. The row grows by it and the connector runs past it. The `s4` (16) under the row comes after it |
 
 ## States
-A step is in one of four states. They come from `currentIndex` and each step's `error`: steps before the current one are complete, the one at `currentIndex` is current, those after it are not started, and a step whose `error` is true shows the error look wherever it stands. That holds for the current step too: its segment and its node take the error look, and the position label and the step name are still its own.
+A step is in one of four states. They come from `currentIndex` and each step's `error`: steps before the current one are complete, the one at `currentIndex` is current, those after it are not started, and a step whose `error` is true shows the error look wherever it stands. In `list`, `currentIndex` may be the number of steps: then every step is complete and none is current, as a day's punches are when the day is over. The error look holds for the current step too: its segment and its node take the error look, and the position label and the step name are still its own.
 
 | State | Segment | Node | Connector after it | Name | Status words |
 |---|---|---|---|---|---|
@@ -99,7 +99,7 @@ It is not interactive: no hover, press, focus or disabled look. Back and Next ar
 - The position label comes from `progressLabelBuilder(current, total)`, counted from 1. The default is "Step 3 of 5".
 - Reading direction: step 1 is at the start, so at the right in right-to-left. In `list` the nodes and connectors stand at the start.
 - Text size: the words follow it and wrap. The track, the nodes and the connectors do not. In `list` a row grows with its words and its connector with it.
-- Fewer than 3 steps or more than 7 is an error in debug builds, as is a `currentIndex` that names no step. Both are checked when it is built, so a list of steps can be a constant.
+- Fewer than 3 steps or more than 7 is an error in debug builds, as is a `currentIndex` that names no step, apart from the number of steps in `list`. Both are checked when it is built, so a list of steps can be a constant.
 - A change of `currentIndex` is drawn at once.
 - **Body.** In `list` a step with a `body` draws it under its words. It is usually the current step's: a task taken as steps down one page shows the open step's answers there, and each step still to come stands under them. `segments` draws no body.
 
@@ -110,7 +110,7 @@ None.
 - `segments`: the position label and the step name are one node, read first: "Step 3 of 5, Bank". The track is one more node named by `semanticLabel`, with each step under it.
 - `list`: a list named by `semanticLabel`.
 - Each step is one node: "Step 2 of 5, Tax, complete". The states are spoken as "complete", "current", "not started" and "needs attention": the four label strings, in lower case. A step's own `status` changes the words shown and never the state spoken. A row's visible words are not read a second time. A step's body is read after its step, as its own content, and keeps its own focus and touch.
-- When `currentIndex` changes and `announce` is true, the indicator announces the new position, "Step 3 of 5, Bank", in the ambient reading direction. A screen that moves focus to the step's title instead passes `announce: false`: one or the other, never both.
+- When `currentIndex` changes and `announce` is true, the indicator announces the new position, "Step 3 of 5, Bank", in the ambient reading direction. A screen that moves focus to the step's title instead passes `announce: false`: one or the other, never both. With every step complete there is no position to announce, and nothing is.
 - Colour is never the only signal: the position label carries the place, a node carries a check, a dot, a number or an exclamation mark, and the list adds words.
 - Pass localized strings.
 
@@ -118,7 +118,7 @@ None.
 | Name | Type | Default | Purpose |
 |---|---|---|---|
 | `steps` | List<AuraStep> | required | The steps in order, 3 to 7 |
-| `currentIndex` | int | required | The current step, counted from 0 |
+| `currentIndex` | int | required | The current step, counted from 0. In `list`, the number of steps: every step complete |
 | `layout` | AuraStepLayout | `segments` | `segments` or `list` |
 | `semanticLabel` | String | required | The spoken name of the set, such as "Set-up steps" |
 | `progressLabelBuilder` | String Function(int current, int total)? | null ("Step 3 of 5") | The position label, shown and spoken |

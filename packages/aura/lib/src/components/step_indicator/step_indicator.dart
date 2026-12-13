@@ -72,7 +72,8 @@ class AuraStepIndicator extends StatefulWidget {
 
   final List<AuraStep> steps;
 
-  /// The current step, counted from 0.
+  /// The current step, counted from 0. In `list` it may be the number of steps: every step is
+  /// then complete and none is current.
   final int currentIndex;
 
   /// The spoken name of the set, such as "Set-up steps".
@@ -122,6 +123,8 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> {
   void didUpdateWidget(AuraStepIndicator old) {
     super.didUpdateWidget(old);
     if (!widget.announce || widget.currentIndex == old.currentIndex) return;
+    // Every step complete: no position to announce.
+    if (widget.currentIndex >= widget.steps.length) return;
     final String message = '${_position(widget.currentIndex + 1)}, ${widget.steps[widget.currentIndex].label}';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -135,7 +138,11 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> {
     final int count = widget.steps.length;
     // In build, not the constructor, so a const indicator is still possible.
     assert(count >= _minSteps && count <= _maxSteps, 'A step indicator has 3 to 7 steps');
-    assert(widget.currentIndex >= 0 && widget.currentIndex < count, 'currentIndex is outside the steps');
+    assert(
+      widget.currentIndex >= 0 &&
+          (widget.currentIndex < count || (widget.currentIndex == count && widget.layout == AuraStepLayout.list)),
+      'currentIndex is outside the steps',
+    );
     return switch (widget.layout) {
       AuraStepLayout.segments => _buildSegments(aura, count),
       AuraStepLayout.list => _buildList(aura, count),
