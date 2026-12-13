@@ -1,6 +1,6 @@
 // Drives harness/pages/keyboard.html and fit.html in the Chrome on this machine: Tab, Shift+Tab,
-// Enter and Space through three views between two plain buttons, and screenshots of specimens
-// centred in fixed and content-sized views. Prints a JSON report.
+// Enter and Space through three views between two plain buttons, a press in a view and then Tab,
+// and screenshots of specimens centred in fixed and content-sized views. Prints a JSON report.
 //
 //   node harness/keyboard.mjs [--bundle build/web] [--out harness/out/keyboard] [--port 4874]
 import { mkdirSync } from 'node:fs';
@@ -55,6 +55,21 @@ async function open(name) {
   for (let i = 0; i < 4; i++) await press('Shift+Tab');
   report.keyboard = await page.evaluate(() => window.keyLog.map((l) => `${l.key === ' ' ? 'Space' : l.key}: ${l.from} -> ${l.to}${l.taken ? ' (taken)' : ''}`));
   report.scrolledBySpace = await page.evaluate(() => Math.round(scrollY));
+  await page.close();
+}
+
+// A press, then Tab: a press on nothing in a view puts the keyboard in it, on no control, and the
+// next Tab goes to its first control (taken), where the one after leaves for the page.
+{
+  const page = await open('keyboard.html');
+  const box = await page.locator('#button').boundingBox();
+  await page.mouse.click(box.x + 8, box.y + 8);
+  await page.waitForTimeout(400);
+  for (const key of ['Tab', 'Tab']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(250);
+  }
+  report.pressThenTab = await page.evaluate(() => window.keyLog.map((l) => `${l.key}: ${l.from} -> ${l.to}${l.taken ? ' (taken)' : ''}`));
   await page.close();
 }
 

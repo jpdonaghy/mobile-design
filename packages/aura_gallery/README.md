@@ -117,6 +117,13 @@ Until then nothing in it can be focused, so a component that asks for the keyboa
 (a sheet, a full screen page) does not take it from the page or from another view. On the first
 press, what asked gets it.
 
+A press puts the keyboard in the view and on no control: the next Tab goes to the first control,
+and Shift+Tab to the last. Where something asked for the keyboard as it opened, the press gives
+it that. The engine reports a press as it reports Tab coming in, and would put
+the keyboard on the first control with no ring to show it, so the view tells the two apart
+itself (`_pressed` and `_ground` in `lib/src/gallery_app.dart`). `node harness/keyboard.mjs`
+proves it.
+
 ### Scenes
 
 A scene is a full phone screen written once from real components, with named slots where a

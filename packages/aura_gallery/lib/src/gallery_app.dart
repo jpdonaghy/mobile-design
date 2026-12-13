@@ -3,6 +3,7 @@ import 'dart:ui' show FlutterView, ViewFocusDirection, ViewFocusEvent, ViewFocus
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
@@ -195,6 +196,15 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   /// The view's own scope (the one `View` makes).
   FocusScopeNode? _viewScope;
 
+  /// Where the keyboard stands after a press: in the view, on no control. It stands below the
+  /// shortcuts, so keys are heard there, and Tab never stops on it.
+  final FocusNode _ground = FocusNode(debugLabel: 'view ground', skipTraversal: true);
+
+  /// A pointer has gone down in the view since the browser's focus last came to it or left it:
+  /// where that focus comes now, it came by the press. The engine tells of it after the pointer
+  /// is up again, so the pointer being down says nothing.
+  bool _pressed = false;
+
   /// What the page was last told of the lit box (`aura:lit`), as shares of the view; null:
   /// nothing lit, which is also what a page that was never told knows.
   Rect? _lit;
@@ -376,6 +386,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     WidgetsBinding.instance.removeObserver(this);
     _observer?.disconnect();
     _observer = null;
+    _ground.dispose();
     super.dispose();
   }
 
@@ -386,26 +397,59 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     _viewScope?.canRequestFocus = true;
   }
 
-  /// The browser's focus has come to this view for the first time. `View` has heard of it too,
-  /// and where the view was still closed to the keyboard it found nothing it could focus, so its
-  /// part is done here. Tab from the page goes to the first control, and Shift+Tab to the last.
-  /// A press goes to what asked for the keyboard as it opened and was refused (a sheet takes it
-  /// so that Esc reaches it), and otherwise to the view, as `View` has it.
+  /// The browser's focus has come to this view. `View` has heard of it too, and puts the keyboard
+  /// on the first control, or on the last where Shift is held. Two cases are settled here.
+  ///
+  /// The first time, where the view was still closed to the keyboard as `View` looked: Tab from
+  /// the page goes to the first control and Shift+Tab to the last.
+  ///
+  /// A press, every time. The engine calls a press "forward", as it does Tab, and the first
+  /// control would take the keyboard unseen: the next Tab would go to the second, or out of a
+  /// view that has one. So a press puts the keyboard on the view's ground, and Tab goes on from
+  /// there to the first control. Where something in the view asked for the keyboard as it opened
+  /// (a sheet does, so that Esc reaches it), the press gives it that; the first time it had been
+  /// refused.
   @override
   void didChangeViewFocus(ViewFocusEvent event) {
-    if (event.viewId != widget.viewId || event.state != ViewFocusState.focused) return;
+    if (event.viewId != widget.viewId) return;
+    final bool byPress = _pressed;
+    _pressed = false;
+    if (event.state != ViewFocusState.focused) return;
     _enter();
-    if (!_firstFocusOwed) return;
+    final bool first = _firstFocusOwed;
     _firstFocusOwed = false;
     final FocusScopeNode? scope = _viewScope;
     if (scope == null) return;
+    if (byPress) {
+      final FocusScopeNode inner = _innermost(scope);
+      final FocusNode next = _askedFirst(inner) ?? (identical(inner, scope) ? _ground : inner);
+      next.requestFocus();
+      return;
+    }
+    if (!first) return;
     final FocusTraversalPolicy policy = FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
-    final FocusNode next = switch (event.direction) {
-      ViewFocusDirection.forward => policy.findFirstFocus(scope, ignoreCurrentFocus: true) ?? scope,
-      ViewFocusDirection.backward => policy.findLastFocus(scope, ignoreCurrentFocus: true),
-      ViewFocusDirection.undefined => _askedFirst(_innermost(scope)) ?? scope,
-    };
+    final FocusNode next = event.direction == ViewFocusDirection.backward
+        ? policy.findLastFocus(scope, ignoreCurrentFocus: true)
+        : policy.findFirstFocus(scope, ignoreCurrentFocus: true) ?? scope;
     next.requestFocus();
+  }
+
+  /// Tab from the ground goes to the first control and Shift+Tab to the last, as they do coming
+  /// in from the page. With no control to go to the key is left alone, and the browser takes it
+  /// on to the page.
+  KeyEventResult _fromGround(FocusNode node, KeyEvent event) {
+    if (!node.hasPrimaryFocus || event is KeyUpEvent || event.logicalKey != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    final FocusScopeNode? scope = _viewScope;
+    if (scope == null) return KeyEventResult.ignored;
+    final FocusTraversalPolicy policy = FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
+    final FocusNode? next = HardwareKeyboard.instance.isShiftPressed
+        ? policy.findLastFocus(scope, ignoreCurrentFocus: true)
+        : policy.findFirstFocus(scope, ignoreCurrentFocus: true);
+    if (next == null || next == scope || next == node) return KeyEventResult.ignored;
+    next.requestFocus();
+    return KeyEventResult.handled;
   }
 
   /// The scope the keyboard would go to in [scope]: the open route's, where routes are open.
@@ -445,8 +489,14 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
         // A press anywhere in the view puts the keyboard here, before what was pressed asks for it.
         child: Listener(
           behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => _enter(),
-          child: FocusTraversalGroup(policy: ReadingOrderTraversalPolicy(), child: child),
+          onPointerDown: (_) {
+            _pressed = true;
+            _enter();
+          },
+          child: FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Focus(focusNode: _ground, includeSemantics: false, onKeyEvent: _fromGround, child: child),
+          ),
         ),
       ),
     ),
