@@ -102,9 +102,6 @@ let resume = 0;
 let shut = 0;
 /** The wait after a key, while what is typed has yet to be searched for. */
 let typing = 0;
-/** Cards whose lens is held while their cells change size, and the timer that fits them again. */
-let lensHeld: HTMLElement[] = [];
-let lensTimer = 0;
 /** The search box opening out of its trigger, or folding back: its animations and the trigger's still face. */
 let morphing: Animation[] = [];
 let ghost: HTMLElement | null = null;
@@ -390,13 +387,6 @@ function found(text: string, items: SearchItem[]): Match[] {
   return named.length ? named : all;
 }
 
-/** Fit every card's lens to the size it has now, and go back to following its size. */
-function freeLenses(): void {
-  clearTimeout(lensTimer);
-  for (const card of lensHeld) releaseLens(card);
-  lensHeld = [];
-}
-
 /** Put a card that was lifted off the grid back on it. Its other inline styles are not ours. */
 function unpin(card: HTMLElement): void {
   for (const name of ['left', 'top', 'width', 'height']) card.style.removeProperty(name);
@@ -448,7 +438,6 @@ function apply(f: Field, move: boolean): void {
   loop = undefined;
   for (const animation of moving) animation.cancel();
   moving = [];
-  freeLenses();
 
   // The new picture.
   const leaving: HTMLElement[] = [];
@@ -596,16 +585,6 @@ function apply(f: Field, move: boolean): void {
   const going = new Set(leaving);
   if (resizing) {
     animate(f.track, [{ '--chrome-field-size': `${sizeBefore}px` }, { '--chrome-field-size': `${size}px` }], timing);
-    // A lens is made for one size, and making one on every frame would stall the move. So
-    // while its cell changes size a card wears the lens of the larger size it has in this
-    // move, and is fitted again when it gets there.
-    for (const [card, now] of after) {
-      if (going.has(card)) continue;
-      const from = mid.get(card) ?? now;
-      holdLens(card, { width: Math.round(Math.max(from.width, now.width)), height: Math.round(Math.max(from.height, now.height)) });
-      lensHeld.push(card);
-    }
-    lensTimer = setTimeout(freeLenses, duration);
   }
   for (const card of f.cards) {
     if (card.hidden) continue;
@@ -851,10 +830,17 @@ export function openField(source?: HTMLElement | null): void {
   opener = source ?? triggers().find((trigger) => onScreen(trigger) && !stoodDown(trigger)) ?? null;
   const from = opener && onScreen(opener) ? opener : null;
   // The field opens out of its trigger, so it is the same glass: light or dark as the
-  // trigger is now, bar and cards alike, and it stays that way while it is open.
+  // trigger is now, and it stays that way while it is open. The cards are solid, on the
+  // page's own ground, so they keep the page's own scheme whatever the glass wears.
   const scheme = from?.getAttribute('data-glass-scheme');
-  if (scheme) f.dialog.setAttribute('data-glass-scheme', scheme);
-  else f.dialog.removeAttribute('data-glass-scheme');
+  if (scheme) {
+    const pinned = document.documentElement.dataset.chromeTheme ?? document.documentElement.dataset.theme;
+    f.dialog.setAttribute('data-glass-scheme', scheme);
+    f.view.setAttribute('data-glass-scheme', pinned === 'dark' ? 'dark' : 'light');
+  } else {
+    f.dialog.removeAttribute('data-glass-scheme');
+    f.view.removeAttribute('data-glass-scheme');
+  }
 
   f.input.value = '';
   query = '';
@@ -911,7 +897,6 @@ function finishClose(focus: boolean): void {
   hold(f);
   for (const animation of moving) animation.cancel();
   moving = [];
-  freeLenses();
   walking = false;
   hover = false;
   drag = undefined;

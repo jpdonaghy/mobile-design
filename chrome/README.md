@@ -11,7 +11,7 @@ dependencies.
 
 | | |
 | --- | --- |
-| Built, and reviewed in a browser | the material (`styles/glass.css`, `scripts/adapt.ts`, `scripts/lens.ts`); the header (`Masthead`, `SearchTrigger`, `Toggle`, `Kbd`); search (`SearchField`, a full-window field of glass cards, `DECISIONS.md`, 12, with `scripts/field.ts`, `morph.ts` and `rank.ts`) |
+| Built, and reviewed in a browser | the material (`styles/glass.css`, `scripts/adapt.ts`, `scripts/lens.ts`); the header (`Masthead`, `SearchTrigger`, `Toggle`, `Kbd`); search (`SearchField`, a full-window field of cards, `DECISIONS.md`, 12, with `scripts/field.ts`, `morph.ts` and `rank.ts`) |
 | Built, and in use on the site's pages | `Pager`, `BentoGrid`, `BentoTile` (the card search has; the brief's opaque tile is kept as an option: `DECISIONS.md`, 15), `Kicker`, `Colophon`; `Loupe` and `SpecList` on the typography page. All of them, `Callout` included, one by one at `/parts/` |
 | Not yet checked | Safari and Firefox: everything here has been rendered in Chromium only |
 

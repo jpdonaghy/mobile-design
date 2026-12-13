@@ -390,7 +390,7 @@
 /* ------------------------------------------------------------ search field */
 
 /* The dialog is the whole window and draws nothing. The page behind is dimmed; the bar and
-   the cards are the glass. */
+   its buttons are glass, and the cards are solid. */
 .gc-field {
   position: fixed;
   inset: 0;
@@ -709,8 +709,8 @@
   padding-inline: var(--chrome-field-gap);
 }
 
-/* What is left when nothing is: the last card. On glass like the rest, the search box's
-   own shape, so that it reads over whatever the page happens to be. */
+/* What is left when nothing is: the last card. On glass, the search box's own shape, so
+   that it reads over whatever the page happens to be. */
 .gc-field__empty {
   --glass-radius: calc(var(--chrome-search-h) / 2);
   position: absolute;
@@ -776,6 +776,21 @@
   --glass-blur: var(--chrome-tile-blur);
   --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
   --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+}
+
+/* In search a card is solid. Each glass card was filtered again on every frame the field
+   moved, and a window full of them cost a quarter to a third of the frame rate in a real
+   browser; solid, the field runs at the page's own rate. The card keeps its shape, its
+   rims and its shadow, on a ground a little above the page's, with the theme's ink. It
+   wears no lens. A card in a room's grid is still glass. */
+.gc-field .gc-tile.glass,
+.gc-field .gc-tile.glass[data-glass-lens] {
+  --glass-bezel: 0px;
+  --glass-fill: color-mix(in srgb, var(--chrome-surface-raised) 20%, var(--chrome-surface));
+  --glass-filter: none;
+  --glass-ink: var(--chrome-ink);
+  --glass-ink-quiet: var(--chrome-ink-2);
+  --glass-ink-faint: var(--chrome-ink-3);
 }
 
 /* On its way out: lifted off the grid, so the others can close up under it. */

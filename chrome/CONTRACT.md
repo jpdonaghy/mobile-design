@@ -35,8 +35,14 @@ No token has been added, renamed or removed.
 and `scripts/field.ts` take the place of `SearchPalette.astro` and `scripts/search.ts`, and
 `--chrome-search-w`, `-h`, `-dur` and `-ease` the place of the palette's variables.
 
-- Glass is used for content: each card is a glass frame round a render. The brief keeps
-  glass for chrome.
+- In search a card is solid, with the glass card's shape, rims and shadow. A window full
+  of glass cards, each filtered again on every frame the field moved, cost a quarter to a
+  third of the frame rate in a real browser (90 frames a second where the page ran at
+  120, 44 where it ran at 67); solid, the field runs at the page's own rate. The owner
+  chose it on 2026-12-13. The cards keep the page's own scheme when the field opens out
+  of a trigger that wears the other one: the bar and its buttons follow the trigger. A
+  card in a room's grid is still a glass frame round a render, which uses glass for
+  content. The brief keeps glass for chrome.
 - A render inside a card does not take the pointer, and the wheel over the open field moves
   the field: the whole card is the link. The brief says not to intercept pointer or wheel
   events over a host. Every other host rule is kept: the host (`data-tile-host`) is sized,
