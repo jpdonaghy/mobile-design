@@ -1,5 +1,5 @@
 import 'dart:js_interop';
-import 'dart:ui' show FlutterView;
+import 'dart:ui' show FlutterView, ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/scheduler.dart';
@@ -163,7 +163,7 @@ class SpecimenView extends StatefulWidget {
   State<SpecimenView> createState() => _SpecimenViewState();
 }
 
-class _SpecimenViewState extends State<SpecimenView> {
+class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver {
   late final web.Element? _host;
   String? _specimenId;
   late final String? _initialVariant;
@@ -181,6 +181,19 @@ class _SpecimenViewState extends State<SpecimenView> {
   String? _washAttribute;
   String? _scrollAttribute;
   bool _told = false;
+
+  /// Whether the hand has put the keyboard in this view: a press in it, or Tab coming in from
+  /// the page. Until then nothing in the view may take the keyboard. A page shows many views at
+  /// once, and a component that asks for the keyboard as it opens (a sheet, a full screen page)
+  /// would take it from the page, and from the phone the reader is on.
+  bool _entered = false;
+
+  /// The view has been entered and the browser's focus has not been heard of since: what the
+  /// keyboard goes to first is still to be settled.
+  bool _firstFocusOwed = false;
+
+  /// The view's own scope (the one `View` makes).
+  FocusScopeNode? _viewScope;
 
   /// What the page was last told of the lit box (`aura:lit`), as shares of the view; null:
   /// nothing lit, which is also what a page that was never told knows.
@@ -204,6 +217,7 @@ class _SpecimenViewState extends State<SpecimenView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _host = ui_web.views.getHostElement(widget.viewId) as web.Element?;
     final JSAny? data = ui_web.views.getInitialData(widget.viewId);
     final _InitialData? initial = data.isA<JSObject>() ? data as _InitialData : null;
@@ -359,9 +373,64 @@ class _SpecimenViewState extends State<SpecimenView> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _observer?.disconnect();
     _observer = null;
     super.dispose();
+  }
+
+  void _enter() {
+    if (_entered) return;
+    _entered = true;
+    _firstFocusOwed = true;
+    _viewScope?.canRequestFocus = true;
+  }
+
+  /// The browser's focus has come to this view for the first time. `View` has heard of it too,
+  /// and where the view was still closed to the keyboard it found nothing it could focus, so its
+  /// part is done here. Tab from the page goes to the first control, and Shift+Tab to the last.
+  /// A press goes to what asked for the keyboard as it opened and was refused (a sheet takes it
+  /// so that Esc reaches it), and otherwise to the view, as `View` has it.
+  @override
+  void didChangeViewFocus(ViewFocusEvent event) {
+    if (event.viewId != widget.viewId || event.state != ViewFocusState.focused) return;
+    _enter();
+    if (!_firstFocusOwed) return;
+    _firstFocusOwed = false;
+    final FocusScopeNode? scope = _viewScope;
+    if (scope == null) return;
+    final FocusTraversalPolicy policy = FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
+    final FocusNode next = switch (event.direction) {
+      ViewFocusDirection.forward => policy.findFirstFocus(scope, ignoreCurrentFocus: true) ?? scope,
+      ViewFocusDirection.backward => policy.findLastFocus(scope, ignoreCurrentFocus: true),
+      ViewFocusDirection.undefined => _askedFirst(_innermost(scope)) ?? scope,
+    };
+    next.requestFocus();
+  }
+
+  /// The scope the keyboard would go to in [scope]: the open route's, where routes are open.
+  static FocusScopeNode _innermost(FocusScopeNode scope) {
+    FocusScopeNode at = scope;
+    for (FocusNode? child = at.focusedChild; child is FocusScopeNode; child = at.focusedChild) {
+      at = child;
+    }
+    return at;
+  }
+
+  /// The first node under [from], in the order the tree was built, whose widget asks for the
+  /// keyboard as it is built (`autofocus`) and may have it.
+  static FocusNode? _askedFirst(FocusNode from) {
+    for (final FocusNode child in from.children) {
+      final bool asked = switch (child.context?.widget) {
+        Focus(:final bool autofocus) => autofocus,
+        EditableText(:final bool autofocus) => autofocus,
+        _ => false,
+      };
+      if (asked && child.canRequestFocus) return child;
+      final FocusNode? deeper = _askedFirst(child);
+      if (deeper != null) return deeper;
+    }
+    return null;
   }
 
   /// What a keyboard can do in a view, as in any app: Tab and Shift+Tab move through the
@@ -373,7 +442,12 @@ class _SpecimenViewState extends State<SpecimenView> {
       actions: WidgetsApp.defaultActions,
       // As an app's root has one: a tap outside a text field can end its editing.
       child: TapRegionSurface(
-        child: FocusTraversalGroup(policy: ReadingOrderTraversalPolicy(), child: child),
+        // A press anywhere in the view puts the keyboard here, before what was pressed asks for it.
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _enter(),
+          child: FocusTraversalGroup(policy: ReadingOrderTraversalPolicy(), child: child),
+        ),
       ),
     ),
   );
@@ -385,9 +459,11 @@ class _SpecimenViewState extends State<SpecimenView> {
     // the view. On the page, the edges hand focus back to the browser, as an app's routes do on
     // the web. A scope of our own below it would hide the controls from the view's first focus.
     final FocusScopeNode scope = FocusScope.of(context);
+    _viewScope = scope;
     if (scope.traversalEdgeBehavior != TraversalEdgeBehavior.leaveFlutterView) {
       scope.traversalEdgeBehavior = TraversalEdgeBehavior.leaveFlutterView;
     }
+    if (scope.canRequestFocus != _entered) scope.canRequestFocus = _entered;
   }
 
   @override

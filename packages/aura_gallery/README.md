@@ -112,6 +112,11 @@ next (or previous) focusable element. A view with no focusable control is still 
 the engine makes every view focusable, and the next Tab leaves it. In Layers the component takes
 no pointer input.
 
+A view takes the keyboard only when the hand puts it there: a press in it, or Tab from the page.
+Until then nothing in it can be focused, so a component that asks for the keyboard as it opens
+(a sheet, a full screen page) does not take it from the page or from another view. On the first
+press, what asked gets it.
+
 ### Scenes
 
 A scene is a full phone screen written once from real components, with named slots where a
