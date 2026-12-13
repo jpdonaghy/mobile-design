@@ -73,8 +73,9 @@ interface Field {
   track: HTMLElement;
   empty: HTMLElement;
   status: HTMLElement;
-  /** The group buttons, if there are any, and what the search box says with none chosen. */
+  /** The group buttons, if there are any, the row they stand in, and what the search box says with none chosen. */
   groups: HTMLElement[];
+  row: HTMLElement | null;
   placeholder: string;
   cards: HTMLElement[];
   items: SearchItem[];
@@ -803,33 +804,33 @@ function morphBar(f: Field, source: HTMLElement, opening: boolean, duration: num
     opening ? run(f.bar, [closed, opened], { ...timing, easing }) : run(f.bar, [{ ...opened, easing: 'linear' }, { ...opened, offset: HOLD, easing }, closed], timing),
     run(face0, opening ? [{ opacity: 1 }, { opacity: 0, offset: SWAP }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], timing),
     ...[...f.bar.children].filter((part) => part !== face0).map((part) => run(part, face, timing)),
-    ...fanGroups(f, small, opening, { ...timing, easing }),
+    ...slideGroups(f, small, opening, { ...timing, easing }),
   ];
 }
 
 /**
  * The group buttons come out of the search box as it opens and go back into it as it
- * shuts: each between the nearest point of the box and its own place, on the box's clock.
- * `box` is where the search box starts from, or ends up. They move whole, and fade as they
- * pass under it, so they are never read through its glass.
+ * shuts: the row as one piece, between where it lies wholly under the box and its own
+ * place, on the box's clock. `box` is where the search box starts from, or ends up. The
+ * row fades as it passes under the box, so it is hardly read through the box's glass.
  */
-function fanGroups(f: Field, box: DOMRect, opening: boolean, timing: KeyframeAnimationOptions): Animation[] {
-  const cap = box.height / 2;
-  return f.groups.map((button) => {
-    const at = button.getBoundingClientRect();
-    const [x, y] = [at.left + at.width / 2, at.top + at.height / 2];
-    const dx = Math.min(box.right - cap, Math.max(box.left + cap, x)) - x;
-    const dy = box.top + cap - y;
-    const tucked = { translate: `${dx}px ${dy}px`, opacity: 0 };
-    const out = { translate: '0px 0px', opacity: 1 };
-    const keyframes = opening ? [tucked, { opacity: 0, offset: 0.2 }, { opacity: 1, offset: 0.8 }, out] : [out, { opacity: 0, offset: 0.4 }, tucked];
-    try {
-      return button.animate(keyframes, timing);
-    } catch {
-      // An easing the engine can't parse: keep the motion, lose the curve.
-      return button.animate(keyframes, { ...timing, easing: 'ease-out' });
-    }
-  });
+function slideGroups(f: Field, box: DOMRect, opening: boolean, timing: KeyframeAnimationOptions): Animation[] {
+  const row = f.row;
+  if (!row) return [];
+  const at = row.getBoundingClientRect();
+  // As near its own place as lies under the box; in the box's middle if the box is the shorter.
+  const under = at.width >= box.width ? box.left + (box.width - at.width) / 2 : Math.min(box.right - at.width, Math.max(box.left, at.left));
+  const dx = under - at.left;
+  const dy = box.top + box.height / 2 - (at.top + at.height / 2);
+  const tucked = { translate: `${dx}px ${dy}px`, opacity: 0 };
+  const out = { translate: '0px 0px', opacity: 1 };
+  const keyframes = opening ? [tucked, { opacity: 0, offset: 0.2 }, { opacity: 1, offset: 0.8 }, out] : [out, { opacity: 0, offset: 0.4 }, tucked];
+  try {
+    return [row.animate(keyframes, timing)];
+  } catch {
+    // An easing the engine can't parse: keep the motion, lose the curve.
+    return [row.animate(keyframes, { ...timing, easing: 'ease-out' })];
+  }
 }
 
 /** A trigger the search box now sits over has become it, like the one it opened from. */
@@ -895,7 +896,7 @@ export function openField(source?: HTMLElement | null): void {
   } else {
     coverTriggers(f);
     animate(f.bar, [{ opacity: 0 }, { opacity: 1 }], { ...timing, duration: duration / 2 });
-    moving.push(...fanGroups(f, f.bar.getBoundingClientRect(), true, timing));
+    moving.push(...slideGroups(f, f.bar.getBoundingClientRect(), true, timing));
   }
   clearTimeout(resume);
   resume = setTimeout(() => startDrift(f), duration);
@@ -954,7 +955,7 @@ export function closeField(): void {
     morphBar(f, to, false, duration);
   } else {
     animate(f.bar, [{ opacity: 1 }, { opacity: 0 }], timing);
-    moving.push(...fanGroups(f, f.bar.getBoundingClientRect(), false, timing));
+    moving.push(...slideGroups(f, f.bar.getBoundingClientRect(), false, timing));
   }
   shut = setTimeout(() => finishClose(true), duration);
 }
@@ -1014,7 +1015,7 @@ function mount(): void {
     },
     { root: dialog },
   );
-  const f: Field = { dialog, bar, input, view, track, empty, status, groups, placeholder: input.placeholder, cards, items, index: new Map(items.map((item, n) => [item, n])), abort, watcher };
+  const f: Field = { dialog, bar, input, view, track, empty, status, groups, row: part('groups'), placeholder: input.placeholder, cards, items, index: new Map(items.map((item, n) => [item, n])), abort, watcher };
   for (const card of cards) watcher.observe(card);
   field = f;
 

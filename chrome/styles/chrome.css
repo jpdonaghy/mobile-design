@@ -524,6 +524,52 @@
   font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
 }
 
+/* One piece of glass for the whole row, cut to the buttons' circles. A blurred backdrop
+   costs about the same for a small circle as for a large card, and one for each button
+   was a tenth of what the whole open field costs to draw. The buttons draw their own
+   tint, rims and shadows over it. Its shape is not a rounded box, so it wears no lens. */
+.gc-field__groups-glass {
+  --glass-bezel: 0px;
+  --gc-group: var(--chrome-search-h);
+  --gc-group-r: calc(var(--chrome-search-h) / 2);
+  --gc-group-step: calc(var(--chrome-search-h) + var(--chrome-space-2));
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  clip-path: shape(
+    from 0 var(--gc-group-r),
+    arc by var(--gc-group) 0 of var(--gc-group-r) cw,
+    arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw,
+    close,
+    move by var(--gc-group-step) 0,
+    arc by var(--gc-group) 0 of var(--gc-group-r) cw,
+    arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw,
+    close,
+    move by var(--gc-group-step) 0,
+    arc by var(--gc-group) 0 of var(--gc-group-r) cw,
+    arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw,
+    close
+  );
+}
+
+/* Where the shape can be cut, the buttons have no backdrop of their own. Elsewhere each
+   keeps its own glass. */
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .gc-field__groups-glass {
+    display: block;
+  }
+
+  .gc-field__group {
+    --glass-bezel: 0px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* The size of the box's own magnifier. */
 .gc-field__group > .gc-icon {
   --chrome-icon: var(--chrome-space-5);
@@ -571,8 +617,10 @@
 @media (max-width: 68em) {
   .gc-field__groups {
     inset-block-start: calc(var(--chrome-masthead-pad) + var(--chrome-search-h) + var(--chrome-space-2));
+    /* In the middle, and no wider than its buttons: its glass is cut from its own box. */
     inset-inline: 0;
-    justify-content: center;
+    inline-size: fit-content;
+    margin-inline: auto;
   }
 
   :root:has(.gc-field__groups) {

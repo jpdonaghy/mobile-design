@@ -72,6 +72,7 @@ const json = JSON.stringify(items).replace(/</g, '\\u003c');
   {
     groups.length > 0 && (
       <div class="gc-field__groups" role="group" aria-label={groupsLabel} data-field-groups>
+        <span class="gc-field__groups-glass glass glass--panel" aria-hidden="true" />
         {groups.map((group) => (
           <button class="gc-field__group glass glass--panel" type="button" aria-pressed="false" data-field-group={group.tag} data-placeholder={group.placeholder} data-empty-text={group.emptyText}>
             <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">

@@ -54,7 +54,9 @@ and `scripts/field.ts` take the place of `SearchPalette.astro` and `scripts/sear
   the search box. A chosen group narrows the field to the items that carry its tag, and
   what is typed is looked for among those; pressing it again, or shutting the field, lets
   it go. With no `groups` there are no buttons. The buttons stand beside the box, and under
-  it in a window narrower than 68em.
+  it in a window narrower than 68em. They share one piece of glass, cut to their circles
+  (`clip-path: shape()`), and wear no lens: a blurred backdrop for each was a tenth of the
+  open field's cost on the graphics card. Where the shape cannot be cut, each keeps its own.
 - All four arrow keys are used inside the open field, as the brief allows inside search.
 
 **In the room's parts.**
