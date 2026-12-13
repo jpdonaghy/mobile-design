@@ -1,0 +1,28 @@
+---
+// The licensed reference face, above the options and not one of them. It is git-ignored, so
+// it is found the way the layout finds it: whatever of it is in site/fonts. Without it this
+// draws nothing.
+import BentoTile from '../../chrome/components/BentoTile.astro';
+import Typeface from './typeface.astro';
+
+const files = import.meta.glob<string>('../fonts/*.otf', { query: '?url', import: 'default', eager: true });
+const weights: Record<string, number> = { Book: 400, Medium: 500, Bold: 700 };
+const faces = Object.entries(files).flatMap(([path, url]) => {
+  const weight = weights[/-(\w+)\.otf$/.exec(path)?.[1] ?? ''];
+  return weight ? [{ url, weight }] : [];
+});
+const css = faces
+  .map(({ url, weight }) => `@font-face{font-family:'Decide Reference';src:url('${url}') format('opentype');font-weight:${weight};font-display:block}`)
+  .join('');
+---
+
+{
+  faces.length > 0 && (
+    <Fragment>
+      <style is:inline set:html={css} />
+      <BentoTile label="Reference" note="The licensed face">
+        <Typeface option={{ id: 'reference', label: 'the reference face', source: 'The licensed face' }} />
+      </BentoTile>
+    </Fragment>
+  )
+}

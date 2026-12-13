@@ -1,0 +1,76 @@
+---
+// Four list rows on a sheet 320 wide, the second marked or not. Each row is a title 16/24 medium and a
+// second line 14/20 in the second ink, 12 above and below, 20 at the sides, a 1 line under each. `keep`:
+// ours as built. The second row has the soft fill and a 3 bar at its start in the action colour; the
+// content moves 3 toward the end. `drop`: the same rows, none marked. Drawn at 1.5 times: 480 wide.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const keep = option.id === 'keep';
+const rows = [
+  { title: 'Schedule', sub: 'This week' },
+  { title: 'Time off', sub: '12 days left' },
+  { title: 'Timecards', sub: 'Due Friday' },
+  { title: 'Team', sub: '8 people' },
+];
+---
+
+<div class="dr lrc" data-option={option.id} role="img" aria-label={`List of rows, ${option.label.toLowerCase()}`}>
+  <div class="lrc__sheet">
+    {
+      rows.map((r, i) => (
+        <div class="lrc__row" data-on={keep && i === 1 ? '' : undefined}>
+          <span class="lrc__title">{r.title}</span>
+          <span class="lrc__sub">{r.sub}</span>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .lrc {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .lrc__sheet {
+    zoom: 1.5;
+    box-sizing: border-box;
+    inline-size: 320px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--dr-surface);
+  }
+  .lrc__row {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: 1px;
+    padding: 12px 20px;
+    border-block-end: 1px solid var(--dr-line);
+  }
+  .lrc__row:last-child {
+    border-block-end: 0;
+  }
+  .lrc__row[data-on] {
+    background: var(--dr-surface2);
+    border-inline-start: 3px solid var(--dr-action);
+  }
+  .lrc__title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .lrc__sub {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dr-ink-2);
+  }
+</style>

@@ -1,0 +1,58 @@
+---
+// Three chips in a row at twice their size: one on, two off. The pill is 32 tall in both. Only the
+// label changes. `fourteen`: 14/20, as built. `twelve`: 12/16, as the reference has it.
+// Doubled here: 64 tall, 24 at the sides, 16 between, a 2 px edge, 28/40 or 24/32 type.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr ls" data-option={option.id} role="img" aria-label={`Chips with the label at ${option.label.toLowerCase()}`}>
+  <div class="ls__row">
+    <p class="ls__chip" data-on>Regular</p>
+    <p class="ls__chip">Bonus</p>
+    <p class="ls__chip">Correction</p>
+  </div>
+</div>
+
+<style>
+  .ls {
+    --ls-size: 28px;
+    --ls-line: 40px;
+    display: grid;
+    align-content: center;
+    padding: 32px 24px;
+    overflow: hidden;
+  }
+  .ls[data-option='twelve'] {
+    --ls-size: 24px;
+    --ls-line: 32px;
+  }
+  .ls__row {
+    display: flex;
+    gap: 16px;
+  }
+  .ls__chip {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    block-size: 64px;
+    padding-inline: 24px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 2px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: var(--ls-size);
+    line-height: var(--ls-line);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ls__chip[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+</style>

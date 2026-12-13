@@ -1,0 +1,466 @@
+/*
+ * glass.css — the glass material.
+ *
+ * Reads only --chrome-* tokens (see CONTRACT.md) and the --glass-* variables derived
+ * from them below. No literal colours, sizes or durations; no gradients.
+ *
+ * How the material is built:
+ *
+ *   1. Backdrop   a light blur → luminance band → saturate
+ *                 The band squeezes whatever is behind the glass into a brightness
+ *                 range the ink can always be read against, then saturation puts the
+ *                 colour back. That is the legibility floor: it holds over white,
+ *                 black and saturated colour alike.
+ *   2. Tint       a very thin flat wash, so the glass has a body of its own.
+ *   3. Rim        a lit hairline: brightest at the top left, fainter at the bottom
+ *                 right, with a soft sheen just inside it. The light is a place in
+ *                 the room, so it does not mirror for RTL.
+ *   4. Shadow     a dark hairline edge, a tight contact shadow and a wide ambient one.
+ *
+ * Two scripts add to it where they can. The material is whole without either.
+ *
+ *   scripts/lens.ts    gives the glass a clear rim that bends what is behind it, and
+ *                      brings the blur up gradually from that rim, so there is no line
+ *                      where the sharp picture stops. Where the engine can't draw that,
+ *                      the blur is even from edge to edge.
+ *   scripts/adapt.ts   looks at what is behind each piece of glass. It makes the glass
+ *                      dark or light to suit, and over a picture it opens the band as
+ *                      far as that picture allows, so the picture keeps its own light
+ *                      and dark. Without it, or where it can't see, glass is the
+ *                      theme's, with the full band. data-glass-adapt="off" on an
+ *                      element, or on something around it, keeps it that way.
+ *
+ * Where the material is drawn:
+ *
+ *   .glass                on the element itself. Use this by default.
+ *   .glass.glass--layer   on the element's ::before, behind its content. Use this when
+ *                         the element holds a live render, so no backdrop-filter sits
+ *                         in the render's ancestor chain.
+ *
+ * Two rules the browser enforces, whichever you use:
+ *
+ *   - Glass sees only as far back as its nearest "backdrop root". An ancestor with
+ *     opacity below 1, a filter, a mask, a clip-path, a blend mode or a
+ *     view-transition-name is one: glass inside it blurs nothing but that ancestor.
+ *     Animate the glass element itself, never a wrapper's opacity.
+ *   - So a view-transition-name goes on the glass element (plain .glass only), never
+ *     on something that contains glass.
+ */
+
+/* Read by scripts/lens.ts. Registered so they resolve to plain numbers and pixels.
+     --glass-blur          how hard the blur is
+     --glass-frost         how much of it the middle gets, 0 to 1 (1: all of it)
+     --glass-frost-reach   how far in from the edge the blur is all there (the rim is clear)
+     --glass-bezel         width of the rim that bends light
+     --glass-depth         how far the rim bends it */
+@property --glass-blur {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --glass-frost {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --glass-frost-reach {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --glass-bezel {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --glass-depth {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Registered so one weight of glass can turn into another in an animation: the search
+   capsule opening into the search box. */
+@property --glass-band-lo {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --glass-band-hi {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --glass-shadow-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --glass-shadow-blur {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root {
+  /* Metrics derived from the 4-pt scale. A hairline is one device pixel where the
+     screen can draw one. */
+  --glass-hairline: calc(var(--chrome-space-1) / 4);
+  --chrome-control-h: calc(var(--chrome-space-7) + var(--chrome-space-1));
+  --chrome-target: calc(var(--chrome-space-8) + var(--chrome-space-1));
+  --chrome-focus-w: calc(var(--chrome-space-1) / 2);
+  --chrome-focus-gap: calc(var(--chrome-space-1) * 3 / 4);
+
+  /* The band: with dark ink, nothing behind the glass comes through darker than lo. */
+  --glass-lo: 0.56;
+  --glass-hi: 1;
+
+  --glass-saturate: 1.4;
+  --glass-tint: var(--chrome-on-inverse);
+  --glass-tint-a: 3%;
+
+  /* The blur is light: each surface's own blur, times the gain. The rim is clear, and
+     the blur comes up over this many bezel widths on the way in (0: it runs to the edge). */
+  --glass-blur-gain: 0.25;
+  --glass-blur-rim: 1.25;
+  /* Over a picture, how much of its fine detail the text is guarded against, 0 to 1
+     (scripts/adapt.ts). 1: every detail, so text never drops below what the full band
+     gives; the glass is a shade deeper over a busy picture. 0: the picture's tone only;
+     the glass is clearer, and a bright or dark detail can cut into a letter. */
+  --glass-guard: 1;
+
+  --glass-ink: var(--chrome-ink);
+  /* Secondary text: nearly the full ink, letting a little of the glass through. A grey
+     would need a paler sheet behind it than the band gives. */
+  --glass-ink-quiet: color-mix(in srgb, var(--chrome-ink) 88%, transparent);
+  /* A hint, not content: the words in a large, empty search box, and nothing else. As dim
+     as this glass can carry at that size: 7:1 or so over the plain page, about half of what
+     the text has, and 4.5:1 or better over a picture. A paler grey would need a flatter
+     sheet behind it than this glass is; small text on thin glass keeps the full ink. */
+  --glass-ink-faint: color-mix(in srgb, var(--chrome-ink) 72%, transparent);
+  /* A rule drawn on glass: between a field and its results, between rows. */
+  --glass-divider: color-mix(in srgb, var(--chrome-ink) 12%, transparent);
+
+  --glass-rim: color-mix(in srgb, var(--chrome-on-inverse) 50%, transparent);
+  --glass-specular: var(--chrome-on-inverse);
+  --glass-specular-far: color-mix(in srgb, var(--chrome-on-inverse) 70%, transparent);
+  --glass-sheen: color-mix(in srgb, var(--chrome-on-inverse) 45%, transparent);
+  --glass-edge: color-mix(in srgb, var(--chrome-shadow) 7%, transparent);
+  --glass-shadow-contact: color-mix(in srgb, var(--chrome-shadow) 9%, transparent);
+  --glass-shadow-ambient: color-mix(in srgb, var(--chrome-shadow) 10%, transparent);
+  --glass-press: color-mix(in srgb, var(--chrome-shadow) 22%, transparent);
+}
+
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) {
+  /* With light ink, nothing comes through lighter than hi. */
+  --glass-lo: 0.1;
+  --glass-hi: 0.4;
+  --glass-tint: var(--chrome-surface-raised);
+
+  --glass-rim: color-mix(in srgb, var(--chrome-on-inverse) 11%, transparent);
+  --glass-specular: color-mix(in srgb, var(--chrome-on-inverse) 44%, transparent);
+  --glass-specular-far: color-mix(in srgb, var(--chrome-on-inverse) 24%, transparent);
+  --glass-sheen: color-mix(in srgb, var(--chrome-on-inverse) 5%, transparent);
+  --glass-edge: color-mix(in srgb, var(--chrome-shadow) 55%, transparent);
+  --glass-shadow-contact: color-mix(in srgb, var(--chrome-shadow) 40%, transparent);
+  --glass-shadow-ambient: color-mix(in srgb, var(--chrome-shadow) 36%, transparent);
+  --glass-press: color-mix(in srgb, var(--chrome-shadow) 60%, transparent);
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --glass-hairline: calc(var(--chrome-space-1) / 8);
+  }
+}
+
+/* --------------------------------------------------------------- schemes */
+
+/* A scheme is the glass's own light or dark, set apart from the page's theme: dark glass
+   with light ink for something dark behind it, light glass with dark ink for something
+   bright. scripts/adapt.ts sets it on each glass element by looking at what is behind.
+   A host that knows better can set it by hand, on a glass element or on anything around
+   some, and the script leaves it alone.
+
+   These use only tokens that mean the same in both themes: --chrome-on-inverse is light,
+   --chrome-scrim and --chrome-shadow are dark. */
+[data-glass-scheme='dark'] {
+  --glass-lo: 0.1;
+  --glass-hi: 0.4;
+  --glass-tint: var(--chrome-scrim);
+
+  --glass-ink: var(--chrome-on-inverse);
+  --glass-ink-quiet: color-mix(in srgb, var(--chrome-on-inverse) 88%, transparent);
+  --glass-ink-faint: color-mix(in srgb, var(--chrome-on-inverse) 72%, transparent);
+  --glass-divider: color-mix(in srgb, var(--chrome-on-inverse) 14%, transparent);
+
+  --glass-rim: color-mix(in srgb, var(--chrome-on-inverse) 11%, transparent);
+  --glass-specular: color-mix(in srgb, var(--chrome-on-inverse) 44%, transparent);
+  --glass-specular-far: color-mix(in srgb, var(--chrome-on-inverse) 24%, transparent);
+  --glass-sheen: color-mix(in srgb, var(--chrome-on-inverse) 5%, transparent);
+  --glass-edge: color-mix(in srgb, var(--chrome-shadow) 55%, transparent);
+  --glass-shadow-contact: color-mix(in srgb, var(--chrome-shadow) 40%, transparent);
+  --glass-shadow-ambient: color-mix(in srgb, var(--chrome-shadow) 36%, transparent);
+  --glass-press: color-mix(in srgb, var(--chrome-shadow) 60%, transparent);
+}
+
+[data-glass-scheme='light'] {
+  --glass-lo: 0.56;
+  --glass-hi: 1;
+  --glass-tint: var(--chrome-on-inverse);
+
+  --glass-ink: var(--chrome-scrim);
+  --glass-ink-quiet: color-mix(in srgb, var(--chrome-scrim) 88%, transparent);
+  --glass-ink-faint: color-mix(in srgb, var(--chrome-scrim) 72%, transparent);
+  --glass-divider: color-mix(in srgb, var(--chrome-scrim) 12%, transparent);
+
+  --glass-rim: color-mix(in srgb, var(--chrome-on-inverse) 50%, transparent);
+  --glass-specular: var(--chrome-on-inverse);
+  --glass-specular-far: color-mix(in srgb, var(--chrome-on-inverse) 70%, transparent);
+  --glass-sheen: color-mix(in srgb, var(--chrome-on-inverse) 45%, transparent);
+  --glass-edge: color-mix(in srgb, var(--chrome-shadow) 7%, transparent);
+  --glass-shadow-contact: color-mix(in srgb, var(--chrome-shadow) 9%, transparent);
+  --glass-shadow-ambient: color-mix(in srgb, var(--chrome-shadow) 10%, transparent);
+  --glass-press: color-mix(in srgb, var(--chrome-shadow) 22%, transparent);
+}
+
+/* ------------------------------------------------------------------ base */
+
+/* Variables sit at zero specificity so a component, or an inline style, can retune
+   them. The material itself is declared on .glass below. */
+:where(.glass) {
+  --glass-radius: var(--chrome-radius-lg);
+  --glass-blur: calc(var(--chrome-space-3) * var(--glass-blur-gain));
+  --glass-frost-reach: calc(var(--glass-bezel) * var(--glass-blur-rim));
+  /* The floor is the band that holds over anything. The band in use starts there;
+     scripts/adapt.ts opens it over a picture, as far as that picture allows. */
+  --glass-floor-lo: var(--glass-lo);
+  --glass-floor-hi: var(--glass-hi);
+  --glass-band-lo: var(--glass-floor-lo);
+  --glass-band-hi: var(--glass-floor-hi);
+  --glass-sheen-size: calc(var(--glass-hairline) * 3);
+  --glass-shadow-y: var(--chrome-space-2);
+  --glass-shadow-blur: var(--chrome-space-6);
+
+  --glass-fill: color-mix(in srgb, var(--glass-tint) var(--glass-tint-a), transparent);
+  /* The legibility floor: squeeze the backdrop into [lo, hi], then restore its colour. */
+  --glass-tone: contrast(calc((var(--glass-band-hi) - var(--glass-band-lo)) / (var(--glass-band-hi) + var(--glass-band-lo))))
+    brightness(calc(var(--glass-band-hi) + var(--glass-band-lo))) saturate(var(--glass-saturate));
+  /* Without a lens the blur is even, edge to edge. */
+  --glass-filter: blur(calc(var(--glass-blur) * var(--glass-frost))) var(--glass-tone);
+  --glass-rims:
+    inset var(--glass-hairline) var(--glass-hairline) 0 0 var(--glass-specular),
+    inset calc(-1 * var(--glass-hairline)) calc(-1 * var(--glass-hairline)) 0 0 var(--glass-specular-far),
+    inset 0 0 0 var(--glass-hairline) var(--glass-rim),
+    inset 0 0 var(--glass-sheen-size) 0 var(--glass-sheen);
+  --glass-shadows:
+    0 0 0 var(--glass-hairline) var(--glass-edge),
+    0 var(--glass-hairline) calc(var(--glass-hairline) * 3) 0 var(--glass-shadow-contact),
+    0 var(--glass-shadow-y) var(--glass-shadow-blur) 0 var(--glass-shadow-ambient);
+
+  position: relative;
+}
+
+/* With lensing, the filter from scripts/lens.ts bends and blurs in one step, so the
+   blur is no longer a separate one. (It can't be: Chromium crops an SVG filter's output
+   to the element, and a CSS blur placed after it fades away at that crop.) */
+:where(.glass[data-glass-lens]) {
+  --glass-filter: var(--glass-lens) var(--glass-tone);
+}
+
+/* Text and icons on glass change with it when it turns from light to dark. */
+.glass :where(*) {
+  transition: color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.glass {
+  border-radius: var(--glass-radius);
+  color: var(--glass-ink);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-rims), var(--glass-shadows);
+  transition:
+    box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
+    background-color var(--chrome-dur-base) var(--chrome-ease-out),
+    color var(--chrome-dur-base) var(--chrome-ease-out),
+    --glass-band-lo var(--chrome-dur-base) var(--chrome-ease-out),
+    --glass-band-hi var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+/* Layer mode: the same material on ::before, behind the element's content. */
+.glass--layer {
+  isolation: isolate;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.glass--layer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-rims), var(--glass-shadows);
+  transition:
+    box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
+    background-color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+/* -------------------------------------------------------------- variants */
+
+/* bar: a full-width strip. Only its lower edge shows. */
+:where(.glass--bar) {
+  --glass-radius: 0;
+  --glass-blur: calc(var(--chrome-space-5) * var(--glass-blur-gain));
+  --glass-bezel: var(--chrome-space-2);
+  --glass-depth: var(--chrome-space-2);
+}
+
+/* capsule: controls. */
+:where(.glass--capsule) {
+  --glass-radius: var(--chrome-radius-pill);
+  --glass-blur: calc(var(--chrome-space-2) * var(--glass-blur-gain));
+  --glass-bezel: calc(var(--chrome-space-1) * 1.5);
+  --glass-depth: var(--chrome-space-2);
+}
+
+/* panel: loupe, search box, cards, captions. Thicker: a wider rim, more blur, a deeper shadow. */
+:where(.glass--panel) {
+  --glass-radius: var(--chrome-radius-xl);
+  --glass-blur: calc(var(--chrome-space-5) * var(--glass-blur-gain));
+  --glass-shadow-y: var(--chrome-space-4);
+  --glass-shadow-blur: var(--chrome-space-9);
+  --glass-bezel: var(--chrome-space-3);
+  --glass-depth: calc(var(--chrome-space-3) + var(--chrome-space-1) / 2);
+}
+
+/* chip: tiny labels and kbd. Too small to lens. */
+:where(.glass--chip) {
+  --glass-radius: var(--chrome-radius-xs);
+  --glass-blur: calc(var(--chrome-space-1) * var(--glass-blur-gain));
+  --glass-shadow-y: var(--chrome-space-1);
+  --glass-shadow-blur: var(--chrome-space-2);
+}
+
+/* ---------------------------------------------------------------- states */
+
+:where(a, button).glass {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button).glass:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+@media (hover: hover) {
+  :where(a, button).glass:not(:disabled, [aria-disabled='true']):hover {
+    --glass-rim: color-mix(in srgb, var(--chrome-on-inverse) 70%, transparent);
+    --glass-specular-far: var(--glass-specular);
+    --glass-tint-a: 12%;
+  }
+}
+
+/* Pressed: the glass comes down onto the page. Its shadow closes up, its highlights go
+   out, and a shade gathers inside the top edge. No scale, so it is safe anywhere. */
+:where(a, button).glass:not(:disabled, [aria-disabled='true']):active {
+  --glass-specular: var(--glass-rim);
+  --glass-specular-far: var(--glass-rim);
+  --glass-sheen: transparent;
+  --glass-shadows:
+    0 0 0 var(--glass-hairline) var(--glass-edge),
+    inset 0 0 0 var(--glass-hairline) var(--glass-press),
+    inset 0 calc(var(--glass-hairline) * 2) var(--chrome-space-2) 0 var(--glass-press),
+    0 var(--glass-hairline) calc(var(--glass-hairline) * 2) 0 var(--glass-shadow-contact);
+  transition-duration: var(--chrome-dur-fast);
+}
+
+:where(a, button).glass:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ------------------------------------------------- accessibility settings */
+
+/* Reduced transparency: an opaque sheet with a real border. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass[data-glass-lens] {
+    --glass-fill: var(--chrome-surface-raised);
+    --glass-filter: none;
+    --glass-rims: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
+    --glass-shadows: 0 var(--glass-shadow-y) var(--glass-shadow-blur) 0 var(--glass-shadow-ambient);
+    /* The sheet is the theme's, whatever scheme was asked for: so is the ink. */
+    --glass-ink: var(--chrome-ink);
+    --glass-ink-quiet: var(--chrome-ink-2);
+    --glass-ink-faint: var(--chrome-ink-3);
+    --glass-divider: var(--chrome-line);
+  }
+}
+
+/* More contrast: the same sheet, a stronger border, and full-strength ink. */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-ink-quiet: var(--chrome-ink);
+    --glass-ink-faint: var(--chrome-ink);
+  }
+  .glass,
+  .glass[data-glass-lens] {
+    --glass-fill: var(--chrome-surface-raised);
+    --glass-filter: none;
+    --glass-rims: inset 0 0 0 calc(var(--glass-hairline) * 2) var(--chrome-ink);
+    --glass-shadows: 0 0 0 0 transparent;
+    --glass-ink: var(--chrome-ink);
+    --glass-ink-quiet: var(--chrome-ink);
+    --glass-ink-faint: var(--chrome-ink);
+    --glass-divider: var(--chrome-line-strong);
+  }
+}
+
+/* A host can force the opaque sheet, whatever the system says. */
+:root[data-glass='solid'] .glass,
+:root[data-glass='solid'] .glass[data-glass-lens] {
+  --glass-fill: var(--chrome-surface-raised);
+  --glass-filter: none;
+  --glass-rims: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
+  --glass-shadows: 0 var(--glass-shadow-y) var(--glass-shadow-blur) 0 var(--glass-shadow-ambient);
+  --glass-ink: var(--chrome-ink);
+  --glass-ink-quiet: var(--chrome-ink-2);
+  --glass-ink-faint: var(--chrome-ink-3);
+  --glass-divider: var(--chrome-line);
+}
+
+/* No backdrop-filter at all: the opaque sheet, rather than a thin tint. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    --glass-fill: var(--chrome-surface-raised);
+    --glass-rims: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
+    --glass-ink: var(--chrome-ink);
+    --glass-ink-quiet: var(--chrome-ink-2);
+    --glass-ink-faint: var(--chrome-ink-3);
+    --glass-divider: var(--chrome-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .glass--layer::before,
+  .glass :where(*) {
+    transition-duration: var(--chrome-dur-fast);
+  }
+}
+
+/* The gallery's theme reveal owns colour while it runs. */
+:root.is-theming .glass *,
+:root.is-theming :is(.glass, [class*='gc-']),
+:root.is-theming :is(.glass, [class*='gc-'])::before,
+:root.is-theming :is(.glass, [class*='gc-'])::after {
+  transition: none !important;
+}

@@ -1,0 +1,14 @@
+---
+// A rail of four. `none`: words only. `count`: two tabs carry a count after the label, a 12 on 16 pill, 1 above and below, 7 at the sides, 8 from the label, in the neutral fill and the ink.
+import './render.css';
+import TabsRail from './tabs/TabsRail.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const four = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+---
+
+<div class="dr tbs" data-option={option.id} role="group" aria-label={`Tabs, ${option.label.toLowerCase()}`}>
+  <TabsRail names={four} counts={option.id === 'count' ? { 1: 3, 2: 12 } : {}} />
+</div>

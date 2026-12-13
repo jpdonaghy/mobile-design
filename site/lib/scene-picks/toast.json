@@ -1,0 +1,11 @@
+{
+  "scene": "time-off",
+  "slot": "overlay",
+  "variants": {
+    "success": { "scene": "timecard", "slot": "overlay" },
+    "danger": { "scene": "timecard", "slot": "overlay" },
+    "warning": { "scene": "schedule", "slot": "overlay" },
+    "with-action": { "scene": "schedule", "slot": "overlay" },
+    "tappable": { "scene": "home", "slot": "overlay" }
+  }
+}

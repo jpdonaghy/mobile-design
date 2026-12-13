@@ -1,0 +1,41 @@
+---
+// An enabled text button beside a disabled one. `filled`: the spec's disabled look for every
+// control, a surface2 fill, a 1 px line and ink.quaternary. `ink`: ink.quaternary only, no fill,
+// no line. Text button, brand: label 16/24 500, 8 at the sides, 4 above and below, radius sm.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr tx" data-option={option.id} role="img" aria-label={`An enabled and a disabled text button: ${option.label.toLowerCase()}`}>
+  <p class="tx__button">Edit</p>
+  <p class="tx__button" data-disabled>Share</p>
+</div>
+
+<style>
+  .tx {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 16px;
+    padding: 28px;
+  }
+  .tx__button {
+    padding: 4px 8px;
+    border-radius: var(--aura-radius-sm, 10px);
+    color: var(--dr-link);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .tx__button[data-disabled] {
+    color: var(--dr-ink-4);
+  }
+  .tx[data-option='filled'] .tx__button[data-disabled] {
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+</style>

@@ -1,0 +1,229 @@
+/*
+ * Demo only: the motion study (lab/motion): its cards and its bar of switches. What the
+ * switches turn on and off is the gallery's own (lib/dots.ts, lib/wheel.ts, styles/rise.css).
+ */
+
+.ms {
+  position: relative;
+  /* The bar: a cell is the bar less a gap all round, and the bar's corner holds the cell's. */
+  --ms-bar-h: calc(var(--chrome-space-9) - var(--chrome-space-1));
+  --ms-bar-gap: var(--chrome-space-1);
+  --ms-cell: calc(var(--ms-bar-h) - 2 * var(--ms-bar-gap));
+  --ms-key: var(--chrome-surface-raised);
+  --ms-key-shadow:
+    0 0 0 var(--glass-hairline) color-mix(in srgb, var(--chrome-shadow) 12%, transparent),
+    0 1px 3px color-mix(in srgb, var(--chrome-shadow) 16%, transparent);
+}
+
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) .ms {
+  --ms-key: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+}
+
+/* ------------------------------------------------------------------- hero */
+
+.ms-hero {
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 165vh;
+  padding: 0 6vw;
+}
+
+.ms-hero__first {
+  display: grid;
+  justify-items: center;
+  block-size: 100vh;
+}
+
+.ms-hint {
+  align-self: end;
+  box-sizing: border-box;
+  margin: 0 0 calc(var(--ms-bar-h) + var(--chrome-space-7));
+  padding: var(--chrome-space-2) var(--chrome-space-4);
+  color: var(--glass-ink);
+  font: 500 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+.ms-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14vh;
+  max-inline-size: 1120px;
+  margin: 0 auto;
+  padding: 0 6vw 48vh;
+  list-style: none;
+}
+
+/* A card's glass, as every card in the gallery has it. */
+.ms-card {
+  --glass-radius: var(--chrome-card-r);
+  --glass-blur: var(--chrome-tile-blur);
+  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
+  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: var(--chrome-space-2);
+  inline-size: min(100%, 520px);
+  min-block-size: max(34vh, 240px);
+  margin: 0;
+  padding: var(--chrome-card-inset);
+  color: var(--glass-ink);
+  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+}
+
+.ms-card:nth-child(even) {
+  justify-self: end;
+}
+
+.ms-card__name {
+  margin: 0;
+  font: 500 var(--chrome-text-xl) / 1.1 var(--chrome-font);
+  letter-spacing: -0.01em;
+}
+
+.ms-card__line {
+  max-inline-size: 34ch;
+  margin: 0;
+  color: var(--glass-ink-quiet);
+}
+
+.ms-card__read {
+  min-block-size: 1.4em;
+  margin: 0;
+  color: var(--glass-ink-faint);
+  font: 500 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+}
+
+.ms-card__read span + span::before {
+  content: ' · ';
+}
+
+/* The words are the same whichever way the page reads; read right to left, they sit at
+   the right of the card. */
+[dir='rtl'] .ms-card :is(.ms-card__line, .ms-card__read) {
+  text-align: right;
+}
+
+/* -------------------------------------------------------------------- bar */
+
+.ms-bar {
+  --glass-radius: calc(var(--ms-bar-h) / 2);
+  position: fixed;
+  inset-block-end: var(--chrome-space-4);
+  inset-inline: 0;
+  z-index: calc(var(--chrome-z-masthead) - 1);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--ms-bar-gap);
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 2 * var(--chrome-space-9));
+  block-size: var(--ms-bar-h);
+  margin: 0 auto;
+  padding: var(--ms-bar-gap);
+}
+
+.ms-switch {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  block-size: var(--ms-cell);
+  min-inline-size: var(--ms-cell);
+  margin: 0;
+  /* An icon is as far from the cell's end as from its top; the word gets a step more. */
+  padding-inline: calc((var(--ms-cell) - var(--chrome-space-5)) / 2) var(--chrome-space-4);
+  border: 0;
+  border-radius: calc(var(--ms-cell) / 2);
+  background: none;
+  color: var(--glass-ink-faint);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--chrome-dur-base) var(--chrome-ease-out),
+    box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
+    color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.ms-switch[hidden] {
+  display: none;
+}
+
+/* On: a key on a solid sheet. */
+.ms-switch[aria-pressed='true'] {
+  background: var(--ms-key);
+  box-shadow: var(--ms-key-shadow);
+  color: var(--chrome-ink);
+}
+
+.ms-switch:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.ms-switch:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+.ms-switch__icon {
+  flex: none;
+  inline-size: var(--chrome-space-5);
+  block-size: var(--chrome-space-5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The colours' chooser: a rule, then a round key for each set, its five colours in it. */
+.ms-bar__rule {
+  flex: none;
+  inline-size: var(--glass-hairline);
+  block-size: var(--chrome-space-5);
+  margin-inline: var(--chrome-space-1);
+  background: color-mix(in srgb, var(--glass-ink) 22%, transparent);
+}
+
+.ms-switch--set {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.ms-switch__set {
+  flex: none;
+  inline-size: var(--chrome-space-5);
+  block-size: var(--chrome-space-5);
+}
+
+/* A narrow window keeps the icons and drops the words; each button is still named. */
+@media (max-width: 640px) {
+  .ms-switch {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .ms-switch__word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-switch {
+    transition: none;
+  }
+}

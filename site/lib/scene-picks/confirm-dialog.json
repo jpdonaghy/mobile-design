@@ -1,0 +1,8 @@
+{
+  "scene": "preferences",
+  "slot": "overlay",
+  "variants": {
+    "destructive": { "scene": "request-time-off", "slot": "overlay" },
+    "stacked": { "scene": "time-off", "slot": "overlay" }
+  }
+}

@@ -1,0 +1,197 @@
+/* The build board. The site's own page: literal sizes, the chrome's colours, no gradients. */
+
+.bd-head,
+.bd-pair,
+.bd-order {
+  position: relative;
+  padding-inline: 6vw;
+}
+
+.bd-head {
+  display: grid;
+  gap: 20px;
+  padding-top: calc(var(--chrome-masthead-h) + 72px);
+}
+
+.bd-count {
+  margin: 0;
+  font-size: clamp(40px, 6.4vw, 104px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+/* How far along: a hairline, and the part that is done drawn over it in ink. */
+.bd-meter {
+  position: relative;
+  display: block;
+  block-size: 2px;
+  max-inline-size: 560px;
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-line-strong);
+}
+
+.bd-meter::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--p) * 100%);
+  border-radius: inherit;
+  background: var(--chrome-ink);
+  transition: inline-size var(--chrome-dur-slow) var(--chrome-ease-emph);
+}
+
+.bd-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--chrome-space-4);
+  max-inline-size: 880px;
+  box-sizing: content-box;
+  margin-top: 48px;
+}
+
+/* A panel of words: the card's inset on every side. */
+.bd-panel {
+  --glass-radius: var(--chrome-card-r);
+  display: grid;
+  gap: var(--chrome-space-4);
+  align-content: start;
+  padding: var(--chrome-card-inset);
+}
+
+.bd-list {
+  display: grid;
+  gap: var(--chrome-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--chrome-space-3);
+  color: var(--glass-ink);
+  font-size: var(--chrome-text-md);
+  font-weight: 500;
+}
+
+.bd-row a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.bd-said {
+  color: var(--glass-ink-quiet);
+  font-size: var(--chrome-text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The state, as a shape: a ring for what waits its turn, a dot for work in hand, the accent
+   for what is there to be looked at. */
+.bd-dot {
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--chrome-radius-pill);
+  border: 1.5px solid var(--glass-ink-faint);
+}
+
+.bd-row[data-state='building'] .bd-dot {
+  border-color: var(--glass-ink);
+  background: var(--glass-ink);
+}
+
+.bd-row[data-state='ready'] .bd-dot {
+  border-color: var(--chrome-accent);
+  background: var(--chrome-accent);
+}
+
+.bd-order {
+  display: grid;
+  gap: 24px;
+  margin-top: 72px;
+  padding-bottom: 64px;
+}
+
+.bd-order__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--chrome-space-3) var(--chrome-space-6);
+}
+
+.bd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--chrome-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A table of names takes the page: as many columns as there are layers. */
+.bd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 32px var(--chrome-space-4);
+  align-items: start;
+}
+
+.bd-col {
+  display: grid;
+  gap: var(--chrome-space-3);
+  min-inline-size: 0;
+}
+
+.bd-col__name {
+  margin: 0;
+  padding-bottom: var(--chrome-space-2);
+  border-bottom: 1px solid var(--chrome-line-strong);
+  font-size: var(--chrome-text-sm);
+  font-weight: 600;
+}
+
+.bd-col__name span {
+  color: var(--chrome-ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-chips {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root.is-theming .bd-meter::after {
+  transition: none;
+}
+
+@media (max-width: 40em) {
+  .bd-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-meter::after {
+    transition: none;
+  }
+}
+
+/* A chip is a link in a list: the list's cell is the chip's width, no wider than its column. */
+.bd-chips > li {
+  display: grid;
+  grid-template-columns: minmax(0, auto);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}

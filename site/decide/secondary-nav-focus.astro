@@ -1,0 +1,18 @@
+---
+// Two rails: the chosen tab focused, then another tab focused. `whole`: a 2 px ring inside the
+// tab, radius 10, its foot over the bar. `above`: the same ring, ending at the bar. `outside`:
+// 2 px, 2 clear of the tab on every side, radius 12.
+import './render.css';
+import TabsBase from './tabs/TabsBase.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const names = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+const ring = option.id === 'above' || option.id === 'outside' ? option.id : 'whole';
+---
+
+<div class="dr tp" data-option={option.id} role="group" aria-label={`Keyboard focus, ${option.label.toLowerCase()}`}>
+  <div class="tp__col"><TabsBase names={names} selected={0} focused={0} ring={ring} /></div>
+  <div class="tp__col"><TabsBase names={names} selected={0} focused={1} ring={ring} /></div>
+</div>

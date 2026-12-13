@@ -1,0 +1,611 @@
+{
+  "approve-timecard": {
+    "name": "Approve a timecard",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "row",
+        "component": "list-row"
+      },
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "head",
+        "component": "sheet-header"
+      },
+      {
+        "id": "hours",
+        "component": "big-value"
+      },
+      {
+        "id": "line",
+        "component": "divider"
+      },
+      {
+        "id": "regular",
+        "component": "definition-row"
+      },
+      {
+        "id": "actions",
+        "component": "sheet-actions"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "clock": {
+    "name": "Clock",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "big",
+        "component": "big-value"
+      },
+      {
+        "id": "slide",
+        "component": "slide-confirm"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "today",
+        "component": "list"
+      },
+      {
+        "id": "where",
+        "component": "section-header"
+      },
+      {
+        "id": "place",
+        "component": "list-row"
+      },
+      {
+        "id": "float",
+        "component": "contrast-chip"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "fix-time": {
+    "name": "Fix a missed time",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "day-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "day",
+        "component": "date-picker-panel"
+      },
+      {
+        "id": "time-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "time",
+        "component": "time-picker"
+      },
+      {
+        "id": "note",
+        "component": "inline-alert"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "save",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "home": {
+    "name": "Home",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "banner",
+        "component": "banner"
+      },
+      {
+        "id": "task",
+        "component": "card"
+      },
+      {
+        "id": "updates-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "update",
+        "component": "card"
+      },
+      {
+        "id": "dots",
+        "component": "page-indicator"
+      },
+      {
+        "id": "clock-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "quick",
+        "component": "section-container"
+      },
+      {
+        "id": "clock",
+        "component": "inline-fab"
+      },
+      {
+        "id": "shift-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "rating",
+        "component": "rating"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "pay-period": {
+    "name": "Pay period",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "stat",
+        "component": "stat"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "section",
+        "component": "section-container"
+      },
+      {
+        "id": "weeks",
+        "component": "table"
+      },
+      {
+        "id": "footer",
+        "component": "section-footer"
+      },
+      {
+        "id": "closing",
+        "component": "section-header"
+      },
+      {
+        "id": "note",
+        "component": "inline-alert"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "preferences": {
+    "name": "Preferences",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "reminders",
+        "component": "switch"
+      },
+      {
+        "id": "divider",
+        "component": "divider"
+      },
+      {
+        "id": "summary",
+        "component": "switch"
+      },
+      {
+        "id": "subheading",
+        "component": "section-header"
+      },
+      {
+        "id": "topics",
+        "component": "checkbox-group"
+      },
+      {
+        "id": "week-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "week",
+        "component": "choice-group"
+      },
+      {
+        "id": "summary-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "often",
+        "component": "choice-picker"
+      },
+      {
+        "id": "signed-in",
+        "component": "checkbox"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "request-time-off": {
+    "name": "Request time off",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "kind",
+        "component": "select-field"
+      },
+      {
+        "id": "dates-field",
+        "component": "field"
+      },
+      {
+        "id": "full-day",
+        "component": "binary-choice"
+      },
+      {
+        "id": "balance",
+        "component": "inline-alert"
+      },
+      {
+        "id": "note",
+        "component": "text-input"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "send",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "savings": {
+    "name": "Savings",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "amount",
+        "component": "fixed-percent-picker"
+      },
+      {
+        "id": "months",
+        "component": "range-picker"
+      },
+      {
+        "id": "facts",
+        "component": "section-header"
+      },
+      {
+        "id": "fact",
+        "component": "definition-row"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "save",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "schedule": {
+    "name": "Schedule",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "week",
+        "component": "week-picker"
+      },
+      {
+        "id": "kicker",
+        "component": "kicker"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "shift",
+        "component": "card"
+      },
+      {
+        "id": "lead",
+        "component": "avatar"
+      },
+      {
+        "id": "role",
+        "component": "badge"
+      },
+      {
+        "id": "also",
+        "component": "section-header"
+      },
+      {
+        "id": "event",
+        "component": "list-row"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "team": {
+    "name": "Team",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "tabs",
+        "component": "tabs"
+      },
+      {
+        "id": "search",
+        "component": "search-field"
+      },
+      {
+        "id": "chip",
+        "component": "chip"
+      },
+      {
+        "id": "cover",
+        "component": "list-row"
+      },
+      {
+        "id": "avatar",
+        "component": "avatar"
+      },
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "loading",
+        "component": "skeleton"
+      },
+      {
+        "id": "more",
+        "component": "spinner"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "time-home": {
+    "name": "Time home",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "big",
+        "component": "big-number"
+      },
+      {
+        "id": "links",
+        "component": "quick-links"
+      },
+      {
+        "id": "view",
+        "component": "segmented-control"
+      },
+      {
+        "id": "timeline",
+        "component": "timeline"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "period",
+        "component": "card"
+      },
+      {
+        "id": "fab",
+        "component": "fab"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "time-off": {
+    "name": "Time off",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "ring",
+        "component": "progress-ring"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "bar",
+        "component": "progress-bar"
+      },
+      {
+        "id": "facts",
+        "component": "group"
+      },
+      {
+        "id": "fact",
+        "component": "definition-row"
+      },
+      {
+        "id": "next",
+        "component": "card"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "timecard": {
+    "name": "Timecard",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "rail",
+        "component": "chip-rail"
+      },
+      {
+        "id": "action",
+        "component": "action-row"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "link",
+        "component": "text-button"
+      },
+      {
+        "id": "record",
+        "component": "action-row"
+      },
+      {
+        "id": "coming",
+        "component": "section-header"
+      },
+      {
+        "id": "timeline",
+        "component": "timeline"
+      },
+      {
+        "id": "date",
+        "component": "date-block"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  }
+}

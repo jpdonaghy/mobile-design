@@ -1,0 +1,33 @@
+---
+/**
+ * The kit's demo of a component's room, shown with the probe: the live view that reports what
+ * it knows about the page. A component's own page is the same room (components/ComponentPage).
+ * Its Note and Certify are for a spec the dev server does not have, so they are always refused.
+ */
+import Demo from '../../layouts/Demo.astro';
+import Colophon from '../../../chrome/components/Colophon.astro';
+import Dock from '../../components/Dock.astro';
+import Room from '../../components/Room.astro';
+import { href } from '../../lib/paths.ts';
+import { specimenOf } from '../../lib/specimens.ts';
+import '../../styles/room.css';
+
+const info = specimenOf('probe');
+---
+
+<Demo title="Probe" word="quiet" redlines={false} theme={!info}>
+  {info && <Room specimen="probe" info={info} family="Demo" name="Probe" status="review" />}
+  <section class="room-foot">
+    <Colophon>
+      <a slot="end" href={href('parts')}>Every part, one by one</a>
+    </Colophon>
+  </section>
+  {info && <Dock id="probe" name="Probe" status="review" />}
+</Demo>
+
+<style>
+  .room-foot {
+    position: relative;
+    padding: 96px 6vw calc(var(--dock-inset, 16px) + var(--dock-h, 56px) + var(--dock-clear, 28px));
+  }
+</style>

@@ -1,0 +1,32 @@
+name: aura
+description: "Aura, the design system's Flutter reference implementation."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.3
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  # The glass material's shader (the glass primitive). An app that depends on package:aura bundles
+  # it as packages/aura/shaders/liquid_lens.frag; the package's own tests, as shaders/....
+  shaders:
+    - shaders/liquid_lens.frag
+  # AuraIcon draws from the MaterialIcons font. This puts it in the package's own test bundle;
+  # an app that uses package:aura sets the same flag in its pubspec.
+  uses-material-design: true
+  fonts:
+    # The default type family (typography.md > Family): one variable file, weight axis 300 to 900,
+    # SIL Open Font License 1.1 (fonts/figtree/OFL.txt). A host may supply another family.
+    - family: Figtree
+      fonts:
+        - asset: fonts/figtree/figtree.ttf

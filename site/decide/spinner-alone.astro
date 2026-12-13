@@ -1,0 +1,143 @@
+---
+// Two places that wait. In a button, as built in both: an md filled button whose label has given
+// way to an 18 px spinner (stroke 2) in the label colour at 45%, the fill at 60%. At the end of
+// a list, while the next page loads: one loaded row, then the wait. `inside`, as built: two
+// skeleton rows and no spinner, since a spinner only lives in a control. `alone`: one skeleton
+// row, then a 20 px spinner (stroke 2) in the brand colour, 8 before the words "Loading more".
+// The spinner is three quarters of a turn, turning once every 1333 ms; reduced motion: still,
+// starting from the top. The skeletons hold still here.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const alone = option.id === 'alone';
+---
+
+<div class="dr sp" data-option={option.id} role="img" aria-label={`A button and a list that wait: a spinner ${option.label.toLowerCase()}`}>
+  <p class="sp__caption">In a button</p>
+  <span class="sp__btn">
+    <svg class="sp__spinner" viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="8" pathLength="100"></circle></svg>
+  </span>
+  <p class="sp__caption">At the end of a list</p>
+  <div class="sp__list">
+    <div class="sp__row">
+      <span class="sp__title">Statement</span>
+      <span class="sp__meta">14 Nov</span>
+    </div>
+    <div class="sp__row">
+      <span class="sp__block" style="inline-size: 104px"></span>
+      <span class="sp__block" style="inline-size: 48px"></span>
+    </div>
+    {
+      alone ? (
+        <div class="sp__row sp__row--wait">
+          <svg class="sp__spinner sp__spinner--own" viewBox="0 0 20 20" width="20" height="20">
+            <circle cx="10" cy="10" r="9" pathLength="100" />
+          </svg>
+          <span class="sp__wait">Loading more</span>
+        </div>
+      ) : (
+        <div class="sp__row">
+          <span class="sp__block" style="inline-size: 88px" />
+          <span class="sp__block" style="inline-size: 48px" />
+        </div>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .sp {
+    padding: 16px;
+  }
+  .sp__caption {
+    margin-block-end: 8px;
+    color: var(--dr-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+  .sp__caption:first-child {
+    text-box: trim-start cap alphabetic;
+  }
+  .sp__btn {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 136px;
+    block-size: 48px;
+    margin-block-end: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: color-mix(in srgb, var(--dr-action) 60%, transparent);
+    color: color-mix(in srgb, var(--dr-on-action) 45%, transparent);
+  }
+  .sp__list {
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-paper);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+  .sp__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
+    min-block-size: 48px;
+    padding: 0 16px;
+  }
+  .sp__row + .sp__row {
+    box-shadow: inset 0 1px 0 var(--dr-line);
+  }
+  .sp__title {
+    color: var(--dr-ink-1);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .sp__meta {
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sp__block {
+    display: block;
+    block-size: 16px;
+    border-radius: var(--aura-radius-sm, 10px);
+    background: var(--dr-surface2);
+  }
+  .sp__row--wait {
+    justify-content: center;
+    gap: 8px;
+    color: var(--dr-action);
+  }
+  .sp__wait {
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Three quarters of a turn, starting from the top. */
+  .sp__spinner {
+    display: block;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 75 100;
+    rotate: -90deg;
+    animation: sp-turn 1333ms linear infinite;
+  }
+  @keyframes sp-turn {
+    to {
+      rotate: 270deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp__spinner {
+      animation: none;
+    }
+  }
+</style>

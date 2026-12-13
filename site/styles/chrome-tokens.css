@@ -1,0 +1,37 @@
+/*
+ * The gallery's own values for the chrome's tokens. chrome/tokens/chrome.placeholder.css holds
+ * the kit's placeholders; this sheet comes after it.
+ *
+ * The gallery is dark, whatever theme its components are shown in: the layout pins the chrome
+ * with data-chrome-theme='dark', and data-theme is left to the components (the owner's rule). The ground is the owner's pick: the cool neutral ramp's 950,
+ * #121524 (first its 900, then this). The others are steps of the same ramp, so sheets, lines
+ * and ink stay in its family. The steps are the design system's primitives
+ * (styles/aura-tokens.css). A well is as dark as the ground: the ramp has no step under it.
+ */
+:root:root[data-chrome-theme='dark'] {
+  --chrome-surface: var(--aura-ramp-cool-neutral-950); /* #121524 */
+  --chrome-surface-raised: var(--aura-ramp-cool-neutral-800);
+  --chrome-surface-sunken: var(--aura-ramp-cool-neutral-950);
+  --chrome-ink: var(--aura-ramp-cool-neutral-50);
+  --chrome-ink-2: var(--aura-ramp-cool-neutral-200);
+  --chrome-ink-3: var(--aura-ramp-cool-neutral-400);
+  --chrome-line: var(--aura-ramp-cool-neutral-700);
+  --chrome-line-strong: var(--aura-ramp-cool-neutral-600);
+  --chrome-accent: var(--aura-ramp-blue-300);
+  --chrome-accent-soft: color-mix(in srgb, var(--aura-ramp-blue-300) 18%, var(--aura-ramp-cool-neutral-950));
+  --chrome-alert: var(--aura-ramp-red-300);
+  --chrome-scrim: var(--aura-ramp-cool-neutral-950);
+  --chrome-shadow: var(--aura-ramp-black);
+}
+
+/*
+ * The gallery's marks on the components' own ground. An exploded view's stage and a plate under
+ * its redlines are painted in the components' theme, light or dark, so what the gallery draws
+ * on them goes with that theme and not with the page: names, fine lines, redlines.
+ */
+:root {
+  --shown-ink: var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-50));
+  --shown-ink-quiet: var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-600)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-400));
+  --shown-line: var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-200)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-700));
+  --shown-alert: var(--aura-if-theme-light, var(--aura-ramp-red-500)) var(--aura-if-theme-dark, var(--aura-ramp-red-300));
+}

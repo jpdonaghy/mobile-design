@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="light" dir="ltr" data-palette="cool" data-density="comfortable" data-radius="soft"
+  data-card="soft" data-text-scale="1" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fit</title>
+  <style>
+    html { background: #e9ebf0; color: #444; }
+    html[data-theme="dark"] { background: #0a0b0f; color: #aaa; }
+    body { margin: 0; padding: 24px 32px; font: 13px/1.4 system-ui, sans-serif; }
+    h2 { font: 600 13px system-ui; margin: 16px 0 6px; }
+    .row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+    /* Outlined, so a clipped or off-centre specimen shows against the view's edge. */
+    [data-specimen] { position: relative; outline: 1px dashed #99a; border-radius: 12px; }
+    .stage { width: 720px; height: 300px; }
+    .tile { width: 260px; height: 170px; }
+    .inline { width: 420px; }
+  </style>
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <!-- Each specimen in a view of fixed size (stage, tile) and one that sizes to content (inline). -->
+  <h2>stage: icon all, icon size-16</h2>
+  <div class="row">
+    <div class="stage" id="s-all" data-specimen="icon" data-variant="all" data-mode="stage"></div>
+    <div class="stage" id="s-16" data-specimen="icon" data-variant="size-16" data-mode="stage" style="width: 380px"></div>
+  </div>
+  <h2>tile: icon all, icon size-16, icon size-24, surfaces page, button primary</h2>
+  <div class="row">
+    <div class="tile" id="t-all" data-specimen="icon" data-variant="all" data-mode="tile"></div>
+    <div class="tile" id="t-16" data-specimen="icon" data-variant="size-16" data-mode="tile"></div>
+    <div class="tile" id="t-24" data-specimen="icon" data-variant="size-24" data-mode="tile"></div>
+    <div class="tile" id="t-page" data-specimen="foundation-surfaces" data-variant="page" data-mode="tile"></div>
+    <div class="tile" id="t-button" data-specimen="button" data-variant="primary" data-mode="tile"></div>
+  </div>
+  <h2>inline: probe, icon size-16</h2>
+  <div class="row">
+    <div class="inline" id="i-probe" data-specimen="probe" data-variant="default" data-mode="inline" data-fit="content"></div>
+    <div class="inline" id="i-16" data-specimen="icon" data-variant="size-16" data-mode="inline" data-fit="content"></div>
+  </div>
+</body>
+</html>

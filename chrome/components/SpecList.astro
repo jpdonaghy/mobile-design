@@ -1,0 +1,40 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'dl'> {
+  /** What is measured, its value, the token the value comes from, and a colour to show beside it (any CSS colour). */
+  rows: { label: string; value: string; token?: string; swatch?: string }[];
+  /**
+   * Keep a place for a swatch in every row. A list with any swatch does so by itself; ask
+   * for it where lists take each other's place and only some have one, so that the values
+   * do not move as they change.
+   */
+  swatches?: boolean;
+}
+
+const { rows, swatches = rows.some((row) => row.swatch), class: className, ...rest } = Astro.props;
+---
+
+<dl class:list={['gc-spec', swatches && 'gc-spec--swatches', className]} {...rest}>
+  {
+    rows.map((row) => (
+      <div class="gc-spec__row">
+        <dt class="gc-spec__label">{row.label}</dt>
+        <dd class="gc-spec__value">
+          {row.swatch && <span class="gc-spec__swatch" style={`--chrome-spec-swatch:${row.swatch}`} aria-hidden="true" />}
+          {/* A value or a token is often code: it keeps its own reading direction. */}
+          <bdi>{row.value}</bdi>
+        </dd>
+        {
+          row.token && (
+            <dd class="gc-spec__token">
+              <bdi>{row.token}</bdi>
+            </dd>
+          )
+        }
+      </div>
+    ))
+  }
+</dl>

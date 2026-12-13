@@ -1,0 +1,194 @@
+/* Today's Tabs, for the cards that draw a state or an edge. Values from the generated
+   variables, with the literal as the fallback. */
+.tt {
+  --tt-s1: var(--aura-space-s1, 4px);
+  --tt-s2: var(--aura-space-s2, 8px);
+  --tt-s4: var(--aura-space-s4, 16px);
+  --tt-bar: var(--aura-space-tabs-bar-thickness, 3px);
+  --tt-radius: var(--aura-radius-sm, 10px);
+  position: relative;
+  box-sizing: border-box;
+  block-size: var(--aura-standard-tap-target, 48px);
+  background: var(--dr-paper);
+}
+/* The rail's line, along its bottom edge. */
+.tt::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: var(--dr-line);
+}
+.tt__tabs {
+  display: flex;
+  gap: var(--tt-s1);
+  padding-inline-start: var(--tt-inset);
+  block-size: 100%;
+}
+
+.tt__tab {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--aura-standard-tap-target, 48px);
+  padding-inline: var(--tt-s4);
+  /* The bar's room, so the label never touches it. */
+  padding-block-end: var(--tt-bar);
+  color: var(--dr-ink-2);
+  font-size: var(--aura-type-tab-size, 14px);
+  line-height: var(--aura-type-tab-line, 20px);
+  font-weight: var(--aura-type-tab-weight, 500);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tt__tab[aria-selected='true'] {
+  color: var(--dr-ink-1);
+  font-size: var(--aura-type-tab-selected-size, 14px);
+  line-height: var(--aura-type-tab-selected-line, 20px);
+  font-weight: var(--aura-type-tab-selected-weight, 700);
+}
+/* Every label holds the width of its bold form. */
+.tt__text {
+  display: inline-block;
+}
+.tt__text::after {
+  content: attr(data-text);
+  display: block;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--aura-type-tab-selected-weight, 700);
+}
+.tt__content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tt-s2);
+}
+.tt__count {
+  box-sizing: border-box;
+  padding: var(--aura-space-badge-pad-sm-y, 3px) var(--tt-s2);
+  border-radius: var(--aura-radius-pill, 999px);
+  background: var(--dr-neutral-soft);
+  color: var(--dr-ink-2);
+  font-size: var(--aura-type-badge-size, 12px);
+  line-height: 12px;
+  font-weight: var(--aura-type-badge-weight, 500);
+  font-feature-settings: 'tnum', 'lnum';
+}
+
+/* The bar: the chosen tab's width, on the rail's bottom edge, over the line. Round on top by
+   its own thickness, square below. */
+.tt__bar {
+  position: absolute;
+  inset-block-end: 0;
+  block-size: var(--tt-bar);
+  border-radius: var(--tt-bar) var(--tt-bar) 0 0;
+  background: var(--aura-selection-indicator, var(--dr-ink-1));
+  pointer-events: none;
+}
+
+/* A pressed tab: 6% of the primary ink. */
+.tt__wash {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--tt-radius);
+  background: var(--dr-ink-1);
+  opacity: 0;
+  pointer-events: none;
+}
+.tt__tab[data-press] .tt__wash {
+  opacity: 0.06;
+}
+.tt__tab[data-press='square'] .tt__wash {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.tt__tab[data-press='above'] .tt__wash {
+  inset-block-end: var(--tt-bar);
+}
+
+/* A focused tab: 2 px of the selection outline. It lies over the bar. */
+.tt__ring {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: var(--tt-radius);
+  pointer-events: none;
+}
+.tt__tab[data-ring] .tt__ring {
+  border-color: var(--aura-selection-outline, var(--dr-focus));
+}
+.tt__tab[data-ring='above'] .tt__ring {
+  inset-block-end: var(--tt-bar);
+}
+.tt__tab[data-ring='outside'] .tt__ring {
+  inset: -4px;
+  border-radius: 12px;
+}
+.tt__bar {
+  z-index: 0;
+}
+
+/* The page the rail sits on: a column as wide as a phone, a guide down the page's margin. */
+.tp {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--aura-space-s6, 24px);
+  padding: 40px 16px;
+}
+.tp__col {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: min(100%, 390px);
+  background: var(--dr-paper);
+  overflow-x: clip;
+}
+.tp__col--page {
+  display: grid;
+  padding-block: var(--aura-space-s6, 24px) var(--aura-space-s6, 24px);
+  gap: var(--aura-space-s6, 24px);
+}
+.tp__col--page > .tt {
+  margin-block: 0;
+}
+.tp__guide {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--aura-space-pad-screen, 20px);
+  inline-size: 1px;
+  background: color-mix(in srgb, var(--dr-link) 55%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+.tp__block {
+  display: grid;
+  gap: var(--aura-space-s3, 12px);
+  padding-inline: var(--aura-space-pad-screen, 20px);
+}
+/* Plain stand-ins for text: a heading and rows, left edges square. */
+.tp__line {
+  display: block;
+  block-size: 12px;
+  inline-size: 60%;
+  background: var(--dr-line);
+}
+.tp__line--head {
+  block-size: 20px;
+  inline-size: 40%;
+  background: var(--dr-ink-4);
+  opacity: 0.5;
+}
+.tp__line--wide {
+  inline-size: 85%;
+}

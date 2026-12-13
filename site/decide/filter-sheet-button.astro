@@ -1,0 +1,234 @@
+---
+// A filter sheet, 360 wide: title "Filters", Close, the caption "Status" over three chips (two on), then a
+// line and the footer with one full-width button. `count`: it reads "Show 4 requests". `done`: it reads
+// "Done". Drawn at 1.33 times: 480 wide. The sheet stands on the bottom of the area.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+
+const chip = (label: string, on = false) => ({ label, on });
+const status = [chip('Pending', true), chip('Approved', true), chip('Denied')];
+---
+
+<div class="dr fsb" data-option={option.id} role="img" aria-label={`Filter sheet: ${option.label.toLowerCase()}`}>
+  <div class="fsb__sheet">
+    <span class="fsb__grab"></span>
+    <div class="fsb__head">
+      <p class="fsb__title">Filters</p>
+      <span class="fsb__round"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1L13 13M13 1L1 13" /></svg></span>
+    </div>
+    <div class="fsb__body">
+      <p class="fsb__cap">Status</p>
+      <div class="fsb__chips">
+          {status.map((c) => (
+            <p class="fsb__chip" data-on={c.on ? '' : undefined}>
+              {c.on && (
+                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.75 5.25L3.75 8.25L9.25 1.75" /></svg>
+              )}
+              {c.label}
+            </p>
+          ))}
+        </div>
+    </div>
+    <div class="fsb__foot">
+      <span class="fsb__btn">{option.id === 'done' ? 'Done' : 'Show 4 requests'}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .fsb {
+    display: grid;
+    justify-content: center;
+    align-content: end;
+    padding: 24px 0 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .fsb__sheet {
+    zoom: 1.33;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 360px;
+    padding-block-start: 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .fsb__grab {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 164px;
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .fsb__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .fsb__title {
+    margin-inline-end: auto;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: var(--dr-ink-1);
+  }
+  .fsb__round {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .fsb__round svg {
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsb__body {
+    padding-inline: 20px;
+  }
+  .fsb__cap {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+    margin-block-end: 10px;
+  }
+  .fsb__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 8px;
+  }
+  .fsb__chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 32px;
+    padding-inline: 19px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fsb__chip[data-on] {
+    padding-inline: 12px;
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  .fsb__chip svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsb__rows {
+    margin-block-start: -6px;
+  }
+  .fsb__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 48px;
+  }
+  .fsb__row + .fsb__row {
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .fsb__box {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1.5px var(--dr-line-strong);
+  }
+  .fsb__box[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+  }
+  .fsb__box svg {
+    display: block;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsb__label {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .fsb__foot {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px 20px;
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .fsb__btn {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    block-size: 48px;
+    border-radius: 14px;
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fsb__tick {
+    margin-inline-start: auto;
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsb__pop {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow:
+      inset 0 0 0 1px var(--dr-line),
+      0 8px 24px color-mix(in srgb, var(--dr-ink-1) 16%, transparent);
+  }
+  .fsb__pop > * {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    block-size: 48px;
+    padding-inline: 16px;
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+
+  .fsb__body {
+    padding-block-end: 20px;
+  }
+</style>

@@ -1,0 +1,399 @@
+/*
+ * The Decide card that composes the dots' colours (components/DotColoursCard.astro): the
+ * ramps on one side, with the tokens under them behind a disclosure; on the other the two
+ * views, the five places and the pick, which stay in the window while the colours are read.
+ * Layout reads the chrome's tokens, as decide.css does; a swatch's colour is the design
+ * system's own, a ramp step or a token, handed in as --dc-colour.
+ */
+
+.dc {
+  --dc-swatch: var(--chrome-space-7);
+  --dc-slot: calc(var(--chrome-space-9) - var(--chrome-space-2));
+  --dc-ring: color-mix(in srgb, var(--chrome-ink) 16%, transparent);
+}
+
+.dc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--chrome-space-9) * 7.5));
+  gap: var(--chrome-space-8);
+  align-items: start;
+}
+
+.dc-side {
+  position: sticky;
+  inset-block-start: calc(var(--chrome-masthead-h) + var(--chrome-space-4));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-5);
+}
+
+/* One column where there is no room for two, and on a window too short to pin the side. The
+   two views then stand side by side, at one height. */
+@media (max-width: 56em), (max-height: 44em) {
+  .dc-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-side {
+    position: static;
+    order: -1;
+  }
+
+  .dc .dc-views {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dc .dc-views .gc-tile__stage {
+    aspect-ratio: 9 / 4;
+  }
+}
+
+@media (max-width: 40em) {
+  .dc .dc-views {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ views */
+
+.dc-views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-4);
+}
+
+/* The word has the taller tile: it is drawn whole, with air round its colours. */
+.dc-views .gc-tile__stage {
+  aspect-ratio: 9 / 4;
+}
+
+.dc-views .gc-tile__stage:has([data-dc-view='field']) {
+  aspect-ratio: 10 / 3;
+}
+
+/* Where the dots cannot be drawn there is nothing to show in them. */
+.dc[data-dc-flat] .dc-views {
+  display: none;
+}
+
+.dc-view {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The word is as wide as its canvas lets it be. A canvas narrower than the tile, and taller,
+   leaves room for the colours round the letters; what the tile cuts off is empty. */
+.dc-view[data-dc-view='word'] {
+  inset: -10% 8%;
+  inline-size: 84%;
+  block-size: 120%;
+}
+
+/* ------------------------------------------------------------- the places */
+
+.dc-order {
+  display: grid;
+  gap: var(--chrome-space-3);
+}
+
+.dc-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--chrome-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-slots__item {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--chrome-space-2);
+  min-inline-size: 0;
+}
+
+.dc-slot {
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: var(--dc-slot);
+  block-size: var(--dc-slot);
+  margin: 0;
+  border: var(--glass-hairline, 1px) dashed color-mix(in srgb, var(--chrome-ink) 34%, transparent);
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+  color: var(--chrome-ink-2);
+  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  cursor: pointer;
+  transition:
+    background-color var(--decide-dur) var(--decide-ease),
+    border-color var(--decide-dur) var(--decide-ease),
+    box-shadow var(--decide-dur) var(--decide-ease);
+}
+
+.dc-slot[data-filled] {
+  border-style: solid;
+  border-color: var(--dc-ring);
+  background: var(--dc-colour);
+}
+
+/* The place the next colour goes to. */
+.dc-slot[data-next] {
+  border-color: var(--chrome-accent);
+  color: var(--chrome-accent);
+}
+
+/* The place the owner chose: the ring a chosen colour wears, in the accent. */
+.dc-slot[aria-pressed='true'] {
+  border-style: solid;
+  border-color: transparent;
+  box-shadow:
+    0 0 0 calc(var(--chrome-space-1) / 2) var(--chrome-surface),
+    0 0 0 var(--chrome-space-1) var(--chrome-accent);
+}
+
+/* A filled place wears its number beside it, so it reads on any colour. */
+.dc-slot[data-filled] .dc-slot__n {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--chrome-space-1));
+  inset-inline-end: calc(-1 * var(--chrome-space-1));
+}
+
+.dc-slot {
+  position: relative;
+}
+
+.dc-slot[data-filled] .dc-slot__n,
+.dc-swatch__n:not(:empty) {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--chrome-space-4);
+  block-size: var(--chrome-space-4);
+  border-radius: var(--chrome-radius-pill);
+  padding-inline: var(--chrome-space-1);
+  background: var(--chrome-ink);
+  color: var(--chrome-surface-raised);
+  font: 700 var(--chrome-text-xs) / 1 var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-slot__name {
+  min-block-size: 2.4em;
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-xs) / 1.2 var(--chrome-font);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.dc-order__ends {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin: 0;
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font);
+}
+
+.dc-order__ends > :last-child {
+  text-align: end;
+}
+
+/* Which five these are: the page's brightness. */
+.dc-order__theme {
+  color: var(--chrome-ink);
+}
+
+/* ---------------------------------------------------------------- palette */
+
+.dc-palette {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-7);
+}
+
+/* The ramps: one row a ramp, one column a step, so a step reads down as well as across. */
+.dc-ramps {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--dc-steps, 11), var(--dc-swatch));
+  align-items: center;
+  justify-content: start;
+  gap: var(--chrome-space-3);
+}
+
+.dc-ramps__row {
+  display: contents;
+}
+
+.dc-ramps__name {
+  margin: 0;
+  padding-inline-end: var(--chrome-space-3);
+}
+
+.dc-ramps__step {
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* On a narrow window the name stands over its row, and the swatches take what room there is. */
+@media (max-width: 40em) {
+  .dc-ramps {
+    grid-template-columns: repeat(var(--dc-steps, 11), minmax(0, 1fr));
+    gap: var(--chrome-space-2) var(--chrome-space-1);
+  }
+
+  .dc-ramps__row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .dc-ramps .dc-swatch {
+    inline-size: auto;
+    block-size: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* The tokens wait under one word. */
+.dc-tokens__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chrome-space-1);
+  min-block-size: var(--chrome-target);
+  color: var(--chrome-ink-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.dc-tokens__summary::-webkit-details-marker {
+  display: none;
+}
+
+.dc-tokens__chevron {
+  transition: rotate var(--decide-dur) var(--decide-ease);
+}
+
+.dc-tokens[open] .dc-tokens__chevron {
+  rotate: 90deg;
+}
+
+.dc-clusters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-6);
+  padding-block-start: var(--chrome-space-4);
+}
+
+.dc-cluster {
+  display: grid;
+  gap: var(--chrome-space-3);
+}
+
+.dc-cluster__name {
+  margin: 0;
+}
+
+.dc-cluster__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--chrome-space-3);
+}
+
+.dc-swatch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--dc-swatch);
+  block-size: var(--dc-swatch);
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--dc-colour);
+  box-shadow: 0 0 0 var(--glass-hairline, 1px) var(--dc-ring);
+  cursor: pointer;
+  transition:
+    opacity var(--decide-dur) var(--decide-ease),
+    box-shadow var(--decide-dur) var(--decide-ease);
+}
+
+/* The hit target, to the minimum, without changing what is drawn. */
+.dc-swatch::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--dc-swatch) - var(--chrome-target)) / 2);
+}
+
+.dc-swatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 calc(var(--chrome-space-1) / 2) var(--chrome-surface),
+    0 0 0 var(--chrome-space-1) var(--chrome-ink);
+}
+
+/* Five are in: the rest stand back until one is taken out. */
+.dc-swatch[data-spare] {
+  opacity: var(--decide-dim);
+  cursor: default;
+}
+
+.dc-swatch__n {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--chrome-space-2));
+  inset-inline-end: calc(-1 * var(--chrome-space-2));
+}
+
+.dc-swatch:focus-visible,
+.dc-slot:focus-visible,
+.dc-tokens__summary:focus-visible,
+.dc-clear:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-space-1);
+}
+
+/* ---------------------------------------------------------------- actions */
+
+.dc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--chrome-space-2) var(--chrome-space-3);
+  min-block-size: var(--chrome-target);
+}
+
+.dc-actions .decide-pick:disabled {
+  opacity: var(--decide-dim);
+}
+
+.dc-clear {
+  appearance: none;
+  margin: 0;
+  margin-inline-start: auto;
+  border: 0;
+  padding: var(--chrome-space-2);
+  background: none;
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  cursor: pointer;
+}
+
+.dc-clear:disabled {
+  opacity: var(--decide-dim);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-slot,
+  .dc-swatch,
+  .dc-tokens__chevron {
+    transition: none;
+  }
+}

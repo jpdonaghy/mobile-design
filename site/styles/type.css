@@ -1,0 +1,611 @@
+/*
+ * The Type page. Literal sizes are fine here; colours come from --chrome-* (the page) or
+ * --aura-* (the system's own). Everything that moves uses --foundation-dur and
+ * --foundation-ease, from foundation.css.
+ */
+
+/* A style's numbers, from its .type-r-<id> class (written by the page from the tokens), in
+   the system's own face. The gallery's own words stay in --chrome-font. */
+.type-set {
+  font-family: var(--aura-type-family);
+  font-size: var(--r-size);
+  font-weight: var(--r-weight);
+  line-height: var(--r-line);
+  letter-spacing: var(--r-track);
+  font-variant-numeric: lining-nums proportional-nums;
+}
+
+/* ------------------------------------------------------------------- stage */
+
+/*
+ * The stage's numbers are the role's, written by lib/type.ts on room:act:
+ *   --type-scale   its size over the largest role's     --type-size, --type-line   its own
+ *   --type-weight  its weight                           --type-track               its tracking
+ */
+/* The stage is one column, the full width between the page's gutters. */
+.demo-stage.type-stage--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* In redlines the loupe takes the same place, at the same width. */
+.type-stage--full .gc-loupe {
+  --chrome-loupe-w: 100%;
+}
+
+.type-words {
+  container-type: inline-size;
+  /* Display's size, as large as the column allows, every role in true proportion to it. The
+     widest name at its share of this is "Headline small" (24/40 of it): 3.914 times it in
+     Figtree, so at 23.5cqi it fills 92% of the column. On a short, wide window the second term
+     keeps the pager on the first screen (the ladder is 1.04 of this tall). Read by
+     .type-ladder, inside, so cqi is this block's width. */
+  --type-top: min(23.5cqi, max(48px, (100vh - 380px) * 0.96));
+}
+
+/* As tall as the largest role's capitals, with room under them for its descenders (0.215em
+   in Figtree). Every role stands on its baseline, so the caption and the pager never move. */
+.type-ladder {
+  position: relative;
+  /* The system's face: the name, its letters and the probe that measures it. */
+  font-family: var(--aura-type-family);
+  /* Air under the heading that grows with the name, and holds the name's hit area. */
+  margin-block-start: 0.1em;
+  font-size: var(--type-top);
+  block-size: 1cap;
+  padding-block-end: 0.24em;
+}
+
+.type-ladder__role {
+  position: absolute;
+  inset-inline-start: 0;
+  /* Padded so the smallest name is still easy to take: a little above, short of the heading,
+     and more below. The padding is taken off the offset, so the baseline stays put. */
+  inset-block-end: calc(var(--type-top) * 0.24 - 0.25em);
+  margin: 0;
+  padding-block: 0.08em 0.25em;
+  font-size: calc(var(--type-top) * var(--type-scale));
+  font-weight: var(--type-weight);
+  line-height: 1;
+  letter-spacing: var(--type-track);
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+  /* The hand can take it and walk the scale (lib/type.ts). */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  /* Only the size travels. The name, its weight and its tracking change at once, together. */
+  transition: font-size var(--foundation-dur) var(--foundation-ease);
+}
+
+/* While it is held, the size is the hand's. */
+.type-stage[data-type-held] .type-ladder__role {
+  cursor: grabbing;
+  transition: none;
+}
+
+/* Measures a name at 100px, unseen, so the hand never pushes one past the column. */
+.type-ladder__probe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  font-size: 100px;
+  line-height: 1;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The name waits, unseen, until its letters are ready to rise. Without script, or with
+   motion reduced, it is simply there. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .type-stage[data-type-still] .type-ladder__role {
+    visibility: hidden;
+  }
+}
+
+.type-words__caption {
+  display: grid;
+}
+
+.type-words__caption > * {
+  grid-area: 1 / 1;
+}
+
+.type-words__caption > [data-type-ghost] {
+  visibility: hidden;
+}
+
+/* The loupe's lists, one a role, lie in one place too: one with longer tokens, which wrap
+   in a narrow loupe, would otherwise make it taller and move the pager. */
+.type-stage .gc-loupe__specs {
+  display: grid;
+}
+
+.type-stage .gc-loupe__specs > .gc-spec {
+  grid-area: 1 / 1;
+}
+
+.type-stage .gc-loupe__specs > .gc-spec[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+
+/* The loupe has five rows of numbers to the room's four. */
+@media (min-width: 52.01em) {
+  .type-stage .gc-loupe {
+    --chrome-loupe-stage-h: clamp(176px, 100vh - 432px, 325px);
+  }
+}
+
+/* Nothing travels until the page is drawn, so a page opened on its tenth role opens there. */
+.type-stage[data-type-still] :is(.type-ladder__role, .type-loupe__figure) {
+  transition: none;
+}
+
+/*
+ * Letters that rise into place (lib/type.ts splits a word into these). Each letter has a box
+ * as wide as its advance in the plain word, so the boxes lie where the plain letters lie. The
+ * box is trimmed to the capitals and the baseline and clipped a little under it, below the
+ * descenders; the letter starts under that edge and rises.
+ */
+.type-rise-word {
+  white-space: nowrap;
+}
+
+.type-rise {
+  display: inline-block;
+  text-box: trim-both cap alphabetic;
+  clip-path: inset(-0.6em -0.6em -0.3em -0.6em);
+}
+
+.type-rise__in {
+  display: inline-block;
+  animation: type-rise var(--chrome-dur-medium) var(--chrome-ease-emph) var(--rise-delay, 0ms) both;
+}
+
+/* Laid out and waiting below the fold: the letters hold under their edge until it is seen. */
+[data-type-wait] .type-rise__in {
+  animation-play-state: paused;
+}
+
+@keyframes type-rise {
+  from {
+    translate: 0 1.2em;
+  }
+}
+
+/* ------------------------------------------------------------------- loupe */
+
+/* One line of the role, enlarged: its line box between two hairlines, its baseline a third,
+   and the size and the line height measured beside it. lib/type.ts sets --zoom, the largest
+   whole number up to 8 at which the line fits the loupe; 3, or 2 on a narrow loupe, without
+   script. */
+.type-loupe {
+  container-type: inline-size;
+  display: grid;
+  align-content: center;
+}
+
+.type-loupe__figure {
+  --zoom: 3;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 14px;
+  color: var(--chrome-ink);
+  font-family: var(--aura-type-family);
+  font-size: calc(var(--type-size) * var(--zoom));
+  font-weight: var(--type-weight);
+  line-height: calc(var(--type-line) * var(--zoom));
+  letter-spacing: var(--type-track);
+  transition:
+    font-size var(--foundation-dur) var(--foundation-ease),
+    line-height var(--foundation-dur) var(--foundation-ease),
+    letter-spacing var(--foundation-dur) var(--foundation-ease);
+}
+
+/* Two times on a narrow loupe, so the largest role still fits. */
+@container (max-width: 400px) {
+  .type-loupe__figure {
+    --zoom: 2;
+  }
+}
+
+/* The line box: its top and its bottom, across the well. */
+.type-loupe__figure::before,
+.type-loupe__figure::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 1px dashed color-mix(in srgb, var(--chrome-alert) 70%, transparent);
+}
+
+.type-loupe__figure::before {
+  inset-block-start: 0;
+}
+
+.type-loupe__figure::after {
+  inset-block-end: 0;
+}
+
+/* The baseline. An empty item sits with its bottom on the text's baseline; the line it draws
+   takes its height from there and its width from the figure. */
+.type-loupe__baseline {
+  align-self: baseline;
+  inline-size: 0;
+  block-size: 0;
+  margin-inline-start: -14px;
+}
+
+.type-loupe__baseline::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 1px solid var(--chrome-alert);
+}
+
+/* A measurement: a line with a tick at each end, and its number beside it. */
+.type-loupe__dim {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 9px;
+  border-block: 1px solid var(--chrome-alert);
+}
+
+.type-loupe__dim::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  inline-size: 1px;
+  background: var(--chrome-alert);
+}
+
+.type-loupe__dim--line {
+  align-self: stretch;
+}
+
+.type-loupe__dim--size {
+  align-self: center;
+  block-size: 1em;
+}
+
+.type-loupe__dim > span {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--chrome-alert);
+  font: 600 var(--chrome-text-xs) / 1 var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.type-loupe__dim--size > span {
+  inset-inline-end: calc(100% + 6px);
+}
+
+.type-loupe__dim--line > span {
+  inset-inline-start: calc(100% + 6px);
+}
+
+.type-loupe__text {
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- the tiles */
+
+/* What every tile's well holds: the card's inset on every side, and the render in the middle. */
+.type-well {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  padding: var(--chrome-card-inset);
+  color: var(--chrome-ink);
+}
+
+/* A tile that answers the pointer can be reached from the keyboard too. */
+.type-tile:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* The scale: one word at each size, on one start edge, its size beside it. */
+.type-scale {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 20px;
+  row-gap: 18px;
+}
+
+.type-scale__step {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.type-scale__size {
+  justify-self: end;
+  color: var(--chrome-ink-2);
+  font: 400 12px / 16px var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.type-scale__word {
+  font-weight: 700;
+}
+
+/* Three weights: the same two letters, side by side. */
+.type-weights {
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.type-weights__aa {
+  font: var(--r-weight) 40px / 44px var(--aura-type-family);
+}
+
+/* Tracking: the display word tightens to its own tracking while the pointer is on it, and
+   once by itself, the first time the tile is seen (data-type-breath, for one transition). */
+.type-well .type-tracking__word {
+  --r-track: 0em;
+  transition: letter-spacing var(--foundation-dur) var(--foundation-ease);
+}
+
+.type-tracking:is(:hover, :focus-visible, [data-type-breath]) .type-well .type-tracking__word {
+  --r-track: var(--aura-type-display-tracking, -0.02em);
+}
+
+/* Figures: the same amount twice. The hairline at each end shows which one jitters. */
+.type-figures {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: center;
+  gap: 18px 20px;
+}
+
+.type-figures__name {
+  justify-self: end;
+  color: var(--chrome-ink-2);
+  font: 400 12px / 16px var(--chrome-font);
+}
+
+.type-figures__amount {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.type-figures__amount::after {
+  content: '';
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 1em;
+  margin-inline-start: 6px;
+  vertical-align: -0.12em;
+  background: var(--chrome-alert);
+}
+
+/* Text size: a row in the system's roles, and the reader's setting under it. */
+.type-textsize {
+  --type-text-scale: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-content: stretch;
+  gap: 16px;
+}
+
+.type-textsize__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-self: center;
+  column-gap: 16px;
+}
+
+.type-textsize__row .type-set {
+  font-size: calc(var(--r-size) * var(--type-text-scale));
+  line-height: calc(var(--r-line) * var(--type-text-scale));
+}
+
+.type-textsize__lines {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.type-textsize__sub {
+  color: var(--chrome-ink-2);
+}
+
+/* At one and a half times and up, the value goes under the words, as the spec has rows do. */
+.type-textsize__row[data-stacked] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.type-textsize__control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.type-range {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  accent-color: var(--chrome-ink);
+}
+
+.type-range:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+.type-textsize__out {
+  min-inline-size: 4ch;
+  text-align: end;
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+/* As written: a kicker and a badge, in the case their strings have. */
+.type-written {
+  justify-items: start;
+  gap: 12px;
+}
+
+.type-written__kicker {
+  color: var(--chrome-ink-2);
+}
+
+.type-written__badge {
+  padding: 2px 8px;
+  border-radius: var(--chrome-radius-pill);
+  background: var(--aura-info-soft);
+  color: var(--aura-info-color);
+}
+
+/* Try it: the reader's words, drawn in the role they pick. */
+.type-try {
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-content: stretch;
+  gap: 16px;
+}
+
+/* One line of words, wrapped where the well ends: as tall as what is in it. */
+.type-try__field {
+  align-self: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-block-size: 100%;
+  field-sizing: content;
+  resize: none;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 0 10px;
+  border: 0;
+  border-block-end: 1px solid var(--chrome-line-strong);
+  border-radius: 0;
+  background: none;
+  color: var(--chrome-ink);
+  caret-color: var(--chrome-accent);
+  outline: 0;
+  transition:
+    font-size var(--foundation-dur) var(--foundation-ease),
+    line-height var(--foundation-dur) var(--foundation-ease),
+    letter-spacing var(--foundation-dur) var(--foundation-ease),
+    border-color var(--foundation-dur) var(--foundation-ease);
+}
+
+.type-try__field:focus-visible {
+  border-block-end-color: var(--chrome-accent);
+}
+
+.type-try__roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A flat chip: a hairline, and the ink fills it when it is on. Its weight never changes. */
+.type-chip {
+  box-sizing: border-box;
+  block-size: 30px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--chrome-radius-pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--chrome-line-strong);
+  color: var(--chrome-ink);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  cursor: pointer;
+  transition:
+    background-color var(--foundation-dur) var(--foundation-ease),
+    color var(--foundation-dur) var(--foundation-ease),
+    box-shadow var(--foundation-dur) var(--foundation-ease);
+}
+
+.type-chip[aria-pressed='true'] {
+  background: var(--chrome-ink);
+  box-shadow: inset 0 0 0 1px var(--chrome-ink);
+  color: var(--chrome-surface-raised);
+}
+
+.type-chip:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* Slots: each name in its own style, in rows of the ones that share a geometry. */
+.type-slots {
+  grid-template-columns: auto minmax(0, auto);
+  align-items: baseline;
+  column-gap: 20px;
+  row-gap: 10px;
+}
+
+.type-slots__group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.type-slots__geometry {
+  justify-self: end;
+  color: var(--chrome-ink-2);
+  font: 400 12px / 16px var(--chrome-font);
+  white-space: nowrap;
+}
+
+.type-slots__names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 18px;
+}
+
+/* On a phone the grid is one column: the setting needs the height of two rows, the slots
+   three, and each amount goes under its name. */
+@container (max-width: 26em) {
+  .type-grow {
+    grid-row: span 2;
+  }
+
+  .type-tall {
+    grid-row: span 3;
+  }
+
+  .type-figures {
+    grid-template-columns: auto;
+    gap: 6px;
+  }
+
+  .type-figures__name {
+    justify-self: start;
+  }
+
+  .type-figures__amount + .type-figures__name {
+    margin-block-start: 14px;
+  }
+}
+
+/* ----------------------------------------------------------- reduced motion */
+
+/* With motion reduced the page is still: sizes change at once and no letter rises. */
+@media (prefers-reduced-motion: reduce) {
+  .type-ladder__role,
+  .type-loupe__figure,
+  .type-well .type-tracking__word,
+  .type-try__field {
+    transition: none;
+  }
+
+  .type-rise__in {
+    animation: none;
+  }
+}

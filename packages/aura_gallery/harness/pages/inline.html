@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="light" dir="ltr" data-text-scale="1" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inline specimens</title>
+  <style>
+    body { margin: 0; padding: 40px; font: 16px/1.5 system-ui, sans-serif; color: #333; background: #f4f4f6; max-width: 640px; }
+    /* Sized by its content: width from the column, height from Flutter. */
+    [data-specimen] { position: relative; overflow: hidden; border-radius: 16px; outline: 1px dashed #99a; }
+  </style>
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <p>A docs page with specimens inline. Each host has a width and no height; the view takes the height its content needs.</p>
+  <div id="i1" data-specimen="probe" data-variant="default" data-mode="inline" data-fit="content"></div>
+  <p>Text after the first specimen.</p>
+  <div id="i2" data-specimen="probe" data-variant="accent" data-mode="inline" data-fit="content" style="width: 320px"></div>
+  <p>Text after the second specimen.</p>
+</body>
+</html>

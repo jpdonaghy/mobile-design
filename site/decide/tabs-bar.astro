@@ -1,0 +1,14 @@
+---
+// A rail of four tabs, the second chosen. `label`: the line is as wide as the label, as the spec has it. `tab`: the reference's line, 3 thick, round on top, the whole tab, on the rail's line, 16 inside each side and 4 between tabs.
+import './render.css';
+import TabsRail from './tabs/TabsRail.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const four = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+---
+
+<div class="dr tbs" data-option={option.id} role="group" aria-label={`Tabs, ${option.label.toLowerCase()}`}>
+  <TabsRail names={four} bar={option.id === 'tab' ? 'tab' : 'label'} />
+</div>

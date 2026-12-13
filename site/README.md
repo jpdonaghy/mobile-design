@@ -1,0 +1,137 @@
+# The site
+
+The gallery and the documents of Aura, built with Astro. Every page is static.
+Run it from the repository root with `npm run dev`.
+
+## What is here
+
+- `pages/` holds the pages. A component page is `pages/components/[id]`. Its spec is
+  one level down, at `pages/components/[id]/spec`. Foundations, Board, Decide, Room,
+  Parts, Field and Logo each have a folder.
+- `components/` holds the Astro parts the pages share, such as `ComponentPage`,
+  `Room`, `Exploded` and `UseReel`.
+- `lib/` holds the scripts and data. Many pages have one script of their own here.
+- `styles/` holds the style sheets. `aura-tokens.css` is generated.
+- `decide/` holds one card for each decision that can be drawn.
+- `layouts/Demo.astro` is the frame of every page.
+
+`../chrome/` is the gallery's own glass material and controls. It is live: the site
+imports it from many files. It is not the design system.
+
+The site is always dark. Light and dark apply only to the components drawn on it.
+
+## A component page
+
+A page is made from the spec, the specimen list and three optional kinds of file.
+Nothing here needs an index. Each kind is found by a glob.
+
+**Exploded model.** Add `lib/exploded-models/<id>.ts` with a default export of a
+`Model` (see `lib/exploded-types.ts`). Copy a short one such as `badge.ts`. The page
+shows it when the file exists. The ids of its pieces are the ids the widget gives its
+`AuraPart`. `npm run pieces` lists the components that name their parts and have no
+model yet. Nothing checks that a model's pieces match the widget. `button` and `switch`
+have models that only the lab shows (`STUDY_ONLY` in `lib/exploded-models.ts`).
+
+**Scene pick.** A scene is a Dart file in `packages/aura_gallery/lib/scenes/`. After
+adding or changing one, run `node tools/scenes.mjs`. Then say where a component
+stands with `lib/scene-picks/<id>.json`. The shape is described at the top of
+`lib/scenes.ts`. Without a file the component stands alone in every phone. Run
+`node tools/scenes.mjs --check` to find a pick that names a scene, slot or variant
+that does not exist.
+
+**Usage pictures.** The file `lib/use-pictures/<id>.json` is optional. It says which
+variant to draw for the component itself and for each component named under "Use it
+when" and "Not when". The shape is at the top of `lib/use-rows.ts`. Without a file the
+first variant is drawn. A variant name that does not exist falls back to the first
+one on the page; `node tools/pieces.mjs --check`, one of the gates, fails on it.
+
+**Two lists to keep.**
+- `lib/screens.ts`, `OWN`: a specimen that draws a whole screen of its own needs a
+  line with its size. Without it the phone is the common size and the screen is drawn
+  at the wrong size.
+- `lib/hues.ts`, `FAMILIES`: a new family folder in `specs/components` needs a line.
+  Without it the page takes the blue ramp.
+
+## Decide
+
+The page reads `specs/decisions.json`. A decision can be drawn when its status is
+`open` or `decided` and it has options. It gets a card when a file
+`decide/<id>.astro` exists, which is given one option at a time. A file
+`decide/<id>.reference.astro` may show something to compare with.
+
+The page draws a card only for a batch that still has an open decision, and for the
+newest batch. Older decided cards show as a line under Settled. The dots' colours have
+a card of their own (`components/DotColoursCard.astro`). A decision with no file is
+left out with no message, and the Board counts only the ones that have a file. A pick
+is written to the record by the dev endpoints, so it works under `npm run dev` only.
+
+## Switches
+
+These go in the address. The first block is read by an inline script in
+`layouts/Demo.astro` before the first paint.
+
+| Switch | What it does | Read in |
+|---|---|---|
+| `?theme=light\|dark` | theme of the components | `layouts/Demo.astro` |
+| `?dir=rtl` | reading direction | `layouts/Demo.astro` |
+| `?glass=solid` | glass off | `layouts/Demo.astro` |
+| `?adapt=off` | glass keeps the page theme | `layouts/Demo.astro` |
+| `?guard=0..1` | text guard on glass | `layouts/Demo.astro` |
+| `?t=<n>` | holds the canvas still | `layouts/Demo.astro` |
+| `?redlines=on` | redlines open | `layouts/Demo.astro` |
+| `?act=<n>` | starts on that variant | `layouts/Demo.astro` |
+| `?density` `?radius` `?card` `?material` `?motion` | the system's axes | `layouts/Demo.astro` |
+| `?text=<scale>` | text size | `layouts/Demo.astro` |
+| `?face=open` | the open typeface | `layouts/Demo.astro` |
+| `?dots=canvas` | the word's dots as a canvas draws them | `lib/canvases.ts` |
+| `?release=off\|scatter` | the word keeps its dots, or they spread | `lib/canvases.ts`, `lib/dots.ts` |
+| `?reveal=off` | cards stand where they are | `styles/rise.css` |
+| `?wheel=off` | the page's own wheel | `lib/wheel.ts` |
+| `?hue=one` | the water in one ramp | `lib/particles.ts` |
+| `?shoot=off\|often` | shooting stars | `lib/dots.ts` |
+| `?backdrop=water\|maple\|hole` | which scene stands behind | `lib/canvases.ts` |
+| `?edge=off` | no light round what is lit on a phone | `lib/edge-aura.ts` |
+| `?size=<n>` | dot size | `lib/dots.ts` |
+| `?colours=<name>` | the dots' colours | `lib/particles.ts` |
+| `?tune=` `?tunepanel=` | retune capsules or panels | `layouts/Demo.astro` |
+| `?config=1` | opens the sandbox controls | `lib/config.ts` |
+| `?fps=1` | shows the frame gauge | `lib/gauge.ts` |
+| `?logo=<letter or name>` | which logo fan | `lib/head-logo.ts` |
+| `?slow=on` | slow glass, lab glass only | `lib/lab-glass.ts` |
+| `?wash=0..1` | how far scenes wash back, lab scenes only | `lib/lab-scenes.ts` |
+| `?bg=` `?scheme=` | backdrop and glass scheme, lab front page only | `pages/lab/index.astro` |
+| `?tilt` `?hole` `?shadow` `?grain` `?view` `?light` | black hole study | `lib/blackhole.ts` |
+| `?habit` `?wind` `?leaves` `?wood` `?moon` `?seed` | maple study | `lib/maple.ts` |
+| `?tilt` `?yaw` `?gap` `?outTilt` `?outYaw` `?most` | exploded view tuning | `lib/exploded.ts` |
+
+`?hue` means two things. On every page, `?hue=one` colours the water. On the black
+hole study, `?hue=blue` or `amber` colours the hole.
+
+Most of these are written down only here and in comments in the files above.
+
+## Lab pages
+
+These are the owner's studies. They stay unless he says otherwise.
+
+| Page | What it is |
+|---|---|
+| `lab/` | glass settings side by side |
+| `lab/backdrops/` | glass samples over every kind of backdrop. The measuring tools use it |
+| `lab/blackhole/` | the black hole backdrop behind a page |
+| `lab/maple/` | the maple backdrop behind a page |
+| `lab/motion/` | the gallery's ways of moving, each behind a switch |
+| `lab/glass/` | the liquid glass drawn by the Flutter gallery |
+| `lab/scenes/` | every scene in a phone, with its slots. Where scenes are looked at before a page uses one |
+| `lab/when/` | ways to draw the usage cards. One was picked and is in use |
+| `lab/exploded/` | the exploded view on the button, the switch and the date picker |
+
+Only `lab/` is in search. The others are reached by their address.
+
+## Dev plumbing
+
+- `now.json` lists what is in flight, for the Board page. It is local, git-ignored and
+  written by hand. Without it the list is empty.
+- `tools/dev-endpoints.mjs` is loaded by `astro.config.mjs`. Under `npm run dev` it
+  takes two posts: `__aura/decide` writes a pick to `specs/decisions.json`, and
+  `__aura/review` writes a note or a certification to `reviews/<id>.md` and the spec.
+  A built site has neither.

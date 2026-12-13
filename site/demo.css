@@ -1,0 +1,932 @@
+/* Demo sandbox styles. Not part of the kit, so literals are fine here; still no gradients. */
+
+html {
+  background: var(--chrome-surface);
+  color: var(--chrome-ink);
+  font-family: var(--chrome-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.demo-dust {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.demo-main {
+  position: relative;
+  /* The header floats over the page: pull the content up underneath it. */
+  margin-top: calc(-1 * var(--chrome-masthead-h));
+}
+
+/* ---------------------------------------------------------- material page */
+
+/* The word on the dust field is the display. The hero is only what you can do: the
+   search bar, in the middle of the window, on glass. */
+.demo-hero {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: calc(var(--chrome-masthead-h) + 24px) 6vw 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+}
+
+/* Said, not shown. */
+.demo-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.demo-hero__actions {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* One set of samples stays put in the middle of the window while every backdrop in
+   .demo-backdrops scrolls behind it. */
+.demo-backdrops {
+  position: relative;
+}
+
+.demo-pin {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 100vh;
+  margin-bottom: -100vh;
+  padding: 0 6vw;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.demo-pin > * {
+  pointer-events: auto;
+}
+
+.demo-band {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 80vh;
+  overflow: clip;
+}
+
+.demo-band--tall {
+  min-height: 130vh;
+}
+
+.demo-band--room {
+  background: var(--chrome-surface);
+}
+
+.demo-band__label {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #000000;
+  color: #ffffff;
+  font: 500 11px/1.4 var(--chrome-font-mono);
+}
+
+.demo-band > canvas,
+.demo-band__fills {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-band__fills {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.demo-band--white { background: #ffffff; }
+.demo-band--black { background: #000000; }
+
+.demo-specimen {
+  position: relative;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.demo-specimen__capsule {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--chrome-control-h);
+  padding: 0 16px;
+  border: 0;
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  text-decoration: none;
+}
+
+.demo-specimen__round {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+}
+
+.demo-specimen__chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font);
+}
+
+.demo-specimen__panel {
+  box-sizing: border-box;
+  width: min(340px, 100%);
+  padding: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.demo-specimen__panel strong {
+  font: 600 var(--chrome-text-md) / 1.2 var(--chrome-font);
+}
+
+.demo-specimen__panel span {
+  font: 400 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+  color: var(--glass-ink-quiet);
+}
+
+/* -------------------------------------------------------------- room page */
+
+.demo-stage {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: calc(var(--chrome-masthead-h) + 24px) 6vw 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6vw;
+}
+
+.demo-stage__start {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+/* The words and the loupe share one place, as tall as the taller of them, so the pager
+   under them stays where it is whichever is up. */
+.demo-stage__swap {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.demo-stage__swap > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.demo-stage__words {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  /* They go as the loupe comes, on its clock. Faded, not hidden: the page's heading is
+     among them, and the page still has to say what it is. */
+  transition: opacity var(--chrome-loupe-dur) var(--chrome-loupe-ease);
+}
+
+:root[data-redlines='on'] .demo-stage__words {
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.demo-stage__words .gc-kicker {
+  margin-bottom: -6px;
+}
+
+.demo-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The gallery's leader line, stood in for: from the component on the phone to the label. */
+.demo-leader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: var(--chrome-alert);
+  stroke-width: 1px;
+  fill: var(--chrome-alert);
+}
+
+.demo-leader circle {
+  stroke: var(--chrome-surface-raised);
+  stroke-width: 1.5px;
+}
+
+.demo-callout {
+  position: absolute;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.demo-leader,
+.demo-callout .gc-callout {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--chrome-loupe-dur) var(--chrome-loupe-ease),
+    visibility 0s var(--chrome-loupe-dur);
+}
+
+:root[data-redlines='on'] .demo-leader,
+:root[data-redlines='on'] .demo-callout .gc-callout {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.demo-leader[data-demo-off],
+.demo-callout[data-demo-off] {
+  display: none;
+}
+
+.demo-below {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  padding: 24px 6vw 0;
+}
+
+
+.demo-below .gc-colophon {
+  margin-top: 36px;
+}
+
+.gc-colophon a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.demo-stage__name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.demo-stage__caption {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--chrome-ink-2);
+}
+
+.demo-phone {
+  --phone-h: min(852px, calc(100vh - var(--chrome-masthead-h) - 64px));
+  height: var(--phone-h);
+  aspect-ratio: 393 / 852;
+  border-radius: calc(var(--phone-h) * 0.066);
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--chrome-ink) 14%, transparent),
+    0 0 0 10px var(--chrome-surface-raised),
+    0 0 0 11px color-mix(in srgb, var(--chrome-ink) 16%, transparent),
+    0 40px 90px color-mix(in srgb, var(--chrome-shadow) 22%, transparent);
+}
+
+.demo-phone canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Side by side, the start side has to fit the window: the loupe's stage gives up height
+   first, so the pager stays on the first screen. */
+@media (min-width: 52.01em) {
+  .demo-stage .gc-loupe {
+    --chrome-loupe-stage-h: clamp(176px, 100vh - 392px, 325px);
+  }
+}
+
+@media (max-width: 52em) {
+  .demo-stage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .demo-stage__start {
+    justify-self: stretch;
+  }
+}
+
+/* -------------------------------------------------------------- parts page */
+
+.demo-parts {
+  box-sizing: border-box;
+  display: grid;
+  gap: 72px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: calc(var(--chrome-masthead-h) + 48px) 6vw 0;
+}
+
+.demo-part {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--chrome-masthead-h) + 24px);
+}
+
+.demo-part__head {
+  display: grid;
+  gap: 8px;
+}
+
+.demo-part__head p:not(.gc-kicker) {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.demo-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 32px;
+  align-items: start;
+}
+
+.demo-pair figure {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+}
+
+/* The name of each of a pair, over it, so it is in view with the top of what it names. */
+.demo-pair figcaption {
+  order: -1;
+  color: var(--chrome-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.demo-leads--short {
+  height: 240px;
+}
+
+/* The flat chip, at the capsule's size and shape, so that only the glass differs. */
+.demo-flat {
+  --glass-radius: var(--chrome-radius-pill);
+}
+
+/* A panel holding text: the card's inset on every side. */
+.demo-sheet {
+  box-sizing: border-box;
+  padding: var(--chrome-card-inset);
+}
+
+.demo-sheet--line {
+  justify-self: start;
+}
+
+/* Four labels over a moving picture, each with a line into its dot. */
+.demo-leads {
+  position: relative;
+  height: 280px;
+  direction: ltr;
+}
+
+.demo-leads canvas {
+  border-radius: 28px;
+}
+
+.demo-leads svg {
+  stroke: #ffffff;
+  stroke-width: 1.5px;
+  fill: #ffffff;
+}
+
+.demo-leads__at {
+  position: absolute;
+}
+
+.demo-leads__at--start {
+  translate: 0 -50%;
+}
+
+.demo-leads__at--end {
+  translate: -100% -50%;
+}
+
+.demo-leads__at--bottom {
+  translate: -50% -100%;
+}
+
+.demo-leads__at--top {
+  translate: -50% 0;
+}
+
+/* The stub's theme reveal: new state wipes in from the toggle; nothing cross-fades. */
+:root.is-theming::view-transition-old(root),
+:root.is-theming::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* --------------------------------------------------------------- lab page */
+
+.demo-lab {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: calc(var(--chrome-masthead-h) + 8px) 16px 16px;
+}
+
+.demo-lab__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lab-cols, 4), 1fr);
+  gap: 12px;
+}
+
+.demo-lab__cell {
+  position: relative;
+  margin: 0;
+  height: 250px;
+  border-radius: 14px;
+  overflow: clip;
+}
+
+:root[data-demo-bg='flat'] .demo-lab__cell { background: var(--lab-bg); }
+:root[data-demo-bg='flat'] .demo-lab__cell canvas { display: none; }
+
+.demo-lab__cell canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-lab__capsule {
+  position: absolute;
+  top: 22px;
+  left: 28px;
+}
+
+.demo-lab__round {
+  position: absolute;
+  top: 18px;
+  right: 28px;
+}
+
+.demo-lab__panel {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 84px;
+  width: auto;
+  padding: 18px 20px;
+}
+
+.demo-lab__chip {
+  position: absolute;
+  top: 29px;
+  right: 96px;
+}
+
+.demo-lab__cell figcaption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #000000;
+  color: #ffffff;
+  font: 500 11px/1.4 var(--chrome-font-mono);
+}
+
+/* ------------------------------------------------------------ frost record */
+
+
+/* ------------------------------------------------------- sandbox controls */
+
+/* One button, bottom left; the strip opens beside it. */
+.demo-config {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a9abb3;
+  font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.demo-config__toggle {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #17181c;
+  color: inherit;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+  cursor: pointer;
+}
+
+.demo-config__toggle:hover,
+.demo-config__toggle[aria-expanded='true'] {
+  color: #ffffff;
+}
+
+.demo-config__toggle:focus-visible {
+  outline: 2px solid #6ea8ff;
+  outline-offset: 1px;
+}
+
+.demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #17181c;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+}
+
+.demo-controls[hidden] {
+  display: none;
+}
+
+.demo-controls span {
+  padding: 0 6px 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+}
+
+.demo-controls span:first-child {
+  padding-left: 6px;
+}
+
+.demo-controls input[type='range'] {
+  width: 84px;
+  margin: 0;
+  accent-color: #ffffff;
+}
+
+.demo-controls output {
+  min-width: 30px;
+  padding-right: 4px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-controls button {
+  appearance: none;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-controls button:hover {
+  color: #ffffff;
+}
+
+.demo-controls button[aria-pressed='true'] {
+  background: #33353d;
+  color: #ffffff;
+}
+
+.demo-controls button:focus-visible {
+  outline: 2px solid #6ea8ff;
+  outline-offset: 1px;
+}
+
+/* The frame-rate gauge: bottom right, in the top layer, so it reads over search. */
+.demo-fps {
+  position: fixed;
+  inset: auto 12px 12px auto;
+  margin: 0;
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: #17181c;
+  color: #ffffff;
+  font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+
+.demo-fps:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.demo-fps canvas {
+  width: 180px;
+  height: 24px;
+  border-radius: 4px;
+  background: #24262c;
+}
+
+@media (max-width: 40em) {
+  .demo-config {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ logo */
+
+/* Logo studies. Each mark's colours are custom properties set by the page, so a mark on a
+   forced ground (.demo-logo-dark, .demo-logo-light) takes that ground's colours. */
+.demo-logo {
+  position: relative;
+  box-sizing: border-box;
+  padding: calc(var(--chrome-masthead-h) + 72px) 6vw 120px;
+  display: grid;
+  gap: 120px;
+}
+
+.demo-logo__study {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 32px 5vw;
+  align-items: start;
+}
+
+.demo-logo__words h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.demo-logo__words p {
+  margin: 12px 0 0;
+  max-width: 30ch;
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--chrome-ink-2);
+}
+
+.demo-logo__board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.demo-logo__cell {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 220px;
+  padding: 28px 20px 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--chrome-line);
+}
+
+.demo-logo__cell--hero {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.demo-logo__cell--wide {
+  grid-column: span 2;
+}
+
+/* The mark on the other ground. The one that matches the page would only repeat the first cell. */
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) .demo-logo__cell.demo-logo-dark,
+:root:not([data-theme='dark'], [data-chrome-theme='dark']) .demo-logo__cell.demo-logo-light {
+  display: none;
+}
+
+.demo-logo__cell figcaption {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  font: 500 11px/1.4 var(--chrome-font-mono);
+  color: var(--chrome-ink-2);
+}
+
+.demo-logo__cell.demo-logo-dark {
+  background: #111216;
+  box-shadow: none;
+}
+
+.demo-logo__cell.demo-logo-dark figcaption {
+  color: #d3d5da;
+}
+
+.demo-logo__cell.demo-logo-light {
+  background: #f3f3f4;
+  box-shadow: none;
+}
+
+.demo-logo__cell.demo-logo-light figcaption {
+  color: #43464e;
+}
+
+/* The cursive word is wide: it gives way to a narrow cell, and takes more of the large one. */
+.demo-logo__script {
+  max-width: 100%;
+  height: auto;
+}
+
+.demo-logo__cell--hero .demo-logo__mark.demo-logo__script {
+  width: min(430px, 100%);
+}
+
+
+/* A mark keeps the size it was drawn for; only the large one gives way to a narrow cell. */
+.demo-logo__mark {
+  display: block;
+  flex: none;
+}
+
+.demo-logo__cell--hero .demo-logo__mark {
+  width: min(260px, 100%);
+  height: auto;
+}
+
+/* The mark as the first letter of the word: the rest of the word is type, set on the mark's
+   own baseline. The page works out the sizes; see site/pages/logo. */
+.demo-logo__word {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--logo-ink);
+}
+
+.demo-logo__word .demo-logo__mark {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+/* One treatment: the word large, and under it the word and the letter small. */
+.demo-logo__stack {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-width: 100%;
+}
+
+.demo-logo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 22px;
+  max-width: 100%;
+}
+
+/* Four across, or two where there is no room for four. */
+.demo-logo__four {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  place-items: center;
+  justify-content: center;
+  gap: 28px 44px;
+  max-width: 100%;
+}
+
+.demo-logo__cell--full {
+  grid-column: 1 / -1;
+}
+
+.demo-logo__sizes {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.demo-logo__sizes--apart {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 64px;
+}
+
+.demo-logo__sizes > span {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.demo-logo__sizes small {
+  font: 500 11px/1 var(--chrome-font-mono);
+  color: var(--chrome-ink-2);
+}
+
+.demo-logo__icon {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 30px;
+  background: #111216;
+  /* On a dark page the tile would vanish into it: a hairline holds its edge. */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+/* The header's lockup: the name in its script, then a word in the header's own type. The
+   script is set in a line of that type, the size and weight of the header's title, so the
+   two stand on one baseline whatever the face is. */
+.demo-lockup {
+  display: block;
+  font: 700 var(--chrome-text-md) / 1 var(--chrome-font);
+}
+
+.demo-lockup .demo-logo__mark {
+  display: inline-block;
+}
+
+/* The name is Latin script: the lockup reads from the left on any page.
+   A script's capital stands far above its small letters, so with its words on the pill's
+   centre line the name rides high. The lockup is lowered as one, keeping its one baseline:
+   padding at the top of the pill moves what is centred in it down by half as much. */
+.gc-wordmark:has(.demo-lockup) {
+  direction: ltr;
+  padding-block-start: calc(2 * var(--demo-lockup-drop, 2px));
+}
+
+/* Under this the board takes the whole width, and the words sit above it. */
+@media (max-width: 84em) {
+  .demo-logo__study {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 52em) {
+  .demo-logo__four {
+    grid-template-columns: repeat(2, max-content);
+    gap: 22px 28px;
+  }
+
+  .demo-logo__board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Half a phone's width has to hold the header's pill. */
+  .demo-logo__cell {
+    padding-inline: 8px;
+  }
+}

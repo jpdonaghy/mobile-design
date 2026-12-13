@@ -1,0 +1,106 @@
+---
+// A section's head on a page 320 wide: its title at the start (18/24 semibold) and, at the end, the word
+// that opens a menu (16/24 medium, a 20 chevron 4 after it). Under it a card with two rows and a text
+// button, "See all shifts", which is link blue in both options: it is there to compare with.
+// `link`: the text button's colour, and the reference's for a button with no fill. Link blue (#334DC7
+// light, #A8BFFF dark). `ink`: ours, as the action menu is built. The action colour (#121524 light, #F0F2F6
+// dark), which is also the colour of plain text. Drawn at 1.2 times.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr mw" data-option={option.id} role="img" aria-label={`The word that opens a menu: ${option.label.toLowerCase()}`}>
+  <div class="mw__page">
+    <div class="mw__head">
+      <span class="mw__title">Shifts</span>
+      <span class="mw__word">
+        This week
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5.5 8L10 12.5L14.5 8" /></svg>
+      </span>
+    </div>
+    <div class="mw__card">
+      <div class="mw__row"><span>Mon 14</span><span>9:00 to 17:00</span></div>
+      <div class="mw__row"><span>Wed 16</span><span>12:00 to 20:00</span></div>
+      <span class="mw__link">See all shifts</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .mw {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .mw__page {
+    zoom: 1.2;
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding: 20px 16px;
+    border-radius: 20px;
+    background: var(--dr-paper);
+  }
+  .mw__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 48px;
+  }
+  .mw__title {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--dr-ink-1);
+  }
+  .mw__word {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-link);
+  }
+  .mw[data-option='ink'] .mw__word {
+    color: var(--dr-action);
+  }
+  .mw__word svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mw__card {
+    padding: 8px 16px 12px;
+    border-radius: 14px;
+    background: var(--dr-surface);
+  }
+  .mw__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 48px;
+    border-block-end: 1px solid var(--dr-line);
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .mw__row span:last-child {
+    color: var(--dr-ink-2);
+  }
+  .mw__link {
+    display: block;
+    padding-block-start: 12px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-link);
+  }
+</style>

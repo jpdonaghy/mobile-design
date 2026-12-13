@@ -1,0 +1,27 @@
+---
+// The top of a phone-wide page: a heading, the rail, a heading and two rows. A line runs down
+// the page's margin. `margin`: the rail keeps the margin, so the first tab starts on it.
+// `label`: the first tab starts 4 from the edge, so its label is on the margin. `edge`: no
+// margin, the first tab at the screen's edge.
+import './render.css';
+import TabsBase from './tabs/TabsBase.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const names = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+const inset = option.id === 'edge' ? '0px' : option.id === 'label' ? 'calc(var(--aura-space-pad-screen, 20px) - var(--aura-space-s4, 16px))' : 'var(--aura-space-pad-screen, 20px)';
+---
+
+<div class="dr tp" data-option={option.id} role="group" aria-label={`Tabs on a page, ${option.label.toLowerCase()}`}>
+  <div class="tp__col tp__col--page">
+    <span class="tp__guide" aria-hidden="true"></span>
+    <div class="tp__block"><span class="tp__line tp__line--head"></span></div>
+    <TabsBase names={names} selected={0} inset={inset} />
+    <div class="tp__block">
+      <span class="tp__line tp__line--head"></span>
+      <span class="tp__line tp__line--wide"></span>
+      <span class="tp__line"></span>
+    </div>
+  </div>
+</div>

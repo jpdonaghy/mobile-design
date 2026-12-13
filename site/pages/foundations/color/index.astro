@@ -1,0 +1,255 @@
+---
+import Demo from '../../../layouts/Demo.astro';
+import ColorFan from '../../../components/ColorFan.astro';
+import ColorRules from '../../../components/ColorRules.astro';
+import BentoGrid from '../../../../chrome/components/BentoGrid.astro';
+import BentoTile from '../../../../chrome/components/BentoTile.astro';
+import Colophon from '../../../../chrome/components/Colophon.astro';
+import { href } from '../../../lib/paths.ts';
+import { specDocHref, spec as specOf } from '../../../lib/specs.ts';
+import tokens from '../../../../tokens/aura.tokens.json';
+import { BRIGHTNESSES, groups, parseColour, primitives, ratio, tail, type ColorToken } from './_color.ts';
+import '../../../styles/aura-tokens.css';
+import '../../../styles/foundation.css';
+import '../../../styles/color.css';
+
+// The hero is the wheel (components/ColorFan.astro); this page's own data is for the tiles under it.
+const GROUPS = groups(tokens.color);
+const ALL = GROUPS.flatMap((g) => g.tokens);
+const BY_NAME = new Map(ALL.map((t) => [t.name, t]));
+const tok = (name: string): ColorToken => {
+  const t = BY_NAME.get(name);
+  if (!t) throw new Error(`tokens/aura.tokens.json has no colour "${name}"`);
+  return t;
+};
+
+/* ------------------------------------------------------------------ tiles */
+
+/** Two at once: the same small screen, light and dark. The gallery shows the default palette only. */
+const screens = BRIGHTNESSES;
+
+const INKS = ['ink.primary', 'ink.secondary', 'ink.tertiary', 'ink.quaternary', 'ink.onInverse'].map(tok);
+const GROUNDS = ['surfaces.paper', 'surfaces.canvas', 'surfaces.surface', 'surfaces.surface2', 'surfaces.inverse'].map(tok);
+const pick = { ink: INKS[3]!, ground: GROUNDS[1]! };
+
+const STATUSES = [
+  { id: 'positive', word: 'Positive' },
+  { id: 'warning', word: 'Warning' },
+  { id: 'negative', word: 'Negative' },
+  { id: 'info', word: 'Info' },
+].map((s) => ({ ...s, color: tok(`${s.id}.color`).prop, soft: tok(`${s.id}.soft`).prop }));
+
+// The ring: seven parts of unequal size, so it reads as a chart. Lengths are along the
+// middle of the stroke, in the drawing's own units.
+const RING = { r: 70, width: 36, size: 200 };
+const ringC = 2 * Math.PI * RING.r;
+const shares = [22, 18, 16, 14, 12, 10, 8];
+const total = shares.reduce((a, b) => a + b, 0);
+const ringParts = shares.map((share, i) => {
+  const at = shares.slice(0, i).reduce((a, b) => a + b, 0) / total;
+  const token = tok(`charts.categorical.series${i + 1}`);
+  return { name: token.name, prop: token.prop, a: at * ringC, l: (share / total) * ringC, angle: at * 360 };
+});
+const seamLine = { from: RING.r - RING.width / 2 - 1, to: RING.r + RING.width / 2 + 1 };
+
+const DAYS = [9, 10, 11, 12, 13, 14, 15];
+const PICKED = { from: 1, to: 3 };
+
+const { ramps: RAMPS } = primitives(tokens.ramp);
+
+// Cool grey: the cool neutral ramp, each step's number in whichever ink reads better on it.
+const inkOn = (hex: string): 'primary' | 'onInverse' => {
+  const [fill, dark, light] = [hex, tok('ink.primary').values.cool.light, tok('ink.onInverse').values.cool.light].map(parseColour);
+  return fill && dark && light && ratio(dark, fill) < ratio(light, fill) ? 'onInverse' : 'primary';
+};
+const RAMP = (RAMPS.find((r) => r.id === 'coolNeutral')?.steps ?? []).map((s) => ({ ...s, ink: inkOn(s.value) }));
+
+const summary = specOf('color')?.summary ?? '';
+const docHref = specDocHref('color') ?? href();
+---
+
+<Demo title="Color" word="field" hue="cool-neutral">
+  <ColorFan />
+
+  <section class="demo-below color-below" aria-label="More of color">
+    <BentoGrid label="More of color">
+      <BentoTile label="Two at once" note="Light and dark" span="2x2">
+        <div class="color-well color-four">
+          {
+            screens.map((brightness) => (
+              <div class="color-four__screen" data-theme={brightness}>
+                <div class="color-four__card">
+                  <span class="color-four__title">Morning run</span>
+                  <span class="color-four__quiet">Riverside loop</span>
+                  <span class="color-four__actions">
+                    <span class="color-four__button">Start</span>
+                    <span class="color-four__link">Route</span>
+                  </span>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Contrast" note="Pick an ink and a ground" span="2x1">
+        <div class="color-well color-contrast" style={`--pick-ink:var(${pick.ink.prop});--pick-ground:var(${pick.ground.prop})`} data-color-contrast>
+          <div class="color-contrast__ground">
+            <span class="color-contrast__line" data-color-pick-name>{pick.ink.name}</span>
+          </div>
+          <div class="color-contrast__side">
+            <p class="color-contrast__ratio" aria-live="polite">
+              <span class="color-contrast__number" data-color-pick-ratio></span>
+              <span class="color-contrast__mark" data-color-pick-mark>
+                <svg class="color-icon" viewBox="0 0 16 16" aria-hidden="true" data-mark="pass"><path d="m3.5 8.5 3 3 6-7"></path></svg>
+                <svg class="color-icon" viewBox="0 0 16 16" aria-hidden="true" data-mark="fail"><path d="m4.5 4.5 7 7m0-7-7 7"></path></svg>
+                <span data-color-pick-word></span>
+              </span>
+            </p>
+            <div class="color-contrast__row" role="group" aria-label="Ink">
+              {
+                INKS.map((t) => (
+                  <button class="color-dot" type="button" style={`--dot:var(${t.prop})`} aria-label={t.name} aria-pressed={t === pick.ink ? 'true' : 'false'} data-color-ink={t.prop} data-name={t.name} />
+                ))
+              }
+            </div>
+            <div class="color-contrast__row" role="group" aria-label="Ground">
+              {
+                GROUNDS.map((t) => (
+                  <button class="color-dot" type="button" style={`--dot:var(${t.prop})`} aria-label={t.name} aria-pressed={t === pick.ground ? 'true' : 'false'} data-color-ground={t.prop} />
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Status" note="Each has a soft bed" span="2x1">
+        <div class="color-well color-status" data-color-reveal>
+          {
+            STATUSES.map((s, i) => (
+              <div class="color-status__bed" style={`--soft:var(${s.soft});--ink:var(${s.color});--i:${i}`}>
+                <svg class="color-status__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  {s.id === 'positive' && (
+                    <>
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="m8 12.5 2.8 2.8L16.5 9" />
+                    </>
+                  )}
+                  {s.id === 'warning' && (
+                    <>
+                      <path d="M12 3.5 21.5 20h-19z" />
+                      <path d="M12 10v4.5m0 2.6v.1" />
+                    </>
+                  )}
+                  {s.id === 'negative' && (
+                    <>
+                      <path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z" />
+                      <path d="m9 9 6 6m0-6-6 6" />
+                    </>
+                  )}
+                  {s.id === 'info' && (
+                    <>
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 11v5.5m0-9v.1" />
+                    </>
+                  )}
+                </svg>
+                <span class="color-status__word">{s.word}</span>
+              </div>
+            ))
+          }
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Charts" note="Seven series, one in front" span="2x2">
+        <div class="color-well color-chart">
+          <div class="color-chart__card">
+            <svg class="color-ring" viewBox={`0 0 ${RING.size} ${RING.size}`} style={`--c:${ringC}`} role="group" aria-label="charts.categorical" data-color-ring>
+              <g transform={`rotate(-90 ${RING.size / 2} ${RING.size / 2})`}>
+                {
+                  ringParts.map((p) => (
+                    <circle
+                      class="color-ring__part"
+                      cx={RING.size / 2}
+                      cy={RING.size / 2}
+                      r={RING.r}
+                      style={`--part:var(${p.prop});--a:${p.a};--l:${p.l};stroke-width:${RING.width}`}
+                      tabindex="0"
+                      role="img"
+                      aria-label={p.name}
+                      data-name={tail(p.name)}
+                    />
+                  ))
+                }
+                {
+                  ringParts.map((p) => (
+                    <line
+                      class="color-ring__seam"
+                      x1={RING.size / 2 + seamLine.from}
+                      y1={RING.size / 2}
+                      x2={RING.size / 2 + seamLine.to}
+                      y2={RING.size / 2}
+                      transform={`rotate(${p.angle} ${RING.size / 2} ${RING.size / 2})`}
+                    />
+                  ))
+                }
+              </g>
+            </svg>
+            <span class="color-chart__name" aria-hidden="true" data-color-ring-name></span>
+          </div>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Selection" note="Drag to pick days" span="1x1">
+        <div class="color-well color-days">
+          <div class="color-days__row" role="group" aria-label="Days" data-color-days>
+            {
+              DAYS.map((d, i) => {
+                const part = i === PICKED.from ? 'start' : i === PICKED.to ? 'end' : i > PICKED.from && i < PICKED.to ? 'mid' : undefined;
+                return (
+                  <button class="color-day" type="button" aria-pressed={part ? 'true' : 'false'} data-part={part} data-day={i}>
+                    {d}
+                  </button>
+                );
+              })
+            }
+          </div>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Press" note="The fill darkens" span="1x1">
+        <div class="color-well color-press">
+          <button class="color-press__button" type="button">Continue</button>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Cool grey" note="The greys lean blue" span="2x1">
+        <div class="color-well color-ramp" data-color-reveal>
+          <div class="color-ramp__steps">
+            {
+              RAMP.map((s, i) => (
+                <span class="color-ramp__step" style={`--step:var(${s.prop});--i:${i}`} data-ink={s.ink}>
+                  <span class="color-ramp__no" data-theme="light">{s.step}</span>
+                </span>
+              ))
+            }
+          </div>
+        </div>
+      </BentoTile>
+    </BentoGrid>
+  </section>
+
+  <ColorRules />
+
+  <section class="foundation-section color-foot">
+    <Colophon>
+      {summary}
+      <a slot="end" href={docHref}>The written spec</a>
+    </Colophon>
+  </section>
+
+  <script>
+    import '../../../lib/color.ts';
+  </script>
+</Demo>

@@ -1,0 +1,97 @@
+---
+/**
+ * One way of setting the logo, shown as it would be used: the name large, at sizes, in one
+ * colour, on the other ground, the letter alone, as an icon and in the header. What is
+ * particular to it goes in the slot, after those. Demo only.
+ */
+import { sign, type Treatment } from './lib/sign.ts';
+
+interface Props {
+  treatment: Treatment;
+  title: string;
+  words: string;
+  /** What changes as it gets smaller, for the caption under the sizes. */
+  smaller: string;
+}
+
+const { treatment, title, words, smaller } = Astro.props;
+/** How tall the name is shown, and its first letter alone as a mark. Under 40px it is drawn with less. */
+const heights = [64, 40, 24];
+const marks = [64, 32, 24, 16];
+const fine = (size: number): 'full' | 'small' => (size >= 40 ? 'full' : 'small');
+---
+
+<section class="demo-logo__study">
+  <div class="demo-logo__words">
+    <h2>{title}</h2>
+    <p>{words}</p>
+  </div>
+  <div class="demo-logo__board">
+    <figure class="demo-logo__cell demo-logo__cell--hero">
+      <Fragment set:html={sign(170, { treatment }, 'Aura')} />
+      <figcaption>The name</figcaption>
+    </figure>
+    <figure class="demo-logo__cell demo-logo__cell--wide">
+      <span class="demo-logo__sizes">
+        {
+          heights.map((size) => (
+            <span>
+              <Fragment set:html={sign(size, { treatment, detail: fine(size) })} />
+              <small>{size}</small>
+            </span>
+          ))
+        }
+      </span>
+      <figcaption>Sizes. {smaller}</figcaption>
+    </figure>
+    <figure class="demo-logo__cell">
+      <Fragment set:html={sign(58, { treatment, plain: true })} />
+      <figcaption>One colour</figcaption>
+    </figure>
+    <figure class="demo-logo__cell demo-logo-dark">
+      <Fragment set:html={sign(58, { treatment })} />
+      <figcaption>On dark</figcaption>
+    </figure>
+    <figure class="demo-logo__cell demo-logo-light">
+      <Fragment set:html={sign(58, { treatment })} />
+      <figcaption>On light</figcaption>
+    </figure>
+    <figure class="demo-logo__cell demo-logo__cell--wide">
+      <span class="demo-logo__sizes">
+        {
+          marks.map((size) => (
+            <span>
+              <Fragment set:html={sign(size, { treatment, alone: true, detail: fine(size) })} />
+              <small>{size}</small>
+            </span>
+          ))
+        }
+      </span>
+      <figcaption>The first letter alone, as a mark</figcaption>
+    </figure>
+    <figure class="demo-logo__cell">
+      <span class="demo-logo__icon demo-logo-dark">
+        <Fragment set:html={sign(84, { treatment, alone: true })} />
+      </span>
+      <figcaption>As an app's icon</figcaption>
+    </figure>
+    <figure class="demo-logo__cell">
+      <span class="demo-logo__stack">
+        <span class="demo-logo__pill gc-wordmark glass glass--capsule">
+          <span class="gc-wordmark__mark">
+            <span class="demo-lockup" set:html={sign(20, { treatment, detail: 'small', seated: true })} />
+          </span>
+          <span class="gc-wordmark__title">Design</span>
+        </span>
+        <span class="demo-logo__pill gc-wordmark glass glass--capsule">
+          <span class="gc-wordmark__mark">
+            <Fragment set:html={sign(22, { treatment, alone: true, detail: 'small' })} />
+          </span>
+          <span class="gc-wordmark__title">Aura Design</span>
+        </span>
+      </span>
+      <figcaption>In the header: the name, or the letter</figcaption>
+    </figure>
+    <slot />
+  </div>
+</section>

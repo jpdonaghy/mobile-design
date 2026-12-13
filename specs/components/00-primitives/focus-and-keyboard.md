@@ -1,0 +1,157 @@
+---
+id: focus-and-keyboard
+kind: primitive
+family: primitives
+name: "Focus and keyboard"
+summary: "The ring that shows keyboard focus, the keys that act, and how focus moves."
+status: built
+size: M
+logic: false
+deps: []
+---
+# Focus and keyboard
+
+> The ring that shows keyboard focus, the keys that act, and how focus moves.
+
+| | |
+|---|---|
+| Category | Primitives |
+| Tier | Cross-cutting recipe |
+
+## Purpose
+Gives every control a clear ring when people use the keyboard, and none when they tap or click. Every control that can be tapped can be reached and worked by keys (decision `focus-every-control`): [Pressable](pressable.md) takes focus and draws the ring from one recipe, so a component gets both by being built on it. A component draws focus itself only where the deviation table gives it a look of its own.
+
+**Use when**
+- You are building a control that people reach with the keyboard.
+
+**Don't use when**
+- The control is a list row. A row rings its box, which is narrower than the row (see Rows).
+- It is a text field. Fields show their border for any focus, including a click.
+- The control is disabled. It leaves the focus order and draws no ring.
+
+## Contract
+
+### When focus is shown (keyboard vs pointer)
+- Every component reads the platform's **focus-highlight** signal (Flutter `FocusableActionDetector.onShowFocusHighlight`, or `FocusManager.highlightMode == traditional`), not "has focus". This is the equivalent of CSS `:focus-visible`.
+- Highlight mode is "traditional" (focus shown) after a keyboard/D-pad/switch event and "touch" (focus hidden) after a pointer/touch event. So a tap or click that focuses a control never draws the ring; Tab, arrow keys or Enter do.
+- A mouse is a pointer. Flutter's own highlight mode counts a mouse click as keyboard input and starts in keyboard mode on a desktop, so the focusable keeps its own record of the last input: any pointer going down hides focus, a key other than a modifier shows it, and it starts hidden. A menu or dialog opened by a click gives focus to its first control and draws nothing on it until a key is pressed.
+- Exception: text-entry fields (`AuraField` enclosure, `AuraSearchField`, `AuraFixedPercentPicker` amount well, `AuraTimePicker` segments) show their focus border for **any** focus, including pointer, because focus there means "caret is here".
+- Disabled controls are removed from the focus order (`enabled: false`) and never draw the ring. `AuraActionRow` additionally requires `enabled`.
+- The ring appears and disappears with **no animation** except where the table says so (`AuraButton` wraps it in a 180 ms `standard` container; `AuraPageIndicator` 220 ms is the mark's own transition duration).
+
+### Canonical recipe
+The ring is drawn **outside** the control's visible shape, clear of it by a gap, so it shows on any fill. It is paint only: it takes no layout space and never moves anything.
+
+| Property | Value |
+|---|---|
+| Colour | `wayfinding.focus` (= `brand.primary`; light `#121524` / dark `#F0F2F6`). Destructive controls use `priority.criticalFill` (light `#D0271D` / dark `#FFABA6`) |
+| Width | `s1 / 2` = **2** (the focus stroke for every ring in the system except where listed) |
+| Offset / gap | `s1 / 2` = **2**: the stroke's inner edge is 2 clear of the control's visible edge, all the way round |
+| Radius | Concentric with the control: its own corner radius plus the gap (button radius, `radius.lg` 20 for cards, `radius.pill` 999 for pill controls, each + 2 at the stroke's inner edge) |
+| Style | Solid, uniform stroke on all four sides. No glow, no shadow |
+| Trigger | Focus-highlight signal (see above) |
+
+Pseudo-code:
+```
+on focusVisibleChanged(v): ringVisible = v
+paint(control):
+  paint control normally
+  if ringVisible: strokeRoundedRect(control.shape.inflate(2 + 1), radius = control.radius + 2 + 1,
+                                    color = wayfinding.focus, width = 2)   // 2 clear of the shape, outside it
+```
+
+### Rows
+A row shows the canonical ring, as every other control does (decision `row-focus`). It has no wash and no bar.
+
+| Property | Value |
+|---|---|
+| Ring | `wayfinding.focus`, 2 wide, 2 clear of the row's box, on the box's corners + 2 |
+| The row's box | The row's full height. Its sides sit `s2` (8) outside the row's content, so words never touch the ring: the row's own side padding less `s2` in from each edge of a full-width row (`padScreen - s2`, 12, where the content starts at `padScreen`), and `s2` outside a row that stands inside a container's own padding. Corners `radius.md - 6` (8 at the soft radius, never under 0). A row that already has a box (the chosen fill of a select panel's or a select menu's row) is ringed round that box |
+| Paint | Paint only, over the row and what is beside it. Nothing moves and no space is kept for it. A list or a sheet that clips its rows leaves 4 clear above the first row and under the last. Where it cannot (a menu panel, whose rows touch its edge), the row's box is `s1` in at the top and bottom, so the ring stays inside the row |
+| Chosen and focused | Both are drawn: the chosen look, and the ring round the box |
+| Built by | `AuraRowFocus`, handed to the row's pressable as its `focusBuilder`. Its part id is `focus-ring`, the same id a component's other rings have |
+
+### Activation keys
+| Key | Result |
+|---|---|
+| Enter | Activate (same action as tap) |
+| Space | Activate |
+
+Both keys are bound on every `AuraPressable` that takes focus, and so on every component built on one. Among them: `AuraButton`, `AuraSwitch`, selection rows (`AuraCheckboxGroup`, `AuraChoiceGroup`), `AuraSelectPanel` rows, `AuraSelectField` trigger, `AuraPageIndicator` marks, `AuraTabs` tabs (key-repeat ignored), `AuraActionSheet` rows, `AuraActionMenu` rows, `AuraRailCard`. `AuraActionRow` (footer action lanes) binds Activate only through the platform default (Enter/Space as the platform maps `ActivateIntent`). Activation is a single invocation per key press on the focused control; it runs the same callback as a tap (no press haptic or beat).
+
+### Escape
+
+Escape closes the topmost thing that covers the page: a menu, a sheet, an action sheet, a dialog, a full screen modal. One widget binds the key, `AuraEscapeDismiss(onDismiss, child)`. No component binds it itself.
+
+- **It takes the way out that Back takes.** A route asks to pop (`Navigator.maybePop`), a menu and a modal call their own close. So whatever guards a close holds for Escape too: a sheet stack's `canDismiss`, a sheet that is committing, a modal that is busy or asks before it discards.
+- **`isDismissible` and `enableDrag` do not stop it.** The first speaks for a tap on the barrier, the second for the drag. Escape and Back stay.
+- **It is heard from anywhere inside the surface.** A menu that is not a route hears it while focus is inside the menu.
+- **It returns what a dismissal returns:** null.
+- `onDismiss` null binds nothing, and the key goes on to whatever is behind.
+
+The select menu also closes on Tab. That key stays its own.
+
+### Arrow keys inside groups
+| Component | Keys | Behaviour |
+|---|---|---|
+| `AuraChoiceGroup` (radio rows), `AuraSelectPanel` | Down/Right = next, Up/Left = previous | Moves to the next **enabled** option, wraps at both ends, **selects it** (radio semantics) and moves focus to it |
+| `AuraTabs` | Left/Right (mirrored in RTL), Home, End | Moves focus only (does not select; Enter/Space selects); clamps at the ends; scrolls the focused tab to centre |
+| `AuraCheckboxGroup` rows | Arrow keys are captured by the row but have no handler (no `onNext`/`onPrevious` are passed) | No effect: each checkbox is its own Tab stop; Space/Enter toggles |
+| `AuraDatePicker`, `AuraWeekPicker` | Arrow keys move focus to the neighbouring day cell (mounting the neighbouring month/week if needed); focus is then scrolled into view | See their specs |
+
+### Focus order rules
+1. Default order is reading order (the platform's ordered traversal): top to bottom, logical start to end.
+2. **Roving tab stop** for radio-like groups: only one row is in the Tab order, the others have `skipTraversal`. `AuraChoiceGroup` / `AuraSelectPanel`: the selected enabled option, else the first enabled option. `AuraTabs`: the focused tab if any, else the chosen tab. Arrow keys move within the group; Tab leaves it.
+3. Groups are wrapped in their own traversal group so they are traversed as a unit.
+4. Overlays trap focus: `AuraSheet` has primary and secondary focus scopes (opening a secondary surface moves focus into it and restores the prior focused control on close); `AuraActionMenu` focuses its menu (or a contextual scope) on open; content covered by an overlay is excluded from focus. `AuraConfirmDialog` auto-focuses Cancel (`autofocusCancel`), `AuraSheetHeader` / full-screen modal can auto-focus the close button (`autofocusClose`).
+5. Hidden or folded content (collapsed multi-select, folded sequence rail cells) is excluded from focus.
+
+## Per-component deviation table
+
+| Component | Style | Colour | Width | Gap/offset | Radius | Shown when |
+|---|---|---|---|---|---|---|
+| `AuraButton` (primary, inverse, ghost) | Canonical ring | `wayfinding.focus` | 2 | 2 (outside) | the button radius + 2 | focus-visible; fades 180 ms (`durBase`, `standard`), instant under reduced motion |
+| `AuraButton` destructive | Canonical ring | `priority.criticalFill` | 2 | 2 (outside) | the button radius + 2 | focus-visible |
+| `AuraPressable` | Canonical ring | `wayfinding.focus` | 2 | 2 (outside) | `borderRadius` + 2 (square when null) | focus-visible; round the child, never the tap floor; `focusBuilder` draws a control's own look instead (see [pressable.md](pressable.md)) |
+| `AuraChoiceGroup`, `AuraCheckboxGroup` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraSwitch` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraTextInput` | None of its own; the enclosing `AuraField` draws it | | | | | see next row |
+| `AuraTextInput` eye and clear buttons | Canonical ring | `wayfinding.focus` | 2 | 2 (outside) | pill | focus-visible |
+| `AuraField` enclosure | Border colour change | border `brand.primary` (instead of `hairlines.lineControl`; error `negative.color` wins; disabled `hairlines.line`) | 1 (colour change only, no growth) | 0 | `radius.md` (soft 14) | any focus **within** the field (including its text input or select trigger); 180 ms `standard` colour fade |
+| `AuraSelectField` trigger | Via `AuraField` enclosure | as above | 1 | 0 | `radius.md` | focus within |
+| `AuraSelectPanel` option row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraMultiSelectSheet` option row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraMultiSelectSheet` close, filter chip, Select all, commit button | Canonical ring | `wayfinding.focus` | 2 | 2 (outside) | the control's radius + 2 | focus-visible |
+| `AuraChip` people can remove | Canonical ring round the pill: the whole chip is the one button | `wayfinding.focus` | 2 | 2 (outside) | pill | focus-visible |
+| `AuraDatePicker` / `AuraWeekPicker` day cell | Pill border on the cell shape | `brand.primary` on empty cell; `selection.onIndicator` (light `#F0F2F6` / dark `#121524`) on a filled (selected/endpoint) cell | 1 | 0 (inside the 1 px border slot) | `radius.pill` | focus-visible (traditional highlight mode). Replaces the "today" outline while focused |
+| `AuraTimePicker` segment (hour/minute) | Border on the segment / hero well | `brand.primary` | 1 | 0 | `radius.md - 3` = 11 (hero: `radius.md`) | focus-visible; the focused segment's text is also selected |
+| `AuraTimePicker` AM / PM button | Border inside the button | `brand.primary` | 1 | 0 (inside) | `radius.md - 3` = 11 | focus-visible |
+| `AuraSegmentedControl` | One tab stop for the control; the arrow keys move the choice, as its glass form does. The flat form is not built to this yet (decision `focus-every-control`) | | | | | n/a |
+| `AuraPageIndicator` mark | Pill with wash and ring | `brand.primary` border, `brand.soft` fill | 2 | 0 | `radius.pill` | focus-visible; mark target is 48 square (standard density) |
+| `AuraTabs` tab | Outline box inside the tab, from its top to the bar's top (rail height - bar thickness) | `selection.outline` (light `#121524` / dark `#F0F2F6`); transparent when idle | `s1 / 2` = 2 | 0 | `radius.sm` (soft 10) | focus-visible |
+| `AuraActionSheet` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraActionMenu` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraListRow` | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraDefinitionRow`, `AuraList` group, with `onTap` | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
+| `AuraActionRow` (footer/lane actions) | Inset ring | the lane's own ink colour | `actionRowFocusRing` 3 | inset `actionRowFocusInset` 5 from the lane edge | `radius.sm` | focus-visible and enabled |
+| `AuraToast` action, close and tappable body | Canonical ring | `ink.onInverse` | 2 | 2 (outside) for the action and close; inset `s1` for the body | the control's radius + 2 | focus-visible |
+| `AuraCard` with `onTap` | Canonical ring round the whole card, drawn outside the card's clip | `wayfinding.focus` | 2 | 2 (outside) | `radius.lg` + 2 | focus-visible |
+| `AuraRailCard` | Canonical ring | `brand.primary` | 2 | 2 (outside) | `radius.lg` + 2 (soft 22) | focus-visible, only when tappable |
+| `AuraSearchField` | Pill border colour change | `brand.primary` | 1 | 0 | pill | any focus |
+| `AuraFixedPercentPicker` | Border colour change (amount well); ring on stepper control | `brand.primary` | 1 | 0 | well/pill | any focus (well); focus-visible (stepper) |
+| `AuraSequenceRail` cell | Heavier ring over the cell's 1 px border (foreground so layout never grows) | `wayfinding.focus` | 2 (`segmentedControlThumbBorder` 1 x 2) | 0 | `radius.md` | focus-visible |
+
+Notes: where only a colour change on an existing 1 px border is listed, the border width does not change and layout never shifts.
+
+## Accessibility
+- Focus colour contrast: `brand.primary` against `surfaces.surface` is the maximum-contrast pair in each theme (light `#121524` on `#FFFFFF`; dark `#F0F2F6` on the dark surface).
+- Rings are never the only difference between selected and unselected states; they are an additional layer.
+- Every control that can be tapped takes focus and shows it after a key. A component spec does not opt out; where one says a control has no focus, this page wins. The one kind of exception is a piece of a control that takes focus as a whole (a segment, a row the arrow keys move through); it must still be operable by an assistive technology tap.
+
+## Used by
+`AuraButton`, `AuraSwitch`, `AuraChoiceGroup` and `AuraCheckboxGroup` ([choice-group.md](../02-inputs-and-forms/choice-group.md), [checkbox-group.md](../02-inputs-and-forms/checkbox-group.md)), `AuraField` / `AuraTextInput` / `AuraSelectField` ([field.md](../02-inputs-and-forms/field.md), [text-input.md](../02-inputs-and-forms/text-input.md), [select-field.md](../02-inputs-and-forms/select-field.md)), `AuraSelectPanel`, `AuraMultiSelectSheet`, `AuraDatePicker`, `AuraWeekPicker`, `AuraTimePicker`, `AuraPageIndicator`, `AuraTabs`, `AuraActionSheet`, `AuraActionMenu`, `AuraActionRow`, `AuraRailCard`, `AuraSearchField`, `AuraFixedPercentPicker`, `AuraSequenceRail`.
+
+## Related
+- [pressable.md](pressable.md)
+- [button.md](../01-buttons/button.md), [switch.md](../02-inputs-and-forms/switch.md), [page-indicator.md](../10-navigation/page-indicator.md), [tabs.md](../10-navigation/tabs.md), [segmented-control.md](../02-inputs-and-forms/segmented-control.md)
+- [../../foundations/interaction-and-accessibility.md](../../foundations/interaction-and-accessibility.md)

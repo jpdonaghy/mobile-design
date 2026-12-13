@@ -1,0 +1,147 @@
+---
+// One strip: a sheet open over a page, with a short note and two buttons at its foot. The strip is 320 wide,
+// at 0.85 size. Only how the two buttons sit changes.
+// `beside`: one row. Not now first, as wide as its word plus 16 each side, then Send request across the rest.
+// `stacked`: Send request across the full width, and Not now under it, also across the full width.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr sfp" data-option={option.id} role="img" aria-label={`A sheet with two buttons at its foot: ${option.label.toLowerCase()}`}>
+  <div class="sfp__phone">
+    <div class="sfp__screen">
+      <div class="sfp__page">
+        <span class="sfp__line" />
+        <span class="sfp__line sfp__line--short" />
+      </div>
+      <div class="sfp__dim" />
+      <div class="sfp__sheet">
+        <span class="sfp__grab" />
+        <div class="sfp__head">Swap this shift</div>
+        <span class="sfp__text" />
+        <span class="sfp__text sfp__text--short" />
+        <div class="sfp__foot">
+          <div class="sfp__button sfp__button--quiet">Not now</div>
+          <div class="sfp__button sfp__button--main">Send request</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sfp {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sfp__phone {
+    --paper: #f8f9fb;
+    --surface: #ffffff;
+    --ink: #121524;
+    --on-ink: #f0f2f6;
+    --quiet: #dcdfe9;
+    --dim: rgba(18, 21, 36, 0.48);
+    zoom: 0.85;
+    inline-size: 320px;
+    block-size: 272px;
+    overflow: hidden;
+  }
+  .sfp__screen {
+    position: relative;
+    box-sizing: border-box;
+    block-size: 100%;
+    background: var(--paper);
+  }
+  .sfp__page {
+    display: grid;
+    gap: 10px;
+    padding: 8px 16px;
+  }
+  .sfp__line {
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--quiet);
+  }
+  .sfp__line--short {
+    inline-size: 55%;
+  }
+  .sfp__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .sfp__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding-block-start: 8px;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+  }
+  .sfp__grab {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .sfp__head {
+    padding-inline: 20px;
+    margin-block-end: 12px;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sfp__text {
+    display: block;
+    block-size: 10px;
+    margin-inline: 20px;
+    margin-block-end: 10px;
+    border-radius: 5px;
+    background: var(--quiet);
+  }
+  .sfp__text--short {
+    inline-size: 55%;
+  }
+  .sfp__foot {
+    display: flex;
+    gap: 12px;
+    padding: 20px 20px 12px;
+  }
+  .sfp__button {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    block-size: 48px;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .sfp__button--main {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .sfp__button--quiet {
+    padding-inline: 16px;
+    border: 1px solid var(--dr-line-strong);
+    color: var(--ink);
+  }
+  .sfp[data-option='beside'] .sfp__button--main {
+    flex: 1;
+  }
+  .sfp[data-option='stacked'] .sfp__foot {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+</style>

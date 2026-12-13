@@ -1,0 +1,23 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'span'> {
+  /** The edge the leader line comes in at. The dot sits on the middle of that edge, half on the label and half off. */
+  anchor?: 'start' | 'end' | 'top' | 'bottom';
+}
+
+const { anchor = 'start', class: className, ...rest } = Astro.props;
+---
+
+<span class:list={['gc-callout', 'glass', 'glass--capsule', className]} data-anchor={anchor} {...rest}>
+  <span class="gc-callout__dot" aria-hidden="true"></span><span class="gc-callout__text"><slot /></span>
+</span>
+
+<script>
+  import { startAdapt } from '../scripts/adapt.ts';
+  import { startLens } from '../scripts/lens.ts';
+  startLens();
+  startAdapt();
+</script>

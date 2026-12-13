@@ -1,0 +1,29 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+
+interface Props {
+  kind: 'theme' | 'redlines';
+  label: string;
+  /** In the document, and not shown: for a page that has no use for it. */
+  hidden?: boolean;
+}
+
+const { kind, label, hidden = false } = Astro.props;
+---
+
+<button class="gc-toggle glass glass--capsule" type="button" data-toggle={kind} aria-pressed="false" hidden={hidden}>
+  {
+    kind === 'theme' ? (
+      <svg class="gc-icon gc-toggle__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.25" />
+        <path class="gc-icon__fill" d="M8 2.75a5.25 5.25 0 0 1 0 10.5z" />
+      </svg>
+    ) : (
+      <svg class="gc-icon gc-toggle__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path d="M2.75 4.5v7M13.25 4.5v7M5.25 8h5.5M6.75 6.25 5 8l1.75 1.75M9.25 6.25 11 8 9.25 9.75" />
+      </svg>
+    )
+  }
+  {kind === 'theme' ? <span class="gc-toggle__label" data-theme-label>{label}</span> : <span class="gc-toggle__label">{label}</span>}
+</button>

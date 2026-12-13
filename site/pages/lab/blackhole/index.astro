@@ -1,0 +1,94 @@
+---
+/**
+ * A study: a third backdrop for a page, a black hole and its event horizon (lib/blackhole.ts).
+ * Over it, what a page has: a large title at the left as a component's page has, and the
+ * gallery's cards that scroll up over the hole, so it can be judged behind words and behind
+ * glass. The cards hold its switches; `?tilt=low|high`, `?hue=blue`, `?shadow=page` and
+ * `?hole=small|large` do the same. `?view=level` puts back the first view, from far off. Its dots
+ * are a mix of the house's and finer ones; `?grain=house` shows the house's alone and
+ * `?grain=fine` the first drawing's finer dots alone. The dots gather toward the hole and leave
+ * its south clear; `?light=even` puts back the disc packed all over.
+ */
+import Demo from '../../../layouts/Demo.astro';
+import '../../../../chrome/styles/glass.css';
+import '../../../../chrome/styles/chrome.css';
+import '../../../styles/lab-blackhole.css';
+
+const cards = [
+  {
+    name: 'Tilt',
+    line: 'How far above the disc you are.',
+    key: 'tilt',
+    choices: [
+      ['low', 'Low'],
+      ['mid', 'Middle'],
+      ['high', 'High'],
+    ],
+  },
+  {
+    name: 'Colour',
+    line: 'The light of the disc.',
+    key: 'hue',
+    choices: [
+      ['amber', 'Amber'],
+      ['blue', 'Blue'],
+    ],
+  },
+  {
+    name: 'Shadow',
+    line: 'How dark the hole is.',
+    key: 'shadow',
+    choices: [
+      ['page', 'Page'],
+      ['deep', 'Deep'],
+    ],
+  },
+  {
+    name: 'Size',
+    line: 'How large it is on the page.',
+    key: 'hole',
+    choices: [
+      ['small', 'Small'],
+      ['mid', 'Middle'],
+      ['large', 'Large'],
+    ],
+  },
+] as const;
+const defaults: Record<string, string> = { tilt: 'mid', hue: 'amber', shadow: 'deep', hole: 'mid' };
+---
+
+<Demo title="Black hole">
+  <canvas class="bh-scene" data-blackhole aria-hidden="true"></canvas>
+  <div class="bh">
+    <section class="bh-first" aria-labelledby="bh-name">
+      <h1 class="bh-name" id="bh-name">Black hole</h1>
+      <p class="bh-line">Light bends round it. What falls in is gone.</p>
+    </section>
+
+    <section class="bh-cards" aria-label="Switches">
+      {
+        cards.map((card) => (
+          <article class="gc-tile glass glass--panel glass--layer bh-card">
+            <div class="gc-tile__stage bh-card__stage">
+              <div class="bh-choices">
+                {card.choices.map(([value, said]) => (
+                  <a class="bh-choice" href={`?${card.key}=${value}`} data-blackhole-set={`${card.key}:${value}`} aria-current={defaults[card.key] === value ? 'true' : 'false'}>
+                    {said}
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div class="gc-tile__text">
+              <h2 class="gc-tile__label">{card.name}</h2>
+              <p class="gc-tile__note">{card.line}</p>
+            </div>
+          </article>
+        ))
+      }
+    </section>
+  </div>
+</Demo>
+
+<script>
+  import '../../../lib/blackhole.ts';
+</script>

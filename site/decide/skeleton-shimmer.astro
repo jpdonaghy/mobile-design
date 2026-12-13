@@ -1,0 +1,73 @@
+---
+// Three skeleton blocks as built, shaped like a statement's heading: a 96 by 16 line, a 184 by
+// 28 figure and a 232 by 16 line, 8 apart, radius sm, the muted surface. The shimmer as built:
+// each block has its own band, as wide as the block, clear at its edges and the hairline colour
+// at its middle; the band's middle travels from the block's start edge to half a block past its
+// end, at one speed, then starts again. `shorter`, as built: every 1.5 s. `longer`: every
+// 1.68 s. Reduced motion: flat blocks.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr sk" data-option={option.id} role="img" aria-label={`A loading placeholder, its shimmer passing ${option.label.toLowerCase()}`}>
+  <div class="sk__stage">
+    <span class="sk__block" style="inline-size: 96px; block-size: 16px"></span>
+    <span class="sk__block" style="inline-size: 184px; block-size: 28px"></span>
+    <span class="sk__block" style="inline-size: 232px; block-size: 16px"></span>
+  </div>
+</div>
+
+<style>
+  .sk {
+    padding: 16px;
+  }
+  .sk[data-option='shorter'] {
+    --sk-period: 1.5s;
+  }
+  .sk[data-option='longer'] {
+    --sk-period: 1.68s;
+  }
+  .sk__stage {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 8px;
+    min-block-size: 140px;
+    padding: 20px 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+  .sk__block {
+    position: relative;
+    display: block;
+    max-inline-size: 100%;
+    overflow: hidden;
+    border-radius: var(--aura-radius-sm, 10px);
+    background: var(--dr-surface2);
+  }
+  /* The band is one block wide. Its middle starts on the block's left edge and ends half a
+     block past the right one: a travel of one and a half blocks. */
+  .sk__block::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--dr-line), transparent);
+    transform: translateX(-50%);
+    animation: sk-sweep var(--sk-period, 1.5s) linear infinite;
+  }
+  @keyframes sk-sweep {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sk__block::after {
+      content: none;
+    }
+  }
+</style>

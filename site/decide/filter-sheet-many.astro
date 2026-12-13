@@ -1,0 +1,290 @@
+---
+// A filter sheet, 360 wide, with no footer: title "Filters", Close, then two groups, "Status" (three
+// options, two on) and "Request type" (eight options, Expenses on). Where the content runs past 300 tall the body is cut there and fades
+// into the sheet over its last 40 to say it goes on; the chips fit, so that sheet ends 20 under them. `chips`: both groups are chips. `rows`: both are
+// checkbox rows. `both`: Status is chips, Request type is rows. Drawn at 0.98 times so three fit across.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const chip = (label: string, on = false) => ({ label, on });
+const status = [chip('Pending', true), chip('Approved', true), chip('Denied')];
+const types = ['Time off', 'Expenses', 'Timecards', 'Overtime', 'Shift swaps', 'Training', 'Travel', 'Mileage'].map((l) =>
+  chip(l, l === 'Expenses'),
+);
+
+---
+
+<div class="dr fsm" data-option={option.id} role="img" aria-label={`Filter sheet: ${option.label.toLowerCase()}`}>
+  <div class="fsm__sheet">
+    <span class="fsm__grab"></span>
+    <div class="fsm__head">
+      <p class="fsm__title">Filters</p>
+      <span class="fsm__round"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1L13 13M13 1L1 13" /></svg></span>
+    </div>
+    <div class="fsm__scroll" data-cut={option.id !== 'chips' ? '' : undefined}>
+      <div class="fsm__body">
+        <p class="fsm__cap">Status</p>
+        {option.id === 'rows' ? <div class="fsm__rows">
+        {status.map((c) => (
+          <div class="fsm__row">
+            <span class="fsm__box" data-on={c.on ? '' : undefined}>
+              {c.on && (
+                <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M6 11.5L9.5 15L16 7.5" /></svg>
+              )}
+            </span>
+            <span class="fsm__label">{c.label}</span>
+          </div>
+        ))}
+      </div> : <div class="fsm__chips">
+          {status.map((c) => (
+            <p class="fsm__chip" data-on={c.on ? '' : undefined}>
+              {c.on && (
+                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.75 5.25L3.75 8.25L9.25 1.75" /></svg>
+              )}
+              {c.label}
+            </p>
+          ))}
+        </div>}
+        <p class="fsm__cap fsm__cap2" data-rows={option.id !== 'chips' ? '' : undefined}>Request type</p>
+        {option.id === 'chips' ? <div class="fsm__chips">
+          {types.map((c) => (
+            <p class="fsm__chip" data-on={c.on ? '' : undefined}>
+              {c.on && (
+                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.75 5.25L3.75 8.25L9.25 1.75" /></svg>
+              )}
+              {c.label}
+            </p>
+          ))}
+        </div> : <div class="fsm__rows">
+          {types.map((c) => (
+            <div class="fsm__row">
+              <span class="fsm__box" data-on={c.on ? '' : undefined}>
+                {c.on && (
+                  <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M6 11.5L9.5 15L16 7.5" /></svg>
+                )}
+              </span>
+              <span class="fsm__label">{c.label}</span>
+            </div>
+          ))}
+        </div>}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .fsm {
+    display: grid;
+    justify-content: center;
+    align-content: end;
+    padding: 24px 0 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .fsm__sheet {
+    zoom: 0.98;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 360px;
+    padding-block-start: 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .fsm__grab {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 164px;
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .fsm__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .fsm__title {
+    margin-inline-end: auto;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: var(--dr-ink-1);
+  }
+  .fsm__round {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .fsm__round svg {
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsm__body {
+    padding-inline: 20px;
+  }
+  .fsm__cap {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+    margin-block-end: 10px;
+  }
+  .fsm__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 8px;
+  }
+  .fsm__chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 32px;
+    padding-inline: 19px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fsm__chip[data-on] {
+    padding-inline: 12px;
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  .fsm__chip svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsm__rows {
+    margin-block-start: -6px;
+  }
+  .fsm__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 48px;
+  }
+  .fsm__row + .fsm__row {
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .fsm__box {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1.5px var(--dr-line-strong);
+  }
+  .fsm__box[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+  }
+  .fsm__box svg {
+    display: block;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsm__label {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .fsm__foot {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px 20px;
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .fsm__btn {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    block-size: 48px;
+    border-radius: 14px;
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fsm__tick {
+    margin-inline-start: auto;
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fsm__pop {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow:
+      inset 0 0 0 1px var(--dr-line),
+      0 8px 24px color-mix(in srgb, var(--dr-ink-1) 16%, transparent);
+  }
+  .fsm__pop > * {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    block-size: 48px;
+    padding-inline: 16px;
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+
+  .fsm__scroll {
+    position: relative;
+    padding-block-end: 20px;
+  }
+  .fsm__scroll[data-cut] {
+    max-block-size: 300px;
+    padding-block-end: 0;
+    overflow: hidden;
+  }
+  .fsm__scroll[data-cut]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 40px;
+    background: linear-gradient(to bottom, transparent, var(--dr-surface));
+  }
+  .fsm__cap2 {
+    margin-block-start: 20px;
+  }
+  .fsm__cap2[data-rows] {
+    margin-block-end: 4px;
+  }
+</style>

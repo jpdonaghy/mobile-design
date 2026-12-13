@@ -1,0 +1,60 @@
+/* tokens/chrome.placeholder.css — placeholder values only. Replace freely to test. */
+:root {
+  /* Color */
+  --chrome-surface: #f3f3f4;        /* the room / page background */
+  --chrome-surface-raised: #ffffff; /* opaque sheets and cards; also the reduced-transparency fallback */
+  --chrome-surface-sunken: #ebebed; /* wells, inputs, quiet tiles */
+  --chrome-ink: #141518;            /* primary text and icons */
+  --chrome-ink-2: #43464e;          /* secondary text */
+  --chrome-ink-3: #6e727b;          /* tertiary text, placeholders, kbd */
+  --chrome-line: #dcdde1;           /* hairlines */
+  --chrome-line-strong: #c3c5cb;    /* control borders */
+  --chrome-accent: #2f6fed;         /* focus rings, links, selection */
+  --chrome-accent-soft: #e6eefe;    /* selection background */
+  --chrome-alert: #e5484d;          /* redline / measurement color; "Redlines" on-state */
+  --chrome-on-inverse: #ffffff;     /* pure light: rims, specular highlights */
+  --chrome-scrim: #141518;          /* base for modal backdrops (use with alpha) */
+  --chrome-shadow: #0b0c10;         /* base for shadows (use with alpha) */
+
+  /* Type */
+  --chrome-font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --chrome-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --chrome-text-xs: 11px;  /* kickers, kbd, meta */
+  --chrome-text-sm: 13px;  /* controls */
+  --chrome-text-md: 15px;  /* body, list rows */
+  --chrome-text-lg: 20px;  /* captions, palette input on phones */
+  --chrome-text-xl: 28px;  /* palette input on desktop */
+
+  /* Spacing: 4-pt scale */
+  --chrome-space-1: 4px;  --chrome-space-2: 8px;  --chrome-space-3: 12px;
+  --chrome-space-4: 16px; --chrome-space-5: 20px; --chrome-space-6: 24px;
+  --chrome-space-7: 32px; --chrome-space-8: 40px; --chrome-space-9: 56px;
+
+  /* Radii */
+  --chrome-radius-xs: 6px;  --chrome-radius-sm: 10px; --chrome-radius-md: 14px;
+  --chrome-radius-lg: 20px; --chrome-radius-xl: 28px; --chrome-radius-2xl: 36px;
+  --chrome-radius-pill: 999px;
+
+  /* Motion */
+  --chrome-dur-fast: 120ms; --chrome-dur-base: 180ms;
+  --chrome-dur-medium: 220ms; --chrome-dur-slow: 320ms;
+  --chrome-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);   /* standard UI easing */
+  --chrome-ease-emph: cubic-bezier(0.16, 1, 0.3, 1);   /* long, expressive moves */
+}
+/* Dark: when the page's theme is dark, or when the page pins the chrome dark with
+   data-chrome-theme='dark' and keeps data-theme for what it shows. */
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) {
+  --chrome-surface: #111216;
+  --chrome-surface-raised: #1b1d23;
+  --chrome-surface-sunken: #0c0d10;
+  --chrome-ink: #f2f2f3;
+  --chrome-ink-2: #d3d5da;
+  --chrome-ink-3: #9a9ea8;
+  --chrome-line: #34363e;
+  --chrome-line-strong: #474a53;
+  --chrome-accent: #8fb0ff;
+  --chrome-accent-soft: #1d2640;
+  --chrome-alert: #ff9b96;
+  --chrome-scrim: #050608;
+  --chrome-shadow: #000000;
+}

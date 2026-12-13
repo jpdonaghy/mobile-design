@@ -1,0 +1,90 @@
+/*
+ * Demo only: cards that rise as they come into view and go as they leave at the top. The
+ * page's scroll is their clock, in CSS alone. Where the browser cannot tie an animation to
+ * the scroll, and for someone who has asked for less motion, cards stand where they are;
+ * `?reveal=off` does the same.
+ *
+ * A card's rise is even over its stretch of the scroll, as the owner tried and picked it on
+ * the motion study: the hand on the wheel gives it its pace.
+ *
+ * A card says so with data-rise. It is always the glass itself that fades, never something
+ * round it, so the glass still sees what is behind it. A card with its glass on its ::before
+ * (.glass--layer) moves as one piece while its glass and each thing in it fade by themselves:
+ * were the card to fade, its glass would have nothing behind it but the card.
+ */
+
+:root {
+  /* How far a card rises, the scroll it arrives over, and the scroll it goes over. */
+  --rise-by: 26px;
+  --rise-in: 280px;
+  --rise-out: 200px;
+}
+
+@keyframes rise-move {
+  from {
+    translate: 0 var(--rise-by);
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes rise-show {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-hide {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-fx-reveal='off']) [data-rise] {
+      view-timeline: --rise block;
+    }
+
+    /* Glass on the card itself: the card rises and fades. */
+    :root:not([data-fx-reveal='off']) [data-rise]:not(.glass--layer) {
+      animation:
+        rise-move linear both,
+        rise-show linear both,
+        rise-hide linear forwards;
+      animation-timeline: --rise, --rise, --rise;
+      animation-range:
+        entry 0% entry var(--rise-in),
+        entry 0% entry var(--rise-in),
+        exit calc(100% - var(--rise-out)) exit 100%;
+    }
+
+    /* Glass on the card's ::before: the card rises; its glass and what it holds fade. */
+    :root:not([data-fx-reveal='off']) [data-rise].glass--layer {
+      animation: rise-move linear both;
+      animation-timeline: --rise;
+      animation-range: entry 0% entry var(--rise-in);
+    }
+
+    :root:not([data-fx-reveal='off']) [data-rise].glass--layer::before,
+    :root:not([data-fx-reveal='off']) [data-rise].glass--layer > * {
+      animation:
+        rise-show linear both,
+        rise-hide linear forwards;
+      animation-timeline: --rise, --rise;
+      animation-range:
+        entry 0% entry var(--rise-in),
+        exit calc(100% - var(--rise-out)) exit 100%;
+    }
+  }
+}

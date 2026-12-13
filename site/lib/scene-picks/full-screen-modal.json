@@ -1,0 +1,9 @@
+{
+  "scene": "time-off",
+  "slot": "overlay",
+  "variants": {
+    "with-status": { "scene": "pay-period", "slot": "overlay" },
+    "no-footer": { "scene": "preferences", "slot": "overlay" },
+    "live": null
+  }
+}

@@ -1,0 +1,10 @@
+---
+import SpecDoc from '../../../../components/SpecDoc.astro';
+import { pathsFor } from '../../../../lib/specs.ts';
+
+export function getStaticPaths() {
+  return pathsFor('handbuilt');
+}
+---
+
+<SpecDoc id={Astro.params.id!} />

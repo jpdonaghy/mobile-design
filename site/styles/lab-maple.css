@@ -1,0 +1,130 @@
+/*
+ * Demo only: the maple study (lab/maple). The scene is lib/maple.ts's, on a canvas that keeps
+ * to the window; over it, a page's title and a few of the gallery's cards, so the scene can be
+ * judged as a backdrop. The site's own page, so literal sizes are fine.
+ */
+
+.mp-scene {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mp {
+  position: relative;
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------------ title */
+
+/* The first window: the title at the start, where a component's page has its name. */
+.mp-first {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-block-size: max(100svh, 560px);
+  padding: calc(var(--chrome-masthead-h) + 44px) 6vw 0;
+}
+
+.mp-name {
+  margin: 0;
+  color: var(--chrome-ink);
+  font-size: clamp(52px, 6.4vw, 112px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-box: trim-both cap alphabetic;
+}
+
+.mp-line {
+  max-inline-size: 30ch;
+  margin: 18px 0 0;
+  color: var(--chrome-ink-2);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.mp-again {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--chrome-control-h);
+  margin-block-start: 22px;
+  padding: 0 18px;
+  color: var(--glass-ink);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+/* Cards that come up over the tree as the page scrolls: one over the crown, the others beside it. */
+.mp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 280px));
+  gap: 3vw;
+  padding: 18vh 6vw 34vh;
+}
+
+.mp-card {
+  block-size: 236px;
+}
+
+.mp-card__stage {
+  display: grid;
+  place-items: center;
+}
+
+.mp-choices {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-ink) 6%, transparent);
+}
+
+.mp-choice {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  block-size: 36px;
+  padding: 0 14px;
+  border-radius: var(--chrome-radius-pill);
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  text-decoration: none;
+  transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out), color var(--chrome-dur-fast) var(--chrome-ease-out);
+}
+
+.mp-choice:hover {
+  color: var(--chrome-ink);
+}
+
+.mp-choice[aria-current='true'] {
+  background: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+  color: var(--chrome-ink);
+}
+
+.mp-choice:focus-visible,
+.mp-again:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+@media (max-width: 720px) {
+  .mp-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10vh;
+    padding-block-start: 14vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-choice {
+    transition: none;
+  }
+}

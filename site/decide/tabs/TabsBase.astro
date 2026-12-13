@@ -1,0 +1,64 @@
+---
+// Today's Tabs, drawn still: 16 inside a tab, 4 between, 14 on 20, the chosen one bold at the
+// width of its bold form, a bar as wide as the tab over the rail's line, a count as a small
+// neutral badge. A tab may be shown pressed or focused, in one of the ways a card offers.
+import './base.css';
+
+interface Props {
+  names: string[];
+  selected?: number;
+  counts?: Record<number, number>;
+  /** Space before the first tab. The page's margin is 20. */
+  inset?: string;
+  pressed?: number;
+  press?: 'whole' | 'square' | 'above';
+  focused?: number;
+  ring?: 'whole' | 'above' | 'outside';
+}
+const { names, selected = 0, counts = {}, inset = 'var(--aura-space-pad-screen, 20px)', pressed, press = 'whole', focused, ring = 'whole' } = Astro.props;
+---
+
+<div class="tt" style={`--tt-inset:${inset}`}>
+  <div class="tt__tabs" role="tablist">
+    {
+      names.map((name, i) => (
+        <button
+          class="tt__tab"
+          type="button"
+          role="tab"
+          aria-selected={i === selected ? 'true' : 'false'}
+          data-press={i === pressed ? press : undefined}
+          data-ring={i === focused ? ring : undefined}
+        >
+          <span class="tt__wash" aria-hidden="true" />
+          <span class="tt__content">
+            <span class="tt__text" data-text={name}>
+              {name}
+            </span>
+            {counts[i] !== undefined && <span class="tt__count">{counts[i]}</span>}
+          </span>
+          <span class="tt__ring" aria-hidden="true" />
+        </button>
+      ))
+    }
+  </div>
+  <span class="tt__bar" data-at={selected} aria-hidden="true" />
+</div>
+
+<script>
+  // The bar lies under the chosen tab: as wide as the tab, from its start.
+  function place() {
+    document.querySelectorAll<HTMLElement>('.tt').forEach((root) => {
+      const on = root.querySelector<HTMLElement>('[aria-selected="true"]');
+      const bar = root.querySelector<HTMLElement>('.tt__bar');
+      if (!on || !bar) return;
+      bar.style.insetInlineStart = `${on.offsetLeft}px`;
+      bar.style.inlineSize = `${on.offsetWidth}px`;
+    });
+  }
+  document.addEventListener('astro:page-load', () => {
+    place();
+    document.fonts?.ready.then(place);
+  });
+  window.addEventListener('resize', place);
+</script>

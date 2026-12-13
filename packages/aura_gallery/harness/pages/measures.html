@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="light" dir="ltr" data-palette="cool" data-density="comfortable" data-radius="soft"
+  data-card="soft" data-text-scale="1" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Measures</title>
+  <style>
+    html { background: #e9ebf0; color: #444; }
+    html[data-theme="dark"] { background: #0a0b0f; color: #aaa; }
+    body { margin: 0; padding: 24px 32px; font: 13px/1.4 system-ui, sans-serif; }
+    h1 { font: 600 15px system-ui; margin: 0 0 12px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 8px; }
+    .bar b { font-weight: 600; min-width: 64px; }
+    .group { display: inline-flex; gap: 2px; }
+    button { font: inherit; padding: 3px 9px; border: 1px solid #bbb; background: #fff; border-radius: 6px; cursor: pointer; }
+    html[data-theme="dark"] button { background: #1a1c22; border-color: #333; color: #ccc; }
+    button[aria-pressed="true"] { background: #334; color: #fff; border-color: #334; }
+    html[data-theme="dark"] button[aria-pressed="true"] { background: #dde; color: #111; }
+    #stage { position: relative; overflow: hidden; border-radius: 16px; width: 960px; height: 620px; margin-top: 10px; }
+    #log { font: 12px/1.5 ui-monospace, monospace; white-space: pre; margin-top: 10px; opacity: .8; }
+  </style>
+  <script type="module">
+    // The host is made here, before the bundle mounts it: ?specimen= and ?variant= pick what it
+    // shows. Plain buttons set attributes: on the host for the view's own state, on <html> for
+    // the environment. Below the view, the measurements the view last sent, piece by piece.
+    const params = new URLSearchParams(location.search);
+    const specimen = params.get('specimen') ?? 'foundation-surfaces';
+    const variants = {
+      'foundation-surfaces': ['page', 'sheet', 'dialog', 'toast'],
+      button: ['primary', 'ghost', 'with-icon', 'small', 'large', 'icon-only'],
+      icon: ['size-24', 'all'],
+    }[specimen] ?? [];
+    const host = document.querySelector('#stage');
+    host.dataset.specimen = specimen;
+    host.dataset.variant = params.get('variant') ?? variants[0] ?? '';
+    if (params.get('layers')) host.dataset.layers = params.get('layers');
+    if (params.get('state')) host.dataset.state = params.get('state');
+    document.querySelector('h1').textContent = `Measures: ${specimen}`;
+    const root = document.documentElement;
+    const log = [];
+    window.measuresLog = log;
+    const show = () => {
+      const last = log.filter((l) => l.type === 'aura:measures').at(-1);
+      const rows = (last?.measures ?? []).map((m) => `${m.part.padEnd(12)} ${m.label.padEnd(14)} ${String(m.value).padStart(6)}  ${m.token ?? ''}  (${m.id})`);
+      document.querySelector('#log').textContent = [...rows, '', ...log.slice(-6).map((l) => JSON.stringify(l))].join('\n');
+    };
+
+    function group(name, values, read, write) {
+      const span = document.createElement('span');
+      span.className = 'group';
+      for (const v of values) {
+        const b = document.createElement('button');
+        b.textContent = v ?? 'none';
+        b.dataset.value = v ?? '';
+        b.addEventListener('click', () => { write(v); sync(); });
+        span.append(b);
+      }
+      const row = document.createElement('span');
+      row.innerHTML = `<b>${name}</b>`;
+      row.append(span);
+      row.sync = () => span.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((read() ?? '') === b.dataset.value)));
+      return row;
+    }
+    const attr = (el, name) => ({ read: () => el.getAttribute(name), write: (v) => (v == null ? el.removeAttribute(name) : el.setAttribute(name, v)) });
+    const rows = [];
+    const add = (bar, name, values, { read, write }) => { const r = group(name, values, read, write); rows.push(r); document.querySelector(bar).append(r); return r; };
+    function sync() { rows.forEach((r) => r.sync()); }
+
+    add('#b1', 'layers', ['on', 'off'], attr(host, 'data-layers'));
+    add('#b1', 'variant', variants, attr(host, 'data-variant'));
+    add('#b1', 'state', [null, 'hovered', 'pressed', 'focused', 'disabled', 'loading'], attr(host, 'data-state'));
+    add('#b2', 'theme', ['light', 'dark'], attr(root, 'data-theme'));
+    add('#b2', 'palette', ['cool', 'black'], attr(root, 'data-palette'));
+    add('#b2', 'radius', ['sharp', 'soft', 'pill'], attr(root, 'data-radius'));
+    add('#b3', 'dir', ['ltr', 'rtl'], attr(root, 'dir'));
+    add('#b3', 'density', ['compact', 'comfortable', 'spacious'], attr(root, 'data-density'));
+    add('#b3', 'text', ['1', '1.3', '2'], attr(root, 'data-text-scale'));
+    add('#b3', 'motion', ['full', 'reduced'], attr(root, 'data-motion'));
+    host.addEventListener('aura:measures', (e) => { log.push({ t: Math.round(performance.now()), type: 'aura:measures', ...e.detail }); show(); });
+    host.addEventListener('aura:parts', (e) => { log.push({ t: Math.round(performance.now()), type: 'aura:parts', parts: e.detail.parts.map((p) => p.id) }); show(); });
+    document.addEventListener('aura:ready', (e) => { log.push({ t: Math.round(performance.now()), type: 'aura:ready', ...e.detail }); show(); });
+    sync();
+    await import('./harness.js');
+  </script>
+</head>
+<body>
+  <h1>Measures</h1>
+  <div class="bar" id="b1"></div>
+  <div class="bar" id="b2"></div>
+  <div class="bar" id="b3"></div>
+  <div id="stage" data-mode="stage"></div>
+  <div id="log"></div>
+</body>
+</html>

@@ -1,0 +1,76 @@
+---
+// A filled button, a ghost button, a field with a value and a chip, all disabled. `outlined`:
+// the spec's surface2 fill, a 1 px line and ink.quaternary content. `faded`: the reference's
+// fill (the same surface2) and its fainter content, no line. Sizes are the comfortable ones.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr di" data-option={option.id} role="img" aria-label={`Disabled controls, ${option.label.toLowerCase()}`}>
+  <p class="di__control di__button">Continue</p>
+  <p class="di__control di__button">Back</p>
+  <p class="di__control di__field">March rent</p>
+  <p class="di__control di__chip">This week</p>
+</div>
+
+<style>
+  .di {
+    --di-ink: var(--dr-ink-4);
+    --di-edge: var(--dr-line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 12px;
+    padding: 24px;
+  }
+  /* The reference's values: disFg #9AA1AD light, #7B8290 dark; disBg is surface2. */
+  .di[data-option='faded'] {
+    --di-ink: #9aa1ad;
+    --di-edge: transparent;
+  }
+  :root[data-theme='dark'] .di[data-option='faded'] {
+    --di-ink: #7b8290;
+  }
+
+  .di__control {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--di-edge);
+    color: var(--di-ink);
+    white-space: nowrap;
+  }
+  /* md button: 48 tall, 16 at the sides, label 16/24 500, radius md. */
+  .di__button {
+    min-block-size: 48px;
+    padding-inline: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  /* Field enclosure: 48 tall, 16 at the sides, radius md; the value in the body role. */
+  .di__field {
+    flex: 1 0 160px;
+    min-block-size: 48px;
+    padding-inline: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+  }
+  /* Compact chip: 32 tall, 12 at the sides, label 14/20 500, a pill. */
+  .di__chip {
+    min-block-size: 32px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+</style>

@@ -1,0 +1,33 @@
+node_modules/
+dist/
+.astro/
+*.zip
+.DS_Store
+tools/node_modules/
+
+# Licensed typeface: local only, never committed
+Circular*.otf
+Circular*.ttf
+Circular*.woff
+Circular*.woff2
+
+# Flutter
+.dart_tool/
+packages/*/build/
+site/public/flutter/
+
+# What is in flight right now: local, rewritten as work moves
+site/now.json
+
+# The pinned Flutter SDK for the gallery build (3.50.2 or later): local, see tools/flutter.sh
+.flutter/
+
+# The gallery harness writes its screenshots here
+packages/aura_gallery/harness/out/
+
+# What a failed golden comparison leaves behind
+packages/aura/test/failures/
+.pictures/
+
+# The names the origin guard looks for: local, since writing them here would name them
+tools/guard.local.json

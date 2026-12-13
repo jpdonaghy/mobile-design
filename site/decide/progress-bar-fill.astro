@@ -1,0 +1,118 @@
+---
+// Four bars as built (10 high, pill ends, filling from the start edge), each under a name and
+// its amount: a third used, near the limit (85%), over the limit (the fill stops at the end) and
+// done. `blue`, as built: every fill is the first chart colour on the muted surface. `grey`:
+// every fill is the brand colour on its soft tint, as the ring's arc is. `tones`: the first bar
+// as in `grey`; near the limit takes the warning colour, over it the negative, done the
+// positive, each on its own soft tint. The words are the same in all three. The bar's paper
+// shadow is left out of all three.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const bars = [
+  { name: 'Vacation', amount: '40 of 120 hrs', fill: 33, tone: 'brand' },
+  { name: 'Sick time', amount: '34 of 40 hrs', fill: 85, tone: 'warning' },
+  { name: 'Personal time', amount: '18 of 16 hrs', fill: 100, tone: 'negative' },
+  { name: 'Training', amount: 'Complete', fill: 100, tone: 'positive' },
+];
+---
+
+<div class="dr pf" data-option={option.id} role="img" aria-label={`Four progress bars: ${option.label.toLowerCase()}`}>
+  <div class="pf__stage">
+    {
+      bars.map((bar) => (
+        <div class="pf__item" data-tone={bar.tone}>
+          <p class="pf__words">
+            <span>{bar.name}</span>
+            <span class="pf__amount">{bar.amount}</span>
+          </p>
+          <div class="pf__track">
+            <div class="pf__fill" style={`inline-size: ${bar.fill}%`} />
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .pf {
+    --pf-blue: var(--aura-charts-categorical-series1, #6487e3);
+    --pf-brand-soft: var(--aura-brand-soft, #f0f2f6);
+    --pf-warning: var(--aura-warning-color, #772900);
+    --pf-warning-soft: var(--aura-warning-soft, #fcecdb);
+    --pf-negative: var(--aura-negative-color, #820500);
+    --pf-negative-soft: var(--aura-negative-soft, #ffe5e7);
+    --pf-positive: var(--aura-positive-color, #026035);
+    --pf-positive-soft: var(--aura-positive-soft, #dff6eb);
+    padding: 16px;
+  }
+  :root[data-theme='dark'] .pf {
+    --pf-blue: var(--aura-charts-categorical-series1, #a8bfff);
+    --pf-brand-soft: var(--aura-brand-soft, #26293d);
+    --pf-warning: var(--aura-warning-color, #ffc17b);
+    --pf-warning-soft: var(--aura-warning-soft, #332319);
+    --pf-negative: var(--aura-negative-color, #ffaba6);
+    --pf-negative-soft: var(--aura-negative-soft, #351b22);
+    --pf-positive: var(--aura-positive-color, #8bd5ad);
+    --pf-positive-soft: var(--aura-positive-soft, #102a22);
+  }
+  .pf__stage {
+    display: grid;
+    gap: 16px;
+    padding: 20px 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-paper);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+  .pf__words {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block-end: 6px;
+    color: var(--dr-ink-1);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .pf__amount {
+    color: var(--dr-ink-2);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf__track {
+    block-size: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--pf-track);
+  }
+  .pf__fill {
+    block-size: 100%;
+    border-radius: 999px;
+    background: var(--pf-fill);
+  }
+
+  .pf[data-option='blue'] .pf__item {
+    --pf-fill: var(--pf-blue);
+    --pf-track: var(--dr-surface2);
+  }
+  .pf[data-option='grey'] .pf__item,
+  .pf[data-option='tones'] .pf__item {
+    --pf-fill: var(--dr-action);
+    --pf-track: var(--pf-brand-soft);
+  }
+  .pf[data-option='tones'] .pf__item[data-tone='warning'] {
+    --pf-fill: var(--pf-warning);
+    --pf-track: var(--pf-warning-soft);
+  }
+  .pf[data-option='tones'] .pf__item[data-tone='negative'] {
+    --pf-fill: var(--pf-negative);
+    --pf-track: var(--pf-negative-soft);
+  }
+  .pf[data-option='tones'] .pf__item[data-tone='positive'] {
+    --pf-fill: var(--pf-positive);
+    --pf-track: var(--pf-positive-soft);
+  }
+</style>

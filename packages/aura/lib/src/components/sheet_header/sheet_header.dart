@@ -1,0 +1,234 @@
+import 'package:flutter/widgets.dart';
+
+import '../../theme/theme.dart';
+import '../badge/badge.dart';
+import '../button/button.dart';
+import '../icon/icon.dart';
+import '../motion_primitives/motion_primitives.dart';
+import '../part/part.dart';
+
+/// The top of a sheet: an optional small label, a title, an optional subtitle and status, a
+/// second action, and a round Close button that is always there (sheet-header.md).
+///
+/// It draws no padding of its own; the sheet supplies it. Null [onClose] keeps Close visible and
+/// disabled.
+class AuraSheetHeader extends StatelessWidget {
+  const AuraSheetHeader({
+    super.key,
+    required this.title,
+    required this.closeSemanticLabel,
+    required this.onClose,
+    this.kicker,
+    this.kickerAccessory,
+    this.subtitle,
+    this.badgeLabel,
+    this.badgeTone = AuraBadgeTone.neutral,
+    this.action,
+    this.stepTransition,
+    this.autofocusClose = false,
+  }) : assert(title != '', 'a sheet header needs a title'),
+       assert(closeSemanticLabel != '', 'Close needs a spoken label'),
+       assert(kickerAccessory == null || kicker != null, 'the accessory shares the kicker row');
+
+  /// The sheet's title; wraps.
+  final String title;
+
+  /// Small label above the title.
+  final String? kicker;
+
+  /// Compact content sharing the kicker row. Needs [kicker].
+  final Widget? kickerAccessory;
+
+  /// Supporting line under the title.
+  final String? subtitle;
+
+  /// A worded status badge after the subtitle.
+  final String? badgeLabel;
+  final AuraBadgeTone badgeTone;
+
+  /// A second action before Close.
+  final Widget? action;
+
+  /// The step controller of a sheet that changes step in place.
+  final AuraStepTransitionController? stepTransition;
+
+  /// Spoken label of Close.
+  final String closeSemanticLabel;
+
+  /// Null keeps Close visible but disabled.
+  final VoidCallback? onClose;
+
+  /// Starts keyboard focus on Close.
+  final bool autofocusClose;
+
+  static bool _has(String? s) => s != null && s.trim().isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.aura.spacing;
+    final bool hasBadge = _has(badgeLabel);
+    final bool hasKicker = _has(kicker);
+    final bool hasSubtitle = _has(subtitle);
+    // A title alone centres against Close; anything richer sits at the top so Close is level
+    // with the first line.
+    final bool titleOnly = !hasKicker && !hasSubtitle && !hasBadge;
+
+    final String spoken = <String>[
+      if (hasKicker) kicker!,
+      title,
+      if (hasSubtitle) subtitle!,
+      if (hasBadge) badgeLabel!,
+    ].join(', ');
+
+    Widget identity = _group(
+      'identity',
+      _Identity(
+        title: title,
+        kicker: hasKicker ? kicker : null,
+        kickerAccessory: kickerAccessory,
+        subtitle: hasSubtitle ? subtitle : null,
+        badgeLabel: hasBadge ? badgeLabel : null,
+        badgeTone: badgeTone,
+      ),
+    );
+    final AuraStepTransitionController? step = stepTransition;
+    if (step != null) {
+      // How far the identity travels while a step changes (sheet-header.md, Motion).
+      final double travel = context.aura.motion.stepTravel;
+      identity = ListenableBuilder(
+        listenable: step,
+        child: identity,
+        builder: (BuildContext context, Widget? child) => Opacity(
+          opacity: step.visibility,
+          child: Transform.translate(
+            offset: Offset(0, travel * (1 - step.visibility) * (step.isLeaving ? -1 : 1)),
+            child: child,
+          ),
+        ),
+      );
+    }
+    // One heading stop; a live region only while it steps. Close stays its own stop.
+    identity = Semantics(
+      container: true,
+      header: true,
+      liveRegion: step != null,
+      label: spoken,
+      child: ExcludeSemantics(child: identity),
+    );
+
+    Widget close = AuraPart(
+      id: 'close',
+      child: AuraButton.iconOnly(
+        icon: AuraIconName.close,
+        semanticsLabel: closeSemanticLabel,
+        size: AuraButtonSize.sm,
+        autofocus: autofocusClose,
+        onPressed: onClose,
+      ),
+    );
+    Widget trailing = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (action != null) ...<Widget>[
+          AuraPart(id: 'action', child: action!),
+          SizedBox(width: spacing.s1),
+        ],
+        close,
+      ],
+    );
+    // The button keeps a 48 x 48 tap area round its 36 circle; at the top, lift the pair so the
+    // circle meets the row's top edge.
+    if (!titleOnly) trailing = Transform.translate(offset: Offset(0, -(48 - 36) / 2), child: trailing);
+
+    return Row(
+      crossAxisAlignment: titleOnly ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(child: identity),
+        SizedBox(width: spacing.s2),
+        trailing,
+      ],
+    );
+  }
+}
+
+/// The text column: kicker row, title, supporting row.
+class _Identity extends StatelessWidget {
+  const _Identity({
+    required this.title,
+    required this.kicker,
+    required this.kickerAccessory,
+    required this.subtitle,
+    required this.badgeLabel,
+    required this.badgeTone,
+  });
+
+  final String title;
+  final String? kicker;
+  final Widget? kickerAccessory;
+  final String? subtitle;
+  final String? badgeLabel;
+  final AuraBadgeTone badgeTone;
+
+  @override
+  Widget build(BuildContext context) {
+    final aura = context.aura;
+    final spacing = aura.spacing;
+    final ink = aura.colors.ink;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (kicker != null) ...<Widget>[
+          _group(
+            'kicker-row',
+            Wrap(
+              spacing: spacing.s3,
+              runSpacing: spacing.s1,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                AuraPart(
+                  id: 'kicker',
+                  child: Text(kicker!, style: aura.typography.kicker(color: ink.secondary)),
+                ),
+                if (kickerAccessory != null) AuraPart(id: 'kicker-accessory', child: kickerAccessory!),
+              ],
+            ),
+          ),
+          SizedBox(height: spacing.s1),
+        ],
+        AuraPart(
+          id: 'title',
+          child: Text(title, style: aura.typography.sheetTitle(color: ink.primary)),
+        ),
+        if (subtitle != null || badgeLabel != null) ...<Widget>[
+          SizedBox(height: spacing.s1),
+          _group(
+            'supporting-row',
+            Wrap(
+              spacing: spacing.s2,
+              runSpacing: spacing.s1,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                if (subtitle != null)
+                  AuraPart(
+                    id: 'subtitle',
+                    child: Text(subtitle!, style: aura.typography.body(color: ink.secondary)),
+                  ),
+                if (badgeLabel != null)
+                  AuraPart(
+                    id: 'status-badge',
+                    child: AuraBadge(label: badgeLabel!, tone: badgeTone, dot: true),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A named piece that only groups others, so the parts inside it keep their own names.
+Widget _group(String id, Widget child) =>
+    AuraPart.around(id: id, child: child);

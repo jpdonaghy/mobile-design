@@ -1,0 +1,157 @@
+---
+// Two phones, light then dark, each with an action sheet open over a page of three cards. Each phone is
+// drawn 320 by 520 and shown at half size. Only the dimming of the page changes.
+// `ink`: ours, as built. The text colour at 32%: #121524 in light, #F0F2F6 in dark, so in dark the page
+// turns paler. `sheet`: ours, as behind every other sheet. The scrim colour at 80%: #121524 in light,
+// #0B0D14 in dark. `page`: the reference, for everything that covers the page. rgba(15, 18, 26, 0.48) in
+// light, rgba(0, 0, 0, 0.62) in dark. The values are literal here so both themes can stand side by side.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const modes = ['light', 'dark'];
+const rows = ['Swap this shift', 'Offer it to the team', 'Drop this shift'];
+---
+
+<div class="dr ad" data-option={option.id} role="img" aria-label={`The page behind an action sheet, in light and in dark: ${option.label.toLowerCase()}`}>
+  {
+    modes.map((mode) => (
+      <div class="ad__phone" data-mode={mode}>
+        <div class="ad__screen">
+          <div class="ad__title">Monday</div>
+          {[0, 1, 2].map(() => (
+            <div class="ad__card">
+              <span class="ad__line" />
+              <span class="ad__line ad__line--short" />
+            </div>
+          ))}
+          <div class="ad__dim" />
+          <div class="ad__sheet">
+            <span class="ad__grab" />
+            {rows.map((label, i) => (
+              <div class="ad__row" data-danger={i === 2 ? '' : undefined}>
+                {label}
+              </div>
+            ))}
+            <div class="ad__row ad__row--cancel">Cancel</div>
+          </div>
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .ad {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .ad__phone {
+    --paper: #f8f9fb;
+    --surface: #ffffff;
+    --ink: #121524;
+    --quiet: #dcdfe9;
+    --danger: #820500;
+    --dim: rgba(18, 21, 36, 0.32);
+    zoom: 0.5;
+    inline-size: 320px;
+    block-size: 520px;
+    border-radius: 36px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--dr-line-strong);
+  }
+  .ad__phone[data-mode='dark'] {
+    --paper: #13151d;
+    --surface: #1f222d;
+    --ink: #f0f2f6;
+    --quiet: #393d50;
+    --danger: #ffaba6;
+    --dim: rgba(240, 242, 246, 0.32);
+  }
+  .ad[data-option='sheet'] .ad__phone {
+    --dim: rgba(18, 21, 36, 0.8);
+  }
+  .ad[data-option='sheet'] .ad__phone[data-mode='dark'] {
+    --dim: rgba(11, 13, 20, 0.8);
+  }
+  .ad[data-option='page'] .ad__phone {
+    --dim: rgba(15, 18, 26, 0.48);
+  }
+  .ad[data-option='page'] .ad__phone[data-mode='dark'] {
+    --dim: rgba(0, 0, 0, 0.62);
+  }
+  .ad__screen {
+    position: relative;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: 28px 16px 0;
+    background: var(--paper);
+  }
+  .ad__title {
+    margin-block-end: 16px;
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .ad__card {
+    display: grid;
+    gap: 10px;
+    margin-block-end: 12px;
+    padding: 18px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .ad__line {
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--quiet);
+  }
+  .ad__line--short {
+    inline-size: 55%;
+  }
+  .ad__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .ad__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding-block: 8px 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+  }
+  .ad__grab {
+    display: block;
+    inline-size: 36px;
+    block-size: 4px;
+    margin: 0 auto 8px;
+    border-radius: 2px;
+    background: var(--quiet);
+  }
+  .ad__row {
+    display: flex;
+    align-items: center;
+    block-size: 56px;
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .ad__row[data-danger] {
+    color: var(--danger);
+  }
+  .ad__row--cancel {
+    justify-content: center;
+    border-block-start: 1px solid var(--quiet);
+  }
+</style>

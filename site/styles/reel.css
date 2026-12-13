@@ -1,0 +1,391 @@
+/**
+ * A row of phones: a component's variants (components/Room.astro), and the cases it fits and
+ * does not (components/UseReel.astro).
+ *
+ * A card here is a phone. The card is the frame, with a phone's corner; its well is the screen,
+ * a phone's shape, and the render is all that is on it. Under the well every card has the same
+ * room: a name and two lines. The owner's rule: a rendered component is never shown
+ * outside the frame of a mobile device or a facsimile of one like the bento cards, so the
+ * shapes take a phone's geometry.
+ *
+ * The phones stand in a row, one in the middle and one each side, with a little of the next at
+ * the window's edges. The page's own scroll carries the row along: the section is a track, as
+ * tall as the window and a step more for every phone after the first, and its stage keeps to
+ * the window while the page passes down it. lib/reel.ts sets the row from where the page is;
+ * lib/wheel.ts brings a turn of the wheel to rest on a phone.
+ */
+
+.reel {
+  --reel-n: 1;
+  /* The screen: how wide it is for its height, and the tallest it is drawn. */
+  --reel-screen: 0.5;
+  --reel-screen-h: 720px;
+  /* How far the page goes to bring the next phone to the middle. */
+  --reel-step: 55svh;
+  --reel-gap: clamp(20px, 3vw, 40px);
+  --reel-top: calc(var(--chrome-masthead-h) + 20px);
+  /* The room the dock takes at the window's foot. */
+  --reel-dock: calc(var(--dock-inset, 16px) + var(--dock-h, 48px) + var(--dock-clear, 24px));
+  /* The row's name, and how far its baseline is over the row's top line. */
+  --reel-bezel: var(--chrome-card-gap);
+  /* Under the screen: the name and this many lines of words, with the space round them. Two
+     for a variant's line; a row whose sentences are longer asks for more, so none is cut. */
+  --reel-lines: 2;
+  --reel-words: calc(96px + (var(--reel-lines) - 2) * 1.3 * var(--chrome-text-sm));
+  /* A phone away from the middle is this much smaller. */
+  --reel-back: 0.08;
+  /* The widest a phone may be: three in a row, and this much of the window over at each end. */
+  --reel-over: 5vw;
+  --reel-most: calc((100vw - 2 * var(--reel-gap) - 2 * var(--reel-over)) / 3);
+  /* The screen: as tall as the window leaves, as wide as the row allows, and never larger
+     than it is drawn. */
+  --reel-well-h: min(
+    100svh - var(--reel-top) - var(--reel-words) - var(--reel-dock) - 2 * var(--reel-bezel),
+    (var(--reel-most) - 2 * var(--reel-bezel)) / var(--reel-screen),
+    var(--reel-screen-h)
+  );
+  --reel-phone-w: calc(var(--reel-well-h) * var(--reel-screen) + 2 * var(--reel-bezel));
+  --reel-phone-h: calc(var(--reel-well-h) + var(--reel-words));
+  /* A phone's corner comes from its width, and its words stand half of that in from its edge. */
+  --reel-r: calc(var(--reel-phone-w) * 0.14);
+  --reel-inset: calc(var(--reel-r) / 2);
+  /* The screen's ground is the system's own paper. */
+  --reel-ground: var(--aura-surfaces-paper, var(--chrome-card-well));
+  position: relative;
+  display: block;
+  block-size: calc(100svh + (var(--reel-n) - 1) * var(--reel-step));
+  margin: 0;
+  padding: 0;
+}
+
+.reel__stage {
+  position: sticky;
+  inset-block-start: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  block-size: 100svh;
+  padding-block: var(--reel-top) var(--reel-dock);
+  overflow-x: clip;
+}
+
+/* The row has no label over it: the header says what it is (lib/head-logo.ts). It had one,
+   which looked plain and hung loose. */
+
+/* The first phone starts in the middle of the window; the row is moved from there. */
+.reel__row {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--reel-gap);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: calc(50% - var(--reel-phone-w) / 2);
+  list-style: none;
+  will-change: translate;
+}
+
+/* --away is how far a phone is from the middle, from 0 there to 1 a place away or more. A
+   phone away from the middle stands a little back, whole: it is made smaller, never squeezed. */
+.reel__item {
+  position: relative;
+  flex: none;
+  inline-size: var(--reel-phone-w);
+  scale: calc(1 - var(--reel-back) * var(--away, 0));
+}
+
+.reel__item:not([data-centre]) {
+  cursor: pointer;
+}
+
+/* The screen's corner is concentric with the phone's and the frame is as wide on every side, as
+   in every card; the words keep as far from the card's edge on every side too, and far enough
+   to clear the corner. */
+.reel-phone {
+  --chrome-card-r: var(--reel-r);
+  --chrome-card-well-r: calc(var(--chrome-card-r) - var(--chrome-card-gap));
+  --chrome-card-inset: var(--reel-inset);
+  --chrome-card-well: var(--reel-ground);
+  grid-template-rows: var(--reel-well-h) auto;
+}
+
+.reel-phone__view {
+  position: absolute;
+  inset: 0;
+}
+
+/* A specimen that draws a screen of its own draws a line round it. Its view is a touch larger
+   than the well, so the line falls outside it and the card is the only frame. */
+.reel-phone__view[data-screen$='full'] {
+  inset: -2px;
+}
+
+/* Only the phone in the middle is live. One at the side is brought to the middle by a press. */
+.reel__item:not([data-centre]) :is(.reel-phone__view, .reel-phone__words :is(a, button)) {
+  pointer-events: none;
+}
+
+/* A phone away from the middle is dimmer: a veil of the page's ground over its screen. */
+.reel-phone__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--chrome-surface);
+  opacity: calc(0.36 * var(--away, 0));
+  pointer-events: none;
+}
+
+.reel-phone__words {
+  position: relative;
+  opacity: calc(1 - 0.4 * var(--away, 0));
+}
+
+.reel-phone__words > * {
+  margin: 0;
+}
+
+/* The same lines on every card of a row: fewer words leave the rest empty, and one more is cut.
+   From the top of the first line's capitals to the last's baseline is a capital and a line for
+   each line after the first. */
+.reel-phone .reel-phone__note {
+  display: -webkit-box;
+  block-size: calc((var(--reel-lines, 2) - 1) * 1lh + 1cap);
+  margin: 0;
+  overflow: clip;
+  /* Room for the last line's descenders, and none for the top of one more. */
+  overflow-clip-margin: 0.28em;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--reel-lines, 2);
+  line-clamp: var(--reel-lines, 2);
+}
+
+/* Where the page rests, one for each phone. Without the wheel's glide (lib/wheel.ts) the
+   browser brings the page to the nearest when it stops near one. */
+.reel__stop {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--reel-i) * var(--reel-step));
+  block-size: 1px;
+  pointer-events: none;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  :root:has([data-reel]) {
+    scroll-snap-type: y proximity;
+  }
+
+  .reel__stop {
+    scroll-snap-align: start;
+  }
+}
+
+:root[data-fx-wheel='off']:has([data-reel]) {
+  scroll-snap-type: y proximity;
+}
+
+:root[data-fx-wheel='off'] .reel__stop {
+  scroll-snap-align: start;
+}
+
+/* A narrow window has one phone in the middle and a little of the one each side, and the
+   row's name is over the middle one. */
+@media (max-width: 52em) {
+  .reel {
+    --reel-most: 68vw;
+    --reel-gap: 16px;
+  }
+}
+
+/* ---------------------------------------------------------------------- zoom */
+
+/* A phone can be lifted off the page to be looked at closely (lib/phone-zoom.ts). The owner
+   asked for it so a scene lifts off the page and is easier to see. The zoom is a small button at the end of the name's line. Lifted, the words fold
+   away and the phone alone fills the window's height over a dimmed page, and a zoom out rides
+   beside its top corner. Everything moves on one clock, and jumps under reduced motion. */
+.reel-phone {
+  --zoom-size: 28px;
+  --lift-dur: calc(var(--chrome-dur-slow) * 1.5);
+  --lift-ease: var(--chrome-ease-emph);
+  /* How far the words stand in from the card's frame. */
+  --zoom-pad: calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+}
+
+.reel-zoom,
+.reel-zoom-out {
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--glass-ink);
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Centred on the name's capitals, its glyph ending where the words do. Over the strip's own
+   button, where there is one. A phone at the side has none: only the middle one is live. */
+.reel-zoom {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(var(--zoom-pad) + 0.5cap - var(--zoom-size) / 2);
+  inset-inline-end: calc(var(--zoom-pad) - (var(--zoom-size) - 16px) / 2);
+  inline-size: var(--zoom-size);
+  block-size: var(--zoom-size);
+  background: color-mix(in srgb, var(--glass-ink) 7%, transparent);
+  box-shadow: inset 0 0 0 var(--glass-hairline) color-mix(in srgb, var(--glass-ink) 10%, transparent);
+  opacity: calc(1 - 2 * var(--away, 0));
+  cursor: zoom-in;
+  transition: background-color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.reel-zoom[hidden] {
+  display: none;
+}
+
+@media (hover: hover) {
+  .reel-zoom:hover {
+    background: color-mix(in srgb, var(--glass-ink) 12%, transparent);
+  }
+}
+
+:is(.reel-zoom, .reel-zoom-out):focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+.reel-zoom__icon {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The name stops short of the zoom. */
+.reel-phone__words:has(> .reel-zoom:not([hidden])) > .gc-tile__label {
+  padding-inline-end: var(--zoom-size);
+}
+
+/* The box that keeps a lifted card's room on the page. */
+.reel-phone__place {
+  flex: none;
+}
+
+/* In the top layer the browser gives a box of its own: none of it. */
+.reel-phone[popover] {
+  inset: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+}
+
+/* Lifted: where it stood, then moved by transform alone. The words fold under the screen and the
+   frame closes round the phone, as wide at its foot as at its sides. */
+.reel-phone[data-lifted] {
+  position: fixed;
+  left: var(--lift-x);
+  top: var(--lift-y);
+  inline-size: var(--lift-w);
+  block-size: auto;
+  transform-origin: 0 0;
+  transition:
+    transform var(--lift-dur) var(--lift-ease),
+    row-gap var(--lift-dur) var(--lift-ease);
+}
+
+.reel-phone[data-lifted='up'] {
+  row-gap: 0;
+  transform: translate(var(--lift-dx), var(--lift-dy)) scale(var(--lift-k));
+}
+
+.reel-phone[data-lifted] > .reel-phone__words {
+  box-sizing: border-box;
+  min-block-size: 0;
+  block-size: var(--lift-words);
+  overflow: clip;
+  transition:
+    block-size var(--lift-dur) var(--lift-ease),
+    padding var(--lift-dur) var(--lift-ease),
+    opacity var(--lift-dur) var(--lift-ease);
+}
+
+.reel-phone[data-lifted='up'] > .reel-phone__words {
+  block-size: 0;
+  padding-block: 0;
+  opacity: 0;
+}
+
+/* The page behind steps back, towards its own ground. */
+.reel-phone[data-lifted]::backdrop {
+  background: color-mix(in srgb, var(--chrome-scrim) 78%, transparent);
+  opacity: 0;
+  transition: opacity var(--lift-dur) var(--lift-ease);
+}
+
+.reel-phone[data-lifted='up']::backdrop {
+  opacity: 1;
+}
+
+/* While the engine catches up with its host's size, its own box cuts nothing: the screen does. */
+.reel-phone__view[data-lift-fit] > flutter-view {
+  overflow: visible !important;
+}
+
+/* The zoom out rides with the phone, at its own size whatever the phone's. */
+.reel-phone > .reel-zoom-out {
+  --glass-radius: 50%;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 100%;
+  inline-size: 36px;
+  block-size: 36px;
+  margin-inline-start: calc(12px / var(--lift-k, 1));
+  transform: scale(calc(1 / var(--lift-k, 1)));
+  transform-origin: 0 0;
+  opacity: 0;
+  cursor: zoom-out;
+  transition: opacity var(--lift-dur) var(--lift-ease);
+}
+
+.reel-phone > .reel-zoom-out[data-side='top'] {
+  inset-block: auto 100%;
+  inset-inline: auto 0;
+  margin: 0 0 calc(12px / var(--lift-k, 1));
+  transform-origin: 100% 100%;
+}
+
+.reel-phone[data-lifted='up'] > .reel-zoom-out {
+  opacity: 1;
+}
+
+/* The light round a phone stays on the page, and goes out while the phone is off it. */
+:is(.room-phone, .reel__item):has(> .reel-phone[data-lifted]) > :is(.room-phone__aura, .use-reel__aura) {
+  transition: opacity var(--lift-dur) var(--lift-ease);
+}
+
+:is(.room-phone, .reel__item):has(> .reel-phone[data-lifted='up']) > :is(.room-phone__aura, .use-reel__aura) {
+  opacity: 0;
+}
+
+/* A press anywhere on the page puts the phone back. */
+:root[data-phone-lifted] body :not(.reel-phone[data-lifted], .reel-phone[data-lifted] *) {
+  cursor: zoom-out !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-phone {
+    --lift-dur: 0s;
+  }
+}
+
+:root[data-motion='reduced'] .reel-phone {
+  --lift-dur: 0s;
+}

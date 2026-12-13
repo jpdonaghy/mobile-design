@@ -1,0 +1,98 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import BentoTile from './BentoTile.astro';
+import Kbd from './Kbd.astro';
+import type { SearchItem } from '../scripts/rank.ts';
+
+interface Props {
+  /** Everything in the collection, in the order it should drift past. Nothing is fetched. */
+  items: SearchItem[];
+  /** The dialog's name, for assistive technology. */
+  label?: string;
+  placeholder?: string;
+  /** The field of cards' name, for assistive technology. */
+  listLabel?: string;
+  /** What the esc button does. Read out after the key's name. */
+  closeLabel?: string;
+  /** `{q}` is replaced by what was typed. */
+  emptyText?: string;
+  /** Read out after each change. `{n}` is replaced by the count. */
+  countOne?: string;
+  countMany?: string;
+}
+
+const {
+  items,
+  label = 'Search',
+  placeholder = 'Search components',
+  listLabel = 'Components',
+  closeLabel = 'close search',
+  emptyText = 'Nothing matches “{q}”.',
+  countOne = '1 result',
+  countMany = '{n} results',
+} = Astro.props;
+
+// Safe inside a script element: no "<" survives.
+const json = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<dialog class="gc-field" aria-label={label} data-search-field data-empty-text={emptyText} data-count-one={countOne} data-count-many={countMany}>
+  <div class="gc-field__bar glass glass--panel" data-field-bar>
+    <svg class="gc-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+      <circle cx="8.75" cy="8.75" r="5.5"></circle>
+      <path d="m13 13 4.25 4.25"></path>
+    </svg>
+    <input
+      class="gc-field__input"
+      type="text"
+      role="combobox"
+      aria-label={placeholder}
+      aria-expanded="true"
+      aria-controls="gc-field-list"
+      aria-autocomplete="list"
+      placeholder={placeholder}
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="go"
+      data-field-input
+    />
+    <button class="gc-field__close" type="button" aria-label={`Esc, ${closeLabel}`} data-field-close>
+      <Kbd flat>esc</Kbd>
+    </button>
+  </div>
+  <div class="gc-field__view" data-field-view>
+    <div class="gc-field__track" id="gc-field-list" role="listbox" aria-label={listLabel} data-field-track>
+      {
+        items.map((item, index) => (
+          <BentoTile
+            id={`gc-field-${index}`}
+            label={item.name}
+            note={item.summary}
+            href={item.href}
+            span={item.size}
+            aria-disabled={item.href ? undefined : 'true'}
+            role="option"
+            aria-selected="false"
+            tabindex="-1"
+            data-index={index}
+          />
+        ))
+      }
+    </div>
+    <p class="gc-field__empty glass glass--panel" data-field-empty hidden></p>
+  </div>
+  <p class="gc-field__status" role="status" aria-live="polite" data-field-status></p>
+  <script type="application/json" data-search-items set:html={json} />
+</dialog>
+
+<script>
+  import { startAdapt } from '../scripts/adapt.ts';
+  import { startLens } from '../scripts/lens.ts';
+  import { startField } from '../scripts/field.ts';
+  startLens();
+  startAdapt();
+  startField();
+</script>

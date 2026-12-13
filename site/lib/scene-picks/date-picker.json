@@ -1,0 +1,9 @@
+{
+  "scene": "time-off",
+  "slot": "overlay",
+  "variants": {
+    "several-days": { "scene": "schedule", "slot": "overlay" },
+    "a-year": { "scene": "team", "slot": "overlay" },
+    "fields": null
+  }
+}

@@ -1,0 +1,161 @@
+---
+// A small bottom sheet, 320 wide, with the title "Days off", a Close button and three checkbox rows
+// (two checked), then the footer. `one`: a single full-width button reading "Apply · 3". `pair`: the
+// button reading "Apply (3)" with a full-width "Cancel" 8 below it. Both sheets sit on the bottom
+// of the area. Drawn at 1.5 times: 480 wide, 20 corners, 48 tall rows and buttons, 16/24 labels.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const pair = option.id === 'pair';
+const rows = [
+  { label: 'Wednesday', on: true },
+  { label: 'Thursday', on: false },
+  { label: 'Friday', on: true },
+];
+---
+
+<div class="dr mf" data-option={option.id} role="img" aria-label={`Sheet with three days and ${option.label.toLowerCase()}`}>
+  <div class="mf__sheet">
+    <span class="mf__grab"></span>
+    <div class="mf__head">
+      <p class="mf__title">Days off</p>
+      <span class="mf__close">
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1L13 13M13 1L1 13" /></svg>
+      </span>
+    </div>
+    {
+      rows.map((r) => (
+        <div class="mf__row">
+          <span class="mf__box" data-on={r.on ? '' : undefined}>
+            {r.on && (
+              <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">
+                <path d="M6 11.5L9.5 15L16 7.5" />
+              </svg>
+            )}
+          </span>
+          <span class="mf__label">{r.label}</span>
+        </div>
+      ))
+    }
+    <div class="mf__foot">
+      <span class="mf__btn mf__primary">{pair ? 'Apply (3)' : 'Apply · 3'}</span>
+      {pair && <span class="mf__btn mf__secondary">Cancel</span>}
+    </div>
+  </div>
+</div>
+
+<style>
+  .mf {
+    display: grid;
+    justify-content: center;
+    align-content: end;
+    padding: 24px 0 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .mf__sheet {
+    zoom: 1.5;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding-block-start: 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .mf__grab {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 144px;
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .mf__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+  }
+  .mf__title {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: var(--dr-ink-1);
+  }
+  .mf__close {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .mf__close svg {
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .mf__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 48px;
+    padding-inline: 20px;
+  }
+  .mf__box {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1.5px var(--dr-line-strong);
+  }
+  .mf__box[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+  }
+  .mf__box svg {
+    display: block;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mf__label {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .mf__foot {
+    display: grid;
+    gap: 8px;
+    padding: 12px 20px 20px;
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .mf__btn {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    border-radius: 14px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .mf__primary {
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+  }
+  .mf__secondary {
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    color: var(--dr-ink-1);
+  }
+</style>

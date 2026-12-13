@@ -1,0 +1,14 @@
+{
+  "scene": "team",
+  "slot": "chip",
+  "variants": {
+    "filters": null,
+    "dropdown": null,
+    "prompt": null,
+    "long": null,
+    "comfortable": null,
+    "display-only": null,
+    "dismissable": null,
+    "picks": null
+  }
+}

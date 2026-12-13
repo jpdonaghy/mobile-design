@@ -1,0 +1,30 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import Kbd from './Kbd.astro';
+
+interface Props {
+  /** Where search lives without script. With script, the trigger opens search. */
+  href: string;
+  label?: string;
+  /** `lg` is the hero size, for a page that leads with search. */
+  size?: 'md' | 'lg';
+}
+
+const { href, label = 'Search', size = 'md' } = Astro.props;
+---
+
+<a
+  class:list={['gc-search-trigger glass glass--capsule', size === 'lg' && 'gc-search-trigger--lg']}
+  href={href}
+  data-search-trigger
+  data-size={size === 'lg' ? 'lg' : undefined}
+  aria-keyshortcuts="/ Meta+K Control+K"
+>
+  <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <circle cx="7" cy="7" r="4.25"></circle>
+    <path d="M10.25 10.25 13.5 13.5"></path>
+  </svg>
+  <span class="gc-search-trigger__label">{label}</span>
+  <Kbd flat>/</Kbd>
+</a>

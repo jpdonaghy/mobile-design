@@ -1,0 +1,105 @@
+---
+// One rail of tabs, or one segmented control, for the Tabs cards. The options differ in a few
+// things only; the rest is Aura's own: the rail's paper, its 1 px line, the inks, a 48 tall tap
+// area. Press a tab to move the choice.
+import './tabs.css';
+
+interface Props {
+  names: string[];
+  selected?: number;
+  /** The line under the chosen tab: as wide as its label (ours) or as wide as the tab. */
+  bar?: 'label' | 'tab';
+  /** The label: 12 on 16 (ours) or 14 on 20. */
+  size?: 'small' | 'large';
+  /** The chosen label is bold, and every label holds the width of its bold form. */
+  bold?: boolean;
+  /** A count after the label, by position. */
+  counts?: Record<number, number>;
+  /** Where few tabs sit. Ours is the natural row with the screen's gutter at each end. */
+  place?: 'left' | 'float' | 'fill';
+  segmented?: boolean;
+}
+const { names, selected = 1, bar = 'label', size = 'small', bold = false, counts = {}, place, segmented = false } = Astro.props;
+---
+
+{
+  segmented ? (
+    <div class="tb tb--seg" data-tb="seg" style={`--tb-i:${selected};--tb-n:${names.length}`}>
+      <div class="tb__frame">
+        <div class="tb__track">
+          <span class="tb__thumb" aria-hidden="true" />
+          {names.map((name, i) => (
+            <button class="tb__seg" type="button" data-tb-item aria-pressed={i === selected ? 'true' : 'false'}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div class="tb" data-tb="rail" data-bar={bar} data-size={size} data-bold={bold ? '' : undefined} data-place={place}>
+      <div class="tb__rail" role="tablist">
+        {names.map((name, i) => (
+          <button class="tb__tab" type="button" role="tab" data-tb-item aria-selected={i === selected ? 'true' : 'false'}>
+            <span class="tb__content">
+              <span class="tb__text" data-text={name}>
+                {name}
+              </span>
+              {counts[i] !== undefined && <span class="tb__count">{counts[i]}</span>}
+            </span>
+          </button>
+        ))}
+        <span class="tb__bar" aria-hidden="true" />
+      </div>
+    </div>
+  )
+}
+
+<script>
+  // Press a tab: the choice moves, the line slides. Placed on load and again once the face is in.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let controller: AbortController | undefined;
+
+  function place(root: HTMLElement, slide: boolean) {
+    const rail = root.querySelector<HTMLElement>('.tb__rail');
+    const line = root.querySelector<HTMLElement>('.tb__bar');
+    const on = root.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!rail || !line || !on) return;
+    const target = root.dataset.bar === 'tab' ? on : on.querySelector<HTMLElement>('.tb__content');
+    if (!target) return;
+    const from = rail.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    line.style.transitionDuration = slide && !reduce.matches ? '' : '0ms';
+    line.style.insetInlineStart = `${box.left - from.left + rail.scrollLeft - rail.clientLeft}px`;
+    line.style.inlineSize = `${box.width}px`;
+  }
+
+  function placeAll(slide: boolean) {
+    document.querySelectorAll<HTMLElement>('[data-tb="rail"]').forEach((root) => place(root, slide));
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    placeAll(false);
+    document.fonts?.ready.then(() => placeAll(false));
+    window.addEventListener('resize', () => placeAll(false), { signal });
+    for (const root of document.querySelectorAll<HTMLElement>('[data-tb]')) {
+      const items = [...root.querySelectorAll<HTMLElement>('[data-tb-item]')];
+      items.forEach((item, i) => {
+        item.addEventListener(
+          'click',
+          () => {
+            const seg = root.dataset.tb === 'seg';
+            items.forEach((other) => other.setAttribute(seg ? 'aria-pressed' : 'aria-selected', String(other === item)));
+            if (seg) root.style.setProperty('--tb-i', String(i));
+            else place(root, true);
+          },
+          { signal },
+        );
+      });
+    }
+  });
+  document.addEventListener('astro:before-swap', () => controller?.abort());
+</script>

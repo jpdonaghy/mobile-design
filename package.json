@@ -1,0 +1,32 @@
+{
+  "name": "aura",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aura: a design system. Specs, a Flutter reference implementation, and the gallery that shows it.",
+  "engines": {
+    "node": ">=22.23"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test \"chrome/scripts/**/*.test.ts\"",
+    "guard": "node tools/guard.mjs",
+    "board": "node tools/registry.mjs",
+    "pieces": "node tools/pieces.mjs",
+    "specnames": "node tools/specnames.mjs",
+    "pictures": "node tools/pictures.mjs",
+    "verify": "node tools/gates.mjs",
+    "pack": "node tools/pack.mjs",
+    "tokens": "node tools/tokens.mjs",
+    "gallery": "node tools/gallery-build.mjs"
+  },
+  "devDependencies": {
+    "@astrojs/check": "~0.9.12",
+    "@astrojs/markdown-satteri": "~0.4.10",
+    "astro": "~7.4.14",
+    "typescript": "~6.0.3"
+  }
+}

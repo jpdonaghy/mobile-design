@@ -1,0 +1,76 @@
+---
+// Two chips in a row at twice their size, on paper: a plain off chip and a prompt chip with a
+// sparkle before its label. Neither has an edge on the prompt chip. `soft`: its fill is the
+// chip's own off fill and its label and sparkle take the action colour, as built. `tint`: its
+// fill is the neutral tint and its label and sparkle take the main ink, as the reference has
+// it. The plain chip is the same in both. Doubled, then shown at 1.5 times to fit the card: 64 tall, 24 at the sides, 16 between,
+// a 28 sparkle with 16 after it, 28/40 type.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr pq" data-option={option.id} role="img" aria-label={`A plain chip and a prompt chip, ${option.label.toLowerCase()}`}>
+  <div class="pq__row">
+    <p class="pq__chip">This week</p>
+    <p class="pq__chip pq__prompt">
+      <svg viewBox="0 0 14 14" width="28" height="28" aria-hidden="true">
+        <path d="M7 1.5C7.5 4.8 9.2 6.5 12.5 7C9.2 7.5 7.5 9.2 7 12.5C6.5 9.2 4.8 7.5 1.5 7C4.8 6.5 6.5 4.8 7 1.5Z" />
+      </svg>
+      When's my next pay?
+    </p>
+  </div>
+</div>
+
+<style>
+  .pq {
+    --pq-fill: var(--dr-surface2);
+    --pq-ink: var(--dr-action);
+    display: grid;
+    align-content: center;
+    padding: 32px 24px;
+    background: var(--dr-paper);
+    overflow: hidden;
+  }
+  .pq[data-option='tint'] {
+    --pq-fill: var(--dr-neutral-soft);
+    --pq-ink: var(--dr-ink-1);
+  }
+  /* Drawn at twice size, then shown at three quarters of that so the row fits the card. */
+  .pq__row {
+    display: flex;
+    gap: 16px;
+    zoom: 0.75;
+  }
+  .pq__chip {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    block-size: 64px;
+    padding-inline: 24px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 2px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 28px;
+    line-height: 40px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .pq__prompt {
+    gap: 16px;
+    background: var(--pq-fill);
+    box-shadow: none;
+    color: var(--pq-ink);
+  }
+  .pq__prompt svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+</style>

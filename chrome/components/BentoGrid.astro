@@ -1,0 +1,17 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+  /** The grid's name, for assistive technology. With one it is a group. */
+  label?: string;
+}
+
+const { label, class: className, ...rest } = Astro.props;
+---
+
+{/* Square cells: four across, two on a narrow grid, one on a phone. Tiles span them by their size. */}
+<div class:list={['gc-bento', className]} role={label ? 'group' : undefined} aria-label={label} {...rest}>
+  <div class="gc-bento__grid"><slot /></div>
+</div>

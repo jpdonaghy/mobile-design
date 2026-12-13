@@ -1,0 +1,376 @@
+/*
+ * A component's room: the stage and its variants. The site's own page, so literal sizes are
+ * fine; colours come from --chrome-* (the page), --glass-* (on glass) or --aura-* (the
+ * system's own, in the wells). No gradients. Everything that changes here changes on one
+ * clock, and jumps under reduced motion.
+ */
+
+.room {
+  --room-dur: calc(var(--chrome-dur-slow) * 1.25);
+  --room-ease: var(--chrome-ease-emph);
+  /* A control in a card: as tall as a well's corner is round, so a control the card's gap in
+     from the card's edge has a corner concentric with the card's. */
+  --room-control-h: calc(2 * var(--chrome-card-well-r));
+  --room-control-r: var(--chrome-card-well-r);
+  /* The first screen keeps a band at its foot for the dock: its inset, the dock, and the room
+     everything keeps clear of it (styles/dock.css). */
+  --room-dock-band: calc(var(--dock-inset, 16px) + var(--dock-h, 56px) + var(--dock-clear, 28px));
+  /* The ground the component stands on: the system's own paper, never the gallery's. */
+  --room-ground: var(--aura-surfaces-paper, var(--chrome-card-well));
+  /* A flat well on glass: the glass's own ink, a little of it. */
+  --room-flat: color-mix(in srgb, var(--glass-ink) 7%, transparent);
+  --room-flat-edge: color-mix(in srgb, var(--glass-ink) 10%, transparent);
+  --room-flat-hover: color-mix(in srgb, var(--glass-ink) 12%, transparent);
+  /* The one chosen thing in a set: a solid sheet of the page's own, with the page's ink. It
+     reads the same on light glass and on dark. On a dark page it is lifted off the glass. */
+  --room-sheet: var(--chrome-surface-raised);
+  --room-sheet-shadow:
+    0 0 0 var(--glass-hairline) color-mix(in srgb, var(--chrome-shadow) 12%, transparent),
+    0 1px 3px color-mix(in srgb, var(--chrome-shadow) 16%, transparent);
+}
+
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) .room {
+  --room-sheet: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+}
+
+/* ------------------------------------------------------------------- stage */
+
+/* The first screen, less the band the dock floats in. Two columns: the words at the start, the
+   card at the end. */
+.room-stage {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 4vw;
+  min-block-size: max(100svh, 600px);
+  padding: calc(var(--chrome-masthead-h) + 24px) 6vw var(--room-dock-band);
+  /* The phone's light may reach past a narrow window's sides; it never widens the page. */
+  overflow-x: clip;
+}
+
+/* ------------------------------------------------------------------- words */
+
+/* The words stand a little down from the top of the stage. The page title section sits slightly
+   lower, with the paginator tucked under it. */
+.room-words {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-block-start: clamp(16px, 7svh, 72px);
+}
+
+:where(.room-words) p {
+  margin: 0;
+}
+
+.room-words__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 26px;
+}
+
+.room-words__status {
+  flex: none;
+}
+
+/* The shared chip's accent ink is under 4.5:1 on its own tint at this size; a little of the
+   page's ink brings it over. */
+.room-words__status[data-status='review'] {
+  color: color-mix(in srgb, var(--chrome-accent) 70%, var(--chrome-ink));
+}
+
+.room-words {
+  /* The name is the subject and leads: the largest words on the stage. */
+  --room-name: clamp(36px, min(18cqi, 100cqi / var(--room-name-em, 4)), 112px);
+}
+
+.room-words__name {
+  margin: 20px 0 0;
+  overflow-wrap: anywhere;
+  font-size: var(--room-name);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  text-box: trim-both cap alphabetic;
+}
+
+.room-words__summary {
+  max-inline-size: 34ch;
+  margin-block-start: 24px;
+  color: var(--chrome-ink-2);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+/* The pager is tucked under the page's words. The variant's name and line are in the phone. */
+.room-words__pager {
+  margin-block-start: 40px;
+}
+
+/* ----------------------------------------------------------------- controls */
+
+/* Beside the phone: the component's states. */
+.room-card__states {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--chrome-card-gap);
+  min-inline-size: 0;
+}
+
+.room-card__state {
+  appearance: none;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 0;
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.room-card__state {
+  block-size: var(--room-control-h);
+  padding: 0 16px;
+  border-radius: var(--room-control-r);
+  background: var(--room-flat);
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--room-flat-edge);
+  color: var(--glass-ink);
+  transition:
+    background-color var(--room-dur) var(--room-ease),
+    box-shadow var(--room-dur) var(--room-ease),
+    color var(--room-dur) var(--room-ease);
+}
+
+/* The hit target reaches half the gap past the control, so the states meet with none lost. */
+.room-card__state::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--chrome-card-gap) / 2) calc(-1 * var(--chrome-card-gap) / 2);
+}
+
+@media (hover: hover) {
+  .room-card__state:not([aria-pressed='true']):hover {
+    background: var(--room-flat-hover);
+  }
+}
+
+.room-card__state[aria-pressed='true'] {
+  background: var(--room-sheet);
+  box-shadow: var(--room-sheet-shadow);
+  color: var(--chrome-ink);
+}
+
+.room-card__state:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* ------------------------------------------------------------ the stage's phone */
+
+/* The stage is a phone: the same card as the phones under it (styles/reel.css), as tall as the
+   stage leaves. The pager steps it through the variants, and its name and line change with
+   it. The states stand beside it, at its foot. */
+.room-phone {
+  --reel-screen: 0.5;
+  --reel-screen-h: 720px;
+  --reel-bezel: var(--chrome-card-gap);
+  --reel-words: 96px;
+  /* The screen: as tall as the stage leaves, no wider than leaves room beside it, and never
+     larger than it is drawn. */
+  --reel-well-h: min(
+    max(100svh, 600px) - var(--chrome-masthead-h) - 24px - var(--room-dock-band) - var(--reel-words) - 2 * var(--reel-bezel),
+    (30vw - 2 * var(--reel-bezel)) / var(--reel-screen),
+    var(--reel-screen-h)
+  );
+  --reel-phone-w: calc(var(--reel-well-h) * var(--reel-screen) + 2 * var(--reel-bezel));
+  --reel-r: calc(var(--reel-phone-w) * 0.14);
+  --reel-inset: calc(var(--reel-r) / 2);
+  --reel-ground: var(--room-ground);
+  position: relative;
+  place-self: center;
+  inline-size: var(--reel-phone-w);
+}
+
+/* The light round what is lit on the screen: over the page's backdrop and the card's shadow,
+   under the controls beside the card, and as far round the card as the dots go. It draws nothing
+   inside the card's outline, and takes no pointer. lib/edge-aura.ts places it. */
+.room-phone__aura {
+  position: absolute;
+  left: 0;
+  top: 0;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+.room-phone__side {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(100% + var(--chrome-space-4));
+  display: grid;
+  justify-items: start;
+  gap: var(--chrome-space-4);
+}
+
+/* ----------------------------------------------------------------- variants */
+
+/* A row of phones (styles/reel.css), from one edge of the window to the other. Every screen is
+   the stage's ground. */
+.room-variants {
+  position: relative;
+  --reel-ground: var(--room-ground);
+}
+
+/* The words under a tile are one button: the label is its name, and the whole strip takes the
+   pointer. */
+.room-tile .gc-tile__text {
+  position: relative;
+}
+
+.room-tile__go {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.room-tile__go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0 0 var(--chrome-card-well-r) var(--chrome-card-well-r);
+}
+
+.room-tile__go:focus-visible {
+  outline: none;
+}
+
+.room-tile__go:focus-visible::after {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+@media (hover: hover) {
+  .room-tile__go:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* The variant that is on the stage: a dot before its name. */
+.room-tile__go::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0;
+  block-size: 6px;
+  margin-inline-end: 0;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.15em;
+  transition:
+    inline-size var(--room-dur) var(--room-ease),
+    margin var(--room-dur) var(--room-ease);
+}
+
+.room-tile[data-on-stage] .room-tile__go::before {
+  inline-size: 6px;
+  margin-inline-end: 8px;
+}
+
+/* ------------------------------------------------------------------ narrow */
+
+@media (max-width: 52em) {
+  .room-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    min-block-size: 0;
+    padding-block-end: 0;
+  }
+
+  /* One column: the phone first, narrower than the window, with its states under it, and the
+     words after. */
+  .room-phone {
+    /* Under the phone: the states, in a row. With the phone they stand clear of the dock when
+       the page opens, on a short window too. */
+    --room-under: calc(var(--room-control-h) + var(--chrome-space-3));
+    --reel-well-h: min(
+      58svh,
+      100svh - var(--chrome-masthead-h) - 24px - 90px - var(--room-under) - var(--room-dock-band),
+      (72vw - 2 * var(--reel-bezel)) / var(--reel-screen),
+      var(--reel-screen-h)
+    );
+    order: -1;
+    display: grid;
+    gap: var(--chrome-space-3);
+  }
+
+  /* The controls may be wider than the phone: they take the stage's width, centred on it. */
+  .room-phone__side {
+    position: static;
+    inline-size: 88vw;
+    margin-inline: calc((var(--reel-phone-w) - 88vw) / 2);
+    justify-items: center;
+    gap: var(--chrome-space-3);
+  }
+
+  /* The states are one row. More than fit go on past the edge, which fades, and the row is
+     moved by hand. */
+  .room-card__states {
+    box-sizing: border-box;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    max-inline-size: 100%;
+    padding-inline: 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  }
+
+  .room-card__states::-webkit-scrollbar {
+    display: none;
+  }
+
+  .room-card__state {
+    padding-inline: 13px;
+  }
+
+  .room-words {
+    padding-block-start: 0;
+  }
+}
+
+/* ----------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    --room-dur: 0s;
+  }
+}
+
+:root[data-motion='reduced'] .room {
+  --room-dur: 0s;
+}
+
+:root.is-theming .room .room-card__state {
+  transition: none;
+}
+

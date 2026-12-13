@@ -1,0 +1,102 @@
+---
+// The 12-hour time picker, form size, showing 5:45 PM, in a right-to-left box. Segment 48 × 48,
+// 1 px hairlines.lineStrong, radius md, fill surface, digits 16/24 500; colon 16/24 500 with 4 at
+// the sides; meridiem pair 96 × 48 on surface2, radius md, two 48 buttons 14/20 500, a thumb
+// (42 wide, inset 3, 1 px ink.tertiary, radius 11, level 1 shadow) under PM; gap 8. As built, AM
+// sits at the reading start of the pair. `mirrored`: hour, colon, minute, then the pair, each
+// following reading direction, so the minute sits left of the hour. `clock`: the hour, colon and
+// minute are set left to right whatever the page, and the pair stays after them in reading order.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr tr" dir="rtl" data-option={option.id} role="img" aria-label={`A time picker showing 5:45 PM on a right-to-left page: ${option.label.toLowerCase()}`}>
+  <div class="tr__row">
+    <div class="tr__time">
+      <span class="tr__seg">5</span>
+      <span class="tr__colon">:</span>
+      <span class="tr__seg">45</span>
+    </div>
+    <div class="tr__pair">
+      <span class="tr__half">AM</span>
+      <span class="tr__half">PM</span>
+      <span class="tr__thumb"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .tr {
+    display: grid;
+    place-items: center;
+    padding: 32px 24px;
+  }
+  .tr__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tr__time {
+    display: flex;
+    align-items: center;
+  }
+  .tr[data-option='clock'] .tr__time {
+    direction: ltr;
+  }
+  .tr__seg {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr__colon {
+    padding-inline: 4px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .tr__pair {
+    position: relative;
+    display: flex;
+    inline-size: 96px;
+    block-size: 48px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-surface2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .tr__half {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 48px;
+  }
+  /* PM is the second half, at the reading end. */
+  .tr__thumb {
+    position: absolute;
+    inset-block: 3px;
+    inset-inline-end: 3px;
+    inline-size: 42px;
+    box-sizing: border-box;
+    border-radius: 11px;
+    background: var(--dr-surface);
+    border: 1px solid var(--aura-ink-tertiary, #494f60);
+    box-shadow: 0 1px 2px #0f121a0a, 0 1px 3px #0f121a0a;
+  }
+  :root[data-theme='dark'] .tr__thumb {
+    border-color: var(--aura-ink-tertiary, #c1c5d0);
+  }
+</style>

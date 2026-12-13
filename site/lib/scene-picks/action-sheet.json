@@ -1,0 +1,9 @@
+{
+  "scene": "pay-period",
+  "slot": "overlay",
+  "variants": {
+    "subtitles": { "scene": "request-time-off", "slot": "overlay" },
+    "destructive": { "scene": "team", "slot": "overlay" },
+    "swatches": { "scene": "preferences", "slot": "overlay" }
+  }
+}

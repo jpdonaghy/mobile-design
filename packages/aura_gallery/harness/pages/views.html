@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="light" dir="ltr" data-palette="cool" data-density="comfortable" data-radius="soft"
+  data-card="soft" data-text-scale="1" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eight views</title>
+  <style>
+    /* Stripes behind everything, so a transparent view shows the page through it. */
+    html { background: #dfe3ea repeating-linear-gradient(45deg, transparent 0 14px, #ccd3dd 14px 28px); }
+    html[data-theme="dark"] { background: #0c0d10 repeating-linear-gradient(45deg, transparent 0 14px, #171a20 14px 28px); }
+    body { margin: 0; padding: 40px; font: 13px/1.4 system-ui, sans-serif; color: #555; }
+    h1 { font: 600 15px system-ui; margin: 0 0 16px; }
+    .row { display: flex; gap: 40px; align-items: flex-start; }
+
+    /* The host rules from the brief: sized, position: relative, overflow: hidden, a radius. */
+    [data-specimen] { position: relative; overflow: hidden; border-radius: 16px; }
+    .phone { width: 390px; height: 844px; border-radius: 44px; outline: 10px solid #1c1c1f; margin: 10px; }
+    .panel { position: relative; padding: 20px; }
+    /* Glass is a sibling layer behind the host... */
+    .panel::before { content: ''; position: absolute; inset: 0; border-radius: 28px; background: rgb(255 255 255 / .35); backdrop-filter: blur(20px); }
+    .loupe { width: 560px; height: 420px; }
+    /* ...and, for test f, a pane of glass laid over half of the live view. */
+    .over { position: absolute; top: 60px; left: 230px; width: 240px; height: 300px; border-radius: 22px;
+      background: rgb(255 255 255 / .18); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); pointer-events: none; }
+    .grid { display: grid; grid-template-columns: repeat(3, 280px); gap: 24px; margin-top: 40px; }
+    .tile { width: 280px; height: 200px; }
+    /* Test e: a host whose ancestor is translated. */
+    .moved { transform: translate(37px, 23px); }
+    .spacer { height: 900px; }
+  </style>
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <main>
+  <h1>Eight views, one engine</h1>
+  <div class="row">
+    <div class="phone" id="phone" data-specimen="probe" data-variant="default" data-mode="stage"></div>
+    <div>
+      <div class="panel">
+        <div class="loupe" id="loupe" data-specimen="pulse" data-variant="orbs" data-mode="loupe"></div>
+        <div class="over" id="glass"></div>
+      </div>
+      <div class="grid">
+        <div class="tile" id="t1" data-specimen="probe" data-variant="accent" data-mode="tile" data-state="hover"></div>
+        <div class="tile" id="t2" data-specimen="pulse" data-variant="bars" data-mode="tile"></div>
+        <div class="tile" id="t3" data-specimen="probe" data-variant="default" data-mode="tile"></div>
+        <div class="tile" id="t4" data-specimen="pulse" data-variant="orbs" data-mode="tile"></div>
+        <div class="moved"><div class="tile" id="t5" data-specimen="probe" data-variant="accent" data-mode="tile"></div></div>
+        <div class="tile" id="t6" data-specimen="nope" data-variant="x" data-mode="tile"></div>
+      </div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  </main>
+</body>
+</html>

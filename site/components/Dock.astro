@@ -1,0 +1,155 @@
+---
+/**
+ * The dock: a glass bar pinned to the foot of the window, on a component's page for as long as
+ * it is open, with the settings a reviewer flips while looking at anything on it. Each dial is
+ * one icon that draws its own value: the corner it sets, the lines' spacing, the letter's size.
+ * Pressed, its choices unfold in place in the bar, each the same icon at its own value. The
+ * words are in a small label that comes up over whatever the pointer or the keyboard is on.
+ * Light and dark come first and are one press, since they are flipped the most: the theme is
+ * the components' alone (the site stays dark), so its button is here and not in the header.
+ * The choices are the stub's `data-demo-set` buttons, so the state is the page's own. In
+ * development, Note and Certify write the owner's review (tools/dev-endpoints.mjs).
+ * lib/dock.ts drives it.
+ */
+import '../../chrome/styles/glass.css';
+import '../../chrome/styles/chrome.css';
+import '../styles/dock.css';
+import type { Status } from '../lib/specs.ts';
+
+interface Props {
+  /** The spec the review is for. Without one there is no Note and no Certify. */
+  id?: string;
+  /** Its name, as the question before certifying says it. */
+  name?: string;
+  status?: Status;
+}
+
+const { id, name = '', status } = Astro.props;
+
+/** Each dial: the stub's key, its name, and its choices in order; the default is marked. */
+const DIALS: { key: string; label: string; fallback: string; choices: [string, string][] }[] = [
+  { key: 'density', label: 'Density', fallback: 'comfortable', choices: [['compact', 'Compact'], ['comfortable', 'Comfortable'], ['spacious', 'Spacious']] },
+  { key: 'radius', label: 'Corners', fallback: 'soft', choices: [['sharp', 'Sharp'], ['soft', 'Soft'], ['pill', 'Pill']] },
+  { key: 'card', label: 'Card', fallback: 'soft', choices: [['flat', 'Flat'], ['soft', 'Soft'], ['elevated', 'Elevated']] },
+  { key: 'material', label: 'Material', fallback: 'flat', choices: [['flat', 'Flat'], ['glass', 'Glass']] },
+  {
+    key: 'textScale',
+    label: 'Text size',
+    fallback: '1',
+    choices: [['1', '100%'], ['1.15', '115%'], ['1.3', '130%'], ['1.5', '150%'], ['2', '200%']],
+  },
+  { key: 'dir', label: 'Reads', fallback: 'ltr', choices: [['ltr', 'Left to right'], ['rtl', 'Right to left']] },
+];
+
+const review = import.meta.env.DEV && !!id;
+const said = (key: string, value: string) => DIALS.find((d) => d.key === key)?.choices.find(([v]) => v === value)?.[1] ?? '';
+
+/** An icon on the kit's 20 grid: lines of 1.5, round ends. */
+const svg = (body: string, more = '') => `<svg class="dock__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"${more}>${body}</svg>`;
+const line = (d: string) => `<path d="${d}" />`;
+
+/** Each dial's icon at one of its values. The same drawing serves the dial and its choice. */
+const GLYPH: Record<string, (value: string) => string> = {
+  // Lines in the same space: more of them is denser.
+  density: (v) => svg(line(v === 'compact' ? 'M4.5 5.5h11M4.5 8.5h11M4.5 11.5h11M4.5 14.5h11' : v === 'spacious' ? 'M4.5 6.5h11M4.5 13.5h11' : 'M4.5 6h11M4.5 10h11M4.5 14h11')),
+  // One corner, at its radius.
+  radius: (v) => svg(line(v === 'sharp' ? 'M5 15.5V5h10.5' : v === 'pill' ? 'M5 15.5A10.5 10.5 0 0 1 15.5 5' : 'M5 15.5V9.5A4.5 4.5 0 0 1 9.5 5h6')),
+  // A card, and the shadow it casts: none, a little, more.
+  card: (v) =>
+    svg(
+      v === 'flat'
+        ? '<rect x="4" y="5" width="12" height="10" rx="2.5" />'
+        : v === 'elevated'
+          ? '<rect x="2.75" y="3.25" width="11" height="9" rx="2.5" /><path class="dock__faint" d="M8.5 16.25h6a2.5 2.5 0 0 0 2.5-2.5v-5" />'
+          : '<rect x="3.5" y="4" width="11" height="9" rx="2.5" /><path class="dock__faint" d="M8 15.25h6a2.5 2.5 0 0 0 2.5-2.5v-4.5" />',
+    ),
+  // A capsule: filled when it is flat, and with a rim of light and a line bent through it when
+  // it is glass.
+  material: (v) =>
+    svg(
+      v === 'glass'
+        ? '<rect x="3" y="6" width="14" height="8" rx="4" /><path class="dock__faint" d="M6.25 8.6a2.4 2.4 0 0 1 1.6-.6h4.4" />'
+        : '<rect class="dock__fill" x="3" y="6" width="14" height="8" rx="4" />',
+    ),
+  // The letter, at its size.
+  textScale: (v) => `<span class="dock__icon dock__letter" style="--s:${v}" aria-hidden="true"><span>A</span></span>`,
+  // Two lines of text and the way they are read.
+  dir: (v) => svg(line('M4.5 4.75h11M4.5 8.75h6.5M4.5 14.25h11M12.75 11.5l2.75 2.75-2.75 2.75'), v === 'rtl' ? ' data-flip' : ''),
+};
+const glyph = (key: string, value: string) => GLYPH[key]?.(value) ?? '';
+
+/** Light and dark: a disc, half of it filled. It turns over when the components are dark. */
+const HALF = svg('<circle cx="10" cy="10" r="6.75" /><path class="dock__fill" d="M10 3.25a6.75 6.75 0 0 1 0 13.5Z" />');
+const PENCIL = svg(line('M4.25 15.75l.8-3.55 8.3-8.3a1.6 1.6 0 0 1 2.25 0l.5.5a1.6 1.6 0 0 1 0 2.25l-8.3 8.3ZM12.1 5.15l2.75 2.75'));
+const SEAL = svg('<circle cx="10" cy="10" r="6.75" />' + line('M7.1 10.2l2 2 3.8-4.2'));
+const CHECK = svg(line('M4.75 10.5l3.5 3.5 7-7.75'));
+const CROSS = svg(line('M5.5 5.5l9 9M14.5 5.5l-9 9'));
+---
+
+<div class="dock glass glass--capsule" data-dock data-dock-id={review ? id : undefined} data-dock-status={review ? status : undefined}>
+  <div class="dock__track" data-dock-track>
+    {/* The stub flips the theme on any [data-toggle="theme"], and keeps its words and its label. */}
+    <button class="dock__act dock__theme" type="button" aria-pressed="false" data-toggle="theme" data-dock-tip="Dark">
+      <Fragment set:html={HALF} />
+      <span class="demo-unseen" data-theme-label>Dark</span>
+    </button>
+    {
+      DIALS.map((dial) => (
+        <div class="dock__dial" data-dock-dial={dial.key} data-dock-fallback={dial.fallback} data-dock-name={dial.label}>
+          <button
+            class="dock__face"
+            type="button"
+            aria-expanded="false"
+            aria-controls={`dock-${dial.key}`}
+            aria-label={`${dial.label}, ${said(dial.key, dial.fallback)}`}
+            data-dock-face
+            data-dock-tip={dial.label}
+          />
+          <span class="dock__value" data-dock-value set:html={glyph(dial.key, dial.fallback)} />
+          <span class="dock__choices" id={`dock-${dial.key}`} role="radiogroup" aria-label={dial.label} data-dock-choices hidden>
+            {dial.choices.map(([value, label]) => (
+              <button
+                class="dock__choice"
+                type="button"
+                role="radio"
+                aria-checked={value === dial.fallback ? 'true' : 'false'}
+                aria-label={label}
+                tabindex={value === dial.fallback ? 0 : -1}
+                data-demo-set={`${dial.key}:${value}`}
+                data-dock-tip={label}
+                set:html={glyph(dial.key, value)}
+              />
+            ))}
+          </span>
+        </div>
+      ))
+    }
+    {
+      review && (
+        <>
+          <span class="dock__rule" aria-hidden="true" />
+          <div class="dock__review" data-dock-review>
+            <div class="dock__view" data-dock-view="idle">
+              <button class="dock__act" type="button" aria-label="Note" data-dock-note data-dock-tip="Note" set:html={PENCIL} />
+              {status === 'review' && <button class="dock__act" type="button" aria-label="Certify" data-dock-certify data-dock-tip="Certify" set:html={SEAL} />}
+            </div>
+            <div class="dock__view" data-dock-view="note" hidden>
+              <input class="dock__field" type="text" dir="auto" aria-label="Note" placeholder="Note" autocomplete="off" enterkeyhint="send" data-dock-field />
+            </div>
+            <div class="dock__view" data-dock-view="ask" hidden>
+              <span class="dock__ask" dir="auto">Certify {name}?</span>
+              <button class="dock__act dock__act--sheet" type="button" aria-label="Certify" data-dock-yes data-dock-tip="Certify" set:html={CHECK} />
+              <button class="dock__act" type="button" aria-label="Not yet" data-dock-no data-dock-tip="Not yet" set:html={CROSS} />
+            </div>
+            <span class="dock__said" dir="auto" role="status" data-dock-said hidden />
+          </div>
+        </>
+      )
+    }
+  </div>
+</div>
+<span class="dock-tip" dir="ltr" data-dock-tipper aria-hidden="true"></span>
+
+<script>
+  import '../lib/dock.ts';
+</script>

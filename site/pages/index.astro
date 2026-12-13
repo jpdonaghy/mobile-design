@@ -1,0 +1,14 @@
+---
+import Demo from '../layouts/Demo.astro';
+import SearchTrigger from '../../chrome/components/SearchTrigger.astro';
+import { href } from '../lib/paths.ts';
+---
+
+<Demo title="Glass" word="full" hue="blue">
+  <section class="demo-hero">
+    <h1 class="demo-unseen">Glass</h1>
+    <div class="demo-hero__actions">
+      <SearchTrigger href={href()} label="Search components" size="lg" />
+    </div>
+  </section>
+</Demo>

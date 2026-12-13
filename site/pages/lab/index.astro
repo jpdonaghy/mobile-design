@@ -1,0 +1,63 @@
+---
+// Demo only: a bench for comparing material settings side by side.
+// Each cell overrides glass variables inline; `?bg=busy|white|black|room` picks the backdrop.
+import Demo from '../../layouts/Demo.astro';
+
+interface Cell {
+  name: string;
+  vars: string;
+  panel?: string;
+  first?: boolean;
+}
+
+const cells: Cell[] = [
+  { name: 'A  shipped', vars: '' },
+  { name: 'B  more blur (4)', vars: '--glass-blur:4px' },
+  { name: 'C  much more blur (12)', vars: '--glass-blur:12px' },
+  { name: 'D  wider rim (bezel 8 / depth 12)', vars: '--glass-bezel:8px;--glass-depth:12px' },
+  { name: 'E  widest rim (bezel 10 / depth 16)', vars: '--glass-bezel:10px;--glass-depth:16px' },
+  { name: 'F  no lens', vars: '--glass-bezel:0px;--glass-depth:0px', panel: '--glass-bezel:0px;--glass-depth:0px' },
+  { name: 'G  no sheen', vars: '--glass-sheen:transparent' },
+  { name: 'H  heavier hairline', vars: '--glass-hairline:1px' },
+];
+---
+
+<Demo title="Lab">
+  <section class="demo-lab">
+    <div class="demo-lab__grid">
+      {
+        cells.map((cell) => (
+          <figure class="demo-lab__cell">
+            <canvas data-demo-canvas="swatch" aria-hidden="true" />
+            <button class="demo-lab__capsule demo-specimen__capsule glass glass--capsule" type="button" style={cell.vars}>
+              <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.25" /><path d="M10.25 10.25 13.5 13.5" /></svg>
+              Search components
+            </button>
+            <button class="demo-lab__round demo-specimen__round glass glass--capsule" type="button" aria-label="Next" style={cell.vars}>
+              <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>
+            </button>
+            <div class="demo-lab__panel demo-specimen__panel glass glass--panel" style={cell.panel ?? cell.vars.replace(/--glass-(blur|bezel|depth):[^;]+;?/g, '')}>
+              <strong>Panel</strong>
+              <span>Secondary text holds here too.</span>
+            </div>
+            <span class="demo-lab__chip demo-specimen__chip glass glass--chip">Chip</span>
+            <figcaption>{cell.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </section>
+</Demo>
+
+<script is:inline>
+  // ?bg=busy (default) | room | any CSS colour, e.g. white, black, %23ff2d2d
+  (() => {
+    const bg = new URLSearchParams(location.search).get('bg') ?? 'busy';
+    const root = document.documentElement;
+    root.dataset.demoBg = bg === 'busy' ? 'busy' : 'flat';
+    root.style.setProperty('--lab-bg', bg === 'room' ? 'var(--chrome-surface)' : bg);
+    // ?scheme=dark | light forces the glass's own scheme, whatever the theme.
+    const scheme = new URLSearchParams(location.search).get('scheme');
+    if (scheme) document.querySelector('.demo-lab__grid').dataset.glassScheme = scheme;
+  })();
+</script>

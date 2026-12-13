@@ -1,0 +1,222 @@
+---
+/**
+ * The Color page's hero: half a wheel, standing on the foot of the window. It shows one group
+ * of colours at a time. A blade is a ramp or a token, and a blade's chips run from the hub to
+ * the rim: a ramp's steps, lightest at the hub, or the tokens that belong together. Turning to
+ * another group brings it up over the horizon as this one goes under. The hub holds the colour
+ * in hand.
+ *
+ * The wheel gives off an aura: each blade throws dots of its own colour off the rim, and the
+ * blade in hand throws them furthest.
+ *
+ * Everything drawn is the token file's: the ramps (`ramp`), the tokens (`color`) and what each
+ * names (`colorRef`). A colour is a custom property, never a value written here. The page
+ * script (lib/color-fan.ts) draws the blades from the list this writes, and the site's own
+ * carousel (stub.ts) turns the groups: it reads `data-room-acts` and moves the words.
+ */
+import Pager from '../../chrome/components/Pager.astro';
+import tokens from '../../tokens/aura.tokens.json';
+import { groups, hueOf, primitives, refs, spoken, tail, valueText, written, type ColorToken } from '../pages/foundations/color/_color.ts';
+import '../styles/color-fan.css';
+
+/* ------------------------------------------------------------------- data */
+
+interface Chip {
+  /** `blue.400`, or a token's name. */
+  id: string;
+  /** What the hub calls it: "Blue 400", or the token's name. */
+  name: string;
+  prop: string;
+  /** What is written on it when its blade is open. */
+  tag: string;
+  /** The ramp it is a step of. */
+  ramp?: string;
+  /** A token: what it names, as the spec writes it, and the primitive behind that, by brightness. */
+  value?: { light: string; dark: string };
+  ref?: { light: string; dark: string };
+  /** It lets what is under it show: it is drawn over the surface it is used on. */
+  sheer?: boolean;
+}
+
+interface Blade {
+  id: string;
+  label: string;
+  /** The label is a token's own name, set as code. */
+  code: boolean;
+  /** From the hub out. */
+  chips: Chip[];
+}
+
+interface Page {
+  id: string;
+  label: string;
+  context: string;
+  caption: string;
+  blades: Blade[];
+  /** The chip the hub holds when nothing is in hand. */
+  lead?: string;
+}
+
+const { ramps, ends } = primitives(tokens.ramp);
+const GROUPS = groups(tokens.color);
+const named = refs(tokens.colorRef);
+const BY_NAME = new Map(GROUPS.flatMap((g) => g.tokens).map((t) => [t.name, t]));
+const tok = (name: string): ColorToken => {
+  const t = BY_NAME.get(name);
+  if (!t) throw new Error(`tokens/aura.tokens.json has no colour "${name}"`);
+  return t;
+};
+const group = (id: string): ColorToken[] => GROUPS.find((g) => g.id === id)?.tokens ?? [];
+
+const sheer = (hex: string): boolean => /^#[0-9a-f]{8}$/i.test(hex.trim()) && !/ff$/i.test(hex.trim());
+
+/** A token as a chip. The gallery shows the default palette only. */
+const chipOf = (t: ColorToken, tag?: string): Chip => {
+  const said = (brightness: 'light' | 'dark'): string => written(tokens.colorRef, t.name, 'cool', brightness) ?? valueText(t.values.cool[brightness]);
+  return {
+    id: t.name,
+    name: t.name,
+    prop: t.prop,
+    tag: tag ?? '',
+    value: { light: said('light'), dark: said('dark') },
+    ref: { light: named.get(t.name)?.cool.light ?? '', dark: named.get(t.name)?.cool.dark ?? '' },
+    sheer: sheer(t.values.cool.light) || sheer(t.values.cool.dark) || undefined,
+  };
+};
+
+/** One blade a token. */
+const single = (list: ColorToken[]): Blade[] => list.map((t) => ({ id: t.name, label: tail(t.name), code: true, chips: [chipOf(t)] }));
+
+/** One blade a set of tokens that share all of their name but the end, the given end at the rim. */
+const sets = (names: string[], order: string[], label: (id: string) => string): Blade[] =>
+  names.map((id) => ({
+    id,
+    label: label(id),
+    code: false,
+    chips: order.map((end) => chipOf(tok(`${id}.${end}`), end)),
+  }));
+
+// Round the hues from red, with a ramp that has next to no hue of its own (a neutral) last.
+const middle = (ramp: (typeof ramps)[number]) => hueOf(ramp.steps[Math.floor(ramp.steps.length / 2)]?.value ?? '');
+const NEUTRAL = 0.15;
+const byHue = [...ramps].sort((a, b) => (middle(a).chroma < NEUTRAL ? 360 : middle(a).hue) - (middle(b).chroma < NEUTRAL ? 360 : middle(b).hue));
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const count = (n: number): string => WORDS[n] ?? String(n);
+const steps = ramps[0]?.steps.length ?? 0;
+const avatars = [...new Set(group('avatar').map((t) => t.name.split('.').slice(0, 2).join('.')))];
+const series = group('charts').filter((t) => t.name.startsWith('charts.categorical.'));
+
+const pages: Page[] = [
+  {
+    id: 'ramps',
+    label: 'Ramps',
+    context: 'ramp',
+    caption: `${count(ramps.length)} ramps, ${count(steps).toLowerCase()} steps each.`,
+    blades: byHue.map((r) => ({
+      id: r.id,
+      label: r.name,
+      code: false,
+      chips: r.steps.map((s) => ({ id: `${r.id}.${s.step}`, name: `${r.name} ${s.step}`, prop: s.prop, tag: `${s.step}  ${s.value.toUpperCase()}`, ramp: r.id })),
+    })),
+  },
+  { id: 'surfaces', label: 'Surfaces', context: 'surfaces, hairlines', caption: 'The ground of every screen.', blades: single([...group('surfaces'), ...group('hairlines')]), lead: 'surfaces.paper' },
+  { id: 'ink', label: 'Ink', context: 'ink', caption: 'Text, from strongest to quietest.', blades: single(group('ink')), lead: 'ink.primary' },
+  { id: 'action', label: 'Action', context: 'brand', caption: 'The filled button. One on a screen.', blades: single(group('brand')), lead: 'brand.primary' },
+  { id: 'link', label: 'Links', context: 'wayfinding', caption: 'Blue takes you somewhere.', blades: single(group('wayfinding')), lead: 'wayfinding.link' },
+  { id: 'selection', label: 'Selection', context: 'selection', caption: 'Shows what you picked.', blades: single(group('selection')), lead: 'selection.indicator' },
+  {
+    id: 'status',
+    label: 'Status',
+    context: 'positive, warning, negative, info',
+    caption: 'Four things a screen can report.',
+    blades: sets(['positive', 'warning', 'negative', 'info'], ['soft', 'color'], spoken),
+    lead: 'positive.color',
+  },
+  {
+    id: 'charts',
+    label: 'Charts',
+    context: 'charts.categorical',
+    caption: `${count(series.length)} series that stay apart.`,
+    blades: series.map((t) => ({ id: t.name, label: spoken(tail(t.name)).replace(/(\D)(\d)/, '$1 $2'), code: false, chips: [chipOf(t)] })),
+    lead: series[0]?.name,
+  },
+  {
+    id: 'avatars',
+    label: 'Avatars',
+    context: 'avatar',
+    caption: `${count(avatars.length)} hues for people.`,
+    blades: sets(avatars, ['ink', 'fill'], (id) => spoken(tail(id))),
+    lead: avatars[0] ? `${avatars[0]}.fill` : undefined,
+  },
+].filter((p) => p.blades.length > 0);
+
+const first = pages[0]!;
+// The carousel's own list: it reads id, label, context and caption.
+const acts = pages.map(({ id, label, context, caption }) => ({ id, label, context, caption }));
+const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
+
+/* ---------------------------------------------------------------- geometry */
+
+/** The drawing's own units: the rim's radius, the hub's, and the room left round the rim for a blade that rises. */
+const RIM = 1000;
+const HUB = 270;
+const ROOM = 48;
+
+const data = {
+  rim: RIM,
+  hub: HUB,
+  room: ROOM,
+  pages: pages.map(({ id, blades, lead }) => ({ id, blades, lead })),
+  ramps: Object.fromEntries(ramps.map((r) => [r.id, { name: r.name, steps: Object.fromEntries(r.steps.map((s) => [s.step, s.prop])) }])),
+  ends: Object.fromEntries(ends.map((e) => [e.id, { name: e.name, prop: e.prop }])),
+  // What every token names, on a page or not: a ramp's chip says who uses it.
+  use: Object.fromEntries([...named].map(([name, by]) => [name, { light: by.cool.light ?? '', dark: by.cool.dark ?? '' }])),
+};
+---
+
+<section class="color-hero" data-demo-hero data-color-stage>
+  <script is:inline type="application/json" data-room-acts set:html={json(acts)} />
+
+  <canvas class="color-hero__aura" aria-hidden="true" data-fan-aura></canvas>
+
+  <div class="color-hero__words">
+    <h1 class="color-hero__name">Color</h1>
+    <p class="color-hero__label" data-act-label>{first.label}</p>
+    <p class="color-hero__caption" data-act-caption>{first.caption}</p>
+  </div>
+
+  <div class="color-hero__pager">
+    <Pager total={pages.length} label="Groups" labelPrev="Previous group" labelNext="Next group" />
+  </div>
+
+  <div class="color-fan" data-color-fan data-fan-wait>
+    <svg class="color-fan__svg" viewBox={`${-RIM - ROOM} ${-RIM - ROOM} ${2 * (RIM + ROOM)} ${RIM + ROOM}`} role="group" aria-label="Color wheel" data-fan-svg>
+      <defs>
+        <clipPath id="color-fan-sky">
+          <rect x={-RIM - ROOM} y={-RIM - ROOM} width={2 * (RIM + ROOM)} height={RIM + ROOM}></rect>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#color-fan-sky)">
+        <g class="color-fan__leaf" data-fan-leaf="front"></g>
+        <g class="color-fan__leaf" data-fan-leaf="back"></g>
+      </g>
+      <g class="color-fan__marks" aria-hidden="true">
+        <path class="color-fan__mark" data-fan-mark="near"></path>
+        <path class="color-fan__mark" data-fan-mark="chosen"></path>
+      </g>
+      <path class="color-fan__disc" d={`M${-HUB} 0A${HUB} ${HUB} 0 0 1 ${HUB} 0Z`} data-fan-disc></path>
+    </svg>
+    <div class="color-fan__hub" aria-hidden="true" data-fan-hub>
+      <span class="color-fan__name" data-fan-hub-name></span>
+      <span class="color-fan__value" data-fan-hub-value></span>
+      <span class="color-fan__use" data-fan-hub-use></span>
+    </div>
+    <p class="demo-unseen" role="status" data-fan-said></p>
+    <script is:inline type="application/json" data-fan-data set:html={json(data)} />
+  </div>
+</section>
+
+<script>
+  import '../lib/color-fan.ts';
+</script>

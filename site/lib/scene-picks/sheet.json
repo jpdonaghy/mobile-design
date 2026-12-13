@@ -1,0 +1,10 @@
+{
+  "scene": "time-off",
+  "slot": "overlay",
+  "variants": {
+    "fit-content": { "scene": "pay-period", "slot": "overlay" },
+    "flush-body": { "scene": "pay-period", "slot": "overlay" },
+    "pinned": { "scene": "schedule", "slot": "overlay" },
+    "live": null
+  }
+}

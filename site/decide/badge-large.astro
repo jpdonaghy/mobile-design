@@ -1,0 +1,99 @@
+---
+// Two list rows, each ending in the small, medium and large soft badge, one row per tone.
+// Small 8/3 and medium 10/5 padding with the 12 px badge type, in both options. The large one:
+// `type` takes the 13 px term stop and keeps the medium padding; `room` keeps 12 px and grows
+// the padding to 12/7, as the spec has it.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+
+const rows = [
+  { title: 'Stall fee', label: 'Paid', tone: 'positive' },
+  { title: 'Insurance', label: 'Due', tone: 'warning' },
+];
+---
+
+<div class="dr bl" data-option={option.id} role="img" aria-label={`Badges in three sizes, the large one with ${option.label.toLowerCase()}`}>
+  {rows.map((row) => (
+    <div class="bl__row">
+      <p class="bl__title">{row.title}</p>
+      <div class="bl__badges" data-tone={row.tone}>
+        <p class="bl__badge" data-size="sm">{row.label}</p>
+        <p class="bl__badge" data-size="md">{row.label}</p>
+        <p class="bl__badge" data-size="lg">{row.label}</p>
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .bl {
+    display: grid;
+    align-content: center;
+    padding-block: 8px;
+  }
+  .bl__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 56px;
+    box-sizing: border-box;
+    padding: 12px 20px;
+  }
+  .bl__row + .bl__row {
+    box-shadow: inset 0 1px 0 var(--dr-line);
+  }
+  .bl__title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .bl__badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bl__badges[data-tone='positive'] {
+    --bl-fill: var(--aura-positive-soft, #dff6eb);
+    --bl-ink: var(--aura-positive-color, #026035);
+  }
+  .bl__badges[data-tone='warning'] {
+    --bl-fill: var(--aura-warning-soft, #fcecdb);
+    --bl-ink: var(--aura-warning-color, #772900);
+  }
+  :root[data-theme='dark'] .bl__badges[data-tone='positive'] {
+    --bl-fill: var(--aura-positive-soft, #102a22);
+    --bl-ink: var(--aura-positive-color, #8bd5ad);
+  }
+  :root[data-theme='dark'] .bl__badges[data-tone='warning'] {
+    --bl-fill: var(--aura-warning-soft, #332319);
+    --bl-ink: var(--aura-warning-color, #ffc17b);
+  }
+
+  /* The badge role: 12 · 500, its line box forced to the type size. */
+  .bl__badge {
+    --bl-size: 12px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--bl-fill);
+    color: var(--bl-ink);
+    font-size: var(--bl-size);
+    line-height: var(--bl-size);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .bl__badge[data-size='md'] {
+    padding: 5px 10px;
+  }
+  .bl[data-option='room'] .bl__badge[data-size='lg'] {
+    padding: 7px 12px;
+  }
+  .bl[data-option='type'] .bl__badge[data-size='lg'] {
+    --bl-size: 13px;
+    padding: 5px 10px;
+  }
+</style>

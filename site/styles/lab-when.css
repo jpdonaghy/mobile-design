@@ -1,0 +1,658 @@
+/*
+ * The usage cards study (site/pages/lab/when): the two cards that say when a component fits and
+ * when it does not, drawn a few ways. Every option is a card as the kit has it: clear glass
+ * round a solid well, one corner geometry, text a card's inset from its edges and measured to
+ * the letters. Reads the chrome's tokens, and the design system's where the system is what is
+ * shown (its paper under a live render, its own colours for yes and no). No gradients.
+ */
+
+.lw {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--chrome-space-9) * 2);
+  padding: calc(var(--chrome-masthead-h) + 2 * var(--chrome-masthead-inset) + var(--chrome-space-6)) 6vw calc(var(--chrome-space-9) * 2);
+}
+
+.lw__head {
+  display: grid;
+  gap: var(--chrome-space-2);
+}
+
+.lw__title {
+  margin: 0;
+  color: var(--chrome-ink);
+  font: 700 var(--chrome-text-xl) / 1.1 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.lw__option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-7);
+}
+
+.lw__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--chrome-space-4);
+  padding-inline: var(--chrome-card-inset);
+  color: var(--chrome-ink);
+}
+
+.lw__letter {
+  font: 700 calc(var(--chrome-text-xl) * 2) / 1 var(--chrome-font);
+  letter-spacing: calc(var(--chrome-track-tight) * 3);
+}
+
+.lw__name h2 {
+  margin: 0;
+  font: 500 var(--chrome-text-lg) / 1.2 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.lw__set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-3);
+}
+
+.lw__of {
+  padding-inline: var(--chrome-card-inset);
+}
+
+/* ------------------------------------------------------------- shared */
+
+/* The pair, as wide and as far apart as it is on a component's page. */
+.lw-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--chrome-bento-gap, var(--chrome-space-3));
+}
+
+/* A card: clear glass, with the blur and frost every card has. */
+.lw-card {
+  --glass-radius: var(--chrome-card-r);
+  --glass-blur: var(--chrome-tile-blur);
+  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
+  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+  /* From the card's edge to text on its glass, less the gap a well already keeps. */
+  --lw-pad: calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-card-gap);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--chrome-card-gap);
+  color: var(--glass-ink);
+  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+}
+
+/* Its well: solid, concentric with the card. What is in it is drawn for the page, not for glass. */
+.lw-well {
+  position: relative;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--chrome-card-well-r);
+  background: var(--chrome-card-well);
+  color: var(--chrome-ink);
+}
+
+.lw-icon {
+  flex: none;
+  inline-size: var(--chrome-icon);
+  block-size: var(--chrome-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lw-card :where(h3, p, ul) {
+  margin: 0;
+}
+
+.lw-card :where(ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.lw-card :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lw-card a:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+  border-radius: var(--chrome-radius-xs);
+}
+
+.lw-card code {
+  font-family: var(--chrome-font-mono);
+  font-size: 0.875em;
+}
+
+/* The arrow after the name of the component that does fit. It steps on when the hand is there. */
+.lw-go__arrow {
+  inline-size: 0.875em;
+  block-size: 0.875em;
+  margin-inline-start: 0.3em;
+  vertical-align: -0.1em;
+  transition: translate var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+[dir='rtl'] .lw-go__arrow {
+  scale: -1 1;
+}
+
+.is-link:hover .lw-go__arrow,
+a:focus-visible .lw-go__arrow {
+  translate: calc(var(--chrome-space-1) / 2) 0;
+}
+
+[dir='rtl'] .is-link:hover .lw-go__arrow,
+[dir='rtl'] a:focus-visible .lw-go__arrow {
+  translate: calc(var(--chrome-space-1) / -2) 0;
+}
+
+/* ------------------------------------------------------------------ A */
+
+/* Lead lines. The case leads, large; what follows it sits under it, quieter. */
+.lwA {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.lwA__head {
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  padding: var(--lw-pad);
+  font: 700 var(--chrome-text-lg) / 1.2 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.lwA__head > span {
+  text-box: trim-both cap alphabetic;
+}
+
+.lwA__head .lw-icon {
+  inline-size: var(--chrome-space-5);
+  block-size: var(--chrome-space-5);
+  stroke-width: 2;
+}
+
+.lwA__list {
+  display: grid;
+  align-content: start;
+  padding-inline: var(--chrome-card-inset);
+}
+
+.lwA__row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--chrome-space-3);
+  padding-block: var(--chrome-space-5);
+}
+
+.lwA__row + .lwA__row {
+  border-block-start: var(--glass-hairline) solid var(--chrome-line);
+}
+
+.lwA__lead {
+  color: var(--chrome-ink);
+  font: 500 var(--chrome-text-lg) / 1.25 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+  text-box: trim-both cap alphabetic;
+}
+
+.lwA__rest {
+  color: var(--chrome-ink-2);
+  text-box: trim-both cap alphabetic;
+}
+
+.lwA .lw-go {
+  color: var(--chrome-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A line that names one component is a way to it, the whole row. */
+.lwA__row.is-link::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--chrome-card-inset));
+  background: color-mix(in srgb, var(--chrome-ink) 5%, transparent);
+  content: '';
+  opacity: 0;
+  transition: opacity var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.lwA__row.is-link:hover::before {
+  opacity: 1;
+}
+
+.lwA__row.is-link .lw-go::after {
+  position: absolute;
+  inset: 0 calc(-1 * var(--chrome-card-inset));
+  content: '';
+}
+
+/* ------------------------------------------------------------------ B */
+
+/* Two sides. One card: the side that says yes is lit, the side that says no is not, and each
+   wears the system's own colour for it. */
+.lwB {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.lwB__side {
+  display: grid;
+  align-content: start;
+  gap: var(--chrome-space-6);
+  padding: var(--chrome-space-6);
+}
+
+.lwB__side[data-kind='use'] {
+  --lwB-ink: var(--aura-positive-color, var(--chrome-ink));
+  --lwB-soft: var(--aura-positive-soft, var(--chrome-surface-sunken));
+  background: var(--chrome-surface-raised);
+}
+
+.lwB__side[data-kind='not'] {
+  --lwB-ink: var(--aura-negative-color, var(--chrome-ink));
+  --lwB-soft: var(--aura-negative-soft, var(--chrome-surface-raised));
+}
+
+.lwB__head {
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-3);
+  font: 700 var(--chrome-text-xl) / 1.1 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.lwB__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--chrome-space-8);
+  block-size: var(--chrome-space-8);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--lwB-soft);
+  color: var(--lwB-ink);
+}
+
+.lwB__badge .lw-icon {
+  inline-size: var(--chrome-space-5);
+  block-size: var(--chrome-space-5);
+  stroke-width: 2;
+}
+
+.lwB__list {
+  display: grid;
+  gap: var(--chrome-space-4);
+}
+
+.lwB__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--chrome-space-8) minmax(0, 1fr);
+  gap: var(--chrome-space-3);
+  align-items: start;
+  line-height: 1.6;
+}
+
+.lwB__mark {
+  justify-self: center;
+  margin-block-start: calc((1lh - var(--chrome-icon)) / 2);
+  color: var(--lwB-ink);
+  stroke-width: 2;
+}
+
+.lwB__lead {
+  font-weight: 600;
+}
+
+.lwB__rest {
+  color: var(--chrome-ink-2);
+}
+
+/* The component that does fit: a flat chip in the well, and the way to its room. */
+.lwB__chip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--chrome-space-6);
+  margin-inline: calc(var(--chrome-space-1) / 2);
+  padding-inline: var(--chrome-space-3);
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-ink) 8%, transparent);
+  color: var(--chrome-ink);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: baseline;
+  transition: background-color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.lwB__aside {
+  color: var(--chrome-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.lwB__row.is-link .lwB__chip::after {
+  position: absolute;
+  inset: calc(var(--chrome-space-2) * -1) 0;
+  content: '';
+}
+
+.lwB__row.is-link:hover .lwB__chip,
+.lwB__chip:hover {
+  background: color-mix(in srgb, var(--chrome-ink) 16%, transparent);
+}
+
+/* ------------------------------------------------------------------ C */
+
+/* Shown. The component itself stands for yes; the ones that fit instead stand for no, each
+   live in a well of its own, each the way to its room. Words are on the glass under a well,
+   in full ink, as a tile's are. */
+.lwC {
+  --lw-well-h: calc(var(--chrome-space-9) * 3);
+  align-content: start;
+}
+
+/* Both cards fill the pair's height, and it is the wells that take up the slack. */
+.lwC {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.lwC__head {
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  padding: var(--lw-pad);
+  font: 700 var(--chrome-text-lg) / 1.2 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.lwC__head > span {
+  text-box: trim-both cap alphabetic;
+}
+
+.lwC__head .lw-icon {
+  inline-size: var(--chrome-space-5);
+  block-size: var(--chrome-space-5);
+  stroke-width: 2;
+}
+
+.lwC__well {
+  min-block-size: var(--lw-well-h);
+  /* A live render stands on the design system's own paper. */
+  background: var(--aura-surfaces-paper, var(--chrome-card-well));
+  transition: box-shadow var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+/* The whole cell is the link, so the render in it does not take the pointer. */
+.lwC__view {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Wells in a row are one height and so are the words under them: each cell lies on the grid's
+   own rows, a well's then a caption's, and the wells take what room is left. */
+.lwC__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-auto-rows: minmax(var(--lw-well-h), 1fr) auto;
+  gap: 0 var(--chrome-card-gap);
+}
+
+.lwC__cell {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  min-inline-size: 0;
+}
+
+/* A second row of cells keeps the card's gap from the words above it. */
+.lwC__caption {
+  margin-block-end: var(--chrome-card-gap);
+}
+
+.lwC__grid:last-child .lwC__caption {
+  margin-block-end: 0;
+}
+
+.lwC__caption {
+  display: grid;
+  align-content: start;
+  gap: var(--chrome-space-3);
+  padding: var(--chrome-card-inset) var(--lw-pad) var(--lw-pad);
+  line-height: 1.3;
+}
+
+.lwC__caption > span {
+  text-box: trim-both cap alphabetic;
+}
+
+.lwC__lead {
+  font-weight: 600;
+}
+
+.lwC a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.lwC .lwC__go--cell {
+  text-decoration: none;
+}
+
+.lwC__go--cell::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--chrome-card-well-r);
+  content: '';
+}
+
+.lwC__cell:has(.lwC__go--cell:hover) .lwC__well,
+.lwC__cell:has(.lwC__go--cell:focus-visible) .lwC__well {
+  box-shadow: inset 0 0 0 calc(var(--glass-hairline) * 2) var(--chrome-ink);
+}
+
+.lwC__cell:has(.lwC__go--cell:hover) .lw-go__arrow {
+  translate: calc(var(--chrome-space-1) / 2) 0;
+}
+
+/* The lines with no picture: the component's own cases, and a no that names nothing to draw. */
+.lwC__lines {
+  display: grid;
+  padding-inline: var(--lw-pad);
+  padding-block-end: var(--lw-pad);
+}
+
+.lwC__line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--chrome-space-3);
+  align-items: start;
+  padding-block: var(--chrome-space-3);
+}
+
+.lwC__line + .lwC__line {
+  border-block-start: var(--glass-hairline) solid var(--glass-divider);
+}
+
+.lwC__line:first-child {
+  padding-block-start: var(--lw-pad);
+}
+
+.lwC__line:last-child {
+  padding-block-end: 0;
+}
+
+.lwC__mark {
+  margin-block-start: calc((1lh - var(--chrome-icon)) / 2);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-go__arrow,
+  .lwA__row.is-link::before,
+  .lwB__chip,
+  .lwC__well {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ D */
+
+/* One stage. Both lists are on the glass, whole, and the card has one well: what a line means
+   is put on it, live, when the hand or the keyboard is on that line. It changes by a fade and
+   nothing in the card moves. */
+.lwD {
+  --lwD-dur: var(--chrome-dur-slow);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.lwD__lists {
+  display: grid;
+  align-content: start;
+  gap: var(--chrome-space-4);
+  padding-block-end: var(--lw-pad);
+}
+
+.lwD__rows {
+  display: grid;
+  padding-block-start: var(--lw-pad);
+}
+
+/* A line is as wide as the glass it is on, so the flat track under the chosen one is concentric
+   with the card: its corner is the well's, less nothing, as the well's own is. */
+.lwD__row {
+  position: relative;
+  padding: var(--chrome-space-3) var(--lw-pad);
+  border-radius: var(--chrome-radius-md);
+  outline: none;
+  cursor: default;
+  transition: background-color var(--lwD-dur) var(--chrome-ease-out);
+}
+
+.lwD__row[data-on] {
+  background: color-mix(in srgb, var(--glass-ink) 9%, transparent);
+}
+
+.lwD__row:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+.lwD__lead {
+  font-weight: 600;
+}
+
+.lwD__rest b {
+  font-weight: 600;
+}
+
+.lwD__rest a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.lwD__stage {
+  min-block-size: calc(var(--chrome-space-9) * 5);
+  background: var(--aura-surfaces-paper, var(--chrome-card-well));
+}
+
+.lwD__view {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--lwD-dur) var(--chrome-ease-out);
+}
+
+.lwD__view[data-on] {
+  opacity: 1;
+}
+
+.lwD[data-lw-no] .lwD__view[data-on] {
+  opacity: 0.28;
+}
+
+/* The answer, named: a flat capsule in the stage's corner, concentric with it. */
+.lwD__verdict {
+  position: absolute;
+  inset-block-end: var(--chrome-card-label-inset);
+  inset-inline-start: var(--chrome-card-label-inset);
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  box-sizing: border-box;
+  block-size: var(--chrome-card-label-h);
+  padding-inline: var(--chrome-space-3);
+  border-radius: var(--chrome-card-label-r);
+  background: var(--chrome-surface-raised);
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
+  color: var(--chrome-ink);
+  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--lwD-dur) var(--chrome-ease-out),
+    visibility 0s var(--lwD-dur);
+}
+
+.lwD__verdict[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.lwD__verdict .lw-icon {
+  inline-size: var(--chrome-space-3);
+  block-size: var(--chrome-space-3);
+  stroke-width: 2;
+}
+
+.lwD__verdict .lw-go__arrow {
+  margin: 0;
+}
+
+a.lwD__verdict:hover .lw-go__arrow {
+  translate: calc(var(--chrome-space-1) / 2) 0;
+}
+
+@media (max-width: 52em) {
+  .lwD {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lwD__stage {
+    order: -1;
+    min-block-size: calc(var(--chrome-space-9) * 3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lwD__row,
+  .lwD__view,
+  .lwD__verdict {
+    transition: none;
+  }
+}

@@ -1,0 +1,369 @@
+---
+/**
+ * A study, not a component page: ways to draw the two cards that say when a component fits and
+ * when it does not. Each option is the real pair, at the width and place it has on a component's
+ * page, with a short set of lines and a long one. The words are the specs' own; the page only
+ * sets them differently. Nothing on a component's page takes an option on until one is picked.
+ */
+import Demo from '../../../layouts/Demo.astro';
+import '../../../../chrome/styles/glass.css';
+import '../../../../chrome/styles/chrome.css';
+import '../../../styles/aura-tokens.css';
+import '../../../styles/lab-when.css';
+import { specimenOf } from '../../../lib/specimens.ts';
+import { title, useLists } from '../../../lib/specs.ts';
+import { row } from '../../../lib/use-rows.ts';
+
+/** One short pair of lists, one long. */
+const ids = ['button', 'action-sheet'];
+
+const sets = ids.map((id) => {
+  const lists = useLists(id);
+  const use = lists.use.map((line) => row(line));
+  const not = lists.not.map((line) => row(line));
+  /** Every other component these lines can show, once each. */
+  const others = [...new Map(not.flatMap((line) => (line.shown ? [[line.shown.id, line.shown] as const] : []))).values()];
+  return { id, name: title(id), variant: specimenOf(id)?.variants[0]?.id, use, not, others };
+});
+
+const sides = [
+  { kind: 'use', label: 'Use it when' },
+  { kind: 'not', label: 'Not when' },
+] as const;
+
+const TICK = 'M3.25 8.5 6.5 11.75 12.75 4.5';
+const CROSS = 'M4.25 4.25l7.5 7.5M11.75 4.25l-7.5 7.5';
+const ARROW = 'M3 8h9.5M8.75 4.25 12.5 8l-3.75 3.75';
+const mark = (kind: 'use' | 'not') => (kind === 'use' ? TICK : CROSS);
+---
+
+<Demo title="Usage cards" word="quiet">
+  <div class="lw">
+    <header class="lw__head">
+      <p class="gc-kicker">Lab</p>
+      <h1 class="lw__title">Usage cards</h1>
+    </header>
+
+    {/* ------------------------------------------------------------ A */}
+    <section class="lw__option" aria-labelledby="lw-a">
+      <header class="lw__name">
+        <span class="lw__letter" aria-hidden="true">A</span>
+        <h2 id="lw-a">Lead lines</h2>
+      </header>
+      {
+        sets.map((set) => (
+          <div class="lw__set">
+            <p class="gc-kicker lw__of">{set.name}</p>
+            <div class="lw-pair">
+              {sides.map((side) => (
+                <section class="lw-card lwA glass glass--panel" data-kind={side.kind}>
+                  <h3 class="lwA__head">
+                    <svg class="lw-icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d={mark(side.kind)} />
+                    </svg>
+                    <span>{side.label}</span>
+                  </h3>
+                  <ul class="lw-well lwA__list">
+                    {set[side.kind].map((line) => (
+                      <li class:list={['lwA__row', line.solo && 'is-link']}>
+                        <p class="lwA__lead">
+                          {line.lead.map((bit) =>
+                            bit.href ? (
+                              <a class="lw-go" href={bit.href}>
+                                {bit.text}
+                              </a>
+                            ) : bit.code ? (
+                              <code>{bit.text}</code>
+                            ) : (
+                              bit.text
+                            ),
+                          )}
+                        </p>
+                        {line.rest.length > 0 && (
+                          <p class="lwA__rest">
+                            {line.rest.map((bit) =>
+                              bit.href ? (
+                                <a class="lw-go" href={bit.href}>
+                                  {bit.text}
+                                  {bit.arrow && (
+                                    <svg class="lw-icon lw-go__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                                      <path d={ARROW} />
+                                    </svg>
+                                  )}
+                                </a>
+                              ) : bit.code ? (
+                                <code>{bit.text}</code>
+                              ) : (
+                                bit.text
+                              ),
+                            )}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    {/* ------------------------------------------------------------ B */}
+    <section class="lw__option" aria-labelledby="lw-b">
+      <header class="lw__name">
+        <span class="lw__letter" aria-hidden="true">B</span>
+        <h2 id="lw-b">Two sides</h2>
+      </header>
+      {
+        sets.map((set) => (
+          <div class="lw__set">
+            <p class="gc-kicker lw__of">{set.name}</p>
+            <div class="lw-card lwB glass glass--panel">
+              {sides.map((side) => (
+                <section class="lw-well lwB__side" data-kind={side.kind}>
+                  <h3 class="lwB__head">
+                    <span class="lwB__badge" aria-hidden="true">
+                      <svg class="lw-icon" viewBox="0 0 16 16">
+                        <path d={mark(side.kind)} />
+                      </svg>
+                    </span>
+                    {side.label}
+                  </h3>
+                  <ul class="lwB__list">
+                    {set[side.kind].map((line) => (
+                      <li class:list={['lwB__row', line.solo && 'is-link']}>
+                        <svg class="lw-icon lwB__mark" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d={mark(side.kind)} />
+                        </svg>
+                        <p class="lwB__line">
+                          <span class="lwB__lead">
+                            {line.lead.map((bit) => (bit.href ? <a href={bit.href}>{bit.text}</a> : bit.code ? <code>{bit.text}</code> : bit.text))}
+                          </span>
+                          {line.rest.length > 0 && (
+                            <span class="lwB__rest">
+                              {' '}
+                              {line.rest.map((bit, i) =>
+                                bit.href ? (
+                                  <a class={bit.aside ? 'lwB__aside' : 'lwB__chip'} href={bit.href}>
+                                    {bit.text}
+                                    {bit.arrow && (
+                                      <svg class="lw-icon lw-go__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d={ARROW} />
+                                      </svg>
+                                    )}
+                                  </a>
+                                ) : bit.code ? (
+                                  <code>{bit.text}</code>
+                                ) : line.rest[i + 1]?.href && !line.rest[i + 1]!.aside ? (
+                                  bit.text.replace(/\s+$/, '\u00a0')
+                                ) : (
+                                  bit.text
+                                ),
+                              )}
+                            </span>
+                          )}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    {/* ------------------------------------------------------------ C */}
+    <section class="lw__option" aria-labelledby="lw-c">
+      <header class="lw__name">
+        <span class="lw__letter" aria-hidden="true">C</span>
+        <h2 id="lw-c">Pictures</h2>
+      </header>
+      {
+        sets.map((set) => (
+          <div class="lw__set">
+            <p class="gc-kicker lw__of">{set.name}</p>
+            <div class="lw-pair">
+              <section class="lw-card lwC glass glass--panel glass--layer" data-kind="use">
+                <h3 class="lwC__head">
+                  <svg class="lw-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d={TICK} />
+                  </svg>
+                  <span>Use it when</span>
+                </h3>
+                {set.variant && (
+                  <div class="lw-well lwC__well lwC__well--self">
+                    <div class="lwC__view" data-aura-view data-specimen={set.id} data-variant={set.variant} data-mode="tile" />
+                  </div>
+                )}
+                <ul class="lwC__lines">
+                  {set.use.map((line) => (
+                    <li class="lwC__line">
+                      <svg class="lw-icon lwC__mark" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d={TICK} />
+                      </svg>
+                      <p class="lwC__words">
+                        <span class="lwC__lead">{line.lead.map((bit) => (bit.href ? <a href={bit.href}>{bit.text}</a> : bit.text))}</span>
+                        {line.rest.length > 0 && (
+                          <span class="lwC__rest">
+                            {' '}
+                            {line.rest.map((bit) => (bit.href ? <a href={bit.href}>{bit.text}</a> : bit.text))}
+                          </span>
+                        )}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section class="lw-card lwC glass glass--panel glass--layer" data-kind="not">
+                <h3 class="lwC__head">
+                  <svg class="lw-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d={CROSS} />
+                  </svg>
+                  <span>Not when</span>
+                </h3>
+                {set.not.some((line) => line.shown) && (
+                  <ul class="lwC__grid">
+                    {set.not
+                      .filter((line) => line.shown)
+                      .map((line) => (
+                        <li class="lwC__cell">
+                          <div class="lw-well lwC__well">
+                            <div class="lwC__view" data-aura-view data-specimen={line.shown!.id} data-variant={line.shown!.variant} data-mode="tile" />
+                          </div>
+                          <p class="lwC__caption">
+                            <span class="lwC__lead">{line.lead.map((bit) => bit.text)}</span>
+                            <span class="lwC__rest">
+                              {line.rest.map((bit) =>
+                                bit.href ? (
+                                  <a class:list={['lwC__go', bit.href === line.shown!.href && 'lwC__go--cell']} href={bit.href}>
+                                    {bit.text}
+                                    {bit.arrow && (
+                                      <svg class="lw-icon lw-go__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d={ARROW} />
+                                      </svg>
+                                    )}
+                                  </a>
+                                ) : (
+                                  bit.text
+                                ),
+                              )}
+                            </span>
+                          </p>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+                {set.not.some((line) => !line.shown) && (
+                  <ul class="lwC__lines">
+                    {set.not
+                      .filter((line) => !line.shown)
+                      .map((line) => (
+                        <li class="lwC__line">
+                          <svg class="lw-icon lwC__mark" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d={CROSS} />
+                          </svg>
+                          <p class="lwC__words">
+                            <span class="lwC__lead">{line.lead.map((bit) => (bit.href ? <a href={bit.href}>{bit.text}</a> : bit.text))}</span>
+                            {line.rest.length > 0 && (
+                              <span class="lwC__rest">
+                                {' '}
+                                {line.rest.map((bit) => (bit.href ? <a href={bit.href}>{bit.text}</a> : bit.text))}
+                              </span>
+                            )}
+                          </p>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    {/* ------------------------------------------------------------ D */}
+    <section class="lw__option" aria-labelledby="lw-d">
+      <header class="lw__name">
+        <span class="lw__letter" aria-hidden="true">D</span>
+        <h2 id="lw-d">One stage</h2>
+      </header>
+      {
+        sets.map((set) => (
+          <div class="lw__set">
+            <p class="gc-kicker lw__of">{set.name}</p>
+            <div class="lw-card lwD glass glass--panel glass--layer" data-lw-card>
+              <div class="lwD__lists">
+                {sides.map((side) => (
+                  <section class="lwD__list">
+                    <h3 class="lwC__head">
+                      <svg class="lw-icon" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d={mark(side.kind)} />
+                      </svg>
+                      <span>{side.label}</span>
+                    </h3>
+                    <ul class="lwD__rows">
+                      {set[side.kind].map((line, i) => (
+                        <li
+                          class="lwD__row"
+                          tabindex="0"
+                          data-lw-row={`${side.kind}-${i}`}
+                          data-lw-show={line.shown?.id ?? 'self'}
+                          data-on={side.kind === 'use' && i === 0 ? '' : undefined}
+                        >
+                          <span class="lwD__lead">{line.lead.map((bit) => bit.text)}</span>
+                          {line.rest.length > 0 && (
+                            <span class="lwD__rest">
+                              {' '}
+                              {line.rest.map((bit) => (bit.href && bit.aside ? <a href={bit.href}>{bit.text}</a> : bit.href ? <b>{bit.text}</b> : bit.text))}
+                              {line.rest.at(-1)?.dot && '.'}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+
+              <div class="lw-well lwD__stage">
+                {set.variant && <div class="lwD__view" data-lw-view="self" data-on data-aura-view data-specimen={set.id} data-variant={set.variant} data-mode="tile" />}
+                {set.others.map((other) => (
+                  <div class="lwD__view" data-lw-view={other.id} data-aura-view data-specimen={other.id} data-variant={other.variant} data-mode="tile" />
+                ))}
+                {sides.map((side) =>
+                  set[side.kind].map((line, i) =>
+                    line.shown ? (
+                      <a class="lwD__verdict" href={line.shown.href} data-lw-verdict={`${side.kind}-${i}`}>
+                        {title(line.shown.id)}
+                        <svg class="lw-icon lw-go__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d={ARROW} />
+                        </svg>
+                      </a>
+                    ) : (
+                      <p class="lwD__verdict" data-lw-verdict={`${side.kind}-${i}`} data-kind={side.kind} data-on={side.kind === 'use' && i === 0 ? '' : undefined}>
+                        <svg class="lw-icon" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d={mark(side.kind)} />
+                        </svg>
+                        {set.name}
+                      </p>
+                    ),
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+  </div>
+</Demo>
+
+<script>
+  import '../../../lib/lab-when.ts';
+</script>

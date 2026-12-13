@@ -1,0 +1,36 @@
+---
+/** "Built from" and "Used by": each a row of chips that link to that spec's page. A row with nothing in it is not drawn. */
+import '../styles/chip.css';
+import { spec, specHref, title, usedBy, type Spec } from '../lib/specs.ts';
+
+interface Props {
+  id: string;
+}
+
+const self = spec(Astro.props.id)!;
+const rows = [
+  { label: 'Built from', specs: self.deps.map((d) => spec(d)).filter((s): s is Spec => !!s) },
+  { label: 'Used by', specs: usedBy(self.id) },
+].filter((row) => row.specs.length > 0);
+---
+
+{
+  rows.length > 0 && (
+    <div class="doc-rows">
+      {rows.map((row) => (
+        <div class="doc-row">
+          <span class="doc-row__label">{row.label}</span>
+          <ul class="doc-chips">
+            {row.specs.map((s) => (
+              <li>
+                <a class="bd-chip" href={specHref(s.id) ?? undefined} data-status={s.status} title={s.name}>
+                  <span class="bd-chip__name">{title(s.id)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}

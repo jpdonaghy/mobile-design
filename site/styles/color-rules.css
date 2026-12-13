@@ -1,0 +1,758 @@
+/*
+ * The colour rules on the Color page (components/ColorRules.astro): a row of glass cards that
+ * runs sideways, a rule to a card, each with a small figure of it in a solid well. Literal sizes
+ * are fine here; colours come from --chrome-* and --glass-* (the page) or --aura-* (the
+ * system's own), and times from the chrome's motion tokens.
+ */
+
+/* ------------------------------------------------------------------- the row */
+
+/* As wide as the grid above it. Its width is what the cards are measured from. */
+.color-rules {
+  --color-rules-gap: var(--chrome-bento-gap);
+  /* Two cards and the gap between them are two columns of the grid above. */
+  --color-rules-card: calc((100cqi - var(--color-rules-gap)) / 2);
+  /* The section's own inset. The row runs on under it, to the window's edges. */
+  --color-rules-bleed: 6vw;
+  /* Room inside the row for the cards' shadows, above and below. */
+  --color-rules-room-top: 40px;
+  --color-rules-room-bottom: 72px;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+@media (max-width: 52em) {
+  .color-rules {
+    --color-rules-card: 100cqi;
+  }
+}
+
+/* The cards share their rows, so every well, every rule and every last line is level with the
+   same part of the next card. The end is padded so that the last card, too, can come to rest
+   on the grid's start edge. */
+.color-rules__track {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: var(--color-rules-card);
+  column-gap: var(--color-rules-gap);
+  margin-block: calc(-1 * var(--color-rules-room-top)) calc(-1 * var(--color-rules-room-bottom));
+  margin-inline: calc(-1 * var(--color-rules-bleed));
+  padding-block: var(--color-rules-room-top) var(--color-rules-room-bottom);
+  padding-inline: var(--color-rules-bleed) calc(var(--color-rules-bleed) + 100cqi - var(--color-rules-card));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--color-rules-bleed);
+  scrollbar-width: none;
+  list-style: none;
+  outline: none;
+}
+
+.color-rules__track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Held by the hand, or on its way to the card it was let go towards: free of the snap. */
+.color-rules__track[data-free] {
+  scroll-snap-type: none;
+}
+
+.color-rules__track[data-dragging] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .color-rules__track {
+    cursor: grab;
+  }
+
+  .color-rules__track[data-dragging] {
+    cursor: grabbing;
+  }
+}
+
+/* The row has the keys: the card at the start says so. */
+.color-rules__track:focus-visible > [data-current] {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* ------------------------------------------------------------------ a card */
+
+/* The grid's own card: a well --chrome-card-gap in on three sides, and the words
+   --chrome-card-inset in from the edge and as far under the well, measured to the letters. */
+.color-rules__card {
+  --glass-radius: var(--chrome-card-r);
+  grid-row: span 4;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-inline-size: 0;
+  padding: var(--chrome-card-gap);
+  scroll-snap-align: start;
+  color: var(--glass-ink);
+}
+
+/* As light as the grid's cards: the same blur, the same share of the glass's tone. */
+.color-rules__card.glass {
+  --glass-blur: var(--chrome-tile-blur);
+  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
+  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+}
+
+.color-rules__no,
+.color-rules__rule,
+.color-rules__support {
+  margin: 0;
+  padding-inline: calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+  text-box: trim-both cap alphabetic;
+}
+
+.color-rules__no {
+  padding-block-start: var(--chrome-card-inset);
+  color: var(--glass-ink-quiet);
+  font: 600 var(--chrome-text-xs) / 1.2 var(--chrome-font);
+  letter-spacing: var(--chrome-track-caps);
+}
+
+/* The cards share their rows: where one rule takes two lines, every card keeps two, and the
+   last lines of all of them stay level. */
+.color-rules__rule {
+  padding-block-start: 14px;
+  font-size: clamp(22px, var(--color-rules-card) * 0.045, 28px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.color-rules__support {
+  padding-block: 12px calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+  color: var(--glass-ink-quiet);
+  font-size: clamp(15px, var(--color-rules-card) * 0.028, 17px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.color-rules__code {
+  font-family: var(--chrome-font-mono);
+  font-size: 0.9em;
+}
+
+/* ----------------------------------------------------------------- the well */
+
+/* Solid, and in the system's colours: light or dark as its components are, whatever the
+   page round it. Nothing in it eases from one colour to another. */
+.color-rules__well {
+  position: relative;
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--chrome-card-well-r);
+  background: var(--aura-surfaces-paper);
+  color: var(--aura-ink-primary);
+  font-family: var(--chrome-font);
+}
+
+/* A wide card: its picture is drawn at its own size, so the well is lower and holds it closely. */
+@media (min-width: 52.01em) {
+  .color-rules__well {
+    aspect-ratio: 9 / 4;
+  }
+}
+
+.color-rules__card .color-rules__well,
+.color-rules__card .color-rules__well * {
+  transition: none;
+}
+
+.color-rules__icon,
+.color-rules__mark,
+.color-rules__row-go {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------ 1. name a colour by its job */
+
+/* One name over a light half and a dark half: a line from it to the button in each. */
+.color-rules__name {
+  --tag-h: clamp(22px, 4.8cqi, 30px);
+  --lead: clamp(14px, 4.6cqi, 28px);
+  --btn-h: clamp(28px, 7cqi, 44px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr var(--tag-h) var(--lead) var(--btn-h) clamp(8px, 2.2cqi, 14px) auto 1fr;
+}
+
+.color-rules__name {
+  isolation: isolate;
+}
+
+.color-rules__half {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inline-size: 50%;
+  background: var(--aura-surfaces-paper);
+}
+
+.color-rules__half--light {
+  inset-inline-start: 0;
+}
+
+.color-rules__half--dark {
+  inset-inline-end: 0;
+}
+
+.color-rules__tag {
+  z-index: 1;
+  grid-area: 2 / 1 / 3 / -1;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  block-size: var(--tag-h);
+  padding-inline: clamp(8px, 2.2cqi, 13px);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-surfaces-surface);
+  box-shadow: inset 0 0 0 1px var(--aura-hairlines-line-strong);
+  color: var(--aura-ink-primary);
+  font: 500 clamp(10px, 2.2cqi, 14px) / 1 var(--chrome-font-mono);
+  white-space: nowrap;
+}
+
+/* From the middle of the name, out over its half and down to the button's top. */
+.color-rules__leader {
+  grid-row: 2 / 4;
+  align-self: stretch;
+  inline-size: 50%;
+  margin-block: calc(var(--tag-h) / 2) clamp(4px, 1.2cqi, 7px);
+  border: 0 solid var(--aura-hairlines-line-control);
+  border-block-start-width: 1px;
+}
+
+.color-rules__leader--light {
+  grid-column: 1;
+  justify-self: end;
+  border-inline-start-width: 1px;
+  border-start-start-radius: clamp(4px, 1.2cqi, 8px);
+}
+
+.color-rules__leader--dark {
+  grid-column: 2;
+  justify-self: start;
+  border-inline-end-width: 1px;
+  border-start-end-radius: clamp(4px, 1.2cqi, 8px);
+}
+
+.color-rules__button {
+  grid-row: 4;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  block-size: var(--btn-h);
+  padding-inline: clamp(13px, 3.8cqi, 24px);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-brand-primary);
+  color: var(--aura-brand-ink);
+  font: 600 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
+  white-space: nowrap;
+}
+
+.color-rules__button--light,
+.color-rules__hex--light {
+  grid-column: 1;
+}
+
+.color-rules__button--dark,
+.color-rules__hex--dark {
+  grid-column: 2;
+}
+
+.color-rules__hex {
+  grid-row: 6;
+  color: var(--aura-ink-tertiary);
+  font: 500 clamp(9.5px, 2.1cqi, 13px) / 1 var(--chrome-font-mono);
+  text-box: trim-both cap alphabetic;
+}
+
+.color-rules__hex s {
+  text-decoration-thickness: 1px;
+}
+
+/* The value in the palette the page is in. */
+.color-rules__hex [data-rules-palette='black'],
+:root[data-palette='black'] .color-rules__hex [data-rules-palette='cool'] {
+  display: none;
+}
+
+:root[data-palette='black'] .color-rules__hex [data-rules-palette='black'] {
+  display: inline;
+}
+
+/* ---------------------------------------- 2. status colours only report status */
+
+/* The green reporting, and the green borrowed by a button: one is right, one is struck out. */
+.color-rules__only {
+  --btn-h: clamp(28px, 7cqi, 44px);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.color-rules__case {
+  display: grid;
+  justify-items: center;
+  gap: clamp(10px, 3.2cqi, 20px);
+}
+
+.color-rules__mark {
+  inline-size: clamp(16px, 3.8cqi, 24px);
+  block-size: clamp(16px, 3.8cqi, 24px);
+}
+
+.color-rules__divide {
+  inline-size: 1px;
+  block-size: 46%;
+  background: var(--aura-hairlines-line);
+}
+
+.color-rules__said {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 1.3cqi, 8px);
+  block-size: var(--btn-h);
+  padding-inline: clamp(9px, 2.2cqi, 14px) clamp(12px, 3cqi, 18px);
+  border-radius: var(--aura-radius-md);
+  background: var(--soft);
+  color: var(--ink);
+  font: 600 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
+  white-space: nowrap;
+}
+
+.color-rules__said .color-rules__icon {
+  inline-size: 1.35em;
+  block-size: 1.35em;
+}
+
+.color-rules__misuse {
+  position: relative;
+  display: inline-grid;
+}
+
+.color-rules__save {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  block-size: var(--btn-h);
+  padding-inline: clamp(18px, 4.8cqi, 30px);
+  border-radius: var(--aura-radius-pill);
+  background: var(--fill);
+  color: var(--ink);
+  font: 600 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
+  white-space: nowrap;
+}
+
+/* One clean stroke across it, corner to corner and a little past, with the well's own ground
+   round the line so it reads over the fill and off it alike. */
+.color-rules__strike {
+  --over-x: clamp(6px, 1.6cqi, 10px);
+  --over-y: clamp(4px, 1cqi, 6px);
+  position: absolute;
+  inset-block-start: calc(-1 * var(--over-y));
+  inset-inline-start: calc(-1 * var(--over-x));
+  inline-size: calc(100% + 2 * var(--over-x));
+  block-size: calc(100% + 2 * var(--over-y));
+  overflow: visible;
+}
+
+.color-rules__strike line {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.color-rules__strike-halo {
+  stroke: var(--aura-surfaces-paper);
+  stroke-width: 4px;
+}
+
+.color-rules__strike-line {
+  stroke: var(--aura-ink-primary);
+  stroke-width: 1.5px;
+}
+
+/* -------------------------------------------------- 3. colour never works alone */
+
+/* The same three, in colour and without it: the icon and the word still tell them apart. */
+.color-rules__alone {
+  place-content: center;
+  gap: clamp(10px, 3.4cqi, 20px);
+}
+
+.color-rules__pills {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 1.6cqi, 10px);
+}
+
+.color-rules__pills--grey {
+  filter: grayscale(1);
+}
+
+.color-rules__pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(4px, 1.1cqi, 7px);
+  block-size: clamp(26px, 6.6cqi, 40px);
+  padding-inline: clamp(7px, 1.8cqi, 11px) clamp(9px, 2.6cqi, 15px);
+  border-radius: var(--aura-radius-pill);
+  background: var(--soft);
+  color: var(--ink);
+  font: 600 clamp(10.5px, 2.5cqi, 15px) / 1 var(--chrome-font);
+  white-space: nowrap;
+}
+
+.color-rules__pill .color-rules__icon {
+  inline-size: 1.3em;
+  block-size: 1.3em;
+}
+
+/* ------------------------------------------------- 4. every ink can carry text */
+
+/* Each ink's contrast on the surface, on a scale of 0 to 21; the line is at 4.5. Each row is
+   written in its own ink. lib/color-rules.ts works the numbers out for the theme the page is in. */
+.color-rules__inks {
+  place-items: center stretch;
+  padding-inline: clamp(16px, 6cqi, 40px);
+  background: var(--aura-surfaces-surface);
+}
+
+.color-rules__chart {
+  --head: clamp(16px, 4.2cqi, 26px);
+  --row: clamp(20px, 5.6cqi, 34px);
+  --bar: clamp(8px, 1.9cqi, 12px);
+  --room: clamp(28px, 7cqi, 44px);
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-auto-rows: var(--row);
+  align-items: center;
+  column-gap: clamp(10px, 2.6cqi, 18px);
+  padding-block-start: var(--head);
+  font: 500 clamp(9.5px, 2.1cqi, 13px) / 1 var(--chrome-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The scale: from nothing at the bars' start to 21 at the room left for the numbers. */
+.color-rules__scale {
+  position: absolute;
+  grid-column: 2;
+  inset-block: 0;
+  inset-inline: 0 var(--room);
+}
+
+/* Where every bar starts. */
+.color-rules__scale::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--head) 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--aura-hairlines-line-strong);
+}
+
+.color-rules__floor {
+  position: absolute;
+  inset-block: var(--head) 0;
+  inset-inline-start: calc(var(--floor) / var(--scale) * 100%);
+  inline-size: 1px;
+  background: var(--aura-ink-tertiary);
+}
+
+.color-rules__floor-no {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  padding-block-end: clamp(5px, 1.3cqi, 8px);
+  translate: -50% 0;
+  color: var(--aura-ink-secondary);
+  text-box: trim-both cap alphabetic;
+}
+
+.color-rules__floor-no:dir(rtl) {
+  translate: 50% 0;
+}
+
+.color-rules__ink-name {
+  grid-column: 1;
+  color: var(--ink);
+  text-box: trim-both cap alphabetic;
+}
+
+.color-rules__lane {
+  position: relative;
+  grid-column: 2;
+  block-size: var(--bar);
+  margin-inline-end: var(--room);
+}
+
+.color-rules__bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--r) / var(--scale) * 100%);
+  border-start-end-radius: var(--aura-radius-pill);
+  border-end-end-radius: var(--aura-radius-pill);
+  background: var(--ink);
+}
+
+/* The line at 4.5 goes on through each bar, as a cut in the surface's own colour. */
+.color-rules__lane::after {
+  content: '';
+  position: absolute;
+  inset-block: -1px;
+  inset-inline-start: calc(var(--floor) / var(--scale) * 100% - 1px);
+  inline-size: 3px;
+  background: var(--aura-surfaces-surface);
+}
+
+.color-rules__ratio {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--r) / var(--scale) * 100%);
+  display: grid;
+  align-items: center;
+  padding-inline-start: clamp(6px, 1.4cqi, 10px);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* The bars grow out from the line they start on when the card first comes into view, and move
+   to their new lengths when the theme changes. Colours never ease. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .color-rules__card .color-rules__bar {
+    transition: inline-size var(--foundation-dur) var(--foundation-ease) calc(var(--i, 0) * var(--chrome-dur-fast) / 2);
+  }
+
+  :root:not([data-motion='reduced']) .color-rules__card .color-rules__ratio {
+    transition:
+      inset-inline-start var(--foundation-dur) var(--foundation-ease) calc(var(--i, 0) * var(--chrome-dur-fast) / 2),
+      opacity var(--foundation-dur) var(--foundation-ease) calc(var(--i, 0) * var(--chrome-dur-fast) / 2);
+  }
+
+  :root:not([data-motion='reduced']) .color-rules__card [data-rules-wait] :is(.color-rules__bar, .color-rules__ratio) {
+    transition: none;
+  }
+
+  [data-rules-wait] .color-rules__bar {
+    inline-size: 0;
+  }
+
+  [data-rules-wait] .color-rules__ratio {
+    inset-inline-start: 0;
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------- 5. a theme change switches halfway */
+
+/* A row over a short timeline. lib/color-rules.ts moves the playhead (--t, 0 to 1) and turns
+   the row dark the moment it passes the middle. Held still, the row is shown light in its first
+   half and dark in its second, with the playhead at the middle. */
+.color-rules__switch {
+  --t: 0;
+  --w: min(62cqi, 310px);
+  align-content: center;
+  gap: clamp(16px, 4.6cqi, 28px);
+}
+
+.color-rules__stack {
+  display: grid;
+  inline-size: var(--w);
+}
+
+.color-rules__row {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(8px, 2cqi, 12px);
+  row-gap: clamp(2px, 0.6cqi, 4px);
+  padding: clamp(10px, 2.8cqi, 17px) clamp(12px, 3.2cqi, 19px) clamp(10px, 2.8cqi, 17px) clamp(10px, 2.8cqi, 17px);
+  border: var(--aura-card-border-width) solid var(--aura-card-border-color);
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-card-background);
+  box-shadow: var(--aura-card-shadow);
+}
+
+.color-rules__row-art {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(26px, 6.2cqi, 38px);
+  block-size: clamp(26px, 6.2cqi, 38px);
+  border-radius: 50%;
+  background: var(--aura-surfaces-surface2);
+  color: var(--aura-ink-secondary);
+}
+
+.color-rules__row-art .color-rules__icon {
+  inline-size: 55%;
+  block-size: 55%;
+}
+
+.color-rules__row-title,
+.color-rules__row-quiet {
+  grid-column: 2;
+  white-space: nowrap;
+}
+
+.color-rules__row-title {
+  color: var(--aura-ink-primary);
+  font: 600 clamp(12px, 2.8cqi, 17px) / 1.25 var(--chrome-font);
+}
+
+.color-rules__row-quiet {
+  color: var(--aura-ink-tertiary);
+  font: 400 clamp(10.5px, 2.4cqi, 15px) / 1.3 var(--chrome-font);
+}
+
+.color-rules__row-go {
+  grid-area: 1 / 3 / 3 / 4;
+  inline-size: clamp(14px, 3.2cqi, 20px);
+  block-size: clamp(14px, 3.2cqi, 20px);
+  color: var(--aura-ink-tertiary);
+}
+
+/* The row's second half, dark, laid over the first: shown only when held still. */
+.color-rules__row--after {
+  display: none;
+  clip-path: inset(-32px -32px -32px 50%);
+}
+
+.color-rules__row--after:dir(rtl) {
+  clip-path: inset(-32px 50% -32px -32px);
+}
+
+.color-rules__time {
+  position: relative;
+  container-type: inline-size;
+  inline-size: var(--w);
+  block-size: 16px;
+}
+
+/* The track, and the part already played drawn over it in full ink. */
+.color-rules__time::before,
+.color-rules__time-done {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 2px;
+  margin-block-start: -1px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-hairlines-line-strong);
+}
+
+.color-rules__time-done {
+  background: var(--aura-ink-primary);
+  transform-origin: left center;
+  scale: var(--t) 1;
+}
+
+.color-rules__time-done:dir(rtl) {
+  transform-origin: right center;
+}
+
+.color-rules__tick {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--at) * 100%);
+  inline-size: 1px;
+  block-size: 8px;
+  translate: -50% -50%;
+  background: var(--aura-hairlines-line-strong);
+}
+
+.color-rules__tick:dir(rtl) {
+  translate: 50% -50%;
+}
+
+.color-rules__tick--half {
+  block-size: 16px;
+  background: var(--aura-ink-secondary);
+}
+
+.color-rules__head {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--aura-ink-primary);
+  box-shadow: 0 0 0 3px var(--aura-surfaces-paper);
+  translate: calc(var(--t) * 100cqi - 50%) -50%;
+}
+
+.color-rules__head:dir(rtl) {
+  translate: calc(var(--t) * -100cqi + 50%) -50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .color-rules__switch {
+    --t: 0.5;
+  }
+
+  .color-rules__row--after {
+    display: grid;
+  }
+}
+
+:root[data-motion='reduced'] .color-rules__switch {
+  --t: 0.5;
+}
+
+:root[data-motion='reduced'] .color-rules__row--after {
+  display: grid;
+}
+
+/* ---------------------------------------------------------------- controls */
+
+/* The hero's pager, on the grid's start edge. Its line follows the row as it moves, so it
+   needs no easing of its own. */
+.color-rules__pager {
+  inline-size: 100%;
+}
+
+.color-rules__pager .gc-pager__progress::after {
+  transition: none;
+}
+
+/* ------------------------------------------------------------------- rising */
+
+/* The cards rise as the grid's do. Inside the row their nearest scroller is the row, which
+   never scrolls up or down, so they rise on the row's way into the window instead. */
+@supports (animation-timeline: view()) {
+  .color-rules__track {
+    view-timeline: --rise block;
+  }
+
+  :root .color-rules__track > .color-rules__card[data-rise] {
+    view-timeline: none;
+  }
+}

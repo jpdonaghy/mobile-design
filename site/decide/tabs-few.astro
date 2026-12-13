@@ -1,0 +1,16 @@
+---
+// Two sections, then three, for each option. `segmented`: the segmented control as its spec draws it. `left`: tabs from the start edge, the line full width. `float`: tabs in the middle, the line only as wide as the tabs. `fill`: equal tabs across the page, the line full width.
+import './render.css';
+import TabsRail from './tabs/TabsRail.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const four = ['Summary', 'Earnings', 'Taxes'];
+const place = option.id === 'left' || option.id === 'float' || option.id === 'fill' ? option.id : undefined;
+const sets = [four.slice(0, 2), four];
+---
+
+<div class="dr tbs" data-option={option.id} role="group" aria-label={`Two and three sections, ${option.label.toLowerCase()}`}>
+  {sets.map((names) => <TabsRail names={names} selected={0} place={place} segmented={option.id === 'segmented'} />)}
+</div>

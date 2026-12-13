@@ -1,0 +1,155 @@
+---
+// The top of a list in a sheet, 320 wide with 20 at each side and no header, then three checkbox rows
+// (Monday and Wednesday checked). `text`: a 44 tall line with "7 days" at the start and "Select all"
+// at the end, no line under it. `row`: a 48 tall line with a some-picked checkbox, "Select all",
+// "2 selected" and "Clear", and a line under it. Both sheets start at the top of the area.
+// Drawn at 1.5 times: 480 wide, 48 tall rows, 16/24 labels.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const row = option.id === 'row';
+const rows = [
+  { label: 'Monday', on: true },
+  { label: 'Tuesday', on: false },
+  { label: 'Wednesday', on: true },
+];
+---
+
+<div class="dr sa" data-option={option.id} role="img" aria-label={`List with select all as ${option.label.toLowerCase()}`}>
+  <div class="sa__sheet">
+    {
+      row ? (
+        <div class="sa__head sa__head--row">
+          <span class="sa__box" data-on>
+            <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">
+              <path d="M6 11H16" />
+            </svg>
+          </span>
+          <span class="sa__all">Select all</span>
+          <span class="sa__count">2 selected</span>
+          <span class="sa__link">Clear</span>
+        </div>
+      ) : (
+        <div class="sa__head sa__head--text">
+          <span class="sa__days">7 days</span>
+          <span class="sa__link">Select all</span>
+        </div>
+      )
+    }
+    {
+      rows.map((r) => (
+        <div class="sa__row">
+          <span class="sa__box" data-on={r.on ? '' : undefined}>
+            {r.on && (
+              <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">
+                <path d="M6 11.5L9.5 15L16 7.5" />
+              </svg>
+            )}
+          </span>
+          <span class="sa__label">{r.label}</span>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .sa {
+    display: grid;
+    justify-content: center;
+    align-content: start;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sa__sheet {
+    zoom: 1.5;
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding-block: 12px 8px;
+    border-radius: 20px;
+    background: var(--dr-surface);
+  }
+  .sa__head {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding-inline: 20px;
+  }
+  .sa__head--text {
+    justify-content: space-between;
+    block-size: 44px;
+  }
+  .sa__head--row {
+    gap: 8px;
+    block-size: 48px;
+    border-block-end: 1px solid var(--dr-line);
+  }
+  .sa__days {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+  }
+  .sa__link {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--dr-link);
+  }
+  .sa__head--row .sa__link {
+    margin-inline-start: auto;
+  }
+  .sa__all {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .sa__count {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-3);
+  }
+  .sa__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 48px;
+    padding-inline: 20px;
+  }
+  .sa__box {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1.5px var(--dr-line-strong);
+  }
+  .sa__box[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+  }
+  .sa__box svg {
+    display: block;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The some-picked dash is 10 wide and 2 thick. */
+  .sa__head--row .sa__box svg {
+    stroke-width: 2;
+  }
+  .sa__label {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+</style>

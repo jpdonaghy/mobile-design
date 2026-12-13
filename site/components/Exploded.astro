@@ -1,0 +1,99 @@
+---
+/**
+ * The exploded view: one component taken apart on a bench, each piece named and selectable, and a
+ * still plate where the chosen piece's measures are drawn. site/lib/exploded.ts drives it; what
+ * the pieces are is the component's model (site/lib/exploded-models/<id>.ts).
+ *
+ * On a component's page it is a section under the variants, and opens when it comes into the
+ * window. On the study's pages (site/pages/lab/exploded) it is the whole page.
+ */
+import Kicker from '../../chrome/components/Kicker.astro';
+import '../styles/aura-tokens.css';
+import '../styles/exploded.css';
+import type { Model } from '../lib/exploded-types';
+
+interface Props {
+  model: Model;
+  /** A section of a longer page, with the dock under it. Without it, the page itself. */
+  section?: boolean;
+}
+
+const { model, section = false } = Astro.props;
+---
+
+<section class:list={['xv', section && 'xv--section']} id={section ? 'parts' : undefined} data-head-part={section ? 'Parts' : undefined} data-xv={section ? 'section' : 'page'} data-model={model.id} data-state={model.states[0]!.id} aria-labelledby="xv-title">
+  {
+    section ? (
+      <Kicker id="xv-title" class="head-part-label">
+        Parts
+      </Kicker>
+    ) : (
+      <h1 class="xv__hidden" id="xv-title">
+        Exploded view
+      </h1>
+    )
+  }
+
+  {/* On a component's page the stage holds the window: the hold is a little taller than the
+      stage, and the stage keeps to the window's top while the page passes over that much. */}
+  <div class="xv__hold" data-xv-hold>
+  <div class="xv__pin" data-xv-pin>
+  {/* The drawing is laid out left to right whatever way the page reads: the model is. */}
+  <div class="xv__bench" dir="ltr" data-xv-bench tabindex="0" role="application" aria-label={`${model.name}, taken apart`}>
+    <i class="xv__room" data-xv-room aria-hidden="true"></i>
+    <div class="xv__sheet" data-xv-sheet>
+      <svg class="xv__lines" data-xv-lines aria-hidden="true"></svg>
+      <div class="xv__space" data-xv-space aria-hidden="true"></div>
+
+      <ol class="xv__names" data-xv-names aria-label="Pieces" inert>
+        {
+          model.names.map((piece) => (
+            <li>
+              <button class="xv__tag" type="button" data-xv-tag={piece.id} aria-pressed="false">
+                {piece.label}
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <article class="xv__plate" data-xv-plate>
+      <div class="xv__well" data-xv-well>
+        <svg class="xv__grid" data-xv-grid aria-hidden="true"></svg>
+        <div class="xv__backing" data-xv-backing aria-hidden="true"></div>
+        <svg class="xv__red" data-xv-red aria-hidden="true"></svg>
+        <span class="xv__scale" data-xv-scale></span>
+      </div>
+      <div class="xv__read">
+        <h2 class="xv__name" data-xv-name></h2>
+        <ul class="xv__rows" data-xv-rows></ul>
+      </div>
+    </article>
+
+    <div class="xv__space xv__space--flight" data-xv-flight aria-hidden="true"></div>
+  </div>
+
+  <div class="xv__controls">
+    <slot name="before" />
+    <label class="xv__pull glass glass--capsule">
+      <span class="xv__hidden">Pull apart</span>
+      <input type="range" min="0" max="1" step="0.001" value="1" data-xv-pull />
+    </label>
+    <div class="xv__states" role="group" aria-label="State">
+      {
+        model.states.map((state, index) => (
+          <button class="xv__state glass glass--capsule" type="button" data-xv-state={state.id} aria-pressed={index === 0 ? 'true' : 'false'}>
+            {state.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  </div>
+  </div>
+</section>
+
+<script>
+  import '../lib/exploded.ts';
+</script>

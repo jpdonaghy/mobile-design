@@ -1,0 +1,31 @@
+/* The header's capsule (lib/head-logo.ts): the fan of dots, the page's name, and the part of
+   the page in view. */
+
+.head-fan {
+  display: block;
+  margin-inline-end: 2px;
+}
+
+.head-fan .fan-mark {
+  display: block;
+}
+
+/* The part of the page: after the name, in the same size, quieter. */
+.head-section {
+  color: color-mix(in srgb, currentColor 62%, transparent);
+  font-size: var(--chrome-text-md);
+  font-weight: 500;
+}
+
+/* A part's own label. The header says which part this is, so the label is not shown on the
+   page; it is still there to be read out. */
+.head-part-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,149 @@
+---
+// One strip: a sheet over a page, holding a list of rows that runs longer than the sheet shows, and a Save
+// button at its foot. The strip is 320 wide, at full size. Only the edge between the list
+// and the foot changes.
+// `fade`: no line. The last 32 px of the list fade into the white of the sheet.
+// `line`: a 1 px line across the full width of the sheet on the foot's top edge. The last row is cut hard there.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = ['Front of house', 'Kitchen', 'Deliveries', 'Office', 'Stock room', 'Bakery'];
+---
+
+<div class="dr sfl" data-option={option.id} role="img" aria-label={`A sheet with a long list and a Save button at its foot: ${option.label.toLowerCase()}`}>
+  <div class="sfl__phone">
+    <div class="sfl__screen">
+      <div class="sfl__page">
+        <span class="sfl__line" />
+        <span class="sfl__line sfl__line--short" />
+      </div>
+      <div class="sfl__dim" />
+      <div class="sfl__sheet">
+        <span class="sfl__grab" />
+        <div class="sfl__head">Choose a team</div>
+        <div class="sfl__list">
+          {rows.map((label) => <div class="sfl__row">{label}</div>)}
+          <span class="sfl__fade" />
+        </div>
+        <div class="sfl__foot">
+          <div class="sfl__button">Save team</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sfl {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sfl__phone {
+    --paper: #f8f9fb;
+    --surface: #ffffff;
+    --ink: #121524;
+    --on-ink: #f0f2f6;
+    --quiet: #dcdfe9;
+    --dim: rgba(18, 21, 36, 0.48);
+    zoom: 1;
+    inline-size: 320px;
+    block-size: 249px;
+    overflow: hidden;
+  }
+  .sfl__screen {
+    position: relative;
+    box-sizing: border-box;
+    block-size: 100%;
+    background: var(--paper);
+  }
+  .sfl__page {
+    display: grid;
+    gap: 10px;
+    padding: 8px 16px;
+  }
+  .sfl__line {
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--quiet);
+  }
+  .sfl__line--short {
+    inline-size: 55%;
+  }
+  .sfl__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .sfl__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding-block-start: 8px;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+  }
+  .sfl__grab {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .sfl__head {
+    padding-inline: 20px;
+    margin-block-end: 8px;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sfl__list {
+    position: relative;
+    block-size: 76px;
+    overflow: hidden;
+  }
+  .sfl__row {
+    display: flex;
+    align-items: center;
+    block-size: 48px;
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--ink);
+  }
+  .sfl__fade {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 32px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff);
+  }
+  .sfl[data-option='line'] .sfl__fade {
+    display: none;
+  }
+  .sfl__foot {
+    padding: 20px 20px 12px;
+    border-block-start: 1px solid transparent;
+  }
+  .sfl[data-option='line'] .sfl__foot {
+    border-block-start-color: var(--dr-line);
+  }
+  .sfl__button {
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    border-radius: 12px;
+    background: var(--ink);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--on-ink);
+  }
+</style>

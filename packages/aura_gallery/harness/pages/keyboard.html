@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="light" dir="ltr" data-palette="cool" data-density="comfortable" data-radius="soft"
+  data-card="soft" data-text-scale="1" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keyboard</title>
+  <style>
+    html { background: #e9ebf0; color: #444; }
+    body { margin: 0; padding: 24px 32px; font: 13px/1.4 system-ui, sans-serif; min-height: 200vh; }
+    .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+    [data-specimen] { position: relative; outline: 1px dashed #99a; border-radius: 12px; width: 240px; height: 150px; }
+    button { font: inherit; padding: 6px 12px; }
+    #log { font: 12px/1.5 ui-monospace, monospace; white-space: pre; margin-top: 10px; }
+  </style>
+  <script type="module">
+    // Tab through the page: a plain button, three views, another plain button. The log says,
+    // for each key, where focus was when it was pressed and where it is after, and whether the
+    // view took the key (Flutter prevents the browser's default for a key a control handles):
+    // a plain element by id, or the view whose host holds focus.
+    const log = [];
+    window.keyLog = log;
+    window.where = () => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return 'body';
+      const host = el.closest('[data-specimen]');
+      return host ? `view:${host.id}` : el.id || el.localName;
+    };
+    // On the window, in the capture phase, before the bundle loads: the engine listens there
+    // too and stops the keys a control takes, so this must run first.
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Shift') return;
+      const from = window.where();
+      setTimeout(() => {
+        log.push({ key: e.shiftKey ? `Shift+${e.key}` : e.key, from, taken: e.defaultPrevented, to: window.where() });
+        document.querySelector('#log').textContent = log.slice(-16).map((l) => JSON.stringify(l)).join('\n');
+      });
+    }, { capture: true });
+    document.querySelector('#after').addEventListener('click', () => log.push({ click: 'after' }));
+  </script>
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <div class="row"><button id="before">Before</button></div>
+  <div class="row">
+    <div id="fk" data-specimen="focus-and-keyboard" data-variant="rounded" data-mode="tile"></div>
+    <div id="press" data-specimen="pressable" data-variant="tint" data-mode="tile"></div>
+    <div id="button" data-specimen="button" data-variant="primary" data-mode="tile"></div>
+  </div>
+  <div class="row"><button id="after">After</button></div>
+  <div id="log"></div>
+</body>
+</html>

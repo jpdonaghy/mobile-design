@@ -1,0 +1,452 @@
+/*
+ * The dock: one glass capsule pinned to the foot of the window. The site's own, so literal sizes
+ * are fine; colours come from --glass-* (on the glass) and --chrome-* (a solid sheet). No
+ * gradients.
+ *
+ * One gap, everywhere: a cell is --dock-gap in from the bar and from the next cell, a key is the
+ * same gap in from its cell and from the next key. Every corner is half its box, so each is
+ * concentric with the one round it: bar 48, cell 40, key 32, icon 20.
+ */
+
+:root {
+  /* Read by the room, the exploded view and the spec page, which keep clear of it. */
+  --dock-h: calc(var(--chrome-space-8) + var(--chrome-space-2));
+  --dock-inset: var(--chrome-space-4);
+  /* How far what must stay seen keeps from the dock: half its height. */
+  --dock-clear: calc(var(--dock-h) / 2);
+}
+
+/* The solid sheet: under the chosen key, and the label's. */
+.dock,
+.dock-tip {
+  --dock-sheet: var(--chrome-surface-raised);
+  --dock-sheet-shadow:
+    0 0 0 var(--glass-hairline) color-mix(in srgb, var(--chrome-shadow) 12%, transparent),
+    0 1px 3px color-mix(in srgb, var(--chrome-shadow) 16%, transparent);
+}
+
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) :is(.dock, .dock-tip) {
+  --dock-sheet: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+}
+
+.dock {
+  --dock-gap: var(--chrome-space-1);
+  --dock-r: calc(var(--dock-h) / 2);
+  --dock-cell: calc(var(--dock-h) - 2 * var(--dock-gap));
+  --dock-cell-r: calc(var(--dock-r) - var(--dock-gap));
+  --dock-key: calc(var(--dock-cell) - 2 * var(--dock-gap));
+  --dock-key-r: calc(var(--dock-cell-r) - var(--dock-gap));
+  --dock-icon: var(--chrome-space-5);
+  /* What a cell has round its icon. Words in the bar are as far in, so they start where an
+     icon would. */
+  --dock-text-inset: calc((var(--dock-cell) - var(--dock-icon)) / 2);
+  --dock-dur: calc(var(--chrome-dur-slow) * 1.6);
+  --dock-ease: var(--chrome-ease-emph);
+  --dock-flat: color-mix(in srgb, var(--glass-ink) 8%, transparent);
+  --dock-flat-edge: color-mix(in srgb, var(--glass-ink) 10%, transparent);
+  --glass-radius: var(--dock-r);
+  /* The glass the cards have: their light blur, and the tone opened at both ends by the same
+     share, so what is behind the bar shows through it. It carries icons, and few words. */
+  --glass-blur: var(--chrome-tile-blur);
+  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
+  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+  position: fixed;
+  inset-block-end: var(--dock-inset);
+  left: 50%;
+  z-index: 90;
+  box-sizing: border-box;
+  display: flex;
+  block-size: var(--dock-h);
+  /* Clear of the sandbox's button at the bottom left, on either side, so it stays centred. */
+  max-inline-size: calc(100vw - 2 * (12px + 32px + 12px));
+  padding: var(--dock-gap);
+  translate: -50% 0;
+  color: var(--glass-ink);
+  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+/* Under 40em the sandbox has no button, and the dock may take the width less its inset. */
+@media (max-width: 40em) {
+  .dock {
+    max-inline-size: calc(100vw - 2 * var(--chrome-space-3));
+  }
+}
+
+/* Too many dials for the window: they scroll sideways, inside the glass. */
+.dock__track {
+  display: flex;
+  align-items: center;
+  gap: var(--dock-gap);
+  min-inline-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: var(--dock-cell-r);
+}
+
+.dock__track::-webkit-scrollbar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------- icons */
+
+.dock__icon {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--dock-icon);
+  block-size: var(--dock-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* A filled part of an icon. */
+.dock__fill {
+  fill: currentColor;
+}
+
+/* Light and dark: the disc turns over when the components are dark, as the header's does. */
+.dock__theme .dock__icon {
+  transition: rotate var(--chrome-dur-slow) var(--chrome-ease-emph);
+}
+
+.dock__theme[aria-pressed='true'] .dock__icon {
+  rotate: 0.5turn;
+}
+
+:root[data-motion='reduced'] .dock__theme .dock__icon {
+  transition: none;
+}
+
+.dock__faint {
+  opacity: 0.5;
+}
+
+.dock__icon[data-flip] {
+  transform: scaleX(-1);
+}
+
+/* The letter is set, not drawn: trimmed to its capital, so it centres as a shape does. */
+.dock__letter {
+  display: grid;
+  place-items: center;
+  font: 600 calc(4px + 9px * var(--s, 1)) / 1 var(--chrome-font);
+}
+
+.dock__letter > span {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
+
+/* ------------------------------------------------------------------- dials */
+
+/* A cell. The face is the button: it lies under the icon, the size of the cell. The icon and
+   the choices take turns in one place, a gap in from the cell. */
+.dock__dial {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  block-size: var(--dock-cell);
+  padding: var(--dock-gap);
+  border-radius: var(--dock-cell-r);
+  transition: background-color var(--dock-dur) var(--dock-ease);
+}
+
+.dock__dial > :is(.dock__value, .dock__choices) {
+  grid-area: 1 / 1;
+}
+
+.dock__face {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dock__face:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+@media (hover: hover) {
+  .dock__dial:hover {
+    background: var(--dock-flat);
+  }
+}
+
+.dock__dial[data-open] {
+  background: var(--dock-flat);
+}
+
+.dock__value {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--dock-key);
+  block-size: var(--dock-key);
+  pointer-events: none;
+}
+
+.dock__value,
+.dock__choices,
+.dock__view,
+.dock__said {
+  overflow: clip;
+  white-space: nowrap;
+}
+
+/* The chosen key's fine shadow falls a little outside the row. */
+.dock__choices {
+  position: relative;
+  display: flex;
+  gap: var(--dock-gap);
+  overflow-clip-margin: var(--dock-gap);
+}
+
+.dock__choices[hidden],
+.dock__value[hidden],
+.dock__view[hidden],
+.dock__said[hidden] {
+  display: none;
+}
+
+/* A key: one choice. */
+.dock__choice {
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: var(--dock-key);
+  block-size: var(--dock-key);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dock-key-r);
+  background: none;
+  color: var(--glass-ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dock-dur) var(--dock-ease),
+    box-shadow var(--dock-dur) var(--dock-ease),
+    color var(--dock-dur) var(--dock-ease);
+}
+
+/* Its target takes the gaps round it: the cell's whole height, and half the way to the next. */
+.dock__choice::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--dock-gap)) calc(var(--dock-gap) / -2);
+}
+
+@media (hover: hover) {
+  .dock__choice:not([aria-checked='true']):hover {
+    background: var(--dock-flat);
+  }
+}
+
+.dock__choice[aria-checked='true'] {
+  background: var(--dock-sheet);
+  box-shadow: var(--dock-sheet-shadow);
+  color: var(--chrome-ink);
+}
+
+.dock__choice:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------ review */
+
+/* With the track's gap, the rule stands two gaps from the cell on either side. */
+.dock__rule {
+  flex: none;
+  inline-size: var(--glass-hairline);
+  block-size: var(--dock-icon);
+  margin-inline: var(--dock-gap);
+  background: var(--glass-divider);
+}
+
+.dock__review {
+  flex: none;
+  display: flex;
+  align-items: center;
+  block-size: var(--dock-cell);
+}
+
+.dock__view {
+  display: flex;
+  align-items: center;
+  gap: var(--dock-gap);
+  block-size: 100%;
+}
+
+.dock__act {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: var(--dock-cell);
+  block-size: var(--dock-cell);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dock-cell-r);
+  background: none;
+  color: var(--glass-ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--chrome-dur-base) var(--chrome-ease-out),
+    box-shadow var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+@media (hover: hover) {
+  .dock__act:hover {
+    background: var(--dock-flat);
+  }
+}
+
+.dock__act:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+/* The answer that sends: a key on a solid sheet, a gap in from where a cell would be. */
+.dock__act--sheet {
+  inline-size: var(--dock-key);
+  block-size: var(--dock-key);
+  margin: var(--dock-gap);
+  border-radius: var(--dock-key-r);
+  background: var(--dock-sheet);
+  box-shadow: var(--dock-sheet-shadow);
+  color: var(--chrome-ink);
+}
+
+@media (hover: hover) {
+  .dock__act--sheet:hover {
+    background: var(--dock-sheet);
+  }
+}
+
+.dock__ask,
+.dock__said {
+  padding-inline: var(--dock-text-inset);
+}
+
+.dock__ask {
+  padding-inline-end: var(--dock-gap);
+}
+
+/* One line, a key's height, a gap in from where a cell would be. */
+.dock__field {
+  box-sizing: border-box;
+  inline-size: min(280px, 60vw);
+  block-size: var(--dock-key);
+  margin: 0 var(--dock-gap);
+  padding: 0 calc(var(--dock-text-inset) + var(--dock-gap) / 2);
+  border: 0;
+  border-radius: var(--dock-key-r);
+  background: var(--dock-flat);
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--dock-flat-edge);
+  color: var(--glass-ink);
+  font: 400 var(--chrome-text-md) / 1 var(--chrome-font);
+}
+
+.dock__field::placeholder {
+  color: var(--glass-ink-faint);
+  opacity: 1;
+}
+
+.dock__field:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+.dock__field[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+/* --------------------------------------------------------------------- label */
+
+/* The bar's words: one small label over whatever the pointer or the keyboard is on, two gaps
+   above the bar. lib/dock.ts writes it and sets where it stands (--x). It is the solid sheet the
+   chosen key has, so it reads over anything, and it slides from one thing to the next. */
+.dock-tip {
+  position: fixed;
+  inset-block-end: calc(var(--dock-inset) + var(--dock-h) + var(--chrome-space-2));
+  left: 0;
+  z-index: 91;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  block-size: var(--chrome-space-6);
+  padding-inline: calc(var(--chrome-space-2) + var(--chrome-space-1) / 2);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--dock-sheet);
+  box-shadow: var(--dock-sheet-shadow);
+  translate: var(--x, 0) var(--chrome-space-1);
+  opacity: 0;
+  visibility: hidden;
+  color: var(--chrome-ink);
+  font: 600 var(--chrome-text-xs) / 1 var(--chrome-font);
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    opacity var(--chrome-dur-base) var(--chrome-ease-out),
+    translate var(--chrome-dur-base) var(--chrome-ease-out),
+    visibility 0s var(--chrome-dur-base);
+}
+
+.dock-tip[data-on] {
+  translate: var(--x, 0) 0;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* Coming up where nothing was: it does not slide in from where it last stood. */
+.dock-tip[data-fresh] {
+  transition: none;
+}
+
+/* ----------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .dock {
+    --dock-dur: 0s;
+  }
+  .dock-tip {
+    transition: none;
+  }
+}
+
+:root[data-motion='reduced'] .dock {
+  --dock-dur: 0s;
+}
+
+:root[data-motion='reduced'] .dock-tip {
+  transition: none;
+}
+
+:root.is-theming .dock :is(.dock__dial, .dock__choice) {
+  transition: none;
+}

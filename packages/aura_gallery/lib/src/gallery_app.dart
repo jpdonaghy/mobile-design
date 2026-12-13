@@ -1,0 +1,556 @@
+import 'dart:js_interop';
+import 'dart:ui' show FlutterView;
+import 'dart:ui_web' as ui_web;
+
+import 'package:flutter/scheduler.dart';
+import 'package:aura/aura.dart';
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
+import 'environment.dart';
+import 'layers/frame.dart';
+import 'layers/layers_view.dart';
+import 'registry.dart';
+import 'scene.dart';
+import 'stage.dart';
+
+/// `initialData` as the page passes it to `app.addView`.
+extension type _InitialData._(JSObject _) implements JSObject {
+  external String? get specimen;
+  external String? get variant;
+  external String? get mode;
+  external String? get screen;
+  external String? get scene;
+  external String? get slot;
+  external String? get anchor;
+  external String? get wash;
+}
+
+/// The root widget: one [View] per view the page has added.
+///
+/// The engine tells the framework about added and removed views through
+/// `didChangeMetrics`; this widget keeps a [ViewCollection] in step with
+/// `platformDispatcher.views`.
+class GalleryApp extends StatefulWidget {
+  const GalleryApp({super.key, required this.environment, required this.registry, required this.scenes});
+
+  final EnvironmentController environment;
+  final SpecimenRegistry registry;
+  final SceneRegistry scenes;
+
+  @override
+  State<GalleryApp> createState() => _GalleryAppState();
+}
+
+class _GalleryAppState extends State<GalleryApp> with WidgetsBindingObserver {
+  Map<int, Widget> _views = <int, Widget>{};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _updateViews();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() => _updateViews();
+
+  void _updateViews() {
+    final next = <int, Widget>{};
+    for (final FlutterView view in WidgetsBinding.instance.platformDispatcher.views) {
+      next[view.viewId] = _views[view.viewId] ?? _buildView(view);
+    }
+    if (next.length == _views.length && next.keys.every(_views.containsKey)) {
+      return;
+    }
+    if (mounted) {
+      setState(() => _views = next);
+    } else {
+      _views = next;
+    }
+  }
+
+  Widget _buildView(FlutterView view) => View(
+    key: ValueKey<int>(view.viewId),
+    view: view,
+    child: SpecimenView(viewId: view.viewId, registry: widget.registry, scenes: widget.scenes),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AuraEnvironment>(
+      valueListenable: widget.environment,
+      builder: (BuildContext context, AuraEnvironment environment, Widget? _) => AuraEnvironmentScope(
+        environment: environment,
+        child: ViewCollection(views: _views.values.toList(growable: false)),
+      ),
+    );
+  }
+}
+
+/// Whose a turn of the wheel is. A turn is a run of the wheel's moves one way with no pause, and
+/// it belongs to what it began over: a page that is being wheeled along does not stop because
+/// a view passed under the pointer. One listener on the window, ahead of the engine's own,
+/// keeps where the turn in hand began.
+abstract final class _WheelTurns {
+  /// A wheel still for this long has ended its turn, in milliseconds: the page's own figure.
+  static const double _pause = 140;
+
+  static bool _watching = false;
+  static double _seen = double.negativeInfinity;
+  static double _way = 0;
+  static web.Node? _from;
+
+  static void watch() {
+    if (_watching) return;
+    _watching = true;
+    web.window.addEventListener(
+      'wheel',
+      ((web.WheelEvent event) {
+        final double way = event.deltaY.sign;
+        final double now = event.timeStamp;
+        if (now - _seen > _pause || (way != 0 && way != _way)) {
+          final web.EventTarget? target = event.target;
+          _from = target.isA<web.Node>() ? target as web.Node : null;
+        }
+        _seen = now;
+        if (way != 0) _way = way;
+      }).toJS,
+      web.AddEventListenerOptions(capture: true, passive: true),
+    );
+  }
+
+  /// Whether the turn in hand began over [host], with the page at rest: a page that is gliding
+  /// to where its wheel sent it (`data-gliding` on the root) keeps the wheel.
+  static bool beganOn(web.Element? host) {
+    final web.Node? from = _from;
+    if (host == null || from == null || !host.contains(from)) return false;
+    return web.document.documentElement?.hasAttribute('data-gliding') != true;
+  }
+}
+
+/// One view: reads its `initialData`, follows its host's `data-specimen`, `data-variant`,
+/// `data-state`, `data-layers`, `data-part`, `data-screen`, `data-scene`, `data-slot`,
+/// `data-anchor`, `data-wash` and `data-scene-scroll`, and tells the
+/// page when its first frame is up.
+///
+/// With a scene it knows (`data-scene`), the view draws that scene on the phone's screen, with
+/// the specimen's variant in `data-slot` and the rest as it is (`lib/src/scene.dart`). A
+/// scene with no slot is drawn plain; a slot the scene does not have draws the specimen alone,
+/// as a host with no scene does. A host may name a scene and no specimen: the slot then shows
+/// the scene's own component, lit. With the overlay for a slot, `data-anchor` names the slot
+/// the overlay stands against. It tells the page where the lit thing stands (`aura:lit`). With
+/// `data-scene-scroll` the scene's page scrolls by hand: a drag, or a turn of the wheel that
+/// began over this view while the page it is on was still ([_WheelTurns]). Every
+/// scene is drawn on a phone, under a status bar.
+class SpecimenView extends StatefulWidget {
+  const SpecimenView({super.key, required this.viewId, required this.registry, required this.scenes});
+
+  final int viewId;
+  final SpecimenRegistry registry;
+  final SceneRegistry scenes;
+
+  /// How many times any view has built, for `auraGallery.stats()`.
+  static int builds = 0;
+
+  @override
+  State<SpecimenView> createState() => _SpecimenViewState();
+}
+
+class _SpecimenViewState extends State<SpecimenView> {
+  late final web.Element? _host;
+  String? _specimenId;
+  late final String? _initialVariant;
+  late final String? _initialScreen;
+  late final SpecimenMode _mode;
+  web.MutationObserver? _observer;
+  String? _variantAttribute;
+  String? _stateAttribute;
+  String? _layersAttribute;
+  String? _partAttribute;
+  String? _screenAttribute;
+  String? _sceneId;
+  String? _slotId;
+  String? _anchorId;
+  String? _washAttribute;
+  String? _scrollAttribute;
+  bool _told = false;
+
+  /// What the page was last told of the lit box (`aura:lit`), as shares of the view; null:
+  /// nothing lit, which is also what a page that was never told knows.
+  Rect? _lit;
+
+  /// The host attributes the view follows.
+  static const List<String> _watched = <String>[
+    'data-specimen',
+    'data-variant',
+    'data-state',
+    'data-layers',
+    'data-part',
+    'data-screen',
+    'data-scene',
+    'data-slot',
+    'data-anchor',
+    'data-wash',
+    'data-scene-scroll',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _host = ui_web.views.getHostElement(widget.viewId) as web.Element?;
+    final JSAny? data = ui_web.views.getInitialData(widget.viewId);
+    final _InitialData? initial = data.isA<JSObject>() ? data as _InitialData : null;
+    _specimenId = initial?.specimen;
+    _initialVariant = initial?.variant;
+    _initialScreen = initial?.screen;
+    _mode = SpecimenMode.parse(initial?.mode);
+    // A scene, its slot, its anchor and the wash start as `initialData` gives them; from then on the
+    // host's attributes are the truth, and one taken away is gone.
+    _sceneId = initial?.scene;
+    _slotId = initial?.slot;
+    _anchorId = initial?.anchor;
+    _washAttribute = initial?.wash;
+
+    final web.Element? host = _host;
+    _WheelTurns.watch();
+    if (host != null) {
+      _readHost(host, first: true);
+      _observer = web.MutationObserver(_onHostMutations.toJS)
+        ..observe(
+          host,
+          web.MutationObserverInit(
+            attributes: true,
+            attributeFilter: <JSString>[for (final String name in _watched) name.toJS].toJS,
+          ),
+        );
+    }
+    // A scene says when it has settled (SceneView.onSettled); anything else is up after its
+    // first frame.
+    if (_scene() == null) SchedulerBinding.instance.addPostFrameCallback((_) => _announceReady());
+  }
+
+  void _readHost(web.Element host, {bool first = false}) {
+    // The specimen starts as `initialData` gives it; a page may then put another in its place.
+    if (!first || host.hasAttribute('data-specimen')) _specimenId = host.getAttribute('data-specimen');
+    _variantAttribute = host.getAttribute('data-variant');
+    _stateAttribute = host.getAttribute('data-state');
+    _layersAttribute = host.getAttribute('data-layers');
+    _partAttribute = host.getAttribute('data-part');
+    _screenAttribute = host.getAttribute('data-screen');
+    if (!first || host.hasAttribute('data-scene')) _sceneId = host.getAttribute('data-scene');
+    if (!first || host.hasAttribute('data-slot')) _slotId = host.getAttribute('data-slot');
+    if (!first || host.hasAttribute('data-anchor')) _anchorId = host.getAttribute('data-anchor');
+    if (!first || host.hasAttribute('data-wash')) _washAttribute = host.getAttribute('data-wash');
+    _scrollAttribute = host.getAttribute('data-scene-scroll');
+  }
+
+  void _onHostMutations(JSArray<web.MutationRecord> records, web.MutationObserver observer) {
+    final web.Element? host = _host;
+    if (host == null || !mounted) {
+      return;
+    }
+    bool changed = false;
+    for (final String name in _watched) {
+      final String? now = host.getAttribute(name);
+      final String? was = switch (name) {
+        'data-specimen' => _specimenId,
+        'data-variant' => _variantAttribute,
+        'data-state' => _stateAttribute,
+        'data-layers' => _layersAttribute,
+        'data-part' => _partAttribute,
+        'data-screen' => _screenAttribute,
+        'data-scene' => _sceneId,
+        'data-slot' => _slotId,
+        'data-anchor' => _anchorId,
+        'data-wash' => _washAttribute,
+        _ => _scrollAttribute,
+      };
+      if (now != was) changed = true;
+    }
+    if (changed) setState(() => _readHost(host));
+  }
+
+  /// The scene this view draws, and the slot spotted in it (null: the scene plain); null when
+  /// the view draws no scene.
+  (Scene, String?)? _scene() {
+    final Scene? scene = widget.scenes[_sceneId];
+    if (scene == null) return null;
+    final String? slot = _slotId == null || _slotId!.isEmpty ? null : _slotId;
+    if (slot == null || scene.has(slot)) return (scene, slot);
+    // A slot the scene does not have: the specimen alone, or the scene plain if there is none.
+    return widget.registry[_specimenId] == null ? (scene, null) : null;
+  }
+
+  double get _wash {
+    final double? value = double.tryParse(_washAttribute ?? '');
+    return value == null || !value.isFinite ? SceneView.defaultWash : value.clamp(0.0, 1.0);
+  }
+
+  /// Fires `aura:ready` on the host once the first frame has been handed to
+  /// the rasterizer and the browser has had a frame to put it on screen.
+  void _announceReady() {
+    if (_told) return;
+    _told = true;
+    web.window.requestAnimationFrame(
+      ((JSNumber _) {
+        final web.Element? host = _host;
+        if (!mounted || host == null) {
+          return;
+        }
+        final Specimen? specimen = widget.registry[_specimenId];
+        final (Scene, String?)? scene = _scene();
+        host.dispatchEvent(
+          web.CustomEvent(
+            'aura:ready',
+            web.CustomEventInit(
+              bubbles: true,
+              detail: <String, Object?>{
+                'specimen': _specimenId,
+                'variant': _resolveVariant(specimen),
+                'viewId': widget.viewId,
+                'found': specimen != null || scene != null,
+                'scene': scene?.$1.id,
+                'slot': scene?.$2,
+              }.jsify(),
+            ),
+          ),
+        );
+      }).toJS,
+    );
+  }
+
+  /// Fires `aura:lit` on the host when the lit box is not what the page was last told: `detail`
+  /// is `{ top, bottom, left, right }`, shares of the view's box, or null.
+  void _tellLit(Rect? shares) {
+    if (!mounted || shares == _lit) return;
+    _lit = shares;
+    _host?.dispatchEvent(
+      web.CustomEvent(
+        'aura:lit',
+        web.CustomEventInit(
+          bubbles: true,
+          detail: shares == null
+              ? null
+              : <String, Object?>{
+                  'top': shares.top,
+                  'bottom': shares.bottom,
+                  'left': shares.left,
+                  'right': shares.right,
+                }.jsify(),
+        ),
+      ),
+    );
+  }
+
+  String _resolveVariant(Specimen? specimen) {
+    final String? wanted = _variantAttribute ?? _initialVariant;
+    if (specimen == null) {
+      return wanted ?? '';
+    }
+    return wanted != null && specimen.variants.contains(wanted) ? wanted : specimen.variants.first;
+  }
+
+  @override
+  void dispose() {
+    _observer?.disconnect();
+    _observer = null;
+    super.dispose();
+  }
+
+  /// What a keyboard can do in a view, as in any app: Tab and Shift+Tab move through the
+  /// specimen's controls in reading order, Enter and Space activate, and Tab past the last
+  /// control (or Shift+Tab before the first) leaves the view for the page.
+  Widget _keyboard(Widget child) => Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      // As an app's root has one: a tap outside a text field can end its editing.
+      child: TapRegionSurface(
+        child: FocusTraversalGroup(policy: ReadingOrderTraversalPolicy(), child: child),
+      ),
+    ),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The view's own scope (the one `View` makes) loops by default, which would trap Tab inside
+    // the view. On the page, the edges hand focus back to the browser, as an app's routes do on
+    // the web. A scope of our own below it would hide the controls from the view's first focus.
+    final FocusScopeNode scope = FocusScope.of(context);
+    if (scope.traversalEdgeBehavior != TraversalEdgeBehavior.leaveFlutterView) {
+      scope.traversalEdgeBehavior = TraversalEdgeBehavior.leaveFlutterView;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    SpecimenView.builds++;
+    final AuraEnvironment environment = AuraEnvironmentScope.of(context);
+    final Specimen? specimen = widget.registry[_specimenId];
+    final MediaQueryData media = MediaQuery.of(context);
+    // The page's attributes, composed into the design system's theme. A page that hands over
+    // no typeface gets the system's default face.
+    final AuraThemeData theme = AuraThemeData.compose(
+      brightness: environment.brightness,
+      palette: AuraThemeData.paletteFromId(environment.palette),
+      density: _named(AuraDensity.values, environment.density, AuraDensity.comfortable),
+      radius: _named(AuraRadiusScale.values, environment.radius, AuraRadiusScale.soft),
+      card: _named(AuraCardStyle.values, environment.card, AuraCardStyle.soft),
+      material: _named(AuraMaterial.values, environment.material, AuraMaterial.flat),
+      fontFamily: environment.fontFamily,
+    );
+
+    final (Scene, String?)? scene = _scene();
+    final SpecimenScreen? screen = SpecimenScreen.parse(_screenAttribute ?? _initialScreen);
+    // No scene, nothing lit: a view that was lit says so once this frame is drawn.
+    if (scene == null && _lit != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scene() == null) _tellLit(null);
+      });
+    }
+    final Widget content;
+    if (scene != null) {
+      final (Scene shown, String? slot) = scene;
+      final SpecimenArgs? args = specimen == null || slot == null
+          ? null
+          : SpecimenArgs(
+              variant: _resolveVariant(specimen),
+              state: _stateAttribute,
+              mode: _mode,
+              environment: environment,
+              slot: slot,
+            );
+      // The scene fills the phone's screen, whatever the host says of the component's own.
+      final Size size = screen?.size ?? phoneScreen;
+      content = _keyboard(
+        SpecimenFrame(
+          margin: 0,
+          screen: size,
+          child: SceneView(
+            key: ValueKey<String>('${shown.id}/${slot ?? ''}/${_anchorId ?? ''}'),
+            scene: shown,
+            screen: size,
+            slot: slot,
+            anchor: _anchorId,
+            spotted: args == null
+                ? null
+                : (BuildContext context) => AuraShownState(
+                    pressed: _stateAttribute == 'pressed',
+                    hovered: _stateAttribute == 'hovered',
+                    focused: _stateAttribute == 'focused',
+                    child: Builder(builder: (BuildContext context) => specimen!.builder(context, args)),
+                  ),
+            wash: _wash,
+            scrolls: _scrollAttribute != null,
+            wheelMayBegin: () => _WheelTurns.beganOn(_host),
+            onSettled: _announceReady,
+            onLit: _tellLit,
+          ),
+        ),
+      );
+    } else if (specimen == null) {
+      content = NoSpecimen(id: _specimenId);
+    } else {
+      content = _keyboard(
+        // `pressed`, `hovered` and `focused` are held here, so every component in the specimen
+        // shows them as real input would; other states are the builder's.
+        AuraShownState(
+          pressed: _stateAttribute == 'pressed',
+          hovered: _stateAttribute == 'hovered',
+          focused: _stateAttribute == 'focused',
+          child: LayersView(
+            specimen: specimen,
+            args: SpecimenArgs(
+              variant: _resolveVariant(specimen),
+              state: _stateAttribute,
+              mode: _mode,
+              environment: environment,
+              screen: screen,
+            ),
+            host: _host,
+            layers: _layersAttribute == 'on',
+            part: _partAttribute,
+          ),
+        ),
+      );
+    }
+
+    return ViewHost(
+      host: _host,
+      child: MediaQuery(
+        data: media.copyWith(
+          textScaler: TextScaler.linear(environment.textScale),
+          disableAnimations: environment.reducedMotion,
+          platformBrightness: environment.brightness,
+        ),
+        child: Directionality(
+          textDirection: environment.direction,
+          child: AuraTheme(
+            data: theme,
+            child: DefaultTextStyle(
+              style: theme.typography.bodySmall.copyWith(
+                color: theme.colors.ink.primary,
+                decoration: TextDecoration.none,
+              ),
+              child: content,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The value of an axis by its name on the page, or the default for a name it does not have.
+T _named<T extends Enum>(List<T> values, String name, T otherwise) {
+  for (final T value in values) {
+    if (value.name == name) return value;
+  }
+  return otherwise;
+}
+
+/// The view's host element, for specimens that report back to the page.
+class ViewHost extends InheritedWidget {
+  const ViewHost({super.key, required this.host, required super.child});
+
+  final web.Element? host;
+
+  static web.Element? of(BuildContext context) => context.getInheritedWidgetOfExactType<ViewHost>()?.host;
+
+  @override
+  bool updateShouldNotify(ViewHost oldWidget) => host != oldWidget.host;
+}
+
+/// What a view shows for an id the registry doesn't know, and what replaces
+/// Flutter's red error screen.
+class NoSpecimen extends StatelessWidget {
+  const NoSpecimen({super.key, this.id, this.message});
+
+  final String? id;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle base = DefaultTextStyle.of(context).style;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(
+          message ?? (id == null ? 'No specimen.' : 'No specimen “$id”.'),
+          textAlign: TextAlign.center,
+          // The message is English: keep its punctuation in place under dir="rtl".
+          textDirection: TextDirection.ltr,
+          style: base.copyWith(color: base.color?.withValues(alpha: 0.5)),
+        ),
+      ),
+    );
+  }
+}

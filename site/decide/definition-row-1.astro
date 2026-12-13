@@ -1,0 +1,89 @@
+---
+// Three definition rows; the middle one's value has a second line. Term pairLabel 16/24 400 in
+// ink.secondary; value label 16/24 500 in ink.primary, tabular digits; the second line bodySmall
+// 14/20 in ink.secondary, 1 below. Rows 56 tall at least, 20 at the sides, 12 above and below, a
+// hairline under each but the last. `centred`, as built: the term sits level with the middle of
+// the value block. `top`: level with its first line.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { term: 'Paid', value: '$3,737.00' },
+  { term: 'Amount due', value: '$1,284.50', sub: 'Due Friday' },
+  { term: 'Hours', value: '38.5' },
+];
+// Tabular figures on the digit runs only; the punctuation keeps its own width.
+const runs = (text: string) => text.split(/(\d+)/).filter(Boolean).map((run) => ({ run, digits: /^\d/.test(run) }));
+---
+
+<div class="dr dfr" data-option={option.id} role="img" aria-label={`Rows of terms and values, the term ${option.id === 'top' ? 'level with the first line' : 'centred'}`}>
+  {rows.map((row) => (
+    <div class="dfr__row">
+      <div class="dfr__pair">
+        <p class="dfr__term">{row.term}</p>
+        <div class="dfr__value">
+          <p class="dfr__figure">{runs(row.value).map(({ run, digits }) => (digits ? <span class="dfr__digits">{run}</span> : run))}</p>
+          {row.sub && <p class="dfr__sub">{row.sub}</p>}
+        </div>
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .dfr {
+    display: grid;
+    align-content: center;
+    padding-block: 12px;
+  }
+  /* The row centres its content in its 56; only the term's place beside the value differs. */
+  .dfr__row {
+    display: grid;
+    align-content: center;
+    box-sizing: border-box;
+    min-block-size: 56px;
+    padding: 12px 20px;
+  }
+  .dfr__pair {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dfr__row:not(:last-child) {
+    box-shadow: inset 0 -1px 0 var(--dr-line);
+  }
+  .dfr[data-option='top'] .dfr__pair {
+    align-items: flex-start;
+  }
+  .dfr__term {
+    color: var(--dr-ink-2);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+  }
+  .dfr__value {
+    display: grid;
+    justify-items: end;
+    gap: 1px;
+    max-inline-size: 70%;
+    text-align: end;
+  }
+  .dfr__figure {
+    color: var(--dr-ink-1);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .dfr__digits {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .dfr__sub {
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+</style>

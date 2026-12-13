@@ -1,0 +1,153 @@
+/*
+ * Demo only: the liquid glass study (lab/glass). The title at the left, as a component's page
+ * has its name; the stages at the right, each a glass card round a solid well that holds a live
+ * view. The site's own page, so literal sizes are fine.
+ */
+
+.lg {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+  gap: 40px 5vw;
+  align-items: start;
+  padding: calc(var(--chrome-masthead-h) + 28px) 6vw 20vh;
+}
+
+/* ------------------------------------------------------------------ title */
+
+.lg__head {
+  position: sticky;
+  top: calc(var(--chrome-masthead-h) + 28px);
+  display: grid;
+  justify-items: start;
+  gap: 28px;
+  padding-block-start: 6vh;
+}
+
+.lg__title {
+  margin: 0;
+  color: var(--chrome-ink);
+  font-size: clamp(52px, 6.4vw, 112px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-box: trim-both cap alphabetic;
+}
+
+.lg__hint {
+  margin: 0;
+  max-inline-size: 22em;
+  color: var(--chrome-ink-2);
+  font: 400 var(--chrome-text-md) / 1.45 var(--chrome-font);
+}
+
+.lg__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lg__switch {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  block-size: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  cursor: pointer;
+  transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out), color var(--chrome-dur-fast) var(--chrome-ease-out);
+}
+
+.lg__switch:hover {
+  color: var(--chrome-ink);
+}
+
+.lg__switch[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+  color: var(--chrome-ink);
+}
+
+.lg__switch:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* ------------------------------------------------------------------ stages */
+
+.lg__stages {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+}
+
+/* The phone: its screen twice as tall as it is wide, as a component page's phones are, and the
+   card's corner from its width (styles/lab-scenes.css). It stands at the left, two stages high. */
+.lg-phone {
+  --lg-screen-w: clamp(240px, (100svh - var(--chrome-masthead-h) - 150px) / 2, 340px);
+  --chrome-card-r: calc((var(--lg-screen-w) + 2 * var(--chrome-card-gap)) * 0.14);
+  --chrome-card-well-r: calc(var(--chrome-card-r) - var(--chrome-card-gap));
+  --chrome-card-inset: calc(var(--chrome-card-r) / 2);
+  --chrome-card-well: var(--aura-surfaces-paper, var(--chrome-card-well));
+  grid-row: span 2;
+  grid-template-rows: calc(var(--lg-screen-w) * 2) auto;
+  inline-size: calc(var(--lg-screen-w) + 2 * var(--chrome-card-gap));
+}
+
+.lg-phone .gc-tile__text {
+  padding: 6px var(--chrome-card-inset) 10px;
+}
+
+/* A stage: a glass card, its well the component's own ground. */
+.lg-stage {
+  --chrome-card-well: var(--aura-surfaces-paper, var(--chrome-card-well));
+  grid-template-rows: minmax(200px, 1fr) auto;
+}
+
+.lg-stage--hero {
+  grid-column: 1 / -1;
+  grid-template-rows: clamp(320px, 46svh, 400px) auto;
+}
+
+.lg-stage__view {
+  position: absolute;
+  inset: 0;
+}
+
+.lg-stage .gc-tile__text > * {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg__switch {
+    transition: none;
+  }
+}
+
+/* A narrow window: the title above, one stage to a row. */
+@media (width < 980px) {
+  .lg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lg__head {
+    position: static;
+    padding-block-start: 0;
+  }
+
+  .lg__stages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lg-phone {
+    grid-row: auto;
+    justify-self: center;
+  }
+
+  .lg-stage {
+    grid-template-rows: 220px auto;
+  }
+}

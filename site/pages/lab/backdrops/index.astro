@@ -1,0 +1,60 @@
+---
+/**
+ * A test bed, not a page of the gallery: one set of glass samples, pinned, with every kind of
+ * backdrop scrolling behind it. It stood under the fold of the home page until 2026-12-10.
+ * tools/measure.mjs, tools/states.mjs and tools/transitions.mjs photograph and time the glass
+ * here; the link in the hero is the navigation transitions.mjs follows.
+ */
+import Demo from '../../../layouts/Demo.astro';
+import Specimen from '../../../Specimen.astro';
+import SearchTrigger from '../../../../chrome/components/SearchTrigger.astro';
+import { href } from '../../../lib/paths.ts';
+
+const fills = ['#ff2d2d', '#ffd400', '#00c853', '#0040ff', '#ff00a8'];
+---
+
+<Demo title="Backdrops" word="full">
+  <section class="demo-hero">
+    <h1 class="demo-unseen">Backdrops</h1>
+    <div class="demo-hero__actions">
+      <SearchTrigger href={href()} label="Search components" size="lg" />
+      <a class="demo-specimen__capsule glass glass--capsule" href={href('room')}>Open the room</a>
+    </div>
+  </section>
+
+  <!-- One set of samples, pinned. Every backdrop below scrolls behind it. -->
+  <div class="demo-backdrops">
+    <div class="demo-pin">
+      <Specimen />
+    </div>
+
+    <!-- Nothing of its own: the word on the dust field shows through. -->
+    <section class="demo-band demo-band--tall" data-band="word">
+      <p class="demo-band__label">The word, in particles</p>
+    </section>
+
+    <section class="demo-band" data-band="busy">
+      <canvas data-demo-canvas="busy" aria-hidden="true"></canvas>
+      <p class="demo-band__label">A moving canvas</p>
+    </section>
+
+    <section class="demo-band demo-band--white" data-band="white">
+      <p class="demo-band__label">Pure white</p>
+    </section>
+
+    <section class="demo-band demo-band--black" data-band="black">
+      <p class="demo-band__label">Pure black</p>
+    </section>
+
+    <section class="demo-band" data-band="colour">
+      <div class="demo-band__fills" aria-hidden="true">
+        {fills.map((fill) => <div style={`background:${fill}`} />)}
+      </div>
+      <p class="demo-band__label">Saturated colour</p>
+    </section>
+
+    <section class="demo-band demo-band--room" data-band="quiet">
+      <p class="demo-band__label">The room</p>
+    </section>
+  </div>
+</Demo>

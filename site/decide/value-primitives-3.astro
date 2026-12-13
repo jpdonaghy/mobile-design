@@ -1,0 +1,66 @@
+---
+// A gain of 9.97 percent and one of 997 percent, as the percent piece draws them: inline at md,
+// then as a pill at md and lg. Under 10, the piece shows one decimal. `before`, as built: it looks
+// at 9.97 before rounding, so +10.0% and +10.0×. `after`: it rounds first, so +10% and +10×.
+// Metadata role, 400, tabular digits; md 12/16, lg 16/21.33; pill 8 at the sides, 2 above and
+// below; positive.color on positive.soft.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const values = option.id === 'before' ? ['+10.0%', '+10.0×'] : ['+10%', '+10×'];
+const runs = (text: string) => text.split(/(\d+)/).filter(Boolean).map((run) => ({ run, digits: /^\d/.test(run) }));
+---
+
+<div class="dr vp" data-option={option.id} role="img" aria-label={`Two gains drawn as ${values.join(' and ')}`}>
+  {values.map((value) => (
+    <div class="vp__line">
+      {['inline md', 'pill md', 'pill lg'].map((form) => (
+        <p class="vp__piece" data-form={form}>
+          {runs(value).map(({ run, digits }) => (digits ? <span class="vp__digits">{run}</span> : run))}
+        </p>
+      ))}
+    </div>
+  ))}
+</div>
+
+<style>
+  .vp {
+    display: grid;
+    align-content: center;
+    gap: 20px;
+    padding: 28px;
+  }
+  .vp__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+  }
+  .vp__piece {
+    color: var(--aura-positive-color, #026035);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  :root[data-theme='dark'] .vp__piece {
+    color: var(--aura-positive-color, #8bd5ad);
+  }
+  .vp__piece[data-form^='pill'] {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--aura-positive-soft, #dff6eb);
+  }
+  :root[data-theme='dark'] .vp__piece[data-form^='pill'] {
+    background: var(--aura-positive-soft, #102a22);
+  }
+  .vp__piece[data-form='pill lg'] {
+    font-size: 16px;
+    line-height: calc(16px * 16 / 12);
+  }
+  .vp__digits {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+</style>

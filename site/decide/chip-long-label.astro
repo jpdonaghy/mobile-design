@@ -1,0 +1,72 @@
+---
+// A phone's content, 320 wide with 20 at each side, and three chips wrapping onto rows, 8 apart.
+// The first label is long. `wrap`: it wraps onto a second line inside its pill, which grows to
+// 48 tall and stays fully round. `cut`: it stays on one line, at most 200 wide, and ends in an
+// ellipsis; the pill is 32 tall like the others. Drawn at its own size, 14/20 type.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr lc" data-option={option.id} role="img" aria-label={`Chips with a long label, ${option.label.toLowerCase()}`}>
+  <div class="lc__frame">
+    <p class="lc__chip lc__long">Location: Northeast regional distribution centre</p>
+    <p class="lc__chip">This week</p>
+    <p class="lc__chip" data-on>Approved</p>
+  </div>
+</div>
+
+<style>
+  .lc {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    overflow: hidden;
+  }
+  .lc__frame {
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--dr-paper);
+  }
+  .lc__chip {
+    box-sizing: border-box;
+    flex: none;
+    max-inline-size: 100%;
+    display: flex;
+    align-items: center;
+    min-block-size: 32px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .lc__chip[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  .lc[data-option='wrap'] .lc__long {
+    padding-block: 4px;
+    white-space: normal;
+  }
+  .lc[data-option='cut'] .lc__long {
+    max-inline-size: 200px;
+    display: block;
+    padding-block: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

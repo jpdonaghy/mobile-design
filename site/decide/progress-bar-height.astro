@@ -1,0 +1,84 @@
+---
+// The bar as built (the first chart colour on the muted surface, pill ends), 60% full, under its
+// name and its height in px. `ten`, as built: one bar, 10 high. `three`: three bars, 4, 8 and 12
+// high, named thin, default and thick. The bar's paper shadow is left out of both.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const sets: Record<string, { name: string; height: number }[]> = {
+  ten: [{ name: 'One height', height: 10 }],
+  three: [
+    { name: 'Thin', height: 4 },
+    { name: 'Default', height: 8 },
+    { name: 'Thick', height: 12 },
+  ],
+};
+const bars = sets[option.id] ?? sets.ten!;
+---
+
+<div class="dr ph" data-option={option.id} role="img" aria-label={`A progress bar: ${option.label.toLowerCase()}`}>
+  <div class="ph__stage">
+    {
+      bars.map((bar) => (
+        <div class="ph__item">
+          <p class="ph__words">
+            <span>{bar.name}</span>
+            <span class="ph__amount">{bar.height}</span>
+          </p>
+          <div class="ph__track" style={`block-size: ${bar.height}px`}>
+            <div class="ph__fill" />
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .ph {
+    --ph-fill: var(--aura-charts-categorical-series1, #6487e3);
+    padding: 16px;
+  }
+  :root[data-theme='dark'] .ph {
+    --ph-fill: var(--aura-charts-categorical-series1, #a8bfff);
+  }
+  .ph__stage {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    gap: 16px;
+    min-block-size: 176px;
+    padding: 20px 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-paper);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+  .ph__words {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block-end: 6px;
+    color: var(--dr-ink-1);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .ph__amount {
+    color: var(--dr-ink-2);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .ph__track {
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+  }
+  .ph__fill {
+    inline-size: 60%;
+    block-size: 100%;
+    border-radius: 999px;
+    background: var(--ph-fill);
+  }
+</style>

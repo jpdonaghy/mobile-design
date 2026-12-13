@@ -1,0 +1,8 @@
+{
+  "scene": "time-home",
+  "slot": "status",
+  "variants": {
+    "count": null,
+    "impressions": null
+  }
+}

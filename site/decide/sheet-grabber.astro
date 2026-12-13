@@ -1,0 +1,121 @@
+---
+// The top of a sheet, drawn at full size so the handle can be read: the dimmed page above, then the sheet's
+// top edge with its handle and its head. Only the width of the handle changes.
+// `wide`: the handle is 56 wide. `short`: the handle is 32 wide.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr sgr" data-option={option.id} role="img" aria-label={`The top of a sheet with its handle: ${option.label.toLowerCase()}`}>
+  <div class="sgr__strip">
+    <div class="sgr__page">
+      <span class="sgr__line" />
+      <span class="sgr__line sgr__line--short" />
+    </div>
+    <div class="sgr__sheet">
+      <span class="sgr__grab" />
+      <div class="sgr__head">
+        <div class="sgr__title">Swap this shift</div>
+        <div class="sgr__close"><span /><span /></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sgr {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sgr__strip {
+    --surface: #ffffff;
+    --ink: #121524;
+    --quiet: #dcdfe9;
+    position: relative;
+    inline-size: 320px;
+    block-size: 150px;
+    overflow: hidden;
+    background: #f8f9fb;
+  }
+  .sgr__page {
+    display: grid;
+    gap: 10px;
+    padding: 18px 16px;
+  }
+  .sgr__line {
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--quiet);
+  }
+  .sgr__line--short {
+    inline-size: 55%;
+  }
+  .sgr__strip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 21, 36, 0.48);
+  }
+  .sgr__sheet {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-start: 56px;
+    block-size: 120px;
+    box-sizing: border-box;
+    padding: 8px 20px 0;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+  }
+  .sgr__grab {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .sgr[data-option='wide'] .sgr__grab {
+    inline-size: 56px;
+  }
+  .sgr__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sgr__title {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sgr__close {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 40px;
+    block-size: 40px;
+    border: 1px solid var(--dr-line-strong);
+    border-radius: 50%;
+  }
+  .sgr__close span {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 14px;
+    block-size: 2px;
+    margin: -1px 0 0 -7px;
+    border-radius: 1px;
+    background: var(--ink);
+    rotate: 45deg;
+  }
+  .sgr__close span + span {
+    rotate: -45deg;
+  }
+</style>

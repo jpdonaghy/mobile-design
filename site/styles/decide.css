@@ -1,0 +1,376 @@
+/*
+ * The Decide page: open decisions, each with its options side by side, and the record of the
+ * ones settled. Reads the chrome's tokens only; the literals are in the renders
+ * (site/decide/), where the value is the thing being compared. No gradients.
+ *
+ * Every card has one skeleton: kicker, question, (a reference, where there is one), the
+ * options, one trailing line. Picking changes states, never places: nothing moves but
+ * opacity and colour, on one clock and one curve.
+ */
+
+.decide {
+  --decide-dur: var(--chrome-dur-slow);
+  --decide-ease: var(--chrome-ease-emph);
+  /* How far an option that was not picked recedes. */
+  --decide-dim: 0.48;
+  --decide-gutter: var(--chrome-space-9);
+
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--chrome-space-9) * 1.5);
+  max-inline-size: calc(var(--chrome-space-9) * 21 + 2 * var(--decide-gutter));
+  margin-inline: auto;
+  padding: calc(var(--chrome-masthead-h) + var(--chrome-space-9)) var(--decide-gutter) calc(var(--chrome-space-9) * 2);
+}
+
+@media (max-width: 40em) {
+  .decide {
+    --decide-gutter: var(--chrome-space-4);
+    gap: var(--chrome-space-9);
+    padding-block-start: calc(var(--chrome-masthead-h) + var(--chrome-space-7));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decide {
+    --decide-dur: var(--chrome-dur-fast);
+  }
+}
+
+/* Measured to the letters, as text in the chrome's cards is. */
+.decide-count,
+.decide-card__question,
+.decide-trail > *,
+.decide-suggested,
+.decide-settled__list > li > * {
+  text-box: trim-both cap alphabetic;
+}
+
+/* ------------------------------------------------------------------- head */
+
+.decide-head {
+  display: grid;
+  gap: var(--chrome-space-5);
+}
+
+/* The count. A new one fades in over the old where it stands. */
+.decide-count {
+  display: grid;
+  margin: 0;
+  font: 700 calc(var(--chrome-text-xl) * 2) / 1 var(--chrome-font);
+  letter-spacing: calc(var(--chrome-track-tight) * 3);
+}
+
+.decide-count > span {
+  grid-area: 1 / 1;
+  transition: opacity var(--decide-dur) var(--decide-ease);
+}
+
+.decide-count > span[data-new] {
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.decide-count > span[data-leaving] {
+  opacity: 0;
+}
+
+@media (max-width: 40em) {
+  .decide-count {
+    font-size: calc(var(--chrome-text-xl) * 1.5);
+  }
+}
+
+/* ------------------------------------------------------------------- card */
+
+.decide-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--chrome-space-7);
+  min-inline-size: 0;
+  scroll-margin-block-start: calc(var(--chrome-masthead-h) + var(--chrome-space-6));
+}
+
+.decide-card__head {
+  display: grid;
+  gap: var(--chrome-space-4);
+}
+
+.decide-card__question {
+  margin: 0;
+  font: 600 var(--chrome-text-xl) / 1.2 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+  text-wrap: balance;
+}
+
+/* Side by side at equal widths; one above the other where the card is too narrow for the
+   renders to be read whole. A reference has a row of its own above the options, laid on the
+   same columns and as wide as one of them, so its lines measure against theirs. */
+.decide-reference,
+.decide-options {
+  display: grid;
+  grid-template-columns: repeat(var(--decide-across, 1), minmax(0, 1fr));
+  gap: var(--chrome-space-6);
+}
+
+.decide [data-count='2'] {
+  --decide-across: 2;
+}
+
+.decide [data-count='3'] {
+  --decide-across: 3;
+}
+
+/* Four are two rows of two: four across would be too narrow for a render to be read whole. */
+.decide [data-count='4'] {
+  --decide-across: 2;
+}
+
+.decide-reference:not(:has(.gc-tile)) {
+  display: none;
+}
+
+@media (max-width: 56em) {
+  .decide [data-count='3'] {
+    --decide-across: 1;
+  }
+}
+
+@media (max-width: 40em) {
+  .decide [data-count] {
+    --decide-across: 1;
+  }
+}
+
+/* The tile takes what height the row has, so the wells in a row are one height; the
+   control sits under it. */
+.decide-option {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--chrome-space-3);
+  min-inline-size: 0;
+}
+
+/* The render fills its well, edge to edge. */
+.decide .gc-tile__stage {
+  display: grid;
+  transition: opacity var(--decide-dur) var(--decide-ease);
+}
+
+/* Not picked: the well and what is in it recede. The glass round it stays as it is (glass is
+   never faded: it would have nothing to frost), and so do its words and its control. */
+.decide-card[data-state='decided'] .decide-option:not([data-picked]) .gc-tile__stage {
+  opacity: var(--decide-dim);
+}
+
+/* --------------------------------------------------------------- controls */
+
+.decide-option__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--chrome-space-2) var(--chrome-space-4);
+  min-block-size: var(--chrome-target);
+}
+
+.decide-pick {
+  box-sizing: border-box;
+  display: inline-grid;
+  align-items: center;
+  block-size: var(--chrome-control-h);
+  margin: 0;
+  border: 0;
+  padding-inline: var(--chrome-space-4);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.decide-pick.glass {
+  transition-duration: var(--decide-dur);
+  transition-timing-function: var(--decide-ease);
+}
+
+/* The hit target, to the minimum, without changing what is drawn. */
+.decide-pick::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc((var(--chrome-control-h) - var(--chrome-target)) / 2);
+}
+
+/* Picked: the glass takes the accent. */
+.decide-pick[aria-pressed='true'] {
+  --glass-tint: var(--chrome-accent);
+  --glass-tint-a: 14%;
+  --glass-rim: color-mix(in srgb, var(--chrome-accent) 60%, transparent);
+}
+
+.decide-pick[aria-pressed='true'] .gc-icon {
+  color: var(--chrome-accent);
+}
+
+/* Its three words share one place, so the button is as wide as the longest and does not
+   change size, and nothing beside it moves. One shows at a time. */
+.decide-pick__faces {
+  display: grid;
+}
+
+.decide-pick .decide-pick__face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--chrome-space-1);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--decide-dur) var(--decide-ease),
+    visibility var(--decide-dur) var(--decide-ease),
+    color var(--decide-dur) var(--decide-ease);
+}
+
+.decide-pick .gc-icon {
+  margin-inline-start: calc(-1 * var(--chrome-space-1));
+}
+
+.decide-card:not([data-state='decided']) .decide-pick__face[data-face='pick'],
+.decide-pick[aria-pressed='true'] .decide-pick__face[data-face='picked'],
+.decide-card[data-state='decided'] .decide-pick[aria-pressed='false'] .decide-pick__face[data-face='instead'] {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* In a build: the pick, said, not a control. */
+.decide-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chrome-space-1);
+  color: var(--chrome-ink);
+  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+.decide-mark .gc-icon {
+  color: var(--chrome-accent);
+}
+
+.decide-suggested {
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+.decide-unseen {
+  position: absolute;
+  inline-size: var(--glass-hairline);
+  block-size: var(--glass-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ trailing line */
+
+/* The reason, or in its place what went wrong. */
+.decide-trail {
+  display: grid;
+}
+
+.decide-trail > * {
+  grid-area: 1 / 1;
+  max-inline-size: calc(var(--chrome-space-9) * 12);
+  margin: 0;
+  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+  transition: opacity var(--decide-dur) var(--decide-ease), visibility var(--decide-dur) var(--decide-ease);
+}
+
+.decide-reason {
+  color: var(--chrome-ink-2);
+}
+
+.decide-error {
+  position: relative;
+  color: var(--chrome-ink);
+  opacity: 0;
+}
+
+/* A dot in the margin, on the capitals' middle, so the words start where the reason's do. */
+.decide-error:not(:empty)::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc((1cap - var(--chrome-space-2)) / 2);
+  inset-inline-start: calc(-2 * var(--chrome-space-2));
+  inline-size: var(--chrome-space-2);
+  block-size: var(--chrome-space-2);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-alert);
+}
+
+.decide-card[data-error] .decide-error {
+  opacity: 1;
+}
+
+.decide-card[data-error] .decide-reason {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- settled */
+
+.decide-settled {
+  display: grid;
+  gap: var(--chrome-space-5);
+}
+
+.decide-settled[hidden] {
+  display: none;
+}
+
+/* One line each, in three columns that line up from row to row: compact, so a date is near
+   what it dates. */
+.decide-settled__list {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  max-inline-size: calc(var(--chrome-space-9) * 10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-end: var(--glass-hairline) solid var(--chrome-line);
+}
+
+.decide-settled__list > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--chrome-space-7);
+  align-items: baseline;
+  padding-block: var(--chrome-space-4);
+  border-block-start: var(--glass-hairline) solid var(--chrome-line);
+  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+  transition: opacity var(--decide-dur) var(--decide-ease);
+}
+
+.decide-settled__list > li[data-new] {
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.decide-settled__list > li[data-leaving] {
+  opacity: 0;
+}
+
+.decide-settled__topic,
+.decide-settled__list time {
+  color: var(--chrome-ink-2);
+}
+
+.decide-settled__pick {
+  font-weight: 600;
+}
+
+.decide-settled__list time {
+  justify-self: end;
+}

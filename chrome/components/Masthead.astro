@@ -1,0 +1,48 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import SearchTrigger from './SearchTrigger.astro';
+import Toggle from './Toggle.astro';
+
+interface Props {
+  homeHref: string;
+  searchHref: string;
+  title?: string;
+  subtitle?: string;
+  /** This page has redlines to show: a component's page. On any other the toggle is not shown. */
+  redlines?: boolean;
+  /** The theme toggle shows. A page that has its own control for the theme asks for it not to. */
+  theme?: boolean;
+}
+
+const { homeHref, searchHref, title = 'Gallery', subtitle, redlines = false, theme = true } = Astro.props;
+---
+
+<header class="gc-masthead" transition:persist="masthead">
+  <a class="gc-wordmark glass glass--capsule" href={homeHref}>
+    {
+      // A host's own mark, before the words. The kit has none.
+      Astro.slots.has('mark') && (
+        <span class="gc-wordmark__mark">
+          <slot name="mark" />
+        </span>
+      )
+    }
+    <span class="gc-wordmark__title">{title}</span>
+    {subtitle && <span class="gc-wordmark__subtitle">{subtitle}</span>}
+  </a>
+  <SearchTrigger href={searchHref} />
+  <div class="gc-masthead__toggles">
+    <Toggle kind="redlines" label="Redlines" hidden={!redlines} />
+    <Toggle kind="theme" label="Dark" hidden={!theme} />
+  </div>
+</header>
+
+<script>
+  import { startAdapt } from '../scripts/adapt.ts';
+  import { startLens } from '../scripts/lens.ts';
+  import { startMasthead } from '../scripts/masthead.ts';
+  startLens();
+  startAdapt();
+  startMasthead();
+</script>

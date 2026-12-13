@@ -1,0 +1,346 @@
+---
+// A filter sheet, 360 wide, for a filter with one value. `menu`: the sheet shows "Sort by" over a field
+// reading "Soonest first" (1.5 edge in the first ink, chevron up) with a menu of three rows hanging 6
+// under it, over the "Status" caption and chips; the footer is "Show 4 requests". `layer`: the sheet has
+// slid to the list: a back button, then the title "Sort by", Close, and three plain rows with the first
+// ticked, no footer. Both sheets are the same height (407 tall at 1x, measured). Drawn at 1.33 times.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const layer = option.id === 'layer';
+const open = option.id === 'menu';
+
+const chip = (label: string, on = false) => ({ label, on });
+const status = [chip('Pending', true), chip('Approved', true), chip('Denied')];
+const types = [chip('Time off'), chip('Expenses', true), chip('Timecards')];
+const sorts = [chip('Soonest first', true), chip('Latest first'), chip('Most hours')];
+---
+
+<div class="dr fso" data-option={option.id} role="img" aria-label={`Filter sheet: ${option.label.toLowerCase()}`}>
+  <div class="fso__sheet">
+    <span class="fso__grab"></span>
+    {layer ? (
+      <div class="fso__head">
+        <span class="fso__round"><svg viewBox="0 0 8 14" width="8" height="14" aria-hidden="true"><path d="M7 1L1 7L7 13" /></svg></span>
+        <p class="fso__title">Sort by</p>
+        <span class="fso__round"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1L13 13M13 1L1 13" /></svg></span>
+      </div>
+    ) : (
+    <div class="fso__head">
+      <p class="fso__title">Filters</p>
+      <span class="fso__round"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1L13 13M13 1L1 13" /></svg></span>
+    </div>
+    )}
+    {layer ? (
+      <div class="fso__body">
+        <div class="fso__rows fso__list">
+          {sorts.map((s) => (
+            <div class="fso__row">
+              <span class="fso__label">{s.label}</span>
+              {s.on && (
+                <svg class="fso__tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8.5L6 12L13.5 4" /></svg>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <>
+        <div class="fso__body">
+          <p class="fso__cap">Sort by</p>
+          <div class="fso__fieldwrap">
+            <div class="fso__field" data-open={open ? '' : undefined}>
+              <span>Soonest first</span>
+              <svg class="fso__chev" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d={open ? 'M1 7L6 2L11 7' : 'M1 1L6 6L11 1'} /></svg>
+            </div>
+            {open && (
+              <div class="fso__pop fso__sortmenu">
+                {sorts.map((s) => (
+                  <p>
+                    {s.label}
+                    {s.on && (
+                      <svg class="fso__tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8.5L6 12L13.5 4" /></svg>
+                    )}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+          <p class="fso__cap fso__cap2">Status</p>
+          <div class="fso__chips">
+          {status.map((c) => (
+            <p class="fso__chip" data-on={c.on ? '' : undefined}>
+              {c.on && (
+                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.75 5.25L3.75 8.25L9.25 1.75" /></svg>
+              )}
+              {c.label}
+            </p>
+          ))}
+        </div>
+          <p class="fso__cap fso__cap2">Request type</p>
+          <div class="fso__chips">
+          {types.map((c) => (
+            <p class="fso__chip" data-on={c.on ? '' : undefined}>
+              {c.on && (
+                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.75 5.25L3.75 8.25L9.25 1.75" /></svg>
+              )}
+              {c.label}
+            </p>
+          ))}
+        </div>
+        </div>
+        <div class="fso__foot">
+          <span class="fso__btn">Show 4 requests</span>
+        </div>
+      </>
+    )}
+  </div>
+</div>
+
+<style>
+  .fso {
+    display: grid;
+    justify-content: center;
+    align-content: end;
+    padding: 24px 0 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .fso__sheet {
+    zoom: 1.33;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 360px;
+    padding-block-start: 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .fso__grab {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 164px;
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .fso__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .fso__title {
+    margin-inline-end: auto;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: var(--dr-ink-1);
+  }
+  .fso__round {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .fso__round svg {
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fso__body {
+    padding-inline: 20px;
+  }
+  .fso__cap {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+    margin-block-end: 10px;
+  }
+  .fso__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 8px;
+  }
+  .fso__chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 32px;
+    padding-inline: 19px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fso__chip[data-on] {
+    padding-inline: 12px;
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  .fso__chip svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fso__rows {
+    margin-block-start: -6px;
+  }
+  .fso__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 48px;
+  }
+  .fso__row + .fso__row {
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .fso__box {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1.5px var(--dr-line-strong);
+  }
+  .fso__box[data-on] {
+    background: var(--dr-action);
+    box-shadow: none;
+  }
+  .fso__box svg {
+    display: block;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fso__label {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .fso__foot {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px 20px;
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .fso__btn {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    block-size: 48px;
+    border-radius: 14px;
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fso__tick {
+    margin-inline-start: auto;
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fso__pop {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow:
+      inset 0 0 0 1px var(--dr-line),
+      0 8px 24px color-mix(in srgb, var(--dr-ink-1) 16%, transparent);
+  }
+  .fso__pop > * {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    block-size: 48px;
+    padding-inline: 16px;
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+
+  .fso__sheet {
+    min-block-size: 407px;
+  }
+  .fso__cap2 {
+    margin-block-start: 20px;
+  }
+  .fso__field {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 48px;
+    padding-inline: 16px;
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .fso__field[data-open] {
+    box-shadow: inset 0 0 0 1.5px var(--dr-ink-1);
+  }
+  .fso__chev {
+    fill: none;
+    stroke: var(--dr-ink-3);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fso__fieldwrap {
+    position: relative;
+  }
+  .fso__sortmenu {
+    inset-block-start: calc(100% + 6px);
+    inset-inline: 0;
+  }
+  .fso__list {
+    margin-block-start: 0;
+  }
+  .fso__list .fso__label {
+    font-weight: 400;
+  }
+  .fso__foot {
+    margin-block-start: 0;
+  }
+  .fso__body {
+    padding-block-end: 20px;
+  }
+  .fso__dots circle {
+    fill: var(--dr-ink-1);
+    stroke: none;
+  }
+</style>

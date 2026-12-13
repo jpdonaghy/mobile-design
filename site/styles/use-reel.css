@@ -1,0 +1,154 @@
+/*
+ * When a component fits and when it does not, as a row of phones (components/UseReel.astro).
+ * The row and the phones are styles/reel.css's. Here: each phone's own light, the list's name
+ * with its mark, and the case under it.
+ */
+
+/* A phone's own aura: a spotlight in the list's colour, from the foot of the window up onto the
+   foot of the card, where its words are. The glass lets it through, so the words' ground takes
+   the colour. Green where the component fits, red where it does not: the 400 step of each
+   ramp, as the dots are. Each card has its own aura. It stays low, like a
+   spotlight coming from the bottom of the screen, and fades quickly above the content
+   section. Only the centre card gets one, wide enough to cover the whole bottom. */
+.use-reel.reel {
+  /* A case is a whole sentence, the spec's own: three lines hold the longest on a wide window. */
+  --reel-lines: 3;
+}
+
+@media (max-width: 52em) {
+  /* A phone's window makes a narrower card: four lines there. */
+  .use-reel.reel {
+    --reel-lines: 4;
+  }
+}
+
+.use-reel {
+  /* From the foot of a card to the foot of the window, about. */
+  --use-foot: calc(
+    var(--reel-dock) + (100svh - var(--reel-top) - var(--reel-dock) - var(--reel-phone-h)) / 2
+  );
+  /* The light is drawn this much past its source, so its end is never in the window. */
+  --use-past: 64px;
+}
+
+/* The light stops at the foot of the window: it never falls on what comes after the row. */
+.use-reel .reel__stage {
+  overflow: clip;
+}
+
+.use-reel .reel__item {
+  --use-aura: var(--aura-ramp-green-400);
+  --use-ink: var(--aura-ramp-green-300);
+}
+
+.use-reel .reel__item[data-kind='not'] {
+  --use-aura: var(--aura-ramp-red-400);
+  --use-ink: var(--aura-ramp-red-300);
+}
+
+/* Wide enough for the whole foot of the card, brightest at its source under the middle, and
+   over quickly above the words. Only the phone in the middle has it: it goes as the phone
+   leaves, and the next one's comes. */
+.use-reel__aura {
+  /* How far above the words the light is gone. */
+  --use-fade: 48px;
+  position: absolute;
+  inset-inline: -60%;
+  inset-block: calc(100% - var(--reel-words) - var(--use-fade)) calc(-1 * (var(--use-foot) + var(--use-past)));
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 50% 130% at 50% calc(100% - var(--use-past)),
+    color-mix(in srgb, var(--use-aura) 46%, transparent) 0%,
+    color-mix(in srgb, var(--use-aura) 34%, transparent) 36%,
+    color-mix(in srgb, var(--use-aura) 16%, transparent) 68%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--use-fade));
+  opacity: calc(1 - 1.7 * var(--away, 0));
+  pointer-events: none;
+}
+
+/* The list's name, with its mark: a tick or a cross as tall as a capital. */
+.use-reel__kind {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0;
+  font-size: inherit;
+  text-box: none;
+}
+
+.use-reel__kind > span {
+  text-box: trim-both cap alphabetic;
+}
+
+.use-reel__mark,
+.use-reel__arrow,
+.use-reel__none {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.use-reel__mark {
+  inline-size: 1cap;
+  block-size: 1cap;
+  overflow: visible;
+  color: var(--use-ink);
+  stroke-width: 2.6;
+}
+
+/* The case, and the component to use instead: its name is the way to its room. */
+.use-reel__case a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.use-reel__case a:hover {
+  text-decoration-color: currentColor;
+}
+
+.use-reel__case a:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+  border-radius: var(--chrome-radius-xs);
+}
+
+.use-reel__case code {
+  font-family: var(--chrome-font-mono);
+  font-size: 0.875em;
+}
+
+/* A name and its arrow stay on one line. */
+.use-reel__go {
+  white-space: nowrap;
+}
+
+.use-reel__arrow {
+  inline-size: 0.875em;
+  block-size: 0.875em;
+  margin-inline-start: 0.3em;
+  vertical-align: -0.1em;
+  stroke-width: 1.5;
+}
+
+.use-reel__arrow:dir(rtl) {
+  scale: -1 1;
+}
+
+/* A case with nothing to draw: an empty screen, and the cross. */
+.use-reel__none {
+  position: absolute;
+  inset: 0;
+  inline-size: calc(var(--reel-phone-w) * 0.2);
+  block-size: calc(var(--reel-phone-w) * 0.2);
+  margin: auto;
+  color: var(--shown-ink, var(--chrome-ink));
+  opacity: 0.28;
+  stroke-width: 1;
+}

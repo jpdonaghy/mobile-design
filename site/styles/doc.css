@@ -1,0 +1,390 @@
+/* A spec's document. The site's own page: literal sizes, the chrome's colours, no gradients. */
+
+.doc-head,
+.doc-body,
+.doc-foot {
+  position: relative;
+  padding-inline: 6vw;
+}
+
+.doc-head {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  padding-top: calc(var(--chrome-masthead-h) + 72px);
+}
+
+/* The Board's headline. */
+.doc-title {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-size: clamp(40px, 6.4vw, 104px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.doc-lead {
+  margin: 0;
+  max-inline-size: 44ch;
+  color: var(--chrome-ink-2);
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  color: var(--chrome-ink-2);
+  font-size: var(--chrome-text-sm);
+  line-height: 26px;
+}
+
+.doc-meta__class,
+.doc-path {
+  font-family: var(--chrome-font-mono);
+}
+
+.doc-rows {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 100%;
+}
+
+.doc-row,
+.doc-toc {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.doc-row__label {
+  color: var(--chrome-ink-2);
+  font-size: var(--chrome-text-sm);
+  line-height: 26px;
+}
+
+.doc-chips,
+.doc-toc__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-toc__links {
+  gap: 4px 20px;
+}
+
+.doc-toc__links a {
+  color: var(--chrome-ink-2);
+  font-size: var(--chrome-text-sm);
+  line-height: 26px;
+  text-underline-offset: 3px;
+}
+
+.doc-toc__links a:hover {
+  color: var(--chrome-ink);
+}
+
+.doc-toc a:focus-visible,
+.doc-body a:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+  border-radius: var(--chrome-radius-xs);
+}
+
+/* ------------------------------------------------------------------ body */
+
+.doc-body {
+  margin-top: 48px;
+  color: var(--chrome-ink);
+  font-size: 16px;
+  line-height: 26px;
+}
+
+/* Prose keeps to a reading column; tables and code take the page. */
+.doc-body > :not(.doc-table, pre) {
+  max-inline-size: 68ch;
+}
+
+.doc-body > * {
+  margin-block: 0 16px;
+}
+
+.doc-body h2,
+.doc-body h3,
+.doc-body h4 {
+  scroll-margin-top: calc(var(--chrome-masthead-h) + 24px);
+}
+
+.doc-body h2 {
+  margin-block-start: 64px;
+  padding-block-start: 24px;
+  border-block-start: 1px solid var(--chrome-line);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.doc-body h3 {
+  margin-block-start: 40px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.doc-body h4 {
+  margin-block-start: 28px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.doc-body ul,
+.doc-body ol {
+  padding-inline-start: 1.4em;
+}
+
+.doc-body li + li {
+  margin-block-start: 4px;
+}
+
+.doc-body li > ul,
+.doc-body li > ol {
+  margin-block: 4px 0;
+}
+
+.doc-body a {
+  /* The accent, held toward the ink until it reads at 4.5:1 on the page. */
+  color: color-mix(in srgb, var(--chrome-accent) 70%, var(--chrome-ink));
+  text-underline-offset: 3px;
+}
+
+.doc-body blockquote {
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--chrome-line-strong);
+  color: var(--chrome-ink-2);
+}
+
+.doc-body blockquote > :first-child {
+  margin-block-start: 0;
+}
+
+.doc-body blockquote > :last-child {
+  margin-block-end: 0;
+}
+
+.doc-body hr {
+  border: 0;
+  border-block-start: 1px solid var(--chrome-line);
+}
+
+.doc-body code {
+  font-family: var(--chrome-font-mono);
+  font-size: 0.875em;
+}
+
+.doc-body :not(pre) > code {
+  padding: 1px 3px;
+  border-radius: var(--chrome-radius-xs);
+  background: var(--chrome-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+/* A flat, sunken well. Code never wraps; it scrolls. */
+.doc-body pre {
+  box-sizing: border-box;
+  margin-block: 0 24px;
+  padding: var(--chrome-space-5);
+  overflow-x: auto;
+  border-radius: var(--chrome-card-r, var(--chrome-radius-lg));
+  background: var(--chrome-surface-sunken);
+  font-size: var(--chrome-text-sm);
+  line-height: 20px;
+  tab-size: 2;
+}
+
+.doc-body pre code {
+  white-space: pre;
+}
+
+/* A table takes the page and scrolls inside itself when it is wider. */
+.doc-table {
+  margin-block: 8px 24px;
+  overflow-x: auto;
+}
+
+.doc-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: 10px 16px;
+  min-inline-size: 10ch;
+  vertical-align: top;
+  text-align: start;
+  border-block-end: 1px solid var(--chrome-line);
+}
+
+.doc-table :is(th, td):first-child {
+  min-inline-size: 16ch;
+  padding-inline-start: 0;
+}
+
+.doc-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.doc-table th {
+  border-block-end-color: var(--chrome-line-strong);
+  color: var(--chrome-ink-2);
+  font-size: var(--chrome-text-sm);
+  font-weight: 600;
+}
+
+.doc-foot {
+  margin-top: 72px;
+  padding-bottom: 64px;
+}
+
+@media (max-width: 40em) {
+  .doc-row,
+  .doc-toc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------- component page */
+
+.cp-use,
+.cp-rows,
+.cp-full {
+  padding-inline: 6vw;
+}
+
+.cp-use {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 40px var(--chrome-space-9);
+  max-inline-size: calc(2 * 560px + var(--chrome-space-9) + 12vw);
+  box-sizing: border-box;
+  margin-top: 56px;
+}
+
+.cp-use__head {
+  margin: 0 0 12px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--chrome-line-strong);
+  font-size: var(--chrome-text-sm);
+  font-weight: 600;
+}
+
+.cp-use__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.cp-use__list code {
+  padding: 1px 3px;
+  border-radius: var(--chrome-radius-xs);
+  background: var(--chrome-surface-sunken);
+  font-family: var(--chrome-font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.cp-use__list a {
+  color: color-mix(in srgb, var(--chrome-accent) 70%, var(--chrome-ink));
+  text-underline-offset: 3px;
+}
+
+.cp-rows {
+  margin-top: 48px;
+}
+
+.cp-rows:not(:has(*)) {
+  display: none;
+}
+
+.cp-full {
+  margin: 40px 0 0;
+  padding-bottom: 96px;
+  font-size: var(--chrome-text-sm);
+}
+
+.cp-full a,
+.doc-meta__back {
+  color: var(--chrome-ink-2);
+  text-underline-offset: 3px;
+}
+
+.cp-full a:hover,
+.doc-meta__back:hover {
+  color: var(--chrome-ink);
+}
+
+.cp-use a:focus-visible,
+.cp-full a:focus-visible,
+.doc-meta__back:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+  border-radius: var(--chrome-radius-xs);
+}
+
+/* In a component's room the foot follows the variants: the same width and the same gap. Its
+   rows are a glass card, so their words sit clear of the colour behind them. */
+.cp-foot--room {
+  --cp-gap: var(--chrome-bento-gap, var(--chrome-space-3));
+  display: grid;
+  gap: var(--cp-gap);
+  padding: 96px 6vw 0;
+}
+
+.cp-foot--room :is(.cp-rows, .cp-full) {
+  padding-inline: 0;
+}
+
+.cp-foot--room .cp-rows {
+  --glass-radius: var(--chrome-card-r);
+  --glass-blur: var(--chrome-tile-blur);
+  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
+  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--chrome-card-inset) calc(var(--chrome-card-inset) + var(--chrome-card-gap));
+  color: var(--glass-ink);
+}
+
+.cp-foot--room .cp-rows .doc-row__label {
+  color: var(--glass-ink-quiet);
+}
+
+.cp-foot--room .cp-full {
+  margin: 72px 0 0;
+  padding-block-end: calc(var(--dock-h, 56px) + 2 * var(--dock-inset, 16px) + var(--chrome-space-5));
+}
+
+@media (max-width: 52em) {
+  .cp-foot--room {
+    padding-block-start: 72px;
+  }
+}
+

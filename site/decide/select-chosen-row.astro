@@ -1,0 +1,123 @@
+---
+// Four rows of a pick one list, the second chosen, on a sheet 320 wide (rows 56 tall, 20 sides, label 16/24 medium).
+// `fill-dot`: ours as built. The chosen row has the soft fill across the sheet, no corners, and a dot in the
+// 20 circle at the start (ring 2, dot 8), with a line under each row but the last. `fill-check`: the Inputs
+// page. The chosen row has a quiet fill with corner 8, reaching 4 past the text on each side, 12 of padding,
+// and a check at the end; no circle, no lines. `check`: the reference. No fill; a check at the end of
+// the chosen row, a line under each row but the last. Drawn at 1.1 times so three fit across: 352 wide.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const kind = option.id;
+const rows = ['Soonest first', 'Latest first', 'Most hours', 'Fewest hours'];
+---
+
+<div class="dr scr" data-option={kind} role="img" aria-label={`Pick one list, chosen row: ${option.label.toLowerCase()}`}>
+  <div class="scr__sheet">
+    {
+      rows.map((label, i) => (
+        <div class="scr__row" data-on={i === 1 ? '' : undefined} data-last={i === rows.length - 1 ? '' : undefined}>
+          {kind === 'fill-dot' && (
+            <span class="scr__ring">
+              {i === 1 && <span class="scr__dot" />}
+            </span>
+          )}
+          <span class="scr__label">{label}</span>
+          {kind !== 'fill-dot' && i === 1 && (
+            <svg class="scr__tick" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path d="M4 10.5L8 14.5L16 5.5" />
+            </svg>
+          )}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .scr {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .scr__sheet {
+    zoom: 1.1;
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding-block: 8px;
+    border-radius: 20px;
+    background: var(--dr-surface);
+  }
+  .scr__row {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 56px;
+    padding-inline: 20px;
+  }
+  /* The line under the row. */
+  .scr[data-option='fill-dot'] .scr__row:not([data-last])::after,
+  .scr[data-option='check'] .scr__row:not([data-last])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 1px;
+    background: var(--dr-line);
+  }
+  .scr[data-option='check'] .scr__row {
+    padding-inline: 24px;
+  }
+  .scr[data-option='fill-dot'] .scr__row[data-on] {
+    background: var(--dr-surface2);
+  }
+  /* Reaches 4 past the text column's edge, text 12 inside it. */
+  .scr[data-option='fill-check'] .scr__row {
+    margin-inline: 16px;
+    padding-inline: 12px;
+  }
+  .scr[data-option='fill-check'] .scr__row[data-on] {
+    border-radius: 8px;
+    background: var(--dr-surface2);
+  }
+  .scr__ring {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px var(--dr-line-strong);
+  }
+  .scr__row[data-on] .scr__ring {
+    box-shadow: inset 0 0 0 2px var(--dr-action);
+  }
+  .scr__dot {
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--dr-action);
+  }
+  .scr__label {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .scr__tick {
+    margin-inline-start: auto;
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

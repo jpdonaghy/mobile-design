@@ -1,0 +1,3389 @@
+{
+  "about": "The owner's decision queue and record. candidate: flagged, not yet shaped. open: on the Decide page. decided: picked; the pick is in the entry and the spec is amended.",
+  "decisions": [
+    {
+      "id": "typeface",
+      "status": "decided",
+      "batch": 1,
+      "topic": "Typeface",
+      "question": "Which open face ships as the default?",
+      "options": [
+        {
+          "id": "dm-sans",
+          "label": "DM Sans",
+          "source": "Open licence"
+        },
+        {
+          "id": "figtree",
+          "label": "Figtree",
+          "source": "Open licence"
+        },
+        {
+          "id": "albert-sans",
+          "label": "Albert Sans",
+          "source": "Open licence"
+        }
+      ],
+      "suggest": "dm-sans",
+      "reason": "Closest to the reference in width and letter shapes.",
+      "folds": [],
+      "pick": "figtree",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "neutral-100",
+      "status": "decided",
+      "batch": 1,
+      "topic": "Near-white",
+      "question": "The near-white step: grey or cool?",
+      "options": [
+        {
+          "id": "grey",
+          "label": "#F2F3F3",
+          "source": "The spec today"
+        },
+        {
+          "id": "cool",
+          "label": "#F0F2F6",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "cool",
+      "reason": "The other greys are cool. This one is the only plain grey.",
+      "folds": [],
+      "pick": "cool",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "text-inks",
+      "status": "decided",
+      "batch": 1,
+      "topic": "Quiet text",
+      "question": "Quiet text: one ink, or a ladder?",
+      "options": [
+        {
+          "id": "two",
+          "label": "One quiet ink",
+          "source": "The type foundation and the reference"
+        },
+        {
+          "id": "ladder",
+          "label": "A ladder",
+          "source": "Component specs as written"
+        }
+      ],
+      "suggest": "two",
+      "reason": "The type rules and the reference both use one. Only a few component specs use more.",
+      "folds": [
+        "field-1",
+        "week-picker-1"
+      ],
+      "pick": "two",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "kicker-case",
+      "status": "decided",
+      "batch": 1,
+      "topic": "Kickers",
+      "question": "Kickers: as written, or uppercase?",
+      "options": [
+        {
+          "id": "as-written",
+          "label": "As written",
+          "source": "The spec and the reference"
+        },
+        {
+          "id": "uppercase",
+          "label": "Uppercase",
+          "source": "An earlier description"
+        }
+      ],
+      "suggest": "as-written",
+      "reason": "Three sources draw them as written.",
+      "folds": [
+        "action-sheet-1",
+        "range-picker-1",
+        "select-panel-1",
+        "stat-1",
+        "kicker-1"
+      ],
+      "pick": "as-written",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "focus-ring",
+      "status": "decided",
+      "batch": 1,
+      "topic": "Focus ring",
+      "question": "Focus ring: one colour, or by kind?",
+      "options": [
+        {
+          "id": "one",
+          "label": "One ring",
+          "source": "The spec"
+        },
+        {
+          "id": "by-kind",
+          "label": "By kind",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "one",
+      "reason": "One colour is easier to spot. The control's own colour already shows its kind.",
+      "folds": [],
+      "pick": "one",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "disabled",
+      "status": "decided",
+      "batch": 2,
+      "topic": "Disabled",
+      "question": "Disabled controls: outlined, or faded?",
+      "options": [
+        {
+          "id": "outlined",
+          "label": "Quiet fill and an outline",
+          "source": "The spec"
+        },
+        {
+          "id": "faded",
+          "label": "Faded, no outline",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "outlined",
+      "reason": "The label stays readable.",
+      "folds": [],
+      "pick": "outlined",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "table",
+      "status": "decided",
+      "batch": 2,
+      "topic": "Tables",
+      "question": "Tables: small and ruled, or body size and even?",
+      "options": [
+        {
+          "id": "small",
+          "label": "Small and ruled",
+          "source": "An earlier description"
+        },
+        {
+          "id": "even",
+          "label": "Body size, even columns",
+          "source": "As built"
+        }
+      ],
+      "suggest": "even",
+      "reason": "It uses sizes the type scale has. The other needs two it does not.",
+      "folds": [],
+      "pick": "even",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "badge-large",
+      "status": "decided",
+      "batch": 2,
+      "topic": "Badges",
+      "question": "Large badge: bigger type, or more room?",
+      "options": [
+        {
+          "id": "type",
+          "label": "Bigger type",
+          "source": "An earlier note"
+        },
+        {
+          "id": "room",
+          "label": "Same type, more padding",
+          "source": "The spec"
+        }
+      ],
+      "suggest": "room",
+      "reason": "A badge keeps one type size.",
+      "folds": [
+        "badge-1"
+      ],
+      "pick": "room",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "chip-compact",
+      "status": "decided",
+      "batch": 2,
+      "topic": "Chips",
+      "question": "Compact chip: text centred, or sitting high?",
+      "options": [
+        {
+          "id": "centred",
+          "label": "Centred",
+          "source": "An earlier note"
+        },
+        {
+          "id": "high",
+          "label": "Sitting high",
+          "source": "As built"
+        }
+      ],
+      "suggest": "centred",
+      "reason": "Sitting high looks like a slip.",
+      "folds": [
+        "chip-1"
+      ],
+      "pick": "centred",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "hover",
+      "status": "decided",
+      "batch": 3,
+      "topic": "Hover",
+      "question": "With a mouse: no hover, a tint, or hover colours?",
+      "options": [
+        {
+          "id": "none",
+          "label": "No hover",
+          "source": "As built"
+        },
+        {
+          "id": "tint",
+          "label": "A light tint",
+          "source": "The tokens"
+        },
+        {
+          "id": "colours",
+          "label": "Hover colours",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "tint",
+      "reason": "The gallery lives in a browser. One tint suits every control.",
+      "folds": [],
+      "pick": "tint",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "tap-area",
+      "status": "decided",
+      "batch": 3,
+      "topic": "Tap area",
+      "question": "Small controls: does the tap area take space, or overlap?",
+      "options": [
+        {
+          "id": "space",
+          "label": "Takes space",
+          "source": "As built"
+        },
+        {
+          "id": "overlap",
+          "label": "Overlaps",
+          "source": "An older note"
+        }
+      ],
+      "suggest": "space",
+      "reason": "A tap never lands on the neighbour.",
+      "folds": [],
+      "pick": "space",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "focus-shape",
+      "status": "decided",
+      "batch": 3,
+      "topic": "Focus ring",
+      "question": "Where does the focus ring sit?",
+      "options": [
+        {
+          "id": "inside",
+          "label": "Inside the edge",
+          "source": "The spec"
+        },
+        {
+          "id": "outside",
+          "label": "Outside, with a gap",
+          "source": "A common practice"
+        }
+      ],
+      "suggest": "outside",
+      "reason": "A ring inside a dark button cannot be seen.",
+      "folds": [],
+      "pick": "outside",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "loading-width",
+      "status": "decided",
+      "batch": 4,
+      "topic": "Loading",
+      "question": "A button that is loading: shrink to the spinner, or keep its width?",
+      "options": [
+        {
+          "id": "shrink",
+          "label": "Shrinks",
+          "source": "The spec"
+        },
+        {
+          "id": "keep",
+          "label": "Keeps its width",
+          "source": "A common practice"
+        }
+      ],
+      "suggest": "keep",
+      "reason": "Nothing beside it jumps.",
+      "folds": [],
+      "pick": "shrink",
+      "note": null,
+      "decided": "2026-12-09"
+    },
+    {
+      "id": "keyboard-focus-small-controls",
+      "status": "decided",
+      "batch": 5,
+      "topic": "Keyboard focus",
+      "question": "Small controls with keyboard focus: no ring, or the ring?",
+      "components": [
+        "text-button",
+        "chip",
+        "segmented-control",
+        "binary-choice",
+        "list",
+        "multi-select-sheet",
+        "week-picker"
+      ],
+      "options": [
+        {
+          "id": "none",
+          "label": "No ring",
+          "source": "The specs"
+        },
+        {
+          "id": "ring",
+          "label": "The focus ring",
+          "source": "The focus ring you picked"
+        }
+      ],
+      "suggest": "ring",
+      "reason": "A keyboard user can see where they are.",
+      "folds": [],
+      "pick": "ring",
+      "note": null,
+      "decided": "2026-12-10"
+    },
+    {
+      "id": "text-button-1",
+      "status": "decided",
+      "batch": 5,
+      "topic": "Disabled link",
+      "question": "A disabled link: fill and outline, or quiet ink only?",
+      "components": [
+        "text-button"
+      ],
+      "options": [
+        {
+          "id": "filled",
+          "label": "Fill and outline",
+          "source": "The spec"
+        },
+        {
+          "id": "ink",
+          "label": "Quiet ink only",
+          "source": "A common practice"
+        }
+      ],
+      "suggest": "ink",
+      "reason": "A plain link stays a plain link.",
+      "folds": [],
+      "pick": "ink",
+      "note": null,
+      "decided": "2026-12-10"
+    },
+    {
+      "id": "page-indicator-1",
+      "status": "decided",
+      "batch": 5,
+      "topic": "Page dots",
+      "question": "Focus on a page dot: fill and inner border, or the ring?",
+      "components": [
+        "page-indicator"
+      ],
+      "options": [
+        {
+          "id": "inside",
+          "label": "Fill and inner border",
+          "source": "Its spec"
+        },
+        {
+          "id": "ring",
+          "label": "The focus ring",
+          "source": "The focus ring you picked"
+        }
+      ],
+      "suggest": "ring",
+      "reason": "One focus look everywhere.",
+      "folds": [],
+      "pick": "ring",
+      "note": null,
+      "decided": "2026-12-10"
+    },
+    {
+      "id": "definition-row-1",
+      "status": "decided",
+      "batch": 5,
+      "topic": "Two-line value",
+      "question": "A term beside a two-line value: centred, or level with the top?",
+      "components": [
+        "definition-row"
+      ],
+      "options": [
+        {
+          "id": "centred",
+          "label": "Centred",
+          "source": "As built"
+        },
+        {
+          "id": "top",
+          "label": "Top",
+          "source": "A common practice"
+        }
+      ],
+      "suggest": "top",
+      "reason": "The term reads with the value it names.",
+      "folds": [],
+      "pick": "top",
+      "note": null,
+      "decided": "2026-12-10"
+    },
+    {
+      "id": "value-primitives-3",
+      "status": "decided",
+      "batch": 5,
+      "topic": "Rounding",
+      "question": "A change of 9.97%: +10.0%, or +10%?",
+      "components": [
+        "value-primitives"
+      ],
+      "options": [
+        {
+          "id": "before",
+          "label": "+10.0%",
+          "source": "As built"
+        },
+        {
+          "id": "after",
+          "label": "+10%",
+          "source": "A common practice"
+        }
+      ],
+      "suggest": "after",
+      "reason": "A round number has no stray decimal.",
+      "folds": [],
+      "pick": "after",
+      "note": null,
+      "decided": "2026-12-10"
+    },
+    {
+      "id": "dot-colours",
+      "status": "decided",
+      "batch": 7,
+      "topic": "Dots",
+      "question": "Which five colours make the dots?",
+      "options": [
+        {
+          "id": "palette",
+          "label": "Five from the palette",
+          "source": "tokens/aura.tokens.json"
+        },
+        {
+          "id": "own",
+          "label": "The old list",
+          "source": "site/lib/palette.ts"
+        }
+      ],
+      "reason": "The dots take five colours, from the letters out. Press a place to change what is in it. Dark has the same five until you change them in dark.",
+      "folds": [],
+      "pick": "palette",
+      "note": "ramp.blue.400 ramp.red.400 ramp.amber.400 ramp.green.400 ramp.coolNeutral.400",
+      "decided": "2026-12-10"
+    },
+    {
+      "id": "action-menu-1",
+      "status": "candidate",
+      "components": [
+        "action-menu"
+      ],
+      "question": "Compact header trigger: 32 or 44 points"
+    },
+    {
+      "id": "action-row-1",
+      "status": "candidate",
+      "components": [
+        "action-row"
+      ],
+      "question": "Strip title: headline role (an earlier description) or bodyStrong 16/24 in strip and title 20/24 in card (spec)"
+    },
+    {
+      "id": "action-sheet-1",
+      "status": "folded",
+      "components": [
+        "action-sheet"
+      ],
+      "question": "Sheet title: uppercased (an earlier description) or drawn as written (as built)",
+      "into": "kicker-case"
+    },
+    {
+      "id": "action-sheet-2",
+      "status": "candidate",
+      "components": [
+        "action-sheet"
+      ],
+      "question": "Scrim: ink.primary at 32%, which lightens in dark mode (as built) or a scrim that always darkens like AuraSheet"
+    },
+    {
+      "id": "badge-1",
+      "status": "folded",
+      "components": [
+        "badge"
+      ],
+      "question": "Badge lg: larger type at the term stop (an earlier description) or the same 12px type with more padding (spec)",
+      "into": "badge-large"
+    },
+    {
+      "id": "binary-choice-1",
+      "status": "candidate",
+      "components": [
+        "binary-choice"
+      ],
+      "question": "Error message: wraps (an earlier description, and AuraField error foot never truncates) or one line with ellipsis (as built, and the spec)"
+    },
+    {
+      "id": "chip-1",
+      "status": "folded",
+      "components": [
+        "chip"
+      ],
+      "question": "Compact chip text: sits at the top of the 32 pill as built, or centred as an earlier description has it",
+      "into": "chip-compact"
+    },
+    {
+      "id": "choice-picker-1",
+      "status": "candidate",
+      "components": [
+        "choice-picker"
+      ],
+      "question": "Row press feedback: platform ink well (spec, as built) or the Aura 6% ink wash used by every other row"
+    },
+    {
+      "id": "date-picker-1",
+      "status": "candidate",
+      "components": [
+        "date-picker"
+      ],
+      "question": "Month navigation: paging controls (an earlier description) or one continuous vertical scroll (spec, as built)"
+    },
+    {
+      "id": "field-1",
+      "status": "folded",
+      "components": [
+        "field"
+      ],
+      "question": "Help text colour: ink.quaternary (an earlier note) or ink.secondary (as built, and the spec)",
+      "into": "text-inks"
+    },
+    {
+      "id": "kicker-1",
+      "status": "folded",
+      "components": [
+        "kicker"
+      ],
+      "question": "Kicker: uppercase and ink.tertiary for muted (an earlier description) or drawn as written in ink.secondary (spec)",
+      "into": "kicker-case"
+    },
+    {
+      "id": "list-row-1",
+      "status": "candidate",
+      "components": [
+        "list-row"
+      ],
+      "question": "Bare icon: ink.tertiary (an earlier description) or ink.secondary (as built); matched title: a weight step (an earlier description) or recoloured (as built). As built it is recoloured, and the match cannot be seen, because the brand colour and the text colour are the same in every palette"
+    },
+    {
+      "id": "multi-select-sheet-1",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "Commit label: 'Done' (an earlier note) or caller-built count label such as 'Approve · 3' (spec)"
+    },
+    {
+      "id": "multi-select-sheet-2",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "Selected row fill: selection.container (this sheet) or brand.soft (AuraSelectPanel rows)"
+    },
+    {
+      "id": "nav-pill-1",
+      "status": "candidate",
+      "components": [
+        "nav-pill"
+      ],
+      "question": "Opaque fallback and satellite: surface fill, quaternary border, 56 target, standard quality (an earlier token list) or flattened tint over paper, 60 satellite, ink.tertiary outline only for Increase Contrast, premium quality (spec)"
+    },
+    {
+      "id": "progress-bar-1",
+      "status": "candidate",
+      "components": [
+        "progress-bar"
+      ],
+      "question": "Fill: sheet seen through a slot (an earlier description) or lifted strip (k 0.5) over a track sheet (spec, as built)"
+    },
+    {
+      "id": "progress-ring-1",
+      "status": "candidate",
+      "components": [
+        "progress-ring"
+      ],
+      "question": "Ring: sheet seen through a slot (an earlier description) or track sheet plus lifted arc strip (spec, as built)"
+    },
+    {
+      "id": "range-picker-1",
+      "status": "folded",
+      "components": [
+        "range-picker"
+      ],
+      "question": "Header kicker: uppercased by the component (an earlier description) or drawn as supplied by the caller (spec)",
+      "into": "kicker-case"
+    },
+    {
+      "id": "secondary-nav-1",
+      "status": "folded",
+      "components": [
+        "tabs"
+      ],
+      "question": "Label type: labelSmall 13/700 (earlier notes) or tab slot 12/16 500 (spec)",
+      "into": "tabs-label-size"
+    },
+    {
+      "id": "section-header-1",
+      "status": "candidate",
+      "components": [
+        "section-header"
+      ],
+      "question": "Subsection header trailing: pushed to the far edge with tracking applied (an earlier description) or placed right after the label with tracking ignored (as built)"
+    },
+    {
+      "id": "select-panel-1",
+      "status": "folded",
+      "components": [
+        "select-panel"
+      ],
+      "question": "Section header kicker: uppercased (an earlier description) or sentence case 14/20 500 (as built, and the spec)",
+      "into": "kicker-case"
+    },
+    {
+      "id": "stat-1",
+      "status": "folded",
+      "components": [
+        "stat"
+      ],
+      "question": "Stat label: mono uppercase micro-kicker (an earlier description) or kicker 14/500 as written (as built)",
+      "into": "kicker-case"
+    },
+    {
+      "id": "time-picker-1",
+      "status": "candidate",
+      "components": [
+        "time-picker"
+      ],
+      "question": "Suggestion source label: monospaced kicker (an earlier description) or the sans kicker role 14/20 500 (spec)"
+    },
+    {
+      "id": "week-picker-1",
+      "status": "folded",
+      "components": [
+        "week-picker"
+      ],
+      "question": "Summary line colour: ink.tertiary metadata (an earlier description) or ink.secondary bodySmall (spec)",
+      "into": "text-inks"
+    },
+    {
+      "id": "date-picker-needs-taptarget",
+      "status": "candidate",
+      "components": [
+        "date-picker"
+      ],
+      "question": "The date picker's spec asks for a tap-area piece that had no spec. It now exists inside the pressable, in two sizes (44 and 48), and the pressable's spec covers it. Keep it there, or give it a spec of its own"
+    },
+    {
+      "id": "big-number-needs-bigcurrency",
+      "status": "candidate",
+      "components": [
+        "big-number"
+      ],
+      "question": "The big number's spec asks for a money figure piece that had no spec. It is built inside the big number and nothing else can use it. Keep it inside, or make it a piece of its own with a spec"
+    },
+    {
+      "id": "date-block-1",
+      "status": "candidate",
+      "components": [
+        "date-block"
+      ],
+      "question": "Day number: the title role as built, which the spec calls a known misfit, or a figure role of its own"
+    },
+    {
+      "id": "kicker-2",
+      "status": "candidate",
+      "components": [
+        "kicker"
+      ],
+      "question": "Brand kicker: the brand colour as built, which reads almost like the muted ink in the default palette, or a hue that stands apart"
+    },
+    {
+      "id": "value-primitives-1",
+      "status": "candidate",
+      "components": [
+        "value-primitives"
+      ],
+      "question": "A percent in right-to-left text: the sign follows the text order and lands after the number (as built), or the percent is held left to right so the sign stays in front"
+    },
+    {
+      "id": "value-primitives-2",
+      "status": "candidate",
+      "components": [
+        "value-primitives",
+        "big-number"
+      ],
+      "question": "Inline percent: weight 400 with a flat value in ink.secondary (value primitives spec, as built), weight 500 with ink.tertiary (big number spec), or each user sets its own"
+    },
+    {
+      "id": "value-primitives-needs-locale-data",
+      "status": "candidate",
+      "components": [
+        "value-primitives"
+      ],
+      "question": "Date ranges carry their own patterns for four locales and fall back to US English: keep that, or take on the intl package for full coverage"
+    },
+    {
+      "id": "chip-2",
+      "status": "folded",
+      "components": [
+        "chip"
+      ],
+      "question": "Default and prompt chips have the same fill in the default palette, so only the border and label colour tell them apart: keep, or give the prompt chip its own fill",
+      "into": "chip-prompt-fill"
+    },
+    {
+      "id": "badge-2",
+      "status": "candidate",
+      "components": [
+        "badge"
+      ],
+      "question": "Short counts on a badge (1.2K, 3M): the same letters everywhere as built, or letters that follow the language"
+    },
+    {
+      "id": "badge-3",
+      "status": "candidate",
+      "components": [
+        "badge"
+      ],
+      "question": "The live dot's pulse: the plain ease-out the spec names, or the system's own ease-out curve, which is a different curve"
+    },
+    {
+      "id": "switch-1",
+      "status": "candidate",
+      "components": [
+        "switch"
+      ],
+      "question": "A focused switch row is washed in the same colour as an off track in light mode: keep, or give the focus wash a colour of its own"
+    },
+    {
+      "id": "spinner-1",
+      "status": "candidate",
+      "components": [
+        "spinner",
+        "button",
+        "switch"
+      ],
+      "question": "How the spinner moves: the sources give only its size and stroke; the motion built is a reading and has not been seen by the owner"
+    },
+    {
+      "id": "choice-picker-2",
+      "status": "candidate",
+      "components": [
+        "choice-picker"
+      ],
+      "question": "Content under a choice with no container: inset 48 as the spec says, which lines up with nothing, or set under the label"
+    },
+    {
+      "id": "binary-choice-2",
+      "status": "candidate",
+      "components": [
+        "binary-choice"
+      ],
+      "question": "A disabled choice that is selected: quiet ink on the solid pill as the spec says, which is hard to read, or another look"
+    },
+    {
+      "id": "top-nav-1",
+      "status": "candidate",
+      "components": [
+        "top-nav",
+        "pressable"
+      ],
+      "question": "The buzz on a top bar button: on touch-down, as every pressable does, or on release as the top bar spec says"
+    },
+    {
+      "id": "needs-tooltip",
+      "status": "candidate",
+      "components": [
+        "search-field",
+        "top-nav"
+      ],
+      "question": "Two specs ask for a tooltip and there is no tooltip piece or spec: specify one, or drop the tooltips"
+    },
+    {
+      "id": "parts-in-composed-components",
+      "status": "candidate",
+      "components": [
+        "part",
+        "card",
+        "rating",
+        "page-indicator",
+        "choice-picker"
+      ],
+      "question": "Part names repeat (every star is a glyph) and nest (one component's body inside another's), and the gallery keeps only the first of each: scope names by component and index, or keep one per name"
+    },
+    {
+      "id": "neutral-icon",
+      "status": "candidate",
+      "components": [
+        "inline-alert",
+        "banner"
+      ],
+      "question": "Which icon for the neutral banner and inline alert?",
+      "batch": 6,
+      "topic": "Neutral icon",
+      "options": [
+        {
+          "id": "two",
+          "label": "Bell and info mark",
+          "source": "Their specs"
+        },
+        {
+          "id": "bell",
+          "label": "Bell on both",
+          "source": "The banner's icon"
+        },
+        {
+          "id": "info",
+          "label": "Info mark on both",
+          "source": "The inline alert's icon"
+        }
+      ],
+      "suggest": "two",
+      "reason": "A bell says news. A hint under a field is not news.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "list-row-2",
+      "status": "candidate",
+      "components": [
+        "list-row"
+      ],
+      "question": "A list row's padding above and below: 12, as its spec and the section header rules say, or 10, as the spacing token says (a row with a tile is then 60 tall, not 64)"
+    },
+    {
+      "id": "list-row-3",
+      "status": "candidate",
+      "components": [
+        "list-row"
+      ],
+      "question": "On the current or focused row the icon tile has the same fill as the row and disappears in light: leave it, or give the tile the plain surface on that row"
+    },
+    {
+      "id": "needs-svg",
+      "status": "candidate",
+      "components": [
+        "list-row"
+      ],
+      "question": "A list row can be given a drawing file for its tile, and the package has nothing that draws one: add a shared drawing piece, or drop that option"
+    },
+    {
+      "id": "nav-pill-2",
+      "status": "candidate",
+      "components": [
+        "nav-pill",
+        "pressable"
+      ],
+      "question": "When pressed, should the pill grow or shrink?",
+      "batch": 6,
+      "topic": "Pill press",
+      "options": [
+        {
+          "id": "grows",
+          "label": "Grows a little",
+          "source": "Its spec"
+        },
+        {
+          "id": "shrinks",
+          "label": "Shrinks, with a wash",
+          "source": "Every other control"
+        }
+      ],
+      "suggest": "grows",
+      "reason": "The pill is glass. It lifts under a finger.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "sheet-actions-1",
+      "status": "candidate",
+      "components": [
+        "sheet-actions"
+      ],
+      "question": "When one of the two sheet buttons wraps to two lines: the shorter one is centred beside it (as built), or both are made the same height"
+    },
+    {
+      "id": "week-picker-2",
+      "status": "candidate",
+      "components": [
+        "week-picker",
+        "date-picker"
+      ],
+      "question": "The week picker's days against the date picker's, now both built as their specs say: a 48 circle against 38; today as a short bar under the number against a thin ring; the chosen day's fill fades in against snapping; a 44 band against 38. Keep the two different, make both the week picker's, or make both the date picker's"
+    },
+    {
+      "id": "big-number-eyebrow",
+      "status": "candidate",
+      "components": [
+        "big-number"
+      ],
+      "question": "The small 'vs last pay' label beside the change line of a big number: 14, as its spec says, which is larger than the 12 change beside it, or 12 to match"
+    },
+    {
+      "id": "big-number-sign",
+      "status": "candidate",
+      "components": [
+        "big-number"
+      ],
+      "question": "The plus or minus before a change amount in a big number ('+ $248'): the small sign with a gap, as built, or the sign drawn tight to the figure"
+    },
+    {
+      "id": "route-overlap",
+      "status": "candidate",
+      "components": [
+        "motion-primitives"
+      ],
+      "question": "A page arriving over another: the whole new page fades in, so for a moment both pages' words show through each other (as its spec says), or the new page's ground arrives first and covers the old words early"
+    },
+    {
+      "id": "swap-reduced-motion",
+      "status": "candidate",
+      "components": [
+        "motion-primitives"
+      ],
+      "question": "A swapped value under reduced motion: it changes at once (as built), or it takes a short fade"
+    },
+    {
+      "id": "nav-pill-dark-tint",
+      "status": "candidate",
+      "components": [
+        "nav-pill"
+      ],
+      "question": "The nav pill's glass at night has no stated tint: white at about 5% (as built), lighter, or darker"
+    },
+    {
+      "id": "secondary-nav-focus",
+      "status": "decided",
+      "batch": 9,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "Where does the focus ring sit?",
+      "options": [
+        {
+          "id": "whole",
+          "label": "Round the whole tab",
+          "source": "Our spec and the reference, as built"
+        },
+        {
+          "id": "above",
+          "label": "Above the bar",
+          "source": "Ours"
+        },
+        {
+          "id": "outside",
+          "label": "Outside the tab",
+          "source": "The system's ring"
+        }
+      ],
+      "folds": [],
+      "pick": "above",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "secondary-nav-pressed",
+      "status": "decided",
+      "batch": 9,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "What does a pressed tab look like?",
+      "options": [
+        {
+          "id": "whole",
+          "label": "Wash over the whole tab",
+          "source": "As built"
+        },
+        {
+          "id": "square",
+          "label": "Wash with a square foot",
+          "source": "Ours"
+        },
+        {
+          "id": "above",
+          "label": "Wash above the bar",
+          "source": "Ours"
+        }
+      ],
+      "folds": [],
+      "pick": "above",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "slide-confirm-failure",
+      "status": "candidate",
+      "components": [
+        "slide-confirm"
+      ],
+      "question": "Slide to confirm after a failure looks the same as ready, and is dead until reset: leave it, show the track and handle in the danger colours with a short message, or shake once and return"
+    },
+    {
+      "id": "slide-confirm-disabled",
+      "status": "candidate",
+      "components": [
+        "slide-confirm"
+      ],
+      "question": "The disabled slide handle in light is dark grey and reads almost as enabled: keep the spec's grey, or a paler grey"
+    },
+    {
+      "id": "slide-confirm-caption",
+      "status": "candidate",
+      "components": [
+        "slide-confirm"
+      ],
+      "question": "The line under the slide: the theme's face with tabular figures, as the size table says and as built, or a monospaced face, as the parts list says"
+    },
+    {
+      "id": "needs-glass-primitive",
+      "status": "candidate",
+      "components": [
+        "nav-pill"
+      ],
+      "question": "The nav pill draws its own glass and its own reduce-transparency switch; toast and sheet will want the same: one shared glass piece with tokens for its tint and rims, or each keeps its own"
+    },
+    {
+      "id": "needs-money-format",
+      "status": "candidate",
+      "components": [
+        "big-number",
+        "fixed-percent-picker"
+      ],
+      "question": "The big number keeps its own table of currencies and number formats, and the fixed percent picker now borrows it and adds its own separators for the same languages: one shared money and number format in the package, or each keeps its own"
+    },
+    {
+      "id": "field-label-disabled",
+      "status": "candidate",
+      "components": [
+        "field"
+      ],
+      "question": "A field's label while the field is disabled or waiting: the field spec gives two greys. Secondary ink, as built, which at night looks almost the same as at rest, or the quieter fourth ink"
+    },
+    {
+      "id": "action-menu-trigger-colour",
+      "status": "candidate",
+      "components": [
+        "action-menu",
+        "text-button"
+      ],
+      "question": "The text trigger of an action menu ('Not you?'): the brand colour, a 16 arrow and full-size quiet text, as its spec says and as built, or the link colour, an 18 arrow and smaller quiet text, to match the text button"
+    },
+    {
+      "id": "paper-shadow-rtl",
+      "status": "candidate",
+      "components": [
+        "range-picker",
+        "progress-bar",
+        "paper"
+      ],
+      "question": "The cut-paper shadow in right-to-left: it flips toward the other side, as the range picker's spec says and as built there, or the light never moves, as the paper foundation says and as the progress bar is built"
+    },
+    {
+      "id": "range-picker-keyboard",
+      "status": "candidate",
+      "components": [
+        "range-picker"
+      ],
+      "question": "The range picker and the keyboard: only a screen reader's increase and decrease move it (as built), or its handles take focus, show the ring and move with the arrow keys"
+    },
+    {
+      "id": "range-picker-lg",
+      "status": "candidate",
+      "components": [
+        "range-picker"
+      ],
+      "question": "The large range picker's spacing: its spec gives a formula and numbers that disagree by 2. Rail centre 36 (the formula, as built) or 38 (the numbers)"
+    },
+    {
+      "id": "action-row-strip-states",
+      "status": "candidate",
+      "components": [
+        "action-row"
+      ],
+      "question": "A plain strip action row while working or failed: nothing changes, as its spec says and as built, or the strip gets its own working and failed look as the card has"
+    },
+    {
+      "id": "action-row-card-style",
+      "status": "candidate",
+      "components": [
+        "action-row"
+      ],
+      "question": "The action row's ribbon card and the card style setting: it keeps its own fixed shadow and hairline whatever the setting (as its spec says and as built), or it follows the setting as other cards do"
+    },
+    {
+      "id": "choice-picker-in-field",
+      "status": "candidate",
+      "components": [
+        "choice-picker",
+        "field"
+      ],
+      "question": "A choice picker inside a field has no disabled look and takes no label or waiting state from the field: give it both, or leave it as its spec has it"
+    },
+    {
+      "id": "needs-reduce-transparency",
+      "status": "candidate",
+      "components": [
+        "action-menu",
+        "nav-pill",
+        "toast"
+      ],
+      "question": "The system's Reduce Transparency setting: the nav pill reads its own switch, the action menu only reacts to high contrast, and nothing shared exists. One shared setting every glass or blurred surface reads, or each its own"
+    },
+    {
+      "id": "needs-button-spoken-label",
+      "status": "candidate",
+      "components": [
+        "button",
+        "text-button",
+        "action-row",
+        "date-picker"
+      ],
+      "question": "A button's spoken name when it differs from its label: the action row wraps the button to say it. Add a spoken-label option to the button and the text button, or keep wrapping. The date picker's commit button now does the same, and its wrapper also hides the button's focus from a screen reader"
+    },
+    {
+      "id": "row-focus-bar-colour",
+      "status": "candidate",
+      "components": [
+        "checkbox",
+        "switch",
+        "list-row",
+        "action-sheet",
+        "action-menu"
+      ],
+      "question": "The bar on a row that has keyboard focus is named two ways: the brand colour on the checkbox, list row and menu rows, the focus colour on the switch row. The two are the same colour in every palette today, so nothing looks different; pick one name so they stay together if a palette ever separates them"
+    },
+    {
+      "id": "screen-wheel-settle",
+      "status": "candidate",
+      "components": [
+        "screen"
+      ],
+      "question": "A pinned bar scrolled with a mouse wheel or trackpad: it settles after every step that ends part-way (as its spec says), or it waits for a short quiet first, so small steps do not each start a glide"
+    },
+    {
+      "id": "checkbox-disabled-check",
+      "status": "candidate",
+      "components": [
+        "checkbox"
+      ],
+      "question": "A checked, disabled checkbox at night: the check is faint on its grey box, as its spec's colours give. Keep it, or give the check more contrast"
+    },
+    {
+      "id": "toast-overshoot",
+      "status": "candidate",
+      "components": [
+        "toast"
+      ],
+      "question": "Should the toast overshoot as it arrives?",
+      "batch": 6,
+      "topic": "Toast arrival",
+      "options": [
+        {
+          "id": "overshoot",
+          "label": "Overshoots a little",
+          "source": "Its spec"
+        },
+        {
+          "id": "settle",
+          "label": "Settles softly",
+          "source": "The motion rules"
+        }
+      ],
+      "suggest": "settle",
+      "reason": "Nothing else in the system bounces.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "toast-close-press",
+      "status": "candidate",
+      "components": [
+        "toast",
+        "pressable"
+      ],
+      "question": "Pressing the X on a toast: the spec's dark wash cannot be seen on the dark toast in light mode, so only a slight shrink shows. Keep it, or wash in the toast's light ink as its action does"
+    },
+    {
+      "id": "toast-working-shift",
+      "status": "candidate",
+      "components": [
+        "toast"
+      ],
+      "question": "When a toast starts or stops working, its spinner is narrower than its icon and the words move 4 px under a cross-fade. Keep it, or centre the spinner in the icon's width so the words never move"
+    },
+    {
+      "id": "fab-disabled-leading",
+      "status": "candidate",
+      "components": [
+        "fab"
+      ],
+      "question": "A disabled floating button with an icon before its label: the icon stays white on the grey button and almost disappears in light. The button quietens the icon itself, the caller supplies it, or leave it"
+    },
+    {
+      "id": "choice-group-contained-focus",
+      "status": "candidate",
+      "components": [
+        "choice-group"
+      ],
+      "question": "In a contained choice group the focus bar touches the radio's border, because the radio sits at the row's edge: leave it, or move the row in a little so the bar stands clear"
+    },
+    {
+      "id": "arrow-keys-rtl",
+      "status": "candidate",
+      "components": [
+        "choice-group",
+        "tabs",
+        "segmented-control"
+      ],
+      "question": "Arrow keys in right-to-left: Right is always next, as the choice group's spec reads and as built, or the arrows follow the reading direction, so Left is next"
+    },
+    {
+      "id": "inline-fab-hover-focus",
+      "status": "candidate",
+      "components": [
+        "inline-fab",
+        "fab"
+      ],
+      "question": "The inline button has no hover wash and cannot be reached by keyboard, as its spec reads; the floating button it copies has a hover wash. Leave it, give it the same hover, or give it hover and a focus ring"
+    },
+    {
+      "id": "needs-chip-surface",
+      "status": "candidate",
+      "components": [
+        "inline-fab",
+        "fab"
+      ],
+      "question": "The floating button and the inline button draw the same surface and press, each in its own code. One shared piece for both, or leave them apart"
+    },
+    {
+      "id": "three-dots-press-shape",
+      "status": "candidate",
+      "components": [
+        "section-header",
+        "action-menu",
+        "button"
+      ],
+      "question": "The two three-dot buttons in a section header look the same at rest. Pressed, the one that opens a menu shows a rounded square and the one that opens a sheet shows a circle, as each spec says. Keep both, or one shape for both"
+    },
+    {
+      "id": "three-dots-all-disabled",
+      "status": "candidate",
+      "components": [
+        "section-header",
+        "action-menu"
+      ],
+      "question": "A three-dot button when every action behind it is unavailable: it still opens and shows the rows dimmed (as built), or the button itself is unavailable"
+    },
+    {
+      "id": "time-picker-focus",
+      "status": "candidate",
+      "components": [
+        "time-picker",
+        "focus-and-keyboard"
+      ],
+      "question": "Focus on the time picker's hour, minute and AM/PM: the focus table and the time picker's own spec describe them differently. As built, a focused hour or minute shows its ring on any focus with the control's corner, and AM or PM shows a 1 px brand border; the table has the ring only for keyboard focus and a border colour change on the pair"
+    },
+    {
+      "id": "time-picker-rtl",
+      "status": "candidate",
+      "components": [
+        "time-picker",
+        "value-primitives"
+      ],
+      "question": "In right-to-left, should the minute sit left of the hour?",
+      "batch": 6,
+      "topic": "Time, right to left",
+      "options": [
+        {
+          "id": "mirrored",
+          "label": "Whole row mirrored",
+          "source": "Its spec"
+        },
+        {
+          "id": "clock",
+          "label": "Hour then minute, as written",
+          "source": "The rule for written times"
+        }
+      ],
+      "suggest": "clock",
+      "reason": "Written times keep this order in right-to-left languages.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "time-picker-in-a-box",
+      "status": "candidate",
+      "components": [
+        "time-picker",
+        "field"
+      ],
+      "question": "A time picker inside a field that draws a box: the AM/PM pair fills the box edge to edge and the digits sit wide (as specified and built). Keep it, drop the boxed mode, or let the parts hug their digits inside the box"
+    },
+    {
+      "id": "reduced-motion-exit",
+      "status": "candidate",
+      "components": [
+        "full-screen-modal",
+        "motion-primitives"
+      ],
+      "question": "A full-screen page leaving under reduced motion: it fades over 220 ms, as its spec says and as built, or over 160 ms, as the overlays foundation says for every reduced fade"
+    },
+    {
+      "id": "overlay-theme-carry",
+      "status": "candidate",
+      "components": [
+        "full-screen-modal",
+        "confirm-dialog",
+        "action-sheet"
+      ],
+      "question": "A theme change while an overlay is open: the full-screen page follows it when it can; the dialog and the action sheet keep the theme they opened with. One rule for all three: follow, or keep"
+    },
+    {
+      "id": "needs-time-of-day",
+      "status": "candidate",
+      "components": [
+        "time-picker",
+        "date-picker",
+        "week-picker"
+      ],
+      "question": "The time picker brought its own small time-of-day type, since the platform's lives in a layer components may not use. Keep it there, or move it beside the value pieces for the date and week pickers to share"
+    },
+    {
+      "id": "text-input-placeholder",
+      "status": "candidate",
+      "components": [
+        "text-input",
+        "search-field",
+        "field"
+      ],
+      "question": "Which ink for the placeholder in an empty field?",
+      "batch": 6,
+      "topic": "Placeholder",
+      "options": [
+        {
+          "id": "secondary",
+          "label": "Secondary ink",
+          "source": "Its spec"
+        },
+        {
+          "id": "quaternary",
+          "label": "Quietest ink",
+          "source": "The colour rules"
+        }
+      ],
+      "suggest": "quaternary",
+      "reason": "An empty field should look empty.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "text-input-compact",
+      "status": "candidate",
+      "components": [
+        "text-input",
+        "field"
+      ],
+      "question": "A text field at compact density: 48 tall, because the typing row never goes under 48 (as built), or 40 like other compact controls, with the eye and clear buttons' tap areas reaching past the box. Until this is picked, the field room's box redline at compact reads 48 against a 40 token"
+    },
+    {
+      "id": "text-input-one-line-note",
+      "status": "candidate",
+      "components": [
+        "text-input"
+      ],
+      "question": "A multi-line note with one line in it: the box is 72 tall with the text at the top (as built), or it starts at 48 and grows"
+    },
+    {
+      "id": "needs-text-selection",
+      "status": "candidate",
+      "components": [
+        "text-input",
+        "search-field",
+        "fixed-percent-picker",
+        "time-picker"
+      ],
+      "question": "Touch has no selection handles and no copy and paste menu in any text field: the package has no such piece, so on a phone copy and paste work only from a keyboard. Add a shared selection piece, or leave touch without it for now"
+    },
+    {
+      "id": "fixed-percent-spoken-error",
+      "status": "candidate",
+      "components": [
+        "fixed-percent-picker",
+        "field"
+      ],
+      "question": "What a screen reader hears on the amount editor: the required word only (its spec, as built), or the error when there is one, as the field's spec says of everything inside a field"
+    },
+    {
+      "id": "fixed-percent-disabled-track",
+      "status": "candidate",
+      "components": [
+        "fixed-percent-picker"
+      ],
+      "question": "The unit switch in a disabled fixed percent picker: its track is the same grey as the disabled field, so only the thumb shows (as built). Keep it, give the track a hairline edge, or a lighter track"
+    },
+    {
+      "id": "needs-nav-pill-geometry",
+      "status": "candidate",
+      "components": [
+        "nav-pill",
+        "screen",
+        "fab"
+      ],
+      "question": "Anything that places the nav pill, or a floating button above it, has to copy the pill's heights by hand, because the pill keeps them to itself. Make them public, or have the pill tell the screen its height"
+    },
+    {
+      "id": "timeline-press-wash",
+      "status": "candidate",
+      "components": [
+        "timeline"
+      ],
+      "question": "Pressing a timeline entry: the wash covers the entry only, so the title sits flush against the wash's edge (its spec, as built), or the wash reaches 8 past the entry on both sides and the words stay where they are"
+    },
+    {
+      "id": "timeline-focus",
+      "status": "candidate",
+      "components": [
+        "timeline",
+        "focus-and-keyboard"
+      ],
+      "question": "Keyboard focus on a timeline entry: the focus ring round the entry (as built; the spec is silent), or the look other rows have, a soft wash with a bar at the start"
+    },
+    {
+      "id": "sheet-esc",
+      "status": "candidate",
+      "components": [
+        "sheet",
+        "action-sheet"
+      ],
+      "question": "Esc on a sheet that was opened as not dismissible: Esc still closes it, as the sheet's spec reads and as built, or Esc is held too, as the action sheet does"
+    },
+    {
+      "id": "sheet-scrim",
+      "status": "candidate",
+      "components": [
+        "sheet",
+        "action-sheet",
+        "confirm-dialog"
+      ],
+      "question": "The dark layer behind a sheet: 80%, as the sheet's spec and the overlays foundation say and as built, or 54%, as the barrier token's own description says. Either way it wants a token of its own"
+    },
+    {
+      "id": "sheet-fit-grow",
+      "status": "candidate",
+      "components": [
+        "sheet"
+      ],
+      "question": "A sheet that fits its content, growing: the taller sheet is uncovered from under its rising edge, so the head is clipped for a moment (its spec, as built), or the head rides the edge and the body grows under it"
+    },
+    {
+      "id": "multi-select-select-all-edge",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet",
+        "text-button"
+      ],
+      "question": "\"Select all\" in the multi-select sheet ends 8 short of the rows' right-hand values, because a text button keeps its own padding. Keep it, or pull it out so the words line up with the values"
+    },
+    {
+      "id": "multi-select-detent",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet",
+        "sheet"
+      ],
+      "question": "A multi-select sheet with search and filters opens at half height, where a phone shows about one and a half rows, and none under a failure message. Keep half, or open at full height when it has search. At 200% text no row shows at all"
+    },
+    {
+      "id": "multi-select-gaps",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "The gaps round the search field in the multi-select sheet stay 12 at every density (its spec), or follow the density as the named gaps do"
+    },
+    {
+      "id": "needs-checkbox-box",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet",
+        "checkbox"
+      ],
+      "question": "The multi-select sheet draws its own copy of the checkbox's box, because the checkbox's box cannot be given the check colour this sheet's spec names (the two colours are equal in every palette today). Let the checkbox's box take a colour and use it in both, or name one colour in both specs"
+    },
+    {
+      "id": "select-panel-disabled-circle",
+      "status": "candidate",
+      "components": [
+        "select-panel",
+        "choice-group"
+      ],
+      "question": "An unavailable, unpicked option's circle in the select panel: the quietest ink, as its spec says and as built, which in light is darker than an available circle, or the hairline colour the choice group uses"
+    },
+    {
+      "id": "select-panel-height",
+      "status": "candidate",
+      "components": [
+        "select-panel",
+        "sheet"
+      ],
+      "question": "The select sheet opens at full height, so four options leave most of it empty (its spec, as built), or it fits its options, up to full height"
+    },
+    {
+      "id": "select-panel-search-pinned",
+      "status": "candidate",
+      "components": [
+        "select-panel",
+        "multi-select-sheet"
+      ],
+      "question": "Search in the select sheet scrolls away with the list (its spec, as built), or stays pinned under the title"
+    },
+    {
+      "id": "select-panel-arrows",
+      "status": "candidate",
+      "components": [
+        "select-panel"
+      ],
+      "question": "Arrow keys in a select sheet that closes on a pick: they only move focus, and Enter or Space picks (as built), or an arrow picks and closes, as the spec reads word for word"
+    },
+    {
+      "id": "select-field-wrapped",
+      "status": "candidate",
+      "components": [
+        "select-field",
+        "field"
+      ],
+      "question": "A select field whose value runs to two lines: the words touch the top and bottom of the box (its spec, as built), or the box grows and keeps 12 above and below"
+    },
+    {
+      "id": "select-field-weight",
+      "status": "candidate",
+      "components": [
+        "select-field",
+        "text-input"
+      ],
+      "question": "A select field beside a text field: its value is heavier (500 against 400) and its empty prompt is in full ink, so an empty one reads as filled in (its spec, as built), or it matches the text field: 400, with the prompt in quiet ink"
+    },
+    {
+      "id": "date-picker-focus",
+      "status": "candidate",
+      "components": [
+        "date-picker",
+        "focus-and-keyboard"
+      ],
+      "question": "Keyboard focus on a day in the date picker: a thin ring inside the day (its spec, as built), which looks the same as today's ring on a plain day and cannot be seen on today itself, or the system focus ring outside the day, or a heavier ring inside"
+    },
+    {
+      "id": "date-picker-dead-days",
+      "status": "candidate",
+      "components": [
+        "date-picker"
+      ],
+      "question": "Days that cannot be picked in the date picker: the quietest ink (its spec, as built), which sits close to a plain day, or dimmer still"
+    },
+    {
+      "id": "date-field-chevron",
+      "status": "candidate",
+      "components": [
+        "date-picker",
+        "select-field"
+      ],
+      "question": "The arrow at the end of a date field and of a select field: the select field drops its arrow 2 px and the date field does not (each as its spec says). Make them the same"
+    },
+    {
+      "id": "field-press-wash",
+      "status": "candidate",
+      "components": [
+        "date-picker",
+        "select-field",
+        "field"
+      ],
+      "question": "Pressing a date field or a select field: the wash covers the row only and stops 16 short of the box's edges (their specs, as built), or the whole box takes the wash"
+    },
+    {
+      "id": "date-picker-large-text",
+      "status": "candidate",
+      "components": [
+        "date-picker",
+        "date-picker-panel",
+        "week-picker"
+      ],
+      "question": "At 200% text a picked day's number is wider than its circle, and the white overflow lands on the pale range band where it is hard to read; in the week picker the seven numbers also crowd each other. Let the circle grow with the text, or hold the day numbers to a size that fits"
+    },
+    {
+      "id": "date-panel-copy-builder",
+      "status": "candidate",
+      "components": [
+        "date-picker-panel"
+      ],
+      "question": "The date picker panel must be given a builder for the sheet's words, as its spec says, though the panel never shows or speaks them. Keep it required, make it optional, or drop it from the panel"
+    },
+    {
+      "id": "date-panel-off",
+      "status": "candidate",
+      "components": [
+        "date-picker-panel",
+        "date-picker"
+      ],
+      "question": "A date picker panel that is turned off: its days take no press and no focus and look as at rest, and a screen reader does not call them unavailable (as built; its spec is silent). Keep it, or announce each day as unavailable, which needs a switch on the shared calendar"
+    },
+    {
+      "id": "needs-date-notes",
+      "status": "candidate",
+      "components": [
+        "date-picker",
+        "date-picker-panel"
+      ],
+      "question": "The note line and the fact row under a calendar are drawn twice, once in the date picker's sheet and once in the panel, with the same values. One shared piece for both, or leave them apart"
+    },
+    {
+      "id": "figures-large-text",
+      "status": "candidate",
+      "components": [
+        "table",
+        "stat"
+      ],
+      "question": "At 200% text a figure that does not fit its column breaks in the middle of the number ($3,737.0 then 0 on the next line), in a table and in a stat (their specs say text wraps). Keep it, or a figure never breaks: it shrinks to fit, or its column takes the room it needs"
+    },
+    {
+      "id": "controls-large-text",
+      "status": "candidate",
+      "components": [
+        "checkbox",
+        "choice-group",
+        "select-panel",
+        "button",
+        "icon"
+      ],
+      "question": "At 200% text, check boxes, radio circles, arrows and icons keep their size and look small beside the words. Keep them fixed, or let them grow with the text, and how far"
+    },
+    {
+      "id": "sheet-large-text",
+      "status": "candidate",
+      "components": [
+        "sheet",
+        "multi-select-sheet",
+        "date-picker"
+      ],
+      "question": "At 200% text a sheet's title, search and footer can take the whole of a half-height sheet: the date sheet shows a row and a half of days, and the multi-select sheet shows no rows and its button runs about 24 off the bottom until the sheet is pulled up. Leave it, or a sheet whose fixed parts do not leave room for its body opens at the next height up"
+    },
+    {
+      "id": "week-picker-clear-row",
+      "status": "candidate",
+      "components": [
+        "week-picker",
+        "date-picker"
+      ],
+      "question": "The line under the week picker's days: with Clear beside it the words sit 26 below the days, without Clear 12, because the line centres on Clear's 48 tap area (as built). Keep it, or lift Clear as the date sheet does, so the words sit 12 below either way"
+    },
+    {
+      "id": "needs-date-band-runs",
+      "status": "candidate",
+      "components": [
+        "week-picker",
+        "date-picker"
+      ],
+      "question": "The rule for where a range band starts and stops in a week is written twice, once in the date picker and once in the week picker. Share the one in the date picker, or leave them apart"
+    },
+    {
+      "id": "checkbox-pill",
+      "status": "candidate",
+      "components": [
+        "checkbox",
+        "checkbox-group",
+        "multi-select-sheet"
+      ],
+      "question": "With the pill corner setting a check box becomes a circle, as the token gives, and an unchecked one reads as a radio button. Keep it, or a check box keeps a small corner whatever the setting"
+    },
+    {
+      "id": "switch-off-dark",
+      "status": "candidate",
+      "components": [
+        "switch"
+      ],
+      "question": "In dark, an off switch's thumb is almost the colour of its track, as the spec's colours give: the thumb is hard to see, most of all with the black palette. Keep it, or give the off thumb a lighter fill in dark"
+    },
+    {
+      "id": "search-field-focus-border-order",
+      "status": "candidate",
+      "components": [
+        "search-field"
+      ],
+      "question": "The search field's focus border: the spec calls it part of the front layer, but its list of parts puts it second from the back. Which is right?"
+    },
+    {
+      "id": "action-menu-unlisted-parts",
+      "status": "candidate",
+      "components": [
+        "action-menu"
+      ],
+      "question": "A row in an action menu can show a detail line and an 'opens elsewhere' mark (as built), but the spec's list of parts names neither. Add them to the spec, or take them out?"
+    },
+    {
+      "id": "action-menu-press-layer",
+      "status": "candidate",
+      "components": [
+        "action-menu"
+      ],
+      "question": "The press wash on an action menu: the spec lists one for the trigger only, but in the long-press kind the built one is a row's. Does a row have its own?"
+    },
+    {
+      "id": "time-picker-digit-order",
+      "status": "candidate",
+      "components": [
+        "time-picker"
+      ],
+      "question": "Time picker: the spec lists the minute box in front of the digits, but the minute's digits sit on that box. Digits in front (as built), or as listed?"
+    },
+    {
+      "id": "time-picker-press-order",
+      "status": "candidate",
+      "components": [
+        "time-picker",
+        "pressable"
+      ],
+      "question": "The press wash on AM and PM: under the focus ring and the letters (the time picker's spec), or over them (the press rule, and as built)?"
+    },
+    {
+      "id": "time-picker-chip-figures",
+      "status": "candidate",
+      "components": [
+        "time-picker"
+      ],
+      "question": "The suggestions on a time picker: the spec asks for even-width figures in the time and in the source word. The built time has none, and the type rules say that style of word never has them. Which holds?"
+    },
+    {
+      "id": "time-picker-held-focus",
+      "status": "candidate",
+      "components": [
+        "time-picker"
+      ],
+      "question": "A focused hour on the time picker: the spec selects the whole hour, but the gallery's held Focused state shows none, because the built one paints it only on real focus. Should the held state show it?"
+    },
+    {
+      "id": "tabs-bar",
+      "status": "decided",
+      "batch": 8,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "How wide is the line under the chosen tab?",
+      "options": [
+        {
+          "id": "label",
+          "label": "As wide as the label",
+          "source": "Our spec"
+        },
+        {
+          "id": "tab",
+          "label": "As wide as the tab",
+          "source": "The reference"
+        }
+      ],
+      "folds": [],
+      "pick": "tab",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "tabs-label-size",
+      "status": "decided",
+      "batch": 8,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "How large are the labels?",
+      "options": [
+        {
+          "id": "small",
+          "label": "12 on 16",
+          "source": "Our spec"
+        },
+        {
+          "id": "large",
+          "label": "14 on 20",
+          "source": "The reference"
+        }
+      ],
+      "folds": [
+        "secondary-nav-1"
+      ],
+      "pick": "large",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "tabs-selected-weight",
+      "status": "decided",
+      "batch": 8,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "Is the chosen label bold?",
+      "options": [
+        {
+          "id": "same",
+          "label": "Same weight",
+          "source": "Our spec, and the page as built"
+        },
+        {
+          "id": "bold",
+          "label": "Bold",
+          "source": "The reference's words"
+        }
+      ],
+      "folds": [],
+      "pick": "bold",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "tabs-few",
+      "status": "decided",
+      "batch": 8,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "Two or three sections: what do they get?",
+      "options": [
+        {
+          "id": "segmented",
+          "label": "A segmented control",
+          "source": "Our spec"
+        },
+        {
+          "id": "left",
+          "label": "Tabs from the left",
+          "source": "The reference"
+        },
+        {
+          "id": "float",
+          "label": "Tabs in the middle",
+          "source": "The reference"
+        },
+        {
+          "id": "fill",
+          "label": "Tabs across the page",
+          "source": "The reference"
+        }
+      ],
+      "folds": [],
+      "pick": "left",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "tabs-badge",
+      "status": "decided",
+      "batch": 8,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "Can a tab carry a count?",
+      "options": [
+        {
+          "id": "none",
+          "label": "Words only",
+          "source": "Our spec"
+        },
+        {
+          "id": "count",
+          "label": "A count after the label",
+          "source": "The reference"
+        }
+      ],
+      "folds": [],
+      "pick": "count",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "tabs-arrow-keys",
+      "status": "candidate",
+      "components": [
+        "tabs"
+      ],
+      "question": "Arrow keys on tabs: our spec moves focus and waits for Enter or Space; the reference selects as the arrow moves, and wraps at the ends. Which?"
+    },
+    {
+      "id": "tabs-swipe",
+      "status": "candidate",
+      "components": [
+        "tabs"
+      ],
+      "question": "The reference says panes swipe from one to the next; our spec is silent, and the page does not build it. Should Tabs own the swipe?"
+    },
+    {
+      "id": "tabs-icon",
+      "status": "candidate",
+      "components": [
+        "tabs"
+      ],
+      "question": "The reference says a label may carry an icon and gives no size or colour; our spec allows words only. Is there an icon?"
+    },
+    {
+      "id": "tabs-gutters",
+      "status": "decided",
+      "batch": 9,
+      "topic": "Tabs",
+      "components": [
+        "tabs"
+      ],
+      "question": "Where does the first tab start?",
+      "options": [
+        {
+          "id": "margin",
+          "label": "Tab on the page's margin",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "label",
+          "label": "Label on the page's margin",
+          "source": "Ours"
+        },
+        {
+          "id": "edge",
+          "label": "Tab at the screen's edge",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "margin",
+      "reason": "The tab's box lines up with the page's margin, the way a card's does.",
+      "folds": [],
+      "pick": "margin",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "table-gutter",
+      "status": "candidate",
+      "components": [
+        "table"
+      ],
+      "question": "A table on a page: edge to edge with its own side padding (the table's spec, as built), or inset by the page as charts are (the composition spec's gutter table)"
+    },
+    {
+      "id": "toast-over-fab",
+      "status": "candidate",
+      "components": [
+        "toast",
+        "fab"
+      ],
+      "question": "A toast on a page with a floating button: it rests just above the bar and covers the button (the toast's spec clears the bar and footers and says nothing of the button), or it rests above the button"
+    },
+    {
+      "id": "badge-neutral-bed",
+      "status": "decided",
+      "topic": "Badge",
+      "components": [
+        "badge",
+        "tabs",
+        "field",
+        "binary-choice",
+        "sheet-header",
+        "full-screen-modal"
+      ],
+      "question": "Which fill does a neutral badge take?",
+      "options": [
+        {
+          "id": "surface2",
+          "label": "The muted surface",
+          "source": "The Badge spec, as built"
+        },
+        {
+          "id": "neutral-soft",
+          "label": "The neutral tint",
+          "source": "The colour foundation"
+        }
+      ],
+      "suggest": "neutral-soft",
+      "reason": "The muted surface is one ramp step off the page in light, so the badge nearly disappears on it.",
+      "folds": [],
+      "pick": "neutral-soft",
+      "note": "The count on a tab takes a darker ground in light. The two specs disagreed, and the pick went to the one that gives proper contrast. The impressions badge keeps the muted surface, where the heart's contrast is stated.",
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "progress-bar-fill",
+      "status": "decided",
+      "batch": 10,
+      "topic": "Progress bar",
+      "components": [
+        "progress-bar"
+      ],
+      "question": "What colour is the bar?",
+      "options": [
+        {
+          "id": "blue",
+          "label": "Chart blue",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "grey",
+          "label": "Same as the ring",
+          "source": "The reference"
+        },
+        {
+          "id": "tones",
+          "label": "Same as the ring, with status colours",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "tones",
+      "reason": "The bar and the ring would match. Status colours let a bar say near the limit, over it or done.",
+      "folds": [],
+      "pick": "tones",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "progress-bar-height",
+      "status": "decided",
+      "batch": 10,
+      "topic": "Progress bar",
+      "components": [
+        "progress-bar"
+      ],
+      "question": "How thick is the bar?",
+      "options": [
+        {
+          "id": "ten",
+          "label": "One height: 10",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "three",
+          "label": "Three heights: 4, 8 and 12",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "three",
+      "reason": "A bar in a row wants to be thinner than a bar that leads a screen.",
+      "folds": [],
+      "pick": "three",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "progress-bar-motion",
+      "status": "decided",
+      "batch": 10,
+      "topic": "Progress bar",
+      "components": [
+        "progress-bar"
+      ],
+      "question": "How does the bar reach a new value?",
+      "options": [
+        {
+          "id": "jump",
+          "label": "It jumps",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "move",
+          "label": "It moves there in 360 ms",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "move",
+      "reason": "A jump can look like a glitch. A short move shows the amount grew.",
+      "folds": [],
+      "pick": "move",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "skeleton-shimmer",
+      "status": "decided",
+      "batch": 10,
+      "topic": "Skeleton",
+      "components": [
+        "skeleton"
+      ],
+      "question": "How often does the shimmer pass?",
+      "options": [
+        {
+          "id": "shorter",
+          "label": "Every 1.5 s",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "longer",
+          "label": "Every 1.68 s",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "shorter",
+      "reason": "The two are hard to tell apart, so ours can stay.",
+      "folds": [],
+      "pick": "longer",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "spinner-alone",
+      "status": "decided",
+      "batch": 10,
+      "topic": "Spinner",
+      "components": [
+        "spinner",
+        "list"
+      ],
+      "question": "Can a spinner stand on its own?",
+      "options": [
+        {
+          "id": "inside",
+          "label": "Only inside a control",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "alone",
+          "label": "Also on its own, with words",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "alone",
+      "reason": "A list loading its next page has no button to hold a spinner.",
+      "folds": [],
+      "pick": "alone",
+      "note": null,
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "skeleton-shimmer-rtl",
+      "status": "decided",
+      "components": [
+        "skeleton"
+      ],
+      "question": "In right-to-left, which way does the shimmer run?",
+      "topic": "Skeleton",
+      "options": [
+        {
+          "id": "same",
+          "label": "Always left to right",
+          "source": "As built"
+        },
+        {
+          "id": "mirrored",
+          "label": "It follows the reading direction",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "mirrored",
+      "reason": "The page mirrors it.",
+      "folds": [],
+      "pick": "mirrored",
+      "note": "Picked with the batch: follow the reference, and bring the progress ring into line as well.",
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "progress-ring-tones",
+      "status": "decided",
+      "topic": "Progress ring",
+      "components": [
+        "progress-ring"
+      ],
+      "question": "Where does the ring get its colours?",
+      "options": [
+        {
+          "id": "own",
+          "label": "Any two colours the caller passes",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "tones",
+          "label": "The bar's tones",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "tones",
+      "reason": "A red ring and a red bar should mean the same thing.",
+      "folds": [],
+      "pick": "tones",
+      "note": "Picked with the batch: follow the reference, and bring the progress ring into line as well.",
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "progress-tone-highlight",
+      "status": "decided",
+      "topic": "Progress bar",
+      "components": [
+        "progress-bar",
+        "progress-ring"
+      ],
+      "question": "Do the bar and the ring get a purple tone?",
+      "options": [
+        {
+          "id": "none",
+          "label": "No purple tone",
+          "source": "The colour foundation"
+        },
+        {
+          "id": "purple",
+          "label": "A purple tone",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "none",
+      "reason": "The purple sits on no ramp, and every colour here references a ramp step.",
+      "folds": [],
+      "pick": "none",
+      "note": "Purple is left out: it is not in the ramps.",
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "progress-track-fill",
+      "status": "decided",
+      "topic": "Progress bar",
+      "components": [
+        "progress-bar",
+        "progress-ring"
+      ],
+      "question": "How dark is an empty track?",
+      "options": [
+        {
+          "id": "as-the-page",
+          "label": "The brand tint and the muted surface",
+          "source": "The reference"
+        },
+        {
+          "id": "neutral-soft",
+          "label": "The neutral tint",
+          "source": "The colour foundation"
+        }
+      ],
+      "suggest": "neutral-soft",
+      "reason": "The brand tint is 1.06:1 against the page in light, so an empty track nearly disappears on it.",
+      "folds": [],
+      "pick": "neutral-soft",
+      "note": "Raised as the badge was. The brand and neutral tracks take the neutral tint, as the neutral badge did. The positive, warning and negative tracks keep their own tints, as those badges did.",
+      "decided": "2026-12-11"
+    },
+    {
+      "id": "required-mark-size",
+      "status": "decided",
+      "batch": 11,
+      "topic": "Required mark",
+      "components": [
+        "field",
+        "binary-choice"
+      ],
+      "question": "How is the asterisk set?",
+      "options": [
+        {
+          "id": "drawn",
+          "label": "16, medium",
+          "source": "The reference, as it draws it"
+        },
+        {
+          "id": "written",
+          "label": "15, bold",
+          "source": "The reference, in its words"
+        }
+      ],
+      "suggest": "drawn",
+      "reason": "The reference's words keep older sizes. They call the label 13 bold, and its drawing has it 14 medium, as ours is.",
+      "folds": [],
+      "pick": "written",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "sheet-header-required",
+      "status": "decided",
+      "batch": 11,
+      "topic": "Sheet header",
+      "components": [
+        "sheet-header"
+      ],
+      "question": "What marks the title of a sheet that answers a required question?",
+      "options": [
+        {
+          "id": "mark",
+          "label": "The asterisk",
+          "source": "The reference's rule"
+        },
+        {
+          "id": "badge",
+          "label": "The Required badge",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "none",
+          "label": "Nothing",
+          "source": "The reference, which draws none"
+        }
+      ],
+      "suggest": "mark",
+      "reason": "The reference says never to mix the asterisk with a Required badge.",
+      "folds": [],
+      "pick": "none",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "quick-links-place",
+      "status": "decided",
+      "batch": 12,
+      "topic": "Quick links",
+      "components": [
+        "quick-links"
+      ],
+      "question": "Where does the rail of quick links go on a screen?",
+      "options": [
+        {
+          "id": "under",
+          "label": "Under the hero",
+          "source": "The reference, in its words and its demo"
+        },
+        {
+          "id": "over",
+          "label": "Above the hero",
+          "source": "Our composition rules, from an older drawing"
+        }
+      ],
+      "suggest": "under",
+      "reason": "The reference is the newer of the two and says it twice. The Time home scene is built this way for now.",
+      "folds": [],
+      "pick": "under",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "chip-label-size",
+      "status": "decided",
+      "batch": 12,
+      "topic": "Chips",
+      "components": [
+        "chip"
+      ],
+      "question": "How big is a chip's label?",
+      "options": [
+        {
+          "id": "fourteen",
+          "label": "14, medium",
+          "source": "The reference; as built"
+        },
+        {
+          "id": "twelve",
+          "label": "12, medium",
+          "source": "The reference, as it draws it"
+        }
+      ],
+      "suggest": "fourteen",
+      "reason": "A chip is something people tap. Twelve is the size kept for the smallest supporting text; tabs and field labels are 14.",
+      "folds": [],
+      "pick": "fourteen",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "chip-selected-check",
+      "status": "decided",
+      "batch": 12,
+      "topic": "Chips",
+      "components": [
+        "chip"
+      ],
+      "question": "What marks a filter chip that is on?",
+      "options": [
+        {
+          "id": "fill",
+          "label": "The fill alone",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "check",
+          "label": "A check and the fill",
+          "source": "The reference, which recommends it"
+        }
+      ],
+      "suggest": "check",
+      "reason": "A check says it without colour. Chips that are off keep room for it, so nothing moves when one is turned on.",
+      "folds": [],
+      "pick": "check",
+      "note": "A chip's width comes from its label and does not change with the check or with selection. The label stays centred when the chip is off. A little more padding when off; padding looks normal when on.",
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "chip-long-label",
+      "status": "decided",
+      "batch": 12,
+      "topic": "Chips",
+      "components": [
+        "chip"
+      ],
+      "question": "What happens to a label too long for its chip?",
+      "options": [
+        {
+          "id": "wrap",
+          "label": "It wraps and the chip grows",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "cut",
+          "label": "One line, cut short at 200",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "cut",
+      "reason": "A chip holds a word or two. A pill two lines tall stops looking like a chip.",
+      "folds": [],
+      "pick": "cut",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "chip-prompt-fill",
+      "status": "decided",
+      "batch": 12,
+      "topic": "Chips",
+      "components": [
+        "chip"
+      ],
+      "question": "How does a prompt chip differ from a plain one?",
+      "options": [
+        {
+          "id": "soft",
+          "label": "The soft tint a plain chip has",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "tint",
+          "label": "A darker tint and no line",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "tint",
+      "reason": "As built, only the line and the label's colour tell the two apart.",
+      "folds": [
+        "chip-2"
+      ],
+      "pick": "tint",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "chip-icon-inset",
+      "status": "candidate",
+      "components": [
+        "chip"
+      ],
+      "question": "Leading icon: 12 from the edge and 8 before the label (ours), or 10 and 2 (the reference, the same place its check stands)"
+    },
+    {
+      "id": "chip-off-fill",
+      "status": "candidate",
+      "components": [
+        "chip"
+      ],
+      "question": "Fill of a chip that is off: ours, or the reference's lighter grey in light and darker ground in dark"
+    },
+    {
+      "id": "chip-row-gap",
+      "status": "decided",
+      "batch": 13,
+      "topic": "Chips",
+      "components": [
+        "chip",
+        "chip-rail"
+      ],
+      "question": "How far apart are two rows of chips?",
+      "options": [
+        {
+          "id": "twenty",
+          "label": "20",
+          "source": "Our spec, as built: the tap areas sit 8 apart"
+        },
+        {
+          "id": "twelve",
+          "label": "12",
+          "source": "The reference: the tap areas touch"
+        }
+      ],
+      "suggest": "twelve",
+      "reason": "At 12 the rows read as one set. Each chip keeps its 44 tall tap area.",
+      "folds": [],
+      "pick": "twelve",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "chip-filter-set",
+      "status": "candidate",
+      "components": [
+        "chip"
+      ],
+      "question": "The reference's proposed filter set: a dropdown chip, a Filters button with a count, a two-row cap with \"n more options\", a group caption"
+    },
+    {
+      "id": "chip-pick-one",
+      "status": "candidate",
+      "components": [
+        "chip"
+      ],
+      "question": "Is a chip still a way to pick one of 6 or fewer? The reference proposes dropping that use"
+    },
+    {
+      "id": "quick-links-cycle",
+      "status": "candidate",
+      "components": [
+        "quick-links"
+      ],
+      "question": "The reference names a cycling form of quick links for suggestions and never draws it"
+    },
+    {
+      "id": "multi-select-footer",
+      "status": "decided",
+      "batch": 13,
+      "topic": "Multi select",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "How does a multi select sheet end?",
+      "options": [
+        {
+          "id": "one",
+          "label": "One button with the count",
+          "source": "Our spec, as built. Close drops the changes."
+        },
+        {
+          "id": "pair",
+          "label": "Apply with the count, and Cancel",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "one",
+      "reason": "The reference also end with one button. Close already leaves without saving.",
+      "folds": [],
+      "pick": "pair",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "multi-select-select-all",
+      "status": "decided",
+      "batch": 13,
+      "topic": "Multi select",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "How do people pick everything in the list?",
+      "options": [
+        {
+          "id": "text",
+          "label": "A text action at the end of the count",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "row",
+          "label": "A Select all checkbox, the count beside it",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "row",
+      "reason": "The checkbox lines up with the ones under it and shows when only some are picked.",
+      "folds": [],
+      "pick": "row",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "select-search-from",
+      "status": "decided",
+      "batch": 13,
+      "topic": "Select sheets",
+      "components": [
+        "multi-select-sheet",
+        "select-panel"
+      ],
+      "question": "When does a list of options get a search box?",
+      "options": [
+        {
+          "id": "ten",
+          "label": "Above 10 options",
+          "source": "The reference; our multi select sheet"
+        },
+        {
+          "id": "fifteen",
+          "label": "From 15 options",
+          "source": "The reference; our select panel"
+        }
+      ],
+      "suggest": "ten",
+      "reason": "Two of the three pages say 10. One rule for both sheets.",
+      "folds": [],
+      "pick": "ten",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "filter-caption",
+      "status": "decided",
+      "batch": 13,
+      "topic": "Filters",
+      "components": [
+        "filter-bar"
+      ],
+      "question": "How big is the small label over a set of filter chips?",
+      "options": [
+        {
+          "id": "fourteen",
+          "label": "14, medium",
+          "source": "Our small labels, as the chip rail has it"
+        },
+        {
+          "id": "twelve",
+          "label": "12, medium, grey",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "twelve",
+      "reason": "The chips under it are 14. A smaller, greyer caption reads as their label and not as one more chip.",
+      "folds": [],
+      "pick": "twelve",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "filter-sheet-reset",
+      "status": "decided",
+      "batch": 14,
+      "topic": "Filter sheet",
+      "components": [
+        "filter-sheet"
+      ],
+      "question": "Where does Reset filters go?",
+      "options": [
+        {
+          "id": "footer",
+          "label": "Beside the main button",
+          "source": "The reference's working example"
+        },
+        {
+          "id": "menu",
+          "label": "In a menu at the top",
+          "source": "The reference, in its table and elsewhere"
+        }
+      ],
+      "suggest": "footer",
+      "reason": "It is the one other thing people do in this sheet. A menu puts it a second tap away.",
+      "folds": [],
+      "pick": "footer",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "filter-sheet-button",
+      "status": "decided",
+      "batch": 14,
+      "topic": "Filter sheet",
+      "components": [
+        "filter-sheet"
+      ],
+      "question": "What does the sheet's main button say?",
+      "options": [
+        {
+          "id": "count",
+          "label": "How many results it will show",
+          "source": "The reference"
+        },
+        {
+          "id": "done",
+          "label": "Done",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "count",
+      "reason": "People see what they will get before they close the sheet.",
+      "folds": [],
+      "pick": "count",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "filter-sheet-many",
+      "status": "decided",
+      "batch": 14,
+      "topic": "Filter sheet",
+      "components": [
+        "filter-sheet"
+      ],
+      "question": "How does a group of options show in the sheet?",
+      "options": [
+        {
+          "id": "chips",
+          "label": "Chips, always",
+          "source": "The reference, in its table and elsewhere"
+        },
+        {
+          "id": "rows",
+          "label": "Checkbox rows, always",
+          "source": "The reference's working example"
+        },
+        {
+          "id": "both",
+          "label": "Chips up to six, rows above that",
+          "source": "Our chip spec keeps a set of choices to six"
+        }
+      ],
+      "suggest": "both",
+      "reason": "Three statuses read well as chips. Twenty types read as a wall of them.",
+      "folds": [],
+      "pick": "rows",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "filter-sheet-one-value",
+      "status": "decided",
+      "batch": 14,
+      "topic": "Filter sheet",
+      "components": [
+        "filter-sheet",
+        "select-menu"
+      ],
+      "question": "How does a filter with one value, like the sort order, open?",
+      "options": [
+        {
+          "id": "layer",
+          "label": "The sheet slides to the list",
+          "source": "Ours, as built: a second layer in the same sheet"
+        },
+        {
+          "id": "menu",
+          "label": "A small menu drops under the field",
+          "source": "The reference, for eight values or fewer"
+        }
+      ],
+      "suggest": "layer",
+      "reason": "It is built, and it works the same for five values and for fifty.",
+      "folds": [],
+      "pick": "menu",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "select-chosen-row",
+      "status": "decided",
+      "batch": 15,
+      "topic": "Select panel",
+      "components": [
+        "select-panel",
+        "select-menu"
+      ],
+      "question": "In a list where you pick one, how is the chosen row marked?",
+      "options": [
+        {
+          "id": "fill-dot",
+          "label": "A fill and a dot",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "fill-check",
+          "label": "A quiet fill and a check",
+          "source": "The reference"
+        },
+        {
+          "id": "check",
+          "label": "A check alone",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "fill-check",
+      "reason": "The reference is where the select is drawn in full. The small menu under a field follows this pick.",
+      "folds": [],
+      "pick": "fill-check",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "choice-picker-selected",
+      "status": "decided",
+      "batch": 15,
+      "topic": "Choice picker",
+      "components": [
+        "choice-picker"
+      ],
+      "question": "How is the chosen row drawn in a choice picker?",
+      "options": [
+        {
+          "id": "outline",
+          "label": "A heavier outline",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "outline-fill",
+          "label": "An outline and a fill",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "outline-fill",
+      "reason": "Only the reference draws this component.",
+      "folds": [],
+      "pick": "outline-fill",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "time-picker-meridiem",
+      "status": "decided",
+      "batch": 15,
+      "topic": "Time picker",
+      "components": [
+        "time-picker"
+      ],
+      "question": "How is AM or PM shown as chosen?",
+      "options": [
+        {
+          "id": "thumb",
+          "label": "A raised thumb",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "tint",
+          "label": "A tint",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "tint",
+      "reason": "It is what the reference draws.",
+      "folds": [],
+      "pick": "tint",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "list-row-current",
+      "status": "decided",
+      "batch": 15,
+      "topic": "List row",
+      "components": [
+        "list-row"
+      ],
+      "question": "Can a list row be marked as the current one?",
+      "options": [
+        {
+          "id": "keep",
+          "label": "A fill and a bar",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "drop",
+          "label": "No mark",
+          "source": "No reference shows one"
+        }
+      ],
+      "suggest": "drop",
+      "reason": "No reference shows it, and nothing but its own gallery page uses it.",
+      "folds": [],
+      "pick": "drop",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "date-span-band",
+      "status": "candidate",
+      "components": [
+        "date-picker",
+        "week-picker"
+      ],
+      "question": "The reference draws the band between two picked days as a solid soft fill; ours is see-through"
+    },
+    {
+      "id": "segmented-off-label",
+      "status": "candidate",
+      "components": [
+        "segmented-control",
+        "fixed-percent-picker"
+      ],
+      "question": "The reference draws every segment's label bold, and the ones that are off in a lighter grey; ours keeps one weight"
+    },
+    {
+      "id": "focus-every-control",
+      "status": "decided",
+      "batch": 16,
+      "topic": "Keyboard focus",
+      "components": [
+        "pressable",
+        "focus-and-keyboard",
+        "text-button",
+        "chip"
+      ],
+      "question": "Does every control that can be tapped take keyboard focus?",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Every one",
+          "source": "The focus foundation"
+        },
+        {
+          "id": "some",
+          "label": "Only where a component spec says so",
+          "source": "Component specs as written"
+        }
+      ],
+      "suggest": "yes",
+      "reason": "The foundation asks for it. A text button and a chip could not take focus, so five components drew their own and about fifteen could not be reached by keys.",
+      "folds": [],
+      "pick": "yes",
+      "note": "Asked in conversation, with the hardening plan.",
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "row-focus",
+      "status": "decided",
+      "batch": 17,
+      "topic": "Rows",
+      "components": [
+        "list-row",
+        "action-sheet",
+        "action-menu",
+        "checkbox",
+        "choice-group",
+        "switch",
+        "select-panel",
+        "select-menu",
+        "multi-select-sheet",
+        "timeline",
+        "definition-row",
+        "list"
+      ],
+      "question": "How does a row show keyboard focus?",
+      "options": [
+        {
+          "id": "bar-3",
+          "label": "A wash and a bar, 3 wide",
+          "source": "Ours: list, action sheet and menu rows"
+        },
+        {
+          "id": "bar-2",
+          "label": "A wash and a bar, 2 wide",
+          "source": "Ours: tick, switch and select rows"
+        },
+        {
+          "id": "ring",
+          "label": "The focus ring",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "ring",
+      "reason": "Every other control shows the ring. In light, the wash is the colour of a chosen row.",
+      "folds": [],
+      "pick": "ring",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "mark-edge",
+      "status": "decided",
+      "batch": 17,
+      "topic": "Tick boxes and circles",
+      "components": [
+        "checkbox",
+        "choice-group",
+        "choice-picker",
+        "multi-select-sheet",
+        "binary-choice"
+      ],
+      "question": "How strong is the edge of an empty box or circle?",
+      "options": [
+        {
+          "id": "control",
+          "label": "The control line",
+          "source": "Ours: checkbox and radio; the reference"
+        },
+        {
+          "id": "strong",
+          "label": "The quieter line",
+          "source": "Ours: choice card and multi select"
+        }
+      ],
+      "suggest": "control",
+      "reason": "It is easy to see on the page. The quieter one is hard to find.",
+      "folds": [],
+      "pick": "control",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "menu-word-colour",
+      "status": "decided",
+      "batch": 17,
+      "topic": "Action menu",
+      "components": [
+        "action-menu",
+        "text-button"
+      ],
+      "question": "What colour is the word that opens a menu?",
+      "options": [
+        {
+          "id": "link",
+          "label": "Link blue",
+          "source": "Ours, the text button; the reference"
+        },
+        {
+          "id": "ink",
+          "label": "The text colour",
+          "source": "Ours, the action menu as built"
+        }
+      ],
+      "suggest": "link",
+      "reason": "It is a text button, and every other text button is blue.",
+      "folds": [],
+      "pick": "link",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "action-sheet-dim",
+      "status": "decided",
+      "batch": 17,
+      "topic": "Action sheet",
+      "components": [
+        "action-sheet"
+      ],
+      "question": "How is the page dimmed behind an action sheet?",
+      "options": [
+        {
+          "id": "ink",
+          "label": "A veil of the text colour",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "sheet",
+          "label": "As behind a sheet",
+          "source": "Ours, the sheet"
+        },
+        {
+          "id": "page",
+          "label": "Lighter",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "sheet",
+      "reason": "An action sheet is a sheet. In dark, the veil makes the page paler.",
+      "folds": [],
+      "pick": "page",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "overlay-dim",
+      "status": "decided",
+      "batch": 18,
+      "topic": "Sheets and dialogs",
+      "components": [
+        "sheet",
+        "confirm-dialog"
+      ],
+      "question": "How is the page dimmed behind a sheet and behind a dialog?",
+      "options": [
+        {
+          "id": "ours",
+          "label": "Darker, each its own",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "page",
+          "label": "As behind an action sheet",
+          "source": "The reference; your pick for the action sheet"
+        }
+      ],
+      "suggest": "page",
+      "reason": "One dimming for everything that covers the page. It is what you picked for the action sheet.",
+      "folds": [],
+      "pick": "page",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "meridiem-focus-width",
+      "status": "candidate",
+      "components": [
+        "time-picker"
+      ],
+      "question": "The reference rings a focused AM or PM button 2 wide, inside its edge; ours is 1 wide"
+    },
+    {
+      "id": "radio-dot",
+      "status": "decided",
+      "batch": 18,
+      "topic": "Circles",
+      "components": [
+        "choice-group",
+        "choice-picker"
+      ],
+      "question": "How big is the dot in a chosen circle?",
+      "options": [
+        {
+          "id": "small",
+          "label": "A dot of 8",
+          "source": "Ours, the pick one group"
+        },
+        {
+          "id": "large",
+          "label": "A dot of 12",
+          "source": "Ours, the choice card; the reference"
+        }
+      ],
+      "suggest": "large",
+      "reason": "It is what the reference draws, and the choice card you picked has it.",
+      "folds": [],
+      "pick": "large",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "disabled-mark-edge",
+      "status": "candidate",
+      "components": [
+        "selection-mark",
+        "checkbox",
+        "choice-group",
+        "multi-select-sheet"
+      ],
+      "question": "The edge of an empty disabled box or circle: the faint line (checkbox, radio; taken for now) or the control line (the multi select sheet had it)"
+    },
+    {
+      "id": "sheet-footer-pair",
+      "status": "decided",
+      "batch": 19,
+      "topic": "Sheet footer",
+      "components": [
+        "sheet-actions",
+        "sheet",
+        "multi-select-sheet"
+      ],
+      "question": "Two buttons at the foot of a sheet: how do they sit?",
+      "options": [
+        {
+          "id": "beside",
+          "label": "Side by side",
+          "source": "Ours, the sheet's footer"
+        },
+        {
+          "id": "stacked",
+          "label": "One over the other",
+          "source": "The reference; the multi select sheet today"
+        }
+      ],
+      "suggest": "stacked",
+      "reason": "The multi select sheet already ends this way, by your pick. Long words fit.",
+      "folds": [],
+      "pick": "stacked",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "sheet-footer-line",
+      "status": "decided",
+      "batch": 19,
+      "topic": "Sheet footer",
+      "components": [
+        "sheet"
+      ],
+      "question": "What sets a sheet's footer apart from its list?",
+      "options": [
+        {
+          "id": "fade",
+          "label": "A fade, when more waits below",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "line",
+          "label": "A line, always",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "fade",
+      "reason": "It shows only when there is more to scroll to.",
+      "folds": [],
+      "pick": "line",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "sheet-grabber",
+      "status": "decided",
+      "batch": 19,
+      "topic": "Sheets",
+      "components": [
+        "sheet",
+        "action-sheet"
+      ],
+      "question": "How wide is the handle at the top of a sheet?",
+      "options": [
+        {
+          "id": "wide",
+          "label": "56 wide",
+          "source": "Ours, the sheet"
+        },
+        {
+          "id": "short",
+          "label": "32 wide",
+          "source": "The reference; our action sheet"
+        }
+      ],
+      "suggest": "short",
+      "reason": "One handle on every sheet. The reference draws this one.",
+      "folds": [],
+      "pick": "short",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "action-sheet-head",
+      "status": "decided",
+      "batch": 19,
+      "topic": "Action sheet",
+      "components": [
+        "action-sheet"
+      ],
+      "question": "How does an action sheet start and end?",
+      "options": [
+        {
+          "id": "ours",
+          "label": "A small title, Cancel at the foot",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "sheet",
+          "label": "The sheet's title and Close",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "sheet",
+      "reason": "An action sheet is a sheet with a list. One way out, in the same place on every sheet.",
+      "folds": [],
+      "pick": "sheet",
+      "note": null,
+      "decided": "2026-12-12"
+    },
+    {
+      "id": "sheet-close-look",
+      "status": "candidate",
+      "components": [
+        "sheet-header"
+      ],
+      "question": "A sheet's Close button: a ghost circle with an edge (ours) or a filled circle, 44, on the muted surface (the reference)"
+    },
+    {
+      "id": "sheet-top-radius",
+      "status": "candidate",
+      "components": [
+        "sheet",
+        "action-sheet"
+      ],
+      "question": "A sheet's top corners: radius.lg, 20 (ours) or 18 (the reference, a value our scale does not hold)"
+    },
+    {
+      "id": "sheet-footer-padding",
+      "status": "candidate",
+      "components": [
+        "sheet"
+      ],
+      "question": "A sheet footer's padding: 20 above and 12 below (ours) or 12 above and 24 below (the reference)"
+    },
+    {
+      "id": "action-sheet-row",
+      "status": "candidate",
+      "components": [
+        "action-sheet"
+      ],
+      "question": "An action sheet's rows: our heights and inset lines, or 56 high with lines the width of the list (the reference)"
+    },
+    {
+      "id": "flush-sheet-foot",
+      "status": "candidate",
+      "components": [
+        "sheet",
+        "action-sheet",
+        "select-panel"
+      ],
+      "question": "A sheet of rows with no footer, on a phone with no home bar: does the last row meet the sheet's bottom edge, or keep 12 under it (the old action sheet did)"
+    },
+    {
+      "id": "sheet-short-screen",
+      "status": "candidate",
+      "components": [
+        "sheet",
+        "sheet-actions"
+      ],
+      "question": "On a screen under about 600 tall, a sheet's head and two stacked buttons do not fit its lowest rest: leave it, let that rest grow to hold them, or let the footer scroll with the list"
+    }
+  ]
+}

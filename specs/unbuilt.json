@@ -1,0 +1,81 @@
+{
+  "names": {
+    "AuraAccordion": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraAppPreferencesPage": [
+      "specs/components/00-primitives/screen.md"
+    ],
+    "AuraAsset": [
+      "specs/components/06-core/icon.md",
+      "specs/foundations/iconography.md"
+    ],
+    "AuraChart": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraCommentList": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraCommentRow": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraCompositionBar": [
+      "specs/components/00-primitives/paper.md",
+      "specs/components/00-primitives/value-primitives.md",
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraDocumentDownload": [
+      "specs/components/00-primitives/motion-primitives.md"
+    ],
+    "AuraDonut": [
+      "specs/components/00-primitives/paper.md",
+      "specs/foundations/spacing-and-layout.md"
+    ],
+    "AuraDotScale": [
+      "specs/components/00-primitives/paper.md"
+    ],
+    "AuraEmbeddedRecordCard": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraGuide": [
+      "specs/components/00-primitives/motion-primitives.md"
+    ],
+    "AuraIconOrAvatar": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraLegend": [
+      "specs/components/00-primitives/paper.md"
+    ],
+    "AuraLineChart": [
+      "specs/components/00-primitives/paper.md"
+    ],
+    "AuraMetricBars": [
+      "specs/components/00-primitives/paper.md"
+    ],
+    "AuraPaper": [
+      "specs/README.md"
+    ],
+    "AuraRailCard": [
+      "specs/components/00-primitives/focus-and-keyboard.md"
+    ],
+    "AuraSelectMenu": [
+      "specs/README.md"
+    ],
+    "AuraSequenceRail": [
+      "specs/components/00-primitives/focus-and-keyboard.md",
+      "specs/components/00-primitives/pinned-host.md",
+      "specs/components/00-primitives/screen.md",
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraSlimMarquee": [
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraSpanTrack": [
+      "specs/components/00-primitives/paper.md",
+      "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraSpotIllustrationWidget": [
+      "specs/components/06-core/icon.md"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+
+interface Props {
+  /** How many variants there are. */
+  total: number;
+  labelPrev?: string;
+  labelNext?: string;
+  /** The group's name, for assistive technology. */
+  label?: string;
+}
+
+const { total, labelPrev = 'Previous variant', labelNext = 'Next variant', label = 'Variants' } = Astro.props;
+const two = (n: number) => String(n).padStart(2, '0');
+---
+
+<div class="gc-pager" role="group" aria-label={label}>
+  <button class="gc-pager__step glass glass--capsule" type="button" data-step="-1" aria-label={labelPrev}>
+    <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9.75 3.5 5.25 8l4.5 4.5"></path></svg>
+  </button>
+  <p class="gc-pager__count">
+    <span class="gc-pager__no" data-act-no>01</span><span class="gc-pager__of" aria-hidden="true"> / </span><span class="gc-pager__total">{two(total)}</span>
+  </p>
+  <span class="gc-pager__progress" data-act-progress style={`--p:${total > 0 ? 1 / total : 0}`}></span>
+  <button class="gc-pager__step glass glass--capsule" type="button" data-step="1" aria-label={labelNext}>
+    <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6.25 3.5 4.5 4.5-4.5 4.5"></path></svg>
+  </button>
+</div>
+
+<script>
+  import { startAdapt } from '../scripts/adapt.ts';
+  import { startLens } from '../scripts/lens.ts';
+  startLens();
+  startAdapt();
+</script>

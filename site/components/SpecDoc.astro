@@ -1,0 +1,65 @@
+---
+/**
+ * A spec's document as a page: the head (what it is, what it is built from and used by),
+ * the room's slot, the document itself and the file it came from. One page for the three
+ * routes; the part that is absent is not drawn and moves nothing else.
+ */
+import Demo from '../layouts/Demo.astro';
+import Colophon from '../../chrome/components/Colophon.astro';
+import '../../chrome/styles/glass.css';
+import '../styles/chip.css';
+import '../styles/doc.css';
+import SpecRows from './SpecRows.astro';
+import { document, spec, specDocHref, specHref, title } from '../lib/specs.ts';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const self = spec(id)!;
+const { Content, headings } = document(id);
+
+const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
+// A spec with a gallery page of its own links back to it, by its name.
+const back = specHref(id) !== specDocHref(id) ? specHref(id) : null;
+---
+
+<Demo title={title(id)}>
+  <section class="doc-head">
+    <h1 class="doc-title">{title(id)}</h1>
+    {self.summary && <p class="doc-lead">{self.summary}</p>}
+    <p class="doc-meta">
+      <span class="bd-chip" data-status={self.status}>{said[self.status]}</span>
+      {self.name.toLowerCase() !== title(id).toLowerCase() && <code class="doc-meta__class">{self.name}</code>}
+      {self.size && <span>Size {self.size}</span>}
+      {self.tier && <span>{self.tier}</span>}
+      {back && <a class="doc-meta__back" href={back}>{title(id)}</a>}
+    </p>
+    <SpecRows id={id} />
+    {
+      headings.length > 0 && (
+        <nav class="doc-toc" aria-label="On this page">
+          <span class="doc-row__label">On this page</span>
+          <ul class="doc-toc__links">
+            {headings.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </section>
+
+  {/* The room: the live stage and the review bar mount here once this component has a specimen. */}
+
+  <article class="doc-body">
+    <Content />
+  </article>
+
+  <div class="doc-foot">
+    <Colophon><code class="doc-path">{self.file}</code></Colophon>
+  </div>
+</Demo>

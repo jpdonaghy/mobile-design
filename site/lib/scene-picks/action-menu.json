@@ -1,0 +1,14 @@
+{
+  "scene": "pay-period",
+  "slot": "overlay",
+  "anchor": "heading",
+  "variants": {
+    "three-dots": { "scene": "pay-period", "slot": "overlay", "anchor": "heading" },
+    "text": { "scene": "preferences", "slot": "overlay", "anchor": "top" },
+    "long-press": null,
+    "no-icons": null,
+    "links-out": { "scene": "home", "slot": "overlay", "anchor": "updates-heading" },
+    "one-unavailable": { "scene": "timecard", "slot": "overlay", "anchor": "heading" },
+    "in-a-header": { "scene": "pay-period", "slot": "overlay", "anchor": "heading" }
+  }
+}

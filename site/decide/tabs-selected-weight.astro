@@ -1,0 +1,14 @@
+---
+// The same rail of four. `same`: the chosen label keeps its weight. `bold`: it is bold, and every label holds the width of its bold form, so nothing moves when the choice changes. Press a tab.
+import './render.css';
+import TabsRail from './tabs/TabsRail.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const four = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+---
+
+<div class="dr tbs" data-option={option.id} role="group" aria-label={`Tabs, ${option.label.toLowerCase()}`}>
+  <TabsRail names={four} bold={option.id === 'bold'} />
+</div>

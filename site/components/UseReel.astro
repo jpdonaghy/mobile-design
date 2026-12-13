@@ -1,0 +1,128 @@
+---
+/**
+ * When a component fits and when it does not, as a row of phones (styles/reel.css): one case a
+ * phone, one example a render. A case from "Use it when" shows the component itself; one from
+ * "Not when" shows the component to use instead, and a case that names nothing the gallery can
+ * draw has an empty screen. Each component stands where its pick puts it on a scene, or alone
+ * (lib/scenes.ts). Under each screen is the list's name and the case, in the spec's own
+ * words (lib/use-rows.ts cuts them). Each phone has a light of its own behind it: green where
+ * the component fits, red where it does not.
+ *
+ * On every component's page (lib/screens.ts has the phone). The live views are lib/aura-views.ts's: the row is far down the
+ * page, so they are added together as the reader nears it. lib/reel.ts moves the row.
+ */
+import '../../chrome/styles/glass.css';
+import '../../chrome/styles/chrome.css';
+import '../styles/aura-tokens.css';
+import '../styles/reel.css';
+import '../styles/use-reel.css';
+import PhoneZoom from './PhoneZoom.astro';
+import { screenFor, type Screen } from '../lib/screens.ts';
+import { SCENE_SCREEN, sceneFor, type Placement } from '../lib/scenes.ts';
+import { usage, type Bit, type Row } from '../lib/use-rows.ts';
+
+interface Props {
+  /** The component the row is about. */
+  id: string;
+  /** The screen of its phones. */
+  screen: Screen;
+}
+
+const { id, screen } = Astro.props;
+const { use, not } = usage(id);
+
+interface Card {
+  kind: 'use' | 'not';
+  line: Row;
+  /** What is on the screen, when there is something to draw: on a scene when it has a pick. */
+  view?: { id: string; variant: string; screen: string; place?: Placement };
+}
+
+/** A component's variant in this row's phone: in its pick's place on a scene, or alone. */
+function view(component: string, variant: string): Card['view'] {
+  const place = sceneFor(component, variant);
+  return { id: component, variant, screen: place ? SCENE_SCREEN : screenFor(component, screen), place };
+}
+
+const cards: Card[] = [
+  ...use.map((line): Card => ({ kind: 'use', line, view: line.own ? view(id, line.own) : undefined })),
+  ...not.map((line): Card => ({ kind: 'not', line, view: line.shown ? view(line.shown.id, line.shown.variant) : undefined })),
+];
+
+const TICK = 'M3.25 8.5 6.5 11.75 12.75 4.5';
+const CROSS = 'M4.25 4.25l7.5 7.5M11.75 4.25l-7.5 7.5';
+const ARROW = 'M3 8h9.5M8.75 4.25 12.5 8l-3.75 3.75';
+const said = { use: 'Use it when', not: 'Not when' } as const;
+/** A line whole, for when its two lines on the card do not hold it. */
+const whole = (line: Row) => [...line.lead, ...line.rest].map((bit: Bit) => bit.text).join(' ').replace(/\s+/g, ' ').trim();
+---
+
+{
+  cards.length > 1 && (
+    <section
+      class="reel use-reel"
+      aria-labelledby="use-reel"
+      data-head-part="When to use it"
+      data-reel
+      data-scroll-steps={cards.length}
+      style={`--reel-n:${cards.length};--reel-screen:${(screen.w / screen.h).toFixed(4)};--reel-screen-h:${screen.h}px`}
+    >
+      {cards.map((_, i) => <span class="reel__stop" style={`--reel-i:${i}`} aria-hidden="true" />)}
+      <div class="reel__stage" data-aura-near>
+        <h2 class="head-part-label" id="use-reel">When to use it</h2>
+        <ol class="reel__row" data-reel-row>
+          {cards.map((card, i) => (
+            <li class="reel__item" data-reel-item data-kind={card.kind} data-centre={i === 0 ? '' : undefined} style={`--away:${i === 0 ? 0 : 1}`}>
+              <span class="use-reel__aura" aria-hidden="true" />
+              <div class="gc-tile glass glass--panel glass--layer reel-phone">
+                <div class="gc-tile__stage">
+                  {card.view ? (
+                    <div class="reel-phone__view" data-aura-view data-aura-lazy data-specimen={card.view.id} data-variant={card.view.variant} data-mode="tile" data-screen={card.view.screen} data-scene={card.view.place?.scene} data-slot={card.view.place?.slot} data-anchor={card.view.place?.anchor} />
+                  ) : (
+                    <svg class="use-reel__none" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d={CROSS} />
+                    </svg>
+                  )}
+                  <span class="reel-phone__veil" />
+                </div>
+                <div class="gc-tile__text reel-phone__words">
+                  <h3 class="gc-tile__label use-reel__kind">
+                    <svg class="use-reel__mark" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d={card.kind === 'use' ? TICK : CROSS} />
+                    </svg>
+                    <span>{said[card.kind]}</span>
+                  </h3>
+                  <p class="gc-tile__note reel-phone__note use-reel__case" dir="auto" title={whole(card.line)}>
+                    {card.line.lead.map((bit) => (bit.href ? <a href={bit.href}>{bit.text}</a> : bit.code ? <code>{bit.text}</code> : bit.text))}
+                    {card.line.rest.length > 0 && ' '}
+                    {card.line.rest.map((bit) =>
+                      bit.href ? (
+                        <a class="use-reel__go" href={bit.href}>
+                          {bit.text}
+                          {bit.arrow && (
+                            <svg class="use-reel__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                              <path d={ARROW} />
+                            </svg>
+                          )}
+                        </a>
+                      ) : bit.code ? (
+                        <code>{bit.text}</code>
+                      ) : (
+                        bit.text
+                      ),
+                    )}
+                  </p>
+                  {card.view && <PhoneZoom />}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import '../lib/reel.ts';
+</script>

@@ -1,0 +1,144 @@
+---
+// A filled button, a ghost button, a text button and a list row, each at rest and hovered. The
+// ones at rest also answer the real pointer. `none`: nothing changes. `tint`: 4% of the
+// control's own ink (affordance.hoverMix) mixed over its fill. `colours`: the reference's hover
+// fills: primaryHover for the filled button, sunken for the outlined one, the link tint for the
+// text button. The reference has none for a row; it takes sunken, as the outlined button does.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const states = [
+  { id: 'rest', caption: 'Rest' },
+  { id: 'hover', caption: 'Hover' },
+];
+---
+
+<div class="dr hv" data-option={option.id} role="img" aria-label={`Controls at rest and hovered, ${option.label.toLowerCase()}`}>
+  {states.map((state) => (
+    <div class="hv__col" data-shown={state.id}>
+      <p class="hv__caption">{state.caption}</p>
+      <p class="hv__c hv__filled">Continue</p>
+      <p class="hv__c hv__ghost">Back</p>
+      <p class="hv__c hv__text">Skip</p>
+      <div class="hv__c hv__row">
+        <p>Lisbon</p>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5" /></svg>
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .hv {
+    --hv-primary-hover: #26293d;
+    --hv-sunken: var(--dr-canvas);
+    --hv-link-tint: var(--aura-brand-accent-soft, #ebeefe);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    gap: 24px;
+    padding: 24px;
+  }
+  :root[data-theme='dark'] .hv {
+    --hv-primary-hover: #eceff7;
+    --hv-link-tint: var(--aura-brand-accent-soft, #1c2440);
+  }
+
+  .hv__col {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: 12px;
+  }
+  .hv__caption {
+    text-box: trim-start cap alphabetic;
+    color: var(--dr-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .hv__c {
+    --hv-fill: transparent;
+    box-sizing: border-box;
+    background-color: var(--hv-fill);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color var(--aura-dur-fast, 120ms) cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  /* md button: 48 tall, 16 at the sides, radius md. */
+  .hv__filled,
+  .hv__ghost {
+    display: flex;
+    align-items: center;
+    min-block-size: 48px;
+    padding-inline: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+  }
+  .hv__filled {
+    --hv-fill: var(--dr-action);
+    color: var(--dr-on-action);
+  }
+  .hv__ghost {
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    color: var(--dr-ink-1);
+  }
+  /* Text button: 8 at the sides, 4 above and below, radius sm. */
+  .hv__text {
+    padding: 4px 8px;
+    border-radius: var(--aura-radius-sm, 10px);
+    color: var(--dr-link);
+  }
+  /* List row: 56 tall, 20 at the sides, full bleed, a 26 chevron in the quietest ink. */
+  .hv__row {
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-block-size: 56px;
+    padding: 12px 20px;
+    box-shadow:
+      inset 0 1px 0 var(--dr-line),
+      inset 0 -1px 0 var(--dr-line);
+    color: var(--dr-ink-1);
+  }
+  .hv__row svg {
+    flex: none;
+    inline-size: 26px;
+    block-size: 26px;
+    fill: none;
+    stroke: var(--dr-ink-4);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Hovered: drawn so in the second column, and for real in the first. */
+  .hv[data-option='tint'] [data-shown='hover'] .hv__c,
+  .hv[data-option='tint'] [data-shown='rest'] .hv__c:hover {
+    background-color: color-mix(in srgb, currentColor calc(var(--aura-hover-mix, 0.04) * 100%), var(--hv-fill));
+  }
+  .hv[data-option='colours'] [data-shown='hover'] .hv__filled,
+  .hv[data-option='colours'] [data-shown='rest'] .hv__filled:hover {
+    background-color: var(--hv-primary-hover);
+  }
+  .hv[data-option='colours'] [data-shown='hover'] :is(.hv__ghost, .hv__row),
+  .hv[data-option='colours'] [data-shown='rest'] :is(.hv__ghost, .hv__row):hover {
+    background-color: var(--hv-sunken);
+  }
+  .hv[data-option='colours'] [data-shown='hover'] .hv__text,
+  .hv[data-option='colours'] [data-shown='rest'] .hv__text:hover {
+    background-color: var(--hv-link-tint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hv__c {
+      transition: none;
+    }
+  }
+</style>

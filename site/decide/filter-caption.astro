@@ -1,0 +1,92 @@
+---
+// A caption over one row of three filter chips on paper: "Pending" (on), "Approved", "Denied".
+// Chips are 32 tall pills, 14/20 type, 8 apart. `fourteen`: the caption is 14/20 medium in the second
+// ink, with 14 between its line box and the pills. `twelve`: 12/16 medium in the third ink, with 10.
+// The area is 340 wide with 20 padding (the chips need 291), drawn at 1.5 times: 510 wide, 48 tall pills.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr fc" data-option={option.id} role="img" aria-label={`Filter chips with a caption at ${option.label.toLowerCase()}`}>
+  <div class="fc__area">
+    <p class="fc__caption">Filter by status</p>
+    <div class="fc__row">
+      <p class="fc__chip" data-on>
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+          <path d="M0.75 5.25L3.75 8.25L9.25 1.75" />
+        </svg>
+        Pending
+      </p>
+      <p class="fc__chip">Approved</p>
+      <p class="fc__chip">Denied</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .fc {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .fc__area {
+    zoom: 1.5;
+    box-sizing: border-box;
+    inline-size: 340px;
+    padding: 20px;
+    background: var(--dr-paper);
+  }
+  .fc__caption {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+    margin-block-end: 14px;
+  }
+  .fc[data-option='twelve'] .fc__caption {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--dr-ink-3);
+    margin-block-end: 10px;
+  }
+  .fc__row {
+    display: flex;
+    gap: 8px;
+  }
+  .fc__chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 32px;
+    padding-inline: 19px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fc__chip[data-on] {
+    padding-inline: 12px;
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  .fc__chip svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

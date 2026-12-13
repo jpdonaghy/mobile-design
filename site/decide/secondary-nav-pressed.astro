@@ -1,0 +1,18 @@
+---
+// Two rails: the chosen tab pressed, then another tab pressed. The wash is 6% of the primary
+// ink. `whole`: round on all four corners, the bar running past its two bottom corners.
+// `square`: round on top, square at the foot. `above`: round on all four, ending at the bar.
+import './render.css';
+import TabsBase from './tabs/TabsBase.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const names = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+const press = option.id === 'square' || option.id === 'above' ? option.id : 'whole';
+---
+
+<div class="dr tp" data-option={option.id} role="group" aria-label={`A pressed tab, ${option.label.toLowerCase()}`}>
+  <div class="tp__col"><TabsBase names={names} selected={0} pressed={0} press={press} /></div>
+  <div class="tp__col"><TabsBase names={names} selected={0} pressed={1} press={press} /></div>
+</div>

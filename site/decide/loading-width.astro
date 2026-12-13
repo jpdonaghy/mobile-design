@@ -1,0 +1,230 @@
+---
+// Two md buttons side by side, at rest and loading. Loading, per the spec: the label gives way to
+// an 18 px spinner (stroke 2) in the label colour at 45%, a filled button's fill drops to 60%, the
+// outlined one is unchanged. `shrink`: a button with no icon becomes the spinner and its padding,
+// and its neighbour moves. `keep`: the spinner sits centred where the label was; nothing moves.
+// The resting row is live: pressing the first button loads it for two seconds.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr ld" data-option={option.id} role="group" aria-label={`A loading button that ${option.label.toLowerCase()}`}>
+  <p class="ld__caption">Rest</p>
+  <div class="ld__row">
+    <button type="button" class="ld__btn ld__filled" data-ld-live>
+      <span class="ld__label">Save changes</span>
+      <span class="ld__spinner" aria-hidden="true"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" /></svg></span>
+    </button>
+    <span class="ld__btn ld__outlined" aria-hidden="true"><span class="ld__label">Cancel</span></span>
+  </div>
+  <p class="ld__caption" aria-hidden="true">Loading</p>
+  <div class="ld__row" aria-hidden="true">
+    <span class="ld__btn ld__filled" data-loading>
+      <span class="ld__label">Save changes</span>
+      <span class="ld__spinner"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" /></svg></span>
+    </span>
+    <span class="ld__btn ld__outlined"><span class="ld__label">Cancel</span></span>
+  </div>
+</div>
+
+<script>
+  // Two seconds of loading on press. The width eases with weight in `shrink`; under reduced motion
+  // it jumps. Bound per page; torn down before the next swap.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let controller: AbortController | undefined;
+
+  function mark(button: HTMLElement, on: boolean) {
+    button.toggleAttribute('data-loading', on);
+    button.setAttribute('aria-disabled', String(on));
+  }
+
+  function set(button: HTMLElement, on: boolean) {
+    const shrink = button.closest<HTMLElement>('[data-option]')?.dataset.option === 'shrink';
+    if (!shrink || reduce.matches) {
+      button.style.removeProperty('inline-size');
+      mark(button, on);
+      return;
+    }
+    // Measure both ends, then ease between them.
+    const from = button.getBoundingClientRect().width;
+    button.style.removeProperty('inline-size');
+    mark(button, on);
+    const to = button.getBoundingClientRect().width;
+    button.style.inlineSize = `${from}px`;
+    button.getBoundingClientRect();
+    button.style.inlineSize = `${to}px`;
+    const done = (event: TransitionEvent) => {
+      if (event.propertyName !== 'inline-size') return;
+      button.removeEventListener('transitionend', done);
+      if (button.style.inlineSize === `${to}px`) button.style.removeProperty('inline-size');
+    };
+    button.addEventListener('transitionend', done);
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    const timers = new Set<number>();
+    signal.addEventListener('abort', () => timers.forEach((t) => clearTimeout(t)));
+    for (const button of document.querySelectorAll<HTMLElement>('[data-ld-live]')) {
+      button.addEventListener(
+        'click',
+        () => {
+          if (button.hasAttribute('data-loading')) return;
+          set(button, true);
+          const timer = window.setTimeout(() => {
+            timers.delete(timer);
+            set(button, false);
+          }, 2000);
+          timers.add(timer);
+        },
+        { signal },
+      );
+    }
+  });
+  document.addEventListener('astro:before-swap', () => controller?.abort());
+</script>
+
+<style>
+  .ld {
+    display: grid;
+    align-content: center;
+    gap: 8px;
+    padding: 24px;
+  }
+  .ld__caption {
+    color: var(--dr-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+  .ld__caption:first-child {
+    text-box: trim-start cap alphabetic;
+  }
+  .ld__row + .ld__caption {
+    margin-block-start: 16px;
+  }
+  .ld__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* md button: 48 tall, 16 at the sides, label 16/24 500, radius md. Label and spinner share
+     one cell, so with the label there the button keeps the label's width. */
+  .ld__btn {
+    --ld-fill: transparent;
+    --ld-ink: var(--dr-ink-1);
+    position: relative;
+    box-sizing: border-box;
+    display: inline-grid;
+    grid-template-areas: 'c';
+    place-items: center;
+    min-block-size: 48px;
+    margin: 0;
+    padding: 0 16px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--aura-radius-md, 14px);
+    background-color: var(--ld-fill);
+    color: var(--ld-ink);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      inline-size var(--aura-dur-slow, 320ms) var(--aura-standard, cubic-bezier(0.4, 0, 0.2, 1)),
+      background-color var(--aura-dur-fast, 120ms) var(--aura-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1));
+  }
+  .ld__filled {
+    --ld-fill: var(--dr-action);
+    --ld-ink: var(--dr-on-action);
+  }
+  .ld__outlined {
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+  }
+  .ld__label,
+  .ld__spinner {
+    grid-area: c;
+    transition: opacity var(--aura-dur-base, 180ms) var(--aura-settle, cubic-bezier(0.05, 0.7, 0.1, 1));
+  }
+  .ld__spinner {
+    display: block;
+    inline-size: 18px;
+    block-size: 18px;
+    opacity: 0;
+    color: color-mix(in srgb, var(--ld-ink) 45%, transparent);
+  }
+  .ld__spinner svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 34 60;
+    animation: ld-turn 0.9s linear infinite;
+  }
+  @keyframes ld-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* Loading. */
+  .ld__filled[data-loading] {
+    background-color: color-mix(in srgb, var(--dr-action) 60%, transparent);
+  }
+  .ld__btn[data-loading] .ld__label {
+    opacity: 0;
+    transition-timing-function: var(--aura-accelerate, cubic-bezier(0.4, 0, 1, 1));
+  }
+  .ld__btn[data-loading] .ld__spinner {
+    opacity: 1;
+  }
+  /* Shrink: the label leaves the cell, so the button closes round the spinner. */
+  .ld[data-option='shrink'] .ld__btn[data-loading] .ld__label {
+    position: absolute;
+    inset-inline-start: 16px;
+    inset-block-start: 12px;
+  }
+
+  /* The live one: a light tint on hover, the press fill while held, the ring outside. */
+  button.ld__btn {
+    cursor: pointer;
+  }
+  button.ld__btn[data-loading] {
+    cursor: default;
+  }
+  button.ld__filled:hover:not([data-loading]) {
+    background-color: color-mix(in srgb, var(--ld-ink) calc(var(--aura-hover-mix, 0.04) * 100%), var(--ld-fill));
+  }
+  button.ld__filled:active:not([data-loading]) {
+    background-color: var(--aura-brand-press, #393d50);
+    transition-duration: 0ms;
+  }
+  button.ld__btn:focus-visible {
+    outline: 2px solid var(--dr-focus);
+    outline-offset: 2px;
+  }
+  button.ld__btn[data-loading]:focus-visible {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ld__btn,
+    .ld__label,
+    .ld__spinner {
+      transition: none;
+    }
+    .ld__spinner svg {
+      animation: none;
+    }
+  }
+</style>

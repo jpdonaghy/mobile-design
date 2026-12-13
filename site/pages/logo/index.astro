@@ -1,0 +1,239 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import { right, svg, SEATS, type Form } from '../../lib/logo.ts';
+import LogoStudy from '../../LogoStudy.astro';
+import { sign, type Flow, type Treatment } from '../../lib/sign.ts';
+import { detailFor, fan, LOGO, type Fan } from '../../lib/logo-fan.ts';
+import '../../styles/logo-fan.css';
+
+/** The fan of dots, six ways. A letter each, so one can be named. */
+const fans: { fan: Fan; name: string; note: string }[] = [
+  { fan: 'even', name: 'Even', note: 'Five spokes, every dot the same' },
+  { fan: 'bloom', name: 'Bloom', note: 'The dots grow as they go out' },
+  { fan: 'leaving', name: 'Leaving', note: 'The dots shrink as they go out' },
+  { fan: 'ramps', name: 'Ramps', note: 'Each spoke runs through its colour' },
+  { fan: 'hours', name: 'Hours', note: 'Four spokes on the hours, and the pivot' },
+  { fan: 'arcs', name: 'Arcs', note: 'The colours run round, a ring each' },
+];
+const fanSizes = [48, 32, 24, 16];
+
+/** What is set with the word, the plainest first. Each of them of one colour is in the first of the five. */
+const treatments: { treatment: Treatment; name: string; note: string }[] = [
+  { treatment: 'bare', name: 'Bare', note: 'The word and nothing else' },
+  { treatment: 'initial', name: 'Initial', note: 'The A in the first colour' },
+  { treatment: 'ground', name: 'Ground', note: 'The word in white on the colour' },
+  { treatment: 'shade', name: 'Shade', note: 'The word again behind itself, as a sign painter shades a letter' },
+  { treatment: 'under', name: 'Underline', note: 'A brush stroke beneath: the face’s own dash, drawn out' },
+  { treatment: 'disc', name: 'Disc', note: 'A circle behind the A' },
+  { treatment: 'lines', name: 'Lines', note: 'Five lines beside the A' },
+  { treatment: 'dots', name: 'Dots', note: 'Lines of dots beside the A' },
+];
+/** The colours white letters can be read on: all but the yellow. */
+const grounds = [0, 1, 3, 4];
+
+/** How closely the lines keep to the A's side. */
+/** How far the header's lockup is lowered from the pill's centre line, in pixels. */
+const drops: { drop: number; note: string }[] = [
+  { drop: 0, note: 'On the centre line, as it was' },
+  { drop: 2, note: 'Lowered 2px' },
+  { drop: 3, note: 'Lowered 3px' },
+];
+const flows: { flow: Flow; note: string }[] = [
+  { flow: 'traced', note: 'Every corner followed, as it was' },
+  { flow: 'smooth', note: 'Smoothed' },
+  { flow: 'smoother', note: 'Smoother still' },
+];
+
+/* ------------------------------------------------ before: the name set in type */
+
+const BOX = 64;
+/** A capital of the sandbox's bold face is this share of its size tall, and this far from the next letter. */
+const CAP = 0.709;
+const BEARING = 0.01;
+/** How much closer than the typeface's own spacing the word is set, as a share of its size. */
+const TRACK = -0.02;
+
+/**
+ * The drawn mark set as the word: its letter is the word's first, so the rest follows at the
+ * letter's own size, on its baseline, as close as the typeface would set it.
+ */
+function word(size: number, form: Form): string {
+  const { x, y, h, w } = SEATS.right;
+  const px = size / BOX;
+  const type = (h * px) / CAP;
+  const under = (BOX - y - h) * px;
+  const after = (BOX - x - w) * px - type * (BEARING + TRACK);
+  const mark = svg(right({ form }), size).replace('<svg ', `<svg style="margin:0 ${(-after).toFixed(2)}px ${(-under).toFixed(2)}px 0" `);
+  return `<span class="demo-logo__word" style="font-size:${type.toFixed(2)}px;letter-spacing:${TRACK}em" role="img" aria-label="Aura">${mark}<span aria-hidden="true">ura</span></span>`;
+}
+
+const typed: { form: Form; note: string }[] = [
+  { form: 'open', note: 'In type, the A without its bar' },
+  { form: 'type', note: 'In type, as the typeface draws it' },
+];
+---
+
+<Demo title="Logo">
+  <div class="demo-logo">
+    <h1 class="demo-unseen">Logo studies</h1>
+
+    <section class="fan-study" aria-labelledby="fan-study">
+      <div class="demo-logo__words">
+        <h2 id="fan-study">A fan of dots</h2>
+        <p>No letter. Dots from nine o’clock round to twelve.</p>
+      </div>
+      <ol class="fan-study__grid">
+        {
+          fans.map(({ fan: kind, name, note }, i) => (
+            <li class="fan-card" data-fan={kind}>
+              <p class="fan-card__name">
+                <span class="fan-card__letter">{String.fromCharCode(65 + i)}</span>
+                <span>{name}</span>
+                {kind === LOGO && <span class="fan-card__pick">In the header</span>}
+              </p>
+              <span class="fan-card__hero" set:html={fan(kind, 176, {}, `${name}, the fan`)} />
+              <span class="fan-card__sizes">
+                {
+                  fanSizes.map((size) => (
+                    <span>
+                      <Fragment set:html={fan(kind, size, { detail: detailFor(size) })} />
+                      <small>{size}</small>
+                    </span>
+                  ))
+                }
+              </span>
+              <span class="fan-card__uses">
+                <span class="fan-card__use">
+                  <span class="demo-logo__pill gc-wordmark glass glass--capsule fan-pill">
+                    <span class="gc-wordmark__mark" set:html={fan(kind, 22, { detail: 'small' })} />
+                    <span class="gc-wordmark__title">Sheet</span>
+                    <span class="fan-pill__section">Variants</span>
+                  </span>
+                </span>
+                <span class="fan-card__use demo-logo-light">
+                  <Fragment set:html={fan(kind, 40)} />
+                  <Fragment set:html={fan(kind, 40, { plain: true })} />
+                </span>
+              </span>
+              <p class="fan-card__note">{note}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <LogoStudy
+      treatment="lines"
+      title="With lines"
+      words="The name in SignPainter, with five lines beside its A: down the stroke, out past the tip of the bar in one curve, and down to the foot, each a little shorter than the one before. The face is named, not copied: a machine without it shows another cursive."
+      smaller="Three lines for five as it gets smaller"
+    >
+      <figure class="demo-logo__cell demo-logo__cell--full">
+        <span class="demo-logo__sizes demo-logo__sizes--apart">
+          {
+            drops.map(({ drop, note }) => (
+              <span>
+                <span class="demo-logo__pill gc-wordmark glass glass--capsule" style={`--demo-lockup-drop:${drop}px`}>
+                  <span class="gc-wordmark__mark">
+                    <span class="demo-lockup" set:html={sign(20, { treatment: 'lines', detail: 'small', seated: true })} />
+                  </span>
+                  <span class="gc-wordmark__title">Design</span>
+                </span>
+                <small>{note}</small>
+              </span>
+            ))
+          }
+        </span>
+        <figcaption>How high the name sits in the header’s pill</figcaption>
+      </figure>
+      <figure class="demo-logo__cell demo-logo__cell--full">
+        <span class="demo-logo__sizes demo-logo__sizes--apart">
+          {
+            flows.map(({ flow, note }) => (
+              <span>
+                <Fragment set:html={sign(150, { treatment: 'lines', alone: true, flow })} />
+                <small>{note}</small>
+              </span>
+            ))
+          }
+        </span>
+        <figcaption>How closely the lines keep to the A’s side</figcaption>
+      </figure>
+    </LogoStudy>
+
+    <section class="demo-logo__study">
+      <div class="demo-logo__words">
+        <h2>All the treatments</h2>
+        <p>The same word eight ways, the plainest first. Each is shown large, then small, then as the letter alone.</p>
+      </div>
+      <div class="demo-logo__board">
+        {
+          treatments.map(({ treatment, name, note }) => (
+            <figure class="demo-logo__cell demo-logo__cell--wide">
+              <span class="demo-logo__stack">
+                <Fragment set:html={sign(112, { treatment }, 'Aura')} />
+                <span class="demo-logo__row">
+                  <Fragment set:html={sign(40, { treatment })} />
+                  <Fragment set:html={sign(24, { treatment, detail: 'small' })} />
+                  <Fragment set:html={sign(40, { treatment, alone: true })} />
+                  <Fragment set:html={sign(20, { treatment, alone: true, detail: 'small' })} />
+                </span>
+              </span>
+              <figcaption>
+                {name}. {note}
+              </figcaption>
+            </figure>
+          ))
+        }
+        <figure class="demo-logo__cell demo-logo__cell--full">
+          <span class="demo-logo__stack">
+            <span class="demo-logo__four">{grounds.map((tone) => <Fragment set:html={sign(46, { treatment: 'ground', tone })} />)}</span>
+            <span class="demo-logo__four">{grounds.map((tone) => <Fragment set:html={sign(46, { treatment: 'ground', tone, alone: true })} />)}</span>
+          </span>
+          <figcaption>Ground, on each colour that white can be read on</figcaption>
+        </figure>
+        <figure class="demo-logo__cell demo-logo__cell--full demo-logo-dark">
+          <span class="demo-logo__four">{treatments.map(({ treatment }) => <Fragment set:html={sign(48, { treatment })} />)}</span>
+          <figcaption>All of them on dark</figcaption>
+        </figure>
+        <figure class="demo-logo__cell demo-logo__cell--full demo-logo-light">
+          <span class="demo-logo__four">{treatments.map(({ treatment }) => <Fragment set:html={sign(48, { treatment })} />)}</span>
+          <figcaption>All of them on light</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <LogoStudy
+      treatment="dots"
+      title="With dots"
+      words="Dots where the lines are. The A’s left side is traced, and each line of dots runs beside it: down the stroke, round the tip of the bar, in to the leg."
+      smaller="Fewer, larger dots as it gets smaller"
+    >
+      <figure class="demo-logo__cell demo-logo__cell--wide">
+        <Fragment set:html={sign(112, { alone: true })} />
+        <figcaption>Ten dots to a line · used here</figcaption>
+      </figure>
+      <figure class="demo-logo__cell demo-logo__cell--wide">
+        <Fragment set:html={sign(112, { alone: true, detail: 'fine' })} />
+        <figcaption>Or twelve, smaller</figcaption>
+      </figure>
+    </LogoStudy>
+
+    <section class="demo-logo__study">
+      <div class="demo-logo__words">
+        <h2>Before, in type</h2>
+        <p>The last round, for comparison: the same dots, and the name set in the system’s typeface.</p>
+      </div>
+      <div class="demo-logo__board">
+        {
+          typed.map(({ form, note }) => (
+            <figure class="demo-logo__cell demo-logo__cell--wide">
+              <Fragment set:html={word(88, form)} />
+              <figcaption>{note}</figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Demo>

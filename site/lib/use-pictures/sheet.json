@@ -1,0 +1,6 @@
+{
+  "use": ["half", "fit-content"],
+  "instead": {
+    "action-sheet": "destructive"
+  }
+}

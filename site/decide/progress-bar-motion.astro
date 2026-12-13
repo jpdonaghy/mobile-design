@@ -1,0 +1,112 @@
+---
+// One bar as built (10 high, the first chart colour on the muted surface), taking a new value
+// every 1.2 s on a 4.8 s loop: 20%, 45%, 70%, 100%, then back to 20%. `jump`, as built: the fill
+// is at the new value at once. `move`: the fill travels there in 360 ms on
+// cubic-bezier(0.2, 0.7, 0.2, 1), the motion rules' ease out. Both loops start together.
+// Reduced motion: at rest, 70% full. The bar's paper shadow is left out of both.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr pm" data-option={option.id} role="img" aria-label={`A progress bar taking new values, on a loop: ${option.label.toLowerCase()}`}>
+  <div class="pm__stage">
+    <p class="pm__words">Uploading</p>
+    <div class="pm__track"><div class="pm__fill"></div></div>
+  </div>
+</div>
+
+<style>
+  .pm {
+    --pm-fill: var(--aura-charts-categorical-series1, #6487e3);
+    padding: 16px;
+  }
+  :root[data-theme='dark'] .pm {
+    --pm-fill: var(--aura-charts-categorical-series1, #a8bfff);
+  }
+  .pm__stage {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    min-block-size: 120px;
+    padding: 20px 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-paper);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+  .pm__words {
+    margin-block-end: 6px;
+    color: var(--dr-ink-1);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .pm__track {
+    block-size: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+  }
+  .pm__fill {
+    inline-size: 70%;
+    block-size: 100%;
+    border-radius: 999px;
+    background: var(--pm-fill);
+  }
+  .pm[data-option='jump'] .pm__fill {
+    animation: pm-jump 4.8s step-end infinite;
+  }
+  .pm[data-option='move'] .pm__fill {
+    animation: pm-move 4.8s linear infinite;
+  }
+
+  /* Each value holds for a quarter of the loop. */
+  @keyframes pm-jump {
+    0% {
+      inline-size: 20%;
+    }
+    25% {
+      inline-size: 45%;
+    }
+    50% {
+      inline-size: 70%;
+    }
+    75%,
+    100% {
+      inline-size: 100%;
+    }
+  }
+  /* 360 ms is 7.5% of the loop: each quarter opens with the move, then holds. */
+  @keyframes pm-move {
+    0% {
+      inline-size: 100%;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    7.5%,
+    25% {
+      inline-size: 20%;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    32.5%,
+    50% {
+      inline-size: 45%;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    57.5%,
+    75% {
+      inline-size: 70%;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    82.5%,
+    100% {
+      inline-size: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pm[data-option] .pm__fill {
+      animation: none;
+    }
+  }
+</style>

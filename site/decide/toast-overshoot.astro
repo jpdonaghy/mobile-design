@@ -1,0 +1,101 @@
+---
+// A neutral toast arriving at the bottom of a small stage, on a 4.2 s loop: arrive 260 ms, hold
+// about 2 s, leave 140 ms (linear, opacity only), pause. Toast: surfaces.inverse fill, 1 px
+// ink.onInverse at 8%, radius lg, level 2 shadow, 16 and 12 padding, a 20 bell in dark
+// ink.secondary, 12 gap, message 16/24 400 in ink.onInverse. Enter: opacity 0 to 1, scale 0.97 to
+// 1, 10 px up. `overshoot`, its spec: cubic-bezier(0.34, 1.32, 0.48, 1). `settle`: the motion
+// rules' decelerate, cubic-bezier(0, 0, 0.2, 1). Reduced motion: at rest.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr to" data-option={option.id} role="img" aria-label={`A toast arriving, on a loop: ${option.label.toLowerCase()}`}>
+  <div class="to__stage">
+    <div class="to__toast">
+      <svg class="to__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path fill="currentColor" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"></path>
+      </svg>
+      <span class="to__text">Link copied</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .to {
+    padding: 16px;
+  }
+  .to__stage {
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    block-size: 200px;
+    padding: 16px 16px 24px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-paper);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    overflow: hidden;
+  }
+  .to__toast {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    inline-size: 100%;
+    max-inline-size: 280px;
+    padding: 12px 16px;
+    border-radius: var(--aura-radius-lg, 20px);
+    background: var(--aura-surfaces-inverse, #121524);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 4px #0f121a0d, 0 6px 18px #0f121a0f;
+    color: var(--aura-ink-on-inverse, #ffffff);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    animation: to-loop 4.2s linear infinite;
+  }
+  :root[data-theme='dark'] .to__toast {
+    background: var(--aura-surfaces-inverse, #26293d);
+  }
+  .to__icon {
+    flex: none;
+    color: #dcdfe9;
+  }
+
+  /* 0 to 6.2% is 260 ms; hold to 39.5%; 140 ms out ends at 42.9%; the rest is the pause. */
+  .to[data-option='overshoot'] {
+    --to-ease: cubic-bezier(0.34, 1.32, 0.48, 1);
+  }
+  .to[data-option='settle'] {
+    --to-ease: cubic-bezier(0, 0, 0.2, 1);
+  }
+  @keyframes to-loop {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      animation-timing-function: var(--to-ease);
+    }
+    6.2% {
+      opacity: 1;
+      transform: none;
+      animation-timing-function: linear;
+    }
+    39.5% {
+      opacity: 1;
+      transform: none;
+      animation-timing-function: linear;
+    }
+    42.9%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .to__toast {
+      animation: none;
+    }
+  }
+</style>

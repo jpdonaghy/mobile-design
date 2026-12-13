@@ -1,0 +1,127 @@
+/*
+ * Demo only: the black hole study (lab/blackhole). The scene is lib/blackhole.ts's, on a canvas
+ * that keeps to the window; over it, a page's title and the gallery's cards, so the scene can be
+ * judged as a backdrop. The site's own page, so literal sizes are fine.
+ */
+
+.bh-scene {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bh {
+  position: relative;
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------------ title */
+
+/* The first window: the title at the start, where a component's page has its name. */
+.bh-first {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-block-size: max(100svh, 560px);
+  padding: calc(var(--chrome-masthead-h) + 70px) 6vw 0;
+}
+
+.bh-name {
+  margin: 0;
+  color: var(--chrome-ink);
+  font-size: clamp(52px, 6.4vw, 112px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  text-box: trim-both cap alphabetic;
+}
+
+.bh-line {
+  max-inline-size: 30ch;
+  text-wrap: pretty;
+  margin: 24px 0 0;
+  color: var(--chrome-ink-2);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+/* Cards that come up over the hole as the page scrolls: four across on a wide window, two by
+   two on a narrower one, one column on a phone. */
+.bh-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 340px));
+  justify-content: end;
+  gap: 3vw;
+  padding: 14vh 6vw 52vh;
+}
+
+.bh-card {
+  block-size: 236px;
+}
+
+.bh-card__stage {
+  display: grid;
+  place-items: center;
+}
+
+.bh-choices {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-ink) 6%, transparent);
+}
+
+.bh-choice {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  block-size: 36px;
+  padding: 0 14px;
+  border-radius: var(--chrome-radius-pill);
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  text-decoration: none;
+  transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out), color var(--chrome-dur-fast) var(--chrome-ease-out);
+}
+
+.bh-choice:hover {
+  color: var(--chrome-ink);
+}
+
+.bh-choice[aria-current='true'] {
+  background: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+  color: var(--chrome-ink);
+}
+
+.bh-choice:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+@media (max-width: 1239px) {
+  .bh-cards {
+    grid-template-columns: repeat(2, minmax(0, 340px));
+  }
+}
+
+@media (max-width: 720px) {
+  .bh-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8vh;
+    padding-block-start: 8vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-choice {
+    transition: none;
+  }
+}

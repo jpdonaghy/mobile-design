@@ -1,0 +1,97 @@
+---
+// A fragment of a sheet. Titles are the primary ink in both options. `two`: every quiet line
+// is the secondary ink. `ladder`: help steps down to the tertiary, kicker and meta to the
+// quaternary. Follows the page's theme.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr ti" data-option={option.id} role="img" aria-label={`A sheet with ${option.label.toLowerCase()} for its quiet text`}>
+  <p class="ti__kicker">Payment details</p>
+  <div class="ti__row">
+    <div class="ti__words">
+      <p class="ti__title">Quarterly rent</p>
+      <p class="ti__second">From your main account</p>
+    </div>
+    <p class="ti__meta">2 days ago</p>
+  </div>
+  <div class="ti__field">
+    <p class="ti__label">Reference</p>
+    <p class="ti__input">March rent</p>
+    <p class="ti__help">Shown on their statement.</p>
+  </div>
+</div>
+
+<style>
+  .ti {
+    --ti-kicker: var(--dr-ink-2);
+    --ti-second: var(--dr-ink-2);
+    --ti-meta: var(--dr-ink-2);
+    --ti-help: var(--dr-ink-2);
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+  .ti[data-option='ladder'] {
+    --ti-kicker: var(--dr-ink-4);
+    --ti-meta: var(--dr-ink-4);
+    --ti-help: var(--dr-ink-3);
+  }
+
+  /* The padding is to the letters: the first line's capitals, the last line's baseline. */
+  .ti__kicker {
+    text-box: trim-start cap alphabetic;
+    color: var(--ti-kicker);
+    font-weight: 500;
+  }
+  .ti__row {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block-end: 16px;
+    box-shadow: inset 0 -1px 0 var(--dr-line);
+  }
+  .ti__title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .ti__second {
+    color: var(--ti-second);
+  }
+  .ti__meta {
+    padding-block-start: 4px;
+    color: var(--ti-meta);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .ti__field {
+    display: grid;
+    gap: 6px;
+  }
+  .ti__label {
+    font-weight: 500;
+  }
+  .ti__input {
+    padding: 10px 14px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .ti__help {
+    text-box: trim-end cap alphabetic;
+    color: var(--ti-help);
+    font-size: 12px;
+    line-height: 16px;
+  }
+</style>

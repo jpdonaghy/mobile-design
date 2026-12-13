@@ -1,0 +1,15 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'footer'>;
+
+const { class: className, ...rest } = Astro.props;
+---
+
+{/* The foot of a page: a hairline, then a line of text at each end. The default slot is the start's, `end` the end's. */}
+<footer class:list={['gc-colophon', className]} {...rest}>
+  <div class="gc-colophon__start"><slot /></div>
+  {Astro.slots.has('end') && <div class="gc-colophon__end"><slot name="end" /></div>}
+</footer>

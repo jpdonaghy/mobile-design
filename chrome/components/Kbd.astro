@@ -1,0 +1,13 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+
+interface Props {
+  /** Set when the chip sits on glass already: it draws a flat well instead of more glass. */
+  flat?: boolean;
+}
+
+const { flat = false } = Astro.props;
+---
+
+<kbd class:list={['gc-kbd', flat ? 'gc-kbd--flat' : 'glass glass--chip']}><slot /></kbd>

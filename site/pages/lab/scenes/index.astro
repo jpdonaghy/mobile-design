@@ -1,0 +1,58 @@
+---
+/**
+ * A study: every scene (packages/aura_gallery/lib/scenes/), each in a phone, plain, with its
+ * name; beside it, its slots as chips. A chip lights its slot with the scene's own component
+ * there, and the rest of the screen washes back; the chip again puts the scene back plain. This
+ * is where scenes are reviewed before a component's page uses one (lib/scenes.ts).
+ * `?wash=<0 to 1>` sets how far the rest washes back.
+ */
+import Demo from '../../../layouts/Demo.astro';
+import '../../../../chrome/styles/glass.css';
+import '../../../../chrome/styles/chrome.css';
+import '../../../styles/aura-tokens.css';
+import '../../../styles/lab-scenes.css';
+import { allScenes, SCENE_SCREEN } from '../../../lib/scenes.ts';
+import { title } from '../../../lib/specs.ts';
+
+const scenes = allScenes().map((scene) => ({
+  ...scene,
+  // The overlay is empty until a page puts something there: nothing to light here.
+  slots: scene.slots.flatMap((slot) => (slot.component ? [{ id: slot.id, component: title(slot.component) || slot.component }] : [])),
+}));
+---
+
+<Demo title="Scenes" word="quiet">
+  <div class="ls">
+    <header class="ls__head">
+      <h1 class="ls__title">Scenes</h1>
+    </header>
+
+    <ul class="ls__list">
+      {
+        scenes.map((scene) => (
+          <li class="ls__scene" data-scene-card>
+            <article class="gc-tile glass glass--panel glass--layer ls-phone">
+              <div class="gc-tile__stage">
+                <div class="ls-phone__view" data-aura-view data-scene={scene.id} data-mode="tile" data-screen={SCENE_SCREEN} />
+              </div>
+              <div class="gc-tile__text ls-phone__words">
+                <h2 class="gc-tile__label">{scene.name}</h2>
+              </div>
+            </article>
+            <div class="ls__slots" role="group" aria-label={scene.name}>
+              {scene.slots.map((slot) => (
+                <button class="ls__slot" type="button" data-scene-slot={slot.id} aria-pressed="false" title={slot.component}>
+                  {slot.id}
+                </button>
+              ))}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Demo>
+
+<script>
+  import '../../../lib/lab-scenes.ts';
+</script>

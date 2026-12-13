@@ -1,0 +1,27 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import devEndpoints from './tools/dev-endpoints.mjs';
+import { hastSpecs, mdastSpecs } from './site/lib/spec-markdown.mjs';
+
+// The site lives in ./site. The glass chrome kit (components, styles, scripts, tokens)
+// sits in ./chrome and is imported by relative path, exactly as a host would.
+//
+// `base` imitates the production host: a sub-path on object storage that serves exact
+// keys only. Every demo link is built in site/lib/paths.ts and ends in index.html.
+export default defineConfig({
+  srcDir: './site',
+  publicDir: './site/public',
+  outDir: './dist',
+  base: '/sub/path',
+  output: 'static',
+  trailingSlash: 'ignore',
+  build: { format: 'directory' },
+  devToolbar: { enabled: false },
+  // The spec documents are Markdown pages: see site/lib/spec-markdown.mjs.
+  markdown: { syntaxHighlight: false, processor: satteri({ mdastPlugins: [mdastSpecs({ base: '/sub/path' })], hastPlugins: [hastSpecs()] }) },
+  server: { port: 4321 },
+  // The pinned Flutter SDK and Dart's build folders are large and are never the site's source.
+  vite: { server: { watch: { ignored: ['**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**'] } } },
+  integrations: [devEndpoints()],
+});

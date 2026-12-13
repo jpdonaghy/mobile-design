@@ -1,0 +1,128 @@
+---
+/**
+ * A study, kept as the place to try them one at a time: the gallery's ways of moving, each
+ * behind a switch. The word's dots on the graphics card, the word letting go as the page
+ * scrolls, cards that rise into view, and a wheel with weight. They began here and are on
+ * every page now (the owner's pick); a switch here puts one back as it was,
+ * until the page is left. `?dots=canvas`, `?release=off`, `?reveal=off` and `?wheel=off`
+ * do the same on any page. (A fifth, the pointer carrying the dots, was tried and dropped.)
+ *
+ * It is also where the dots' colours are tried: their own list, or a set of the design
+ * system's palette (lib/palette.ts). `?colours=<set>` does the same on any page.
+ */
+import Demo from '../../../layouts/Demo.astro';
+import { pickedDots } from '../../../lib/dot-pick.ts';
+import { DOT_SETS } from '../../../lib/palette.ts';
+import '../../../../chrome/styles/glass.css';
+import '../../../../chrome/styles/chrome.css';
+import '../../../styles/lab-motion.css';
+
+interface Way {
+  id: 'gpu' | 'scroll' | 'reveal' | 'wheel';
+  name: string;
+  line: string;
+  /** The numbers it shows while it runs. */
+  reads: string[];
+  /** Its icon, on a 20 by 20 grid. */
+  icon: string;
+}
+
+const ways: Way[] = [
+  {
+    id: 'gpu',
+    name: 'Dots',
+    line: 'Every dot is drawn again on every frame.',
+    reads: ['dots', 'cost'],
+    icon: '<circle cx="5.5" cy="6" r="1.25"/><circle cx="10" cy="6" r="1.25"/><circle cx="14.5" cy="6" r="1.25"/><circle cx="5.5" cy="10.5" r="1.25"/><circle cx="10" cy="10.5" r="1.25"/><circle cx="14.5" cy="10.5" r="1.25"/><circle cx="7.75" cy="15" r="1.25"/><circle cx="12.25" cy="15" r="1.25"/>',
+  },
+  {
+    id: 'scroll',
+    name: 'Scroll',
+    line: 'Scroll down and the word lets go. Scroll back and it gathers.',
+    reads: ['free'],
+    icon: '<path d="M10 3.5v13M5.75 7.75 10 3.5l4.25 4.25M5.75 12.25 10 16.5l4.25-4.25"/>',
+  },
+  {
+    id: 'reveal',
+    name: 'Cards',
+    line: 'Each card rises as it comes into view.',
+    reads: [],
+    icon: '<rect x="4" y="8.5" width="12" height="8" rx="2.5"/><path d="M10 6V2.75M7.5 4.75 10 2.25l2.5 2.5"/>',
+  },
+  {
+    id: 'wheel',
+    name: 'Wheel',
+    line: 'The page keeps some weight when the wheel turns.',
+    reads: [],
+    icon: '<rect x="5.5" y="2.5" width="9" height="15" rx="4.5"/><path d="M10 5.75v3"/>',
+  },
+];
+
+/** Where the dots take their colours from: their own list first, then the palette's sets. Each
+    shows its five colours, the first at the top and on round the clock. */
+const sets = [
+  { id: '', name: 'Now', colours: pickedDots()?.map((prop) => `var(${prop})`) ?? [1, 2, 3, 4, 5].map((n) => `var(--logo-${n})`) },
+  ...Object.entries(DOT_SETS).map(([id, set]) => ({ id, name: set.name, colours: set.rings.map((token) => `var(${token})`) })),
+];
+const SPOTS = [
+  [10, 4],
+  [15.7, 8.15],
+  [13.5, 14.85],
+  [6.5, 14.85],
+  [4.3, 8.15],
+] as const;
+---
+
+<Demo title="Motion" word="full">
+  <div class="ms" data-ms>
+    <!-- The word has the first window to itself, and the scroll after it to let go in. -->
+    <section class="ms-hero">
+      <div class="ms-hero__first" data-demo-hero>
+        <h1 class="demo-unseen">Motion</h1>
+        <p class="ms-hint glass glass--capsule" dir="auto">Scroll down.</p>
+      </div>
+    </section>
+
+    <ul class="ms-cards">
+      {
+        ways.map((way) => (
+          <li class="ms-card glass glass--panel" data-ms-card={way.id} data-rise>
+            <h2 class="ms-card__name">{way.name}</h2>
+            <p class="ms-card__line" dir="auto">{way.line}</p>
+            <p class="ms-card__read" dir="auto">{way.reads.map((read) => <span data-ms-read={read} />)}</p>
+          </li>
+        ))
+      }
+      <li class="ms-card glass glass--panel" data-ms-card="colours" data-rise>
+        <h2 class="ms-card__name">Colours</h2>
+        <p class="ms-card__line" dir="auto">The dots can take their colours from the palette.</p>
+        <p class="ms-card__read" dir="auto"><span data-ms-read="colours"></span></p>
+      </li>
+    </ul>
+
+    <div class="ms-bar glass glass--capsule" role="group" aria-label="Switches">
+      {
+        ways.map((way) => (
+          <button class="ms-switch" type="button" data-ms-switch={way.id} aria-pressed="true">
+            <svg class="ms-switch__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" set:html={way.icon} />
+            <span class="ms-switch__word">{way.name}</span>
+          </button>
+        ))
+      }
+      <span class="ms-bar__rule" aria-hidden="true"></span>
+      {
+        sets.map((set) => (
+          <button class="ms-switch ms-switch--set" type="button" data-ms-colours={set.id} aria-pressed={set.id === '' ? 'true' : 'false'} aria-label={`Colours: ${set.name}`} title={set.name}>
+            <svg class="ms-switch__set" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              {set.colours.map((colour, i) => <circle cx={SPOTS[i]![0]} cy={SPOTS[i]![1]} r="2.5" style={`fill:${colour}`} />)}
+            </svg>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</Demo>
+
+<script>
+  import '../../../lib/motion-study.ts';
+</script>

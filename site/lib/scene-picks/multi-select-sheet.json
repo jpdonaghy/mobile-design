@@ -1,0 +1,11 @@
+{
+  "scene": "approve-timecard",
+  "slot": "overlay",
+  "variants": {
+    "short-list": { "scene": "team", "slot": "overlay" },
+    "search-only": { "scene": "schedule", "slot": "overlay" },
+    "locked": { "scene": "preferences", "slot": "overlay" },
+    "no-matches": { "scene": "timecard", "slot": "overlay" },
+    "live": null
+  }
+}

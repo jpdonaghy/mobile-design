@@ -1,0 +1,6 @@
+{
+  "instead": {
+    "inline-alert": "danger",
+    "action-sheet": "destructive"
+  }
+}

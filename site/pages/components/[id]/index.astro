@@ -1,0 +1,10 @@
+---
+import ComponentPage from '../../../components/ComponentPage.astro';
+import { pathsFor } from '../../../lib/specs.ts';
+
+export function getStaticPaths() {
+  return pathsFor('component');
+}
+---
+
+<ComponentPage id={Astro.params.id!} />

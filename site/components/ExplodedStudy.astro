@@ -1,0 +1,32 @@
+---
+/**
+ * The exploded view study: the three components the view was worked out on, each on a page of
+ * its own. A component's own page shows its view too (components/ComponentPage.astro), but for
+ * those the study still holds back (lib/exploded-models.ts).
+ */
+import Demo from '../layouts/Demo.astro';
+import Exploded from './Exploded.astro';
+import { modelOf, STUDY } from '../lib/exploded-models';
+import { href } from '../lib/paths';
+
+interface Props {
+  model: string;
+}
+const model = (await modelOf(Astro.props.model))!;
+const names = await Promise.all(STUDY.map(async (id) => (await modelOf(id))!.name));
+const route = (id: string) => href(id === STUDY[0] ? 'lab/exploded/' : `lab/exploded/${id}/`);
+---
+
+<Demo title="Exploded view" word="lit">
+  <Exploded model={model}>
+    <nav slot="before" class="xv__models" aria-label="Component">
+      {
+        STUDY.map((id, index) => (
+          <a class="xv__state glass glass--capsule" href={route(id)} aria-current={id === model.id ? 'page' : undefined}>
+            {names[index]}
+          </a>
+        ))
+      }
+    </nav>
+  </Exploded>
+</Demo>

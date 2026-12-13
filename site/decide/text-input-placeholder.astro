@@ -1,0 +1,65 @@
+---
+// A phone field empty and the same field filled, stacked. Field: label 14/20 500, 6 above a 48
+// high enclosure, 1 px hairlines.lineControl, radius md, 16 at both sides, fill surface. Text input:
+// 16/24 400; the value in ink.primary. `secondary`, its spec: the placeholder in ink.secondary.
+// `quaternary`, the colour rules: the placeholder in ink.quaternary.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr ph" data-option={option.id} role="img" aria-label={`A phone field empty and filled in: ${option.label.toLowerCase()}`}>
+  <div class="ph__field">
+    <p class="ph__label">Mobile phone</p>
+    <div class="ph__box"><span class="ph__hint">(555) 555-0100</span></div>
+  </div>
+  <div class="ph__field">
+    <p class="ph__label">Mobile phone</p>
+    <div class="ph__box"><span class="ph__value">(555) 010-0199</span></div>
+  </div>
+</div>
+
+<style>
+  .ph {
+    display: grid;
+    align-content: center;
+    gap: 20px;
+    padding: 28px 24px;
+  }
+  .ph__field {
+    display: grid;
+    gap: 6px;
+  }
+  .ph__label {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .ph__box {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-block-size: 48px;
+    padding-inline: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--aura-hairlines-line-control, #7b8290);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+  }
+  :root[data-theme='dark'] .ph__box {
+    box-shadow: inset 0 0 0 1px var(--aura-hairlines-line-control, #9aa1ad);
+  }
+  .ph__value {
+    color: var(--dr-ink-1);
+  }
+  .ph[data-option='secondary'] .ph__hint {
+    color: var(--dr-ink-2);
+  }
+  .ph[data-option='quaternary'] .ph__hint {
+    color: var(--dr-ink-4);
+  }
+</style>

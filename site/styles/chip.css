@@ -1,0 +1,91 @@
+/* A spec as a chip: its status is its shape as much as its colour. The Board and the document
+   pages share it. */
+
+/* One spec. Its state is its shape as much as its colour: an outline, a fill, the accent,
+   solid ink. */
+.bd-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-inline-size: 100%;
+  min-block-size: 26px;
+  padding: 4px 10px;
+  border: 1px solid var(--chrome-line-strong);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-surface);
+  color: var(--chrome-ink-2);
+  font-size: var(--chrome-text-sm);
+  line-height: 16px;
+  text-decoration: none;
+  transition:
+    background-color var(--chrome-dur-medium) var(--chrome-ease-out),
+    border-color var(--chrome-dur-medium) var(--chrome-ease-out),
+    color var(--chrome-dur-medium) var(--chrome-ease-out);
+}
+
+:root.is-theming .bd-chip {
+  transition: none;
+}
+
+.bd-chip__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bd-chip__size {
+  color: var(--chrome-ink-3);
+  font-size: var(--chrome-text-xs);
+}
+
+/* A fill that stands off the page: the raised surface. The sunken one is the page's own ground
+   on the dark site, and a chip in it could not be seen. */
+.bd-chip[data-status='built'] {
+  border-color: transparent;
+  background: var(--chrome-surface-raised);
+  color: var(--chrome-ink);
+}
+
+.bd-chip[data-status='review'] {
+  border-color: var(--chrome-accent);
+  background: var(--chrome-accent-soft);
+  /* The accent alone is 3.9:1 on its own tint in light; mixed toward ink it clears 4.5:1. */
+  color: color-mix(in srgb, var(--chrome-accent) 70%, var(--chrome-ink));
+}
+
+.bd-chip[data-status='review'] .bd-chip__size {
+  color: inherit;
+}
+
+.bd-chip[data-status='certified'] {
+  border-color: var(--chrome-ink);
+  background: var(--chrome-ink);
+  color: var(--chrome-surface);
+  font-weight: 500;
+}
+
+.bd-chip[data-status='certified'] .bd-chip__size {
+  color: inherit;
+}
+
+/* It has a glass form: the chip beside its status is glass itself, the site's own. The material
+   comes from the glass classes it also carries; the chip gives it its size. */
+.bd-chip--glass {
+  border-color: transparent;
+  background: var(--glass-fill);
+  color: var(--glass-ink);
+}
+
+/* A chip that is a link: the focus ring is the chrome's. */
+a.bd-chip:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-chip {
+    transition: none;
+  }
+}

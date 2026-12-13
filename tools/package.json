@@ -1,0 +1,12 @@
+{
+  "name": "gallery-chrome-tools",
+  "private": true,
+  "type": "module",
+  "description": "Screenshot and measurement scripts for the kit. Kept apart so the kit's own package.json stays at astro, typescript and @astrojs/check.",
+  "dependencies": {
+    "playwright-core": "^1.58.0"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
+  }
+}

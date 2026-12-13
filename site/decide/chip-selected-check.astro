@@ -1,0 +1,84 @@
+---
+// Three chips in a row at twice their size: "Pending" is on. `fill`: the on chip differs by its
+// fill only, as built. `check`: the on chip also has a check before its label, and the off chips
+// take more padding so every chip is the same width on and off, as the reference has it.
+// Doubled, then shown at 1.5 times to fit the card: 64 tall, 2 px edge, 16 between, 28/40 type. The check is 20 wide, 20 from the
+// start, then a 12 gap; the off chips have 38 at the sides, the others 24.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const check = option.id === 'check';
+---
+
+<div class="dr ck" data-option={option.id} role="img" aria-label={`Chips with the chosen one ${option.label.toLowerCase()}`}>
+  <div class="ck__row">
+    <p class="ck__chip">Approved</p>
+    <p class="ck__chip" data-on>
+      {
+        check && (
+          <svg class="ck__tick" viewBox="0 0 10 10" width="20" height="20" aria-hidden="true">
+            <path d="M0.75 5.25L3.75 8.25L9.25 1.75" />
+          </svg>
+        )
+      }
+      Pending
+    </p>
+    <p class="ck__chip">Denied</p>
+  </div>
+</div>
+
+<style>
+  .ck {
+    --ck-pad: 24px;
+    display: grid;
+    align-content: center;
+    padding: 32px 24px;
+    overflow: hidden;
+  }
+  .ck[data-option='check'] {
+    --ck-pad: 38px;
+  }
+  /* Drawn at twice size, then shown at three quarters of that so the row fits the card. */
+  .ck__row {
+    display: flex;
+    gap: 16px;
+    zoom: 0.75;
+  }
+  .ck__chip {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 64px;
+    padding-inline: var(--ck-pad);
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 2px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 28px;
+    line-height: 40px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ck__chip[data-on] {
+    padding-inline: 24px;
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  /* The check fills its box, so its ink starts 20 in. */
+  .ck[data-option='check'] .ck__chip[data-on] {
+    padding-inline-start: 20px;
+  }
+  .ck__tick {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

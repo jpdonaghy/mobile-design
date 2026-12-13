@@ -1,0 +1,147 @@
+/*
+ * Demo only: the scenes study (lab/scenes). Each scene in a phone, as a component's page draws
+ * one (styles/reel.css): the card is the phone's frame and its well the screen, a phone's shape.
+ * Beside each phone, its slots as chips. The site's own page, so literal sizes are fine.
+ */
+
+.ls {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 40px 6vw;
+  align-items: start;
+  padding: calc(var(--chrome-masthead-h) + 28px) 6vw 20vh;
+}
+
+/* ------------------------------------------------------------------ title */
+
+/* At the left, as a component's page has its name; the phones at the right. */
+.ls__head {
+  position: sticky;
+  top: calc(var(--chrome-masthead-h) + 28px);
+  padding-block-start: 6vh;
+}
+
+.ls__title {
+  margin: 0;
+  color: var(--chrome-ink);
+  font-size: clamp(52px, 6.4vw, 112px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-box: trim-both cap alphabetic;
+}
+
+/* ------------------------------------------------------------------ phones */
+
+.ls__list {
+  display: grid;
+  gap: 64px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A scene: its phone, and its slots in a column beside it. */
+.ls__scene {
+  display: grid;
+  grid-template-columns: auto 132px;
+  gap: 22px;
+  align-items: start;
+}
+
+/* A phone: the screen is half as wide as it is tall, and the card's corner comes from its width,
+   as in a component page's row of phones. */
+.ls-phone {
+  /* As tall as the window allows below the masthead, card and name included. */
+  --ls-screen-w: clamp(240px, (100svh - var(--chrome-masthead-h) - 150px) / 2, 320px);
+  --chrome-card-r: calc((var(--ls-screen-w) + 2 * var(--chrome-card-gap)) * 0.14);
+  --chrome-card-well-r: calc(var(--chrome-card-r) - var(--chrome-card-gap));
+  --chrome-card-inset: calc(var(--chrome-card-r) / 2);
+  --chrome-card-well: var(--aura-surfaces-paper, var(--chrome-card-well));
+  grid-template-rows: calc(var(--ls-screen-w) * 2) auto;
+  inline-size: calc(var(--ls-screen-w) + 2 * var(--chrome-card-gap));
+}
+
+.ls-phone__view {
+  position: absolute;
+  inset: 0;
+}
+
+.ls-phone__words {
+  padding: 6px var(--chrome-card-inset) 10px;
+}
+
+.ls-phone__words > * {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ slots */
+
+.ls__slots {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 6px;
+  padding-block-start: 12px;
+}
+
+.ls__slot {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  block-size: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  cursor: pointer;
+  transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out), color var(--chrome-dur-fast) var(--chrome-ease-out);
+}
+
+.ls__slot:hover {
+  color: var(--chrome-ink);
+}
+
+.ls__slot[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
+  color: var(--chrome-ink);
+}
+
+.ls__slot:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls__slot {
+    transition: none;
+  }
+}
+
+/* A narrow window: the title above, the slots under the phone. */
+@media (width < 760px) {
+  .ls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ls__head {
+    position: static;
+    padding-block-start: 0;
+  }
+
+  .ls__scene {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ls-phone {
+    --ls-screen-w: min(320px, 100vw - 12vw - 2 * var(--chrome-card-gap));
+  }
+
+  .ls__slots {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

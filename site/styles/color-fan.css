@@ -1,0 +1,299 @@
+/*
+ * The Color page's hero (site/components/ColorFan.astro): half a wheel standing on the foot of
+ * the window, the words in the corner above it. Literal sizes are fine here; colours come from
+ * --chrome-* (the page) or --aura-* (the system's own), and times from the chrome's motion
+ * tokens. lib/color-fan.ts draws the blades and gives:
+ *   --fan-u on the drawing      the drawing's units for each px, so words keep their size
+ *   data-on on a word           there is room for it
+ *   data-ink on a word, a mark, the hub: white or black, whichever reads on the colour under it
+ *   data-fan-wait on the wheel  the fan is still opening: no words yet
+ *   data-fan-turning            the wheel is in the hand
+ */
+
+.color-hero {
+  /* The words' corner: how wide it is, and where it ends below. */
+  --fan-words: 20rem;
+  --fan-words-foot: 21.5rem;
+  /* Room off the rim for the blades' names, set in dots. */
+  --fan-names: 4rem;
+  /* With its names, as wide as the page's grid, where the window is tall enough; never under
+     the header, and never into the words' corner. */
+  --fan-r: min(
+    44vw - 0.7 * var(--fan-names),
+    100svh - var(--chrome-masthead-h) - 72px,
+    hypot(44vw - var(--fan-words), 100svh - var(--fan-words-foot)) - var(--fan-names)
+  );
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  overflow: clip;
+}
+
+.color-hero__aura {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.color-hero__words {
+  position: absolute;
+  inset-block-start: calc(var(--chrome-masthead-h) + 24px);
+  inset-inline-start: 6vw;
+  display: grid;
+  gap: 16px;
+  inline-size: var(--fan-words);
+  max-inline-size: 88vw;
+}
+
+.color-hero__name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.color-hero__label {
+  margin: -6px 0 0;
+  font-size: clamp(40px, 4.6vw, 64px);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+
+.color-hero__caption {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--chrome-ink-2);
+  text-wrap: balance;
+}
+
+.color-hero__pager {
+  position: absolute;
+  inset-block-start: calc(var(--chrome-masthead-h) + 24px);
+  inset-inline-end: 6vw;
+  inline-size: min(17.5rem, 88vw);
+}
+
+/* ------------------------------------------------------------------- wheel */
+
+.color-fan {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  /* The wheel is a drawing of colours: it reads the same way whichever way the page does. */
+  direction: ltr;
+}
+
+/* The drawing has a little room round the rim, for a blade that rises: 48 in 1000. */
+.color-fan__svg {
+  display: block;
+  inline-size: calc(2.096 * var(--fan-r));
+  aspect-ratio: 2 / 1;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No gap between two chips. Each has a line of its own colour on its edge, so that no seam
+   of the page shows where two meet. */
+.color-fan__chip {
+  fill: var(--chip);
+  stroke: var(--chip);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  outline: none;
+  cursor: pointer;
+  pointer-events: auto;
+  /* A sideways drag turns the wheel; an up and down one still scrolls the page. */
+  touch-action: pan-y;
+}
+
+/* A colour that lets what is under it show lies on the surface it is used on. */
+.color-fan__chip[data-sheer] {
+  stroke: none;
+}
+
+.color-fan__under {
+  fill: var(--aura-surfaces-surface);
+  stroke: var(--aura-surfaces-surface);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The fan's edge. A dark colour at the rim would be lost on the site's own ground without it. */
+.color-fan__edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--aura-ramp-white) 16%, transparent);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.color-fan[data-fan-turning] .color-fan__chip {
+  cursor: grabbing;
+}
+
+/* A theme change switches colours at once: they never mix on the way. */
+.color-fan :is(.color-fan__chip, .color-fan__under, .color-fan__disc) {
+  transition: none;
+}
+
+/* ------------------------------------------------------------------- words */
+
+.color-fan__label,
+.color-fan__tag {
+  fill: var(--aura-ramp-white);
+  font: 600 calc(12.5px * var(--fan-u, 1.6)) / 1 var(--chrome-font);
+  letter-spacing: 0.01em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  white-space: pre;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--chrome-dur-medium) var(--chrome-ease-out);
+}
+
+.color-fan__label[data-code],
+.color-fan__tag {
+  font-family: var(--chrome-font-mono);
+  font-size: calc(11.5px * var(--fan-u, 1.6));
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:is(.color-fan__label, .color-fan__tag)[data-ink='black'] {
+  fill: var(--aura-ramp-black);
+}
+
+.color-fan__label[data-on] {
+  opacity: 0.92;
+}
+
+.color-fan__tag[data-on] {
+  opacity: 0.82;
+}
+
+.color-fan[data-fan-wait] :is(.color-fan__label, .color-fan__tag) {
+  opacity: 0;
+}
+
+/* A group whose names stand off the rim in dots (lib/color-aura.ts) has none written on it. */
+.color-fan [data-fan-names] .color-fan__label {
+  visibility: hidden;
+}
+
+/* -------------------------------------------------------------------- marks */
+
+/* The chip in hand: a line just inside its edge, in whichever end reads on it. */
+.color-fan__mark {
+  fill: none;
+  stroke: var(--aura-ramp-white);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.color-fan__mark[data-ink='black'] {
+  stroke: var(--aura-ramp-black);
+}
+
+.color-fan__mark[data-fan-mark='chosen'] {
+  stroke-width: 2.5px;
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------- hub */
+
+/* The hub: the colour in hand, with a hairline so a pale one keeps its edge. */
+.color-fan__disc {
+  fill: var(--hub, var(--chrome-surface-raised));
+  stroke: color-mix(in srgb, var(--aura-ramp-white) 26%, transparent);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.color-fan__disc[data-ink='black'] {
+  stroke: color-mix(in srgb, var(--aura-ramp-black) 16%, transparent);
+}
+
+/* The hub's words: over its upper middle, no wider than the disc is there. 270 in 1000. */
+.color-fan__hub {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--fan-r) * 0.011);
+  inline-size: calc(var(--fan-r) * 0.44);
+  block-size: calc(var(--fan-r) * 0.27);
+  padding-block-start: calc(var(--fan-r) * 0.035);
+  translate: -50% 0;
+  color: var(--aura-ramp-white);
+  text-align: center;
+  pointer-events: none;
+}
+
+.color-fan__hub[data-ink='black'] {
+  color: var(--aura-ramp-black);
+}
+
+.color-fan__name {
+  font: 700 clamp(13px, var(--fan-r) * 0.036, 26px) / 1.05 var(--chrome-font);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.color-fan__name[data-code] {
+  font: 600 clamp(11px, var(--fan-r) * 0.026, 19px) / 1.15 var(--chrome-font-mono);
+  letter-spacing: 0;
+}
+
+.color-fan__value,
+.color-fan__use {
+  font: 500 clamp(10px, var(--fan-r) * 0.021, 15px) / 1.2 var(--chrome-font-mono);
+}
+
+.color-fan__use {
+  opacity: 0.72;
+}
+
+.color-fan__use:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------- narrow */
+
+/* A narrow window: the words first, the pager under them, and the wheel as wide as the window. */
+@media (max-width: 52em) {
+  .color-hero {
+    --fan-r: min(50vw - 6px, 100svh - var(--chrome-masthead-h) - 21rem);
+    display: grid;
+    align-content: start;
+    gap: 24px;
+    /* No taller than its words and its wheel: the wheel stands right under them, with room for what it gives off. */
+    min-block-size: 0;
+    padding: calc(var(--chrome-masthead-h) + 16px) 6vw calc(1.3 * var(--fan-r));
+  }
+
+  .color-hero__words,
+  .color-hero__pager {
+    position: relative;
+    inset: auto;
+  }
+
+  .color-hero__words {
+    inline-size: auto;
+  }
+}

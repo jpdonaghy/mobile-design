@@ -1,0 +1,518 @@
+/*
+ * The Color page. Literal sizes are fine here; colours come from --chrome-* (the page) or
+ * --aura-* (the system's own), and times from the chrome's motion tokens: --foundation-dur and
+ * --foundation-ease (foundation.css) for what moves, --chrome-dur-* for small changes.
+ */
+
+/* How far round the ring is drawn, 0 to 1. Registered, so that it can travel. */
+@property --color-sweep {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* A theme or palette change switches colours at once: they never mix on the way.
+   lib/color.ts sets data-color-snap for the frame the change lands in; the gallery's own
+   theme reveal sets is-theming. */
+:root:is([data-color-snap], .is-theming) :is(.color-hero, .color-below) :is(*, *::before, *::after) {
+  transition: none;
+}
+
+/* ----------------------------------------------------------------- the tiles */
+
+/* What every tile's well holds: the system's paper, the card's inset on every side, and the
+   render in the middle. */
+.color-well {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  padding: var(--chrome-card-inset);
+  background: var(--aura-surfaces-paper);
+  color: var(--aura-ink-primary);
+  container-type: inline-size;
+}
+
+.color-icon {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Two at once: the same small screen twice, light over dark. */
+.color-four {
+  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  place-content: stretch;
+  padding: 0;
+}
+
+.color-four__screen {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  padding: var(--chrome-card-inset);
+  background: var(--aura-surfaces-paper);
+  container-type: inline-size;
+}
+
+.color-four__card {
+  box-sizing: border-box;
+  display: grid;
+  inline-size: min(100%, 248px);
+  padding: clamp(12px, 7cqi, 20px);
+  border: var(--aura-card-border-width) solid var(--aura-card-border-color);
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-surfaces-surface);
+  box-shadow: var(--aura-card-shadow);
+}
+
+.color-four__title {
+  color: var(--aura-ink-primary);
+  font: 600 clamp(13px, 6.4cqi, 17px) / 1.25 var(--chrome-font);
+}
+
+.color-four__quiet {
+  margin-block-start: 2px;
+  color: var(--aura-ink-tertiary);
+  font: 400 clamp(11px, 5.2cqi, 14px) / 1.35 var(--chrome-font);
+}
+
+.color-four__actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 6cqi, 18px);
+  margin-block-start: clamp(10px, 6cqi, 16px);
+}
+
+.color-four__button {
+  display: inline-grid;
+  place-items: center;
+  block-size: clamp(28px, 14cqi, 36px);
+  padding-inline: clamp(12px, 7cqi, 18px);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-brand-primary);
+  color: var(--aura-brand-ink);
+  font: 600 clamp(11px, 5.2cqi, 14px) / 1 var(--chrome-font);
+}
+
+.color-four__link {
+  color: var(--aura-wayfinding-link);
+  font: 600 clamp(11px, 5.2cqi, 14px) / 1 var(--chrome-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Contrast: the pair on its ground, its ratio beside it, the inks and the grounds to pick. */
+.color-contrast {
+  grid-template-columns: minmax(0, 1fr) auto;
+  place-content: stretch;
+  gap: var(--chrome-card-inset);
+}
+
+.color-contrast__ground {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  padding: var(--chrome-card-inset);
+  border-radius: var(--aura-radius-md);
+  background: var(--pick-ground);
+  box-shadow: inset 0 0 0 1px var(--aura-hairlines-line);
+  color: var(--pick-ink);
+  transition:
+    background-color var(--foundation-dur) var(--foundation-ease),
+    color var(--foundation-dur) var(--foundation-ease);
+}
+
+.color-contrast__line {
+  overflow-wrap: anywhere;
+  text-align: center;
+  font: 500 clamp(14px, 3.4cqi, 22px) / 1.2 var(--chrome-font-mono);
+}
+
+.color-contrast__side {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+}
+
+.color-contrast__ratio {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+
+.color-contrast__number {
+  color: var(--aura-ink-primary);
+  font: 700 40px / 1 var(--chrome-font);
+  font-variant-numeric: lining-nums proportional-nums;
+  letter-spacing: -0.02em;
+  text-box: trim-both cap alphabetic;
+}
+
+.color-contrast__number small {
+  color: var(--aura-ink-secondary);
+  font-size: var(--chrome-text-md);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.color-contrast__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--aura-positive-color);
+  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+.color-contrast__mark[data-pass='false'] {
+  color: var(--aura-negative-color);
+}
+
+.color-contrast__mark [data-mark='fail'],
+.color-contrast__mark[data-pass='false'] [data-mark='pass'] {
+  display: none;
+}
+
+.color-contrast__mark[data-pass='false'] [data-mark='fail'] {
+  display: block;
+}
+
+.color-contrast__row {
+  display: flex;
+  gap: 10px;
+}
+
+/* Narrow: the ratio beside the pair, the two rows of colours across under them. */
+@container (max-width: 34em) {
+  .color-contrast {
+    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) auto;
+    gap: 12px var(--chrome-card-inset);
+  }
+
+  .color-contrast__side {
+    display: contents;
+  }
+
+  .color-contrast__ratio {
+    align-self: center;
+    margin: 0;
+  }
+
+  .color-contrast__row {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+
+/* A round button of one colour. The one picked has a ring round it. */
+.color-dot {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow:
+    inset 0 0 0 1px var(--aura-hairlines-line-strong),
+    0 0 0 2px transparent,
+    0 0 0 4px transparent;
+  cursor: pointer;
+  transition: box-shadow var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.color-dot[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1px var(--aura-hairlines-line-strong),
+    0 0 0 2px var(--aura-surfaces-paper),
+    0 0 0 4px var(--aura-ink-primary);
+}
+
+.color-dot:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(var(--chrome-focus-gap) + 4px);
+}
+
+/* Status: four soft beds, each with its shape and its word in its colour. */
+.color-status {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  place-content: stretch;
+  gap: var(--chrome-space-2);
+}
+
+.color-status__bed {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-inline-size: 0;
+  padding: var(--chrome-card-inset);
+  border-radius: var(--aura-radius-md);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.color-status__icon {
+  inline-size: 28px;
+  block-size: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.color-status__word {
+  grid-row: 3;
+  font: 600 var(--chrome-text-md) / 1 var(--chrome-font);
+  text-box: trim-both cap alphabetic;
+}
+
+@container (max-width: 30em) {
+  .color-status {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .color-status__bed {
+    grid-template: auto / auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .color-status__word {
+    grid-row: auto;
+  }
+}
+
+/* Charts: seven parts round a ring, cut apart by the seam, on a card of the seam's colour. */
+.color-chart {
+  place-content: stretch;
+}
+
+.color-chart__card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  border: var(--aura-card-border-width) solid var(--aura-card-border-color);
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-charts-seam);
+  box-shadow: var(--aura-card-shadow);
+  container-type: size;
+}
+
+.color-ring {
+  --color-sweep: 1;
+  inline-size: min(78cqi, 78cqh);
+  block-size: auto;
+  overflow: visible;
+  transition: --color-sweep calc(var(--chrome-dur-slow) * 4) var(--foundation-ease);
+}
+
+.color-ring[data-color-wait] {
+  --color-sweep: 0;
+  transition: none;
+}
+
+.color-ring__part {
+  fill: none;
+  stroke: var(--part);
+  stroke-dasharray: calc(clamp(0, var(--color-sweep) * var(--c) - var(--a), var(--l)) * 1px) calc(var(--c) * 1px);
+  stroke-dashoffset: calc(var(--a) * -1px);
+  outline: none;
+  transition: stroke var(--chrome-dur-medium) var(--chrome-ease-out);
+}
+
+/* One in front: the part under the pointer or the focus, and the rest behind it. */
+.color-ring:has(.color-ring__part:is(:hover, :focus-visible)) .color-ring__part {
+  stroke: var(--aura-charts-emphasis-context);
+}
+
+.color-ring:has(.color-ring__part:is(:hover, :focus-visible)) .color-ring__part:is(:hover, :focus-visible) {
+  stroke: var(--aura-charts-emphasis-primary);
+}
+
+.color-ring__seam {
+  stroke: var(--aura-charts-seam);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.color-chart__name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--aura-ink-secondary);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font-mono);
+  pointer-events: none;
+}
+
+/* Selection: seven days. The ends are solid, the days between sit on the range. */
+.color-days {
+  place-content: center stretch;
+  justify-items: center;
+}
+
+.color-days__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  inline-size: min(100%, calc(7 * var(--chrome-target)));
+  touch-action: none;
+  user-select: none;
+}
+
+.color-day {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aura-ink-secondary);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.color-day::before,
+.color-day::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* The range: a band through the days between, and half of one into each end. */
+.color-day::before {
+  z-index: -2;
+}
+
+.color-day[data-part='mid']::before {
+  background: var(--aura-selection-range);
+}
+
+.color-day[data-part='start']::before {
+  inset-inline-start: 50%;
+  background: var(--aura-selection-range);
+}
+
+.color-day[data-part='end']::before {
+  inset-inline-end: 50%;
+  background: var(--aura-selection-range);
+}
+
+.color-day::after {
+  z-index: -1;
+  border-radius: 50%;
+}
+
+.color-day:is([data-part='start'], [data-part='end'], [data-part='only'])::after {
+  background: var(--aura-selection-indicator);
+}
+
+.color-day:is([data-part='start'], [data-part='end'], [data-part='only']) {
+  color: var(--aura-selection-on-indicator);
+}
+
+.color-day[data-part='mid'] {
+  color: var(--aura-selection-on-range);
+}
+
+.color-day:focus-visible {
+  z-index: 1;
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* Press: the action's fill, and its pressed fill while it is held. */
+.color-press__button {
+  block-size: var(--aura-space-control-h);
+  margin: 0;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-brand-primary);
+  color: var(--aura-brand-ink);
+  font: 600 var(--chrome-text-md) / 1 var(--chrome-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out);
+}
+
+.color-press__button:active {
+  background: var(--aura-brand-press);
+}
+
+.color-press__button:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* Cool grey: the ramp the cool palette was cut from, lightest to darkest. */
+.color-ramp {
+  place-content: stretch;
+}
+
+.color-ramp__steps {
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--aura-radius-md);
+  /* Over the steps, so the lightest still has an edge on the paper. */
+  outline: 1px solid var(--aura-hairlines-line);
+  outline-offset: -1px;
+}
+
+.color-ramp__step {
+  position: relative;
+  flex: 1 1 0;
+  background: var(--step);
+}
+
+.color-ramp__no {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-end: 12px;
+  color: var(--aura-ink-on-inverse);
+  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-box: trim-both cap alphabetic;
+}
+
+.color-ramp__step[data-ink='primary'] .color-ramp__no {
+  color: var(--aura-ink-primary);
+}
+
+/* Coming into view: the beds rise in turn, the ramp's steps come up one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .color-status__bed,
+  .color-ramp__step {
+    transition:
+      opacity var(--foundation-dur) var(--foundation-ease),
+      translate var(--foundation-dur) var(--foundation-ease);
+    transition-delay: calc(var(--i) * var(--chrome-dur-fast) / 2);
+  }
+
+  [data-color-wait] :is(.color-status__bed, .color-ramp__step) {
+    opacity: 0;
+    transition: none;
+  }
+
+  [data-color-wait] .color-status__bed {
+    translate: 0 var(--chrome-space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .color-contrast__ground,
+  .color-ring,
+  .color-ring__part {
+    transition: none;
+  }
+}

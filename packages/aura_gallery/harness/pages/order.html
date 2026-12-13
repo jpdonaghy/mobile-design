@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="light" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <title>Mount order</title>
+  <style>
+    body { margin: 0; padding: 40px; background: #dfe3ea; display: flex; gap: 40px; align-items: flex-start; }
+    [data-specimen] { position: relative; overflow: hidden; border-radius: 16px; outline: 1px dashed #889; }
+    .big { width: 560px; height: 420px; } .small { width: 280px; height: 200px; }
+  </style>
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <!-- ?order=small-first puts the small host first in the DOM, so it is added (and composited) first. -->
+  <script>
+    const smallFirst = new URLSearchParams(location.search).get('order') === 'small-first';
+    const big = '<div class="big" id="big" data-specimen="pulse" data-variant="orbs" data-mode="loupe"></div>';
+    const small = '<div class="small" id="small" data-specimen="probe" data-variant="default" data-mode="tile"></div>';
+    document.write(smallFirst ? small + big : big + small);
+  </script>
+</body>
+</html>

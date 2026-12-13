@@ -1,0 +1,114 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import Colophon from '../../../chrome/components/Colophon.astro';
+import Kicker from '../../../chrome/components/Kicker.astro';
+import '../../../chrome/styles/glass.css';
+import '../../styles/chip.css';
+import '../../styles/board.css';
+import { components, foundations, layers, title, type Spec } from '../../lib/board.ts';
+import { DOT_DECISION } from '../../lib/dot-pick.ts';
+import { href } from '../../lib/paths.ts';
+import { specHref } from '../../lib/specs.ts';
+
+interface Now {
+  label: string;
+  /** building: in work. ready: there for the owner to look at. next: queued. */
+  state: 'building' | 'ready' | 'next';
+  route?: string;
+}
+
+// What is in flight: a local file, absent on a fresh checkout.
+const nowFiles = import.meta.glob<{ default: Now[] }>('../../now.json', { eager: true });
+const now = Object.values(nowFiles)[0]?.default ?? [];
+// The owner's queue of decisions; absent or malformed is an empty queue. A decision counts
+// once its card can be drawn, which is when it has a render in site/decide. The dots' colours
+// have a card of their own kind.
+const decisionFiles = import.meta.glob<{ default: { decisions?: { id?: string; status?: string }[] } }>('../../../specs/decisions.json', { eager: true });
+const renders = import.meta.glob('../../decide/*.astro');
+const open = (Object.values(decisionFiles)[0]?.default.decisions ?? []).filter((d) => d.status === 'open' && (d.id === DOT_DECISION || `../../decide/${d.id}.astro` in renders)).length;
+
+// A thing is a link only once its page exists.
+const pages = import.meta.glob('../**/index.astro');
+const exists = (route: string): boolean => `../${route}/index.astro` in pages;
+
+const every: Spec[] = [...foundations, ...components];
+const certified = every.filter((s) => s.status === 'certified').length;
+const waiting = components.filter((s) => s.status === 'review');
+const said = { building: 'Building', ready: 'Ready', next: 'Next' } as const;
+const columns = [{ name: 'Foundations', specs: foundations }, ...layers.map((l) => ({ name: `Layer ${l.n}`, specs: l.specs }))];
+---
+
+<Demo title="Board">
+  <section class="bd-head">
+    <Kicker>Board</Kicker>
+    <h1 class="bd-count">{certified} of {every.length} certified</h1>
+    <span class="bd-meter" style={`--p:${every.length ? certified / every.length : 0}`} aria-hidden="true"></span>
+  </section>
+
+  <section class="bd-pair">
+    <div class="bd-panel glass glass--panel">
+      <Kicker>Now</Kicker>
+      <ul class="bd-list">
+        {
+          now.map((item) => (
+            <li class="bd-row" data-state={item.state}>
+              <span class="bd-dot" aria-hidden="true" />
+              {item.route && exists(item.route) ? <a href={href(item.route)}>{item.label}</a> : <span>{item.label}</span>}
+              <span class="bd-said">{said[item.state]}</span>
+            </li>
+          ))
+        }
+        {now.length === 0 && <li class="bd-row"><span>Nothing in flight</span></li>}
+      </ul>
+    </div>
+    <div class="bd-panel glass glass--panel">
+      <Kicker>Yours</Kicker>
+      <ul class="bd-list">
+        <li class="bd-row" data-state={open ? 'ready' : 'next'}>
+          <span class="bd-dot" aria-hidden="true"></span>
+          {exists('decide') ? <a href={href('decide')}>Decide</a> : <span>Decide</span>}
+          <span class="bd-said">{open} open</span>
+        </li>
+        <li class="bd-row" data-state={waiting.length ? 'ready' : 'next'}>
+          <span class="bd-dot" aria-hidden="true"></span>
+          <span>Review</span>
+          <span class="bd-said">{waiting.length} waiting</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="bd-order">
+    <div class="bd-order__head">
+      <Kicker>Build order</Kicker>
+      <ul class="bd-legend" aria-label="What a chip's look means">
+        <li class="bd-chip" data-status="spec">Spec</li>
+        <li class="bd-chip" data-status="built">Built</li>
+        <li class="bd-chip" data-status="review">In review</li>
+        <li class="bd-chip" data-status="certified">Certified</li>
+      </ul>
+    </div>
+    <div class="bd-grid">
+      {
+        columns.map((column) => (
+          <div class="bd-col">
+            <h2 class="bd-col__name">
+              {column.name} <span>{column.specs.length}</span>
+            </h2>
+            <ul class="bd-chips">
+              {column.specs.map((spec) => (
+                <li>
+                  <a class="bd-chip" href={specHref(spec.id) ?? undefined} data-status={spec.status} title={spec.name}>
+                    <span class="bd-chip__name">{title(spec.id)}</span>
+                    {spec.size && <span class="bd-chip__size" aria-label={`size ${spec.size}`}>{spec.size}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+    <Colophon>Each layer is built from the ones before it.</Colophon>
+  </section>
+</Demo>

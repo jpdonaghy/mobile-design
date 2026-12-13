@@ -1,0 +1,282 @@
+---
+import Demo from '../../../layouts/Demo.astro';
+import BentoGrid from '../../../../chrome/components/BentoGrid.astro';
+import BentoTile from '../../../../chrome/components/BentoTile.astro';
+import Colophon from '../../../../chrome/components/Colophon.astro';
+import Kicker from '../../../../chrome/components/Kicker.astro';
+import Loupe from '../../../../chrome/components/Loupe.astro';
+import Pager from '../../../../chrome/components/Pager.astro';
+import SpecList from '../../../../chrome/components/SpecList.astro';
+import { href } from '../../../lib/paths.ts';
+import { specDocHref, spec as specOf } from '../../../lib/specs.ts';
+import tokens from '../../../../tokens/aura.tokens.json';
+import { byGeometry, context, num, runs, spoken, styles, styleSheet, token, weightName, type TypeStyle } from './_type.ts';
+import '../../../styles/foundation.css';
+import '../../../styles/type.css';
+
+// The system's own custom properties, which the type classes below draw with. The page builds
+// without them: each class falls back to the JSON's numbers.
+import.meta.glob('../../../styles/aura-tokens.css', { eager: true });
+
+// The numbers are the tokens'; the sentence for each is the spec's.
+const ROLES = styles(tokens.type.roles);
+const SLOTS = styles(tokens.type.slots);
+const top = Math.max(...ROLES.map((r) => r.size));
+
+// The carousel's acts: one per role, in the spec's order. The stub reads id, label, context
+// and caption; lib/type.ts reads the numbers.
+const acts = ROLES.map((r) => ({
+  id: r.id,
+  label: spoken(r.id),
+  context: context(r),
+  caption: r.use,
+  size: r.size,
+  line: r.line,
+  weight: r.weight,
+  tracking: r.tracking,
+  scale: r.size / top,
+}));
+const first = acts[0]!;
+const json = JSON.stringify(acts).replace(/</g, '\\u003c');
+const stage = `--type-scale:${first.scale};--type-weight:${first.weight};--type-track:${first.tracking}em;--type-size:${first.size}px;--type-line:${first.line}px`;
+
+const specRows = (r: TypeStyle) => [
+  { label: 'Size', value: String(r.size), token: token(r, 'size') },
+  { label: 'Line', value: String(r.line), token: token(r, 'line') },
+  { label: 'Weight', value: String(r.weight), token: token(r, 'weight') },
+  { label: 'Tracking', value: num(r.tracking * r.size), token: token(r, 'tracking') },
+  { label: 'Figures', value: r.tabular ? 'Tabular' : 'Proportional', token: token(r, 'features') },
+];
+
+// The ladder: each size the roles use, largest first, with the line height that goes with it.
+const ladder = [...new Map(ROLES.map((r) => [r.size, r])).values()].sort((a, b) => b.size - a.size);
+const weights = [...new Set(ROLES.map((r) => r.weight))].sort((a, b) => a - b);
+const slotGroups = byGeometry(SLOTS);
+
+const rules = [
+  ['Ask for a role by name.', 'Code says label. It never says 16 medium.'],
+  ['Three weights: regular, medium, bold.', 'Nothing is set in a fourth.'],
+  ['Selected text keeps its weight.', 'Colour shows the state.'],
+  ['Text is drawn as written.', 'The words bring their own capitals.'],
+  ['Numbers that change keep their width.', 'Digits line up wherever a value updates.'],
+];
+// The try-it field starts with the first rule: the chips under it are the names it asks for.
+const tryLine = rules[0]![0];
+
+const tables = [
+  { id: 'type-roles', kicker: 'Roles', label: 'Role', styles: ROLES },
+  { id: 'type-slots', kicker: 'Named places', label: 'Slot', styles: SLOTS },
+];
+const tracking = (r: TypeStyle) => (r.tracking ? `${num(r.tracking)} em` : '0');
+---
+
+<Demo title="Type" word="quiet" hue="cool-neutral" redlines>
+  <style is:inline set:html={styleSheet([...ROLES, ...SLOTS])}></style>
+  <script is:inline type="application/json" data-room-acts set:html={json} />
+
+  <!-- One column, the full width between the gutters: no phone until every component is built. -->
+  <section class="demo-stage type-stage type-stage--full" data-demo-hero data-type-stage data-type-still style={stage}>
+    <div class="demo-stage__start">
+      <!-- The words and the loupe have the same place. Redlines swaps one for the other. -->
+      <div class="demo-stage__swap">
+        <div class="demo-stage__words type-words">
+          <Kicker data-act-context>{first.context}</Kicker>
+          <h1 class="demo-stage__name">Type</h1>
+          <!-- As tall as the largest role: a smaller one stands on the same baseline. The name is
+               lib/type.ts's to write: it sets its letters, and the hand can drag it up and down. -->
+          <div class="type-ladder">
+            <p class="type-ladder__role" data-type-word>{first.label}</p>
+          </div>
+          <!-- Every caption is laid in the one place, unseen, so the place is as tall as the longest. -->
+          <div class="type-words__caption">
+            <p class="demo-stage__caption" data-act-caption>{first.caption}</p>
+            {acts.map((a) => <p class="demo-stage__caption" aria-hidden="true" data-type-ghost>{a.caption}</p>)}
+          </div>
+        </div>
+        <Loupe>
+          <Kicker slot="kicker">Inspecting · <span data-demo-act-label>{first.label}</span></Kicker>
+          <div class="demo-fill type-loupe" aria-hidden="true">
+            <div class="type-loupe__figure">
+              <span class="type-loupe__dim type-loupe__dim--size"><span data-type-mark="size">{first.size}</span></span>
+              <span class="type-loupe__text">Type</span>
+              <span class="type-loupe__baseline"></span>
+              <span class="type-loupe__dim type-loupe__dim--line"><span data-type-mark="line">{first.line}</span></span>
+            </div>
+          </div>
+          <Fragment slot="specs">
+            {ROLES.map((r) => <SpecList rows={specRows(r)} data-act-only={r.id} hidden={r.id !== first.id} />)}
+          </Fragment>
+        </Loupe>
+      </div>
+      <Pager total={acts.length} label="Roles" labelPrev="Previous role" labelNext="Next role" />
+    </div>
+  </section>
+
+  <section class="demo-below type-below" aria-label="More of type">
+    <BentoGrid label="More of type">
+      <BentoTile label="The scale" note="Seven sizes" span="2x2">
+        <div class="type-well type-scale" data-type-scale>
+          {
+            ladder.map((r) => (
+              <div class="type-scale__step">
+                <span class="type-scale__size">{r.size}</span>
+                <span class:list={['type-set type-scale__word', `type-r-${r.id}`]}>Aura</span>
+              </div>
+            ))
+          }
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Three weights" note={weights.join(', ')} span="1x1">
+        <div class="type-well type-weights">
+          {weights.map((w) => <span class="type-weights__aa" style={`--r-weight:${w}`} title={weightName(w)}>Aa</span>)}
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Tracking" note="Tighter from 24 up" span="1x1" class="type-tile type-tracking" tabindex="0" role="group" aria-label="Tracking" data-type-tracking>
+        <div class="type-well type-tracking__well">
+          <span class="type-set type-r-display type-tracking__word">Tracking</span>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Numbers that hold still" note="Every digit is one width" span="2x1" data-type-figures>
+        <div class="type-well type-figures">
+          <span class="type-figures__name">Proportional</span>
+          <span class="type-set type-r-heroFigure type-figures__amount" data-type-amount="proportional">$12,480.37</span>
+          <span class="type-figures__name">Tabular</span>
+          <span class="type-set type-r-heroFigure type-figures__amount type-figures__amount--tabular" data-type-amount="tabular"
+            >$<span class="foundation-tnum">12</span>,<span class="foundation-tnum">480</span>.<span class="foundation-tnum">37</span></span
+          >
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Text size" note="Grows with the reader's setting" span="2x1" class="type-grow">
+        <div class="type-well type-textsize" data-type-textsize>
+          <div class="type-textsize__row" data-type-row>
+            <span class="type-textsize__lines">
+              <span class="type-set type-r-label type-textsize__title">Morning run</span>
+              <span class="type-set type-r-bodySmall type-textsize__sub">Riverside loop</span>
+            </span>
+            <span class="type-set type-r-label type-textsize__value"><span class="foundation-tnum">5</span>.<span class="foundation-tnum">2</span> km</span>
+          </div>
+          <div class="type-textsize__control">
+            <input class="type-range" type="range" min="100" max="200" step="10" value="100" aria-label="Text size" data-type-scale-input />
+            <output class="type-textsize__out" data-type-scale-out>100%</output>
+          </div>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="As written" note="No forced capitals" span="2x1">
+        <div class="type-well type-written">
+          <span class="type-set type-r-kicker type-written__kicker">Last 7 days</span>
+          <span class="type-set type-r-badge type-written__badge">In review</span>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Try it" note="Your words" span="2x2">
+        <div class="type-well type-try" data-type-try>
+          <label class="demo-unseen" for="type-try-field">Your words</label>
+          <textarea
+            id="type-try-field"
+            class="type-set type-r-display type-try__field"
+            rows="1"
+            autocomplete="off"
+            spellcheck="false"
+            data-type-try-field>{tryLine}</textarea
+          >
+          <div class="type-try__roles" role="group" aria-label="Role">
+            {
+              ROLES.map((r) => (
+                <button class="type-chip" type="button" aria-pressed={r.id === 'display' ? 'true' : 'false'} data-type-try-role={r.id}>
+                  {spoken(r.id)}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </BentoTile>
+
+      <BentoTile label="Where type goes" note={`${SLOTS.length} named places`} span="2x2" class="type-tall">
+        <div class="type-well type-slots">
+          {
+            slotGroups.map((group) => (
+              <div class="type-slots__group">
+                <span class="type-slots__geometry">
+                  {runs(group.label).map((r) => (r.digits ? <span class="foundation-tnum">{r.text}</span> : r.text))}
+                </span>
+                <span class="type-slots__names">
+                  {group.styles.map((s) => (
+                    <span class:list={['type-set', `type-r-${s.id}`]}>{spoken(s.id)}</span>
+                  ))}
+                </span>
+              </div>
+            ))
+          }
+        </div>
+      </BentoTile>
+    </BentoGrid>
+  </section>
+
+  <section class="foundation-section" aria-labelledby="type-rules">
+    <Kicker id="type-rules">Rules</Kicker>
+    <ol class="foundation-statements glass glass--panel" data-rise>
+      {
+        rules.map(([line, support]) => (
+          <li class="foundation-statement">
+            <p class="foundation-statement__line">{line}</p>
+            <p class="foundation-statement__support">{support}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="foundation-section foundation-section--wide" aria-label="The exact values">
+    {
+      tables.map((t) => (
+        <div class="foundation-reference">
+          <Kicker id={`${t.id}-title`}>{t.kicker}</Kicker>
+          <div class="glass glass--panel foundation-table" data-rise>
+            <div class="foundation-table__scroll" role="region" aria-labelledby={`${t.id}-title`} tabindex="0">
+              <table aria-labelledby={`${t.id}-title`}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t.label}</th>
+                    <th scope="col" class="foundation-table__num">Size</th>
+                    <th scope="col" class="foundation-table__num">Line</th>
+                    <th scope="col" class="foundation-table__num">Weight</th>
+                    <th scope="col" class="foundation-table__num">Tracking</th>
+                    <th scope="col">Figures</th>
+                    <th scope="col">Use</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {t.styles.map((s) => (
+                    <tr>
+                      <th scope="row" class="foundation-table__token">{s.id}</th>
+                      <td class="foundation-table__num">{runs(String(s.size)).map((r) => (r.digits ? <span class="foundation-tnum">{r.text}</span> : r.text))}</td>
+                      <td class="foundation-table__num">{runs(String(s.line)).map((r) => (r.digits ? <span class="foundation-tnum">{r.text}</span> : r.text))}</td>
+                      <td class="foundation-table__num">{runs(String(s.weight)).map((r) => (r.digits ? <span class="foundation-tnum">{r.text}</span> : r.text))}</td>
+                      <td class="foundation-table__num">{runs(String(tracking(s))).map((r) => (r.digits ? <span class="foundation-tnum">{r.text}</span> : r.text))}</td>
+                      <td>{s.tabular ? 'Tabular' : 'Proportional'}</td>
+                      <td class="foundation-table__use">{s.use}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )
+      )
+    }
+    <Colophon>
+      {specOf('typography')?.summary}
+      <a slot="end" href={specDocHref('typography') ?? href()}>The written spec</a>
+    </Colophon>
+  </section>
+
+  <script>
+    import '../../../lib/type.ts';
+  </script>
+</Demo>

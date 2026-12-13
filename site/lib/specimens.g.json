@@ -1,0 +1,3749 @@
+{
+  "action-menu": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Two to four actions for one item.",
+        "id": "three-dots",
+        "label": "Three dots"
+      },
+      {
+        "caption": "A few words that open it, such as “Not you?”.",
+        "id": "text",
+        "label": "Text"
+      },
+      {
+        "caption": "Press and hold an item to lift it and see its actions.",
+        "id": "long-press",
+        "label": "Long press"
+      },
+      {
+        "caption": "Words alone when icons add nothing.",
+        "id": "no-icons",
+        "label": "No icons"
+      },
+      {
+        "caption": "A mark for actions that open somewhere else.",
+        "id": "links-out",
+        "label": "Links out"
+      },
+      {
+        "caption": "An action that cannot be used right now.",
+        "id": "one-unavailable",
+        "label": "One unavailable"
+      },
+      {
+        "caption": "A smaller button beside a section title.",
+        "id": "in-a-header",
+        "label": "In a header"
+      }
+    ]
+  },
+  "action-row": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "busy",
+        "label": "Working"
+      },
+      {
+        "id": "error",
+        "label": "Failed"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Something worth doing next.",
+        "id": "proposition",
+        "label": "Proposition"
+      },
+      {
+        "caption": "Stays as a record once done.",
+        "id": "receipt",
+        "label": "Receipt"
+      },
+      {
+        "caption": "On a page with many subjects.",
+        "id": "card",
+        "label": "Card"
+      },
+      {
+        "caption": "On a page about one subject.",
+        "id": "compact",
+        "label": "Compact"
+      },
+      {
+        "caption": "An amount with an action.",
+        "id": "value",
+        "label": "Value"
+      },
+      {
+        "caption": "An amount on a card.",
+        "id": "card-value",
+        "label": "Card value"
+      },
+      {
+        "caption": "An amount with nothing to do.",
+        "id": "condensed",
+        "label": "Condensed"
+      },
+      {
+        "caption": "When nothing is waiting.",
+        "id": "neutral",
+        "label": "Neutral"
+      }
+    ]
+  },
+  "action-sheet": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A list of actions, each with an icon.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "The rows in their sheet, under a title and Close.",
+        "id": "open",
+        "label": "Open"
+      },
+      {
+        "caption": "A second line where a choice needs explaining.",
+        "id": "subtitles",
+        "label": "Subtitles"
+      },
+      {
+        "caption": "A risky action, last in the list.",
+        "id": "destructive",
+        "label": "Destructive"
+      },
+      {
+        "caption": "A coloured disc leads each row.",
+        "id": "swatches",
+        "label": "Swatches"
+      },
+      {
+        "caption": "An icon at the end shows where a row leads.",
+        "id": "trailing-icon",
+        "label": "Trailing icon"
+      }
+    ]
+  },
+  "avatar": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A soft colour picked from the initials.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "For the product itself.",
+        "id": "brand",
+        "label": "Brand"
+      },
+      {
+        "caption": "A light sign of good news.",
+        "id": "positive",
+        "label": "Positive"
+      },
+      {
+        "caption": "A light sign that something needs a look.",
+        "id": "warning",
+        "label": "Warning"
+      },
+      {
+        "caption": "Where room is tight.",
+        "id": "small",
+        "label": "Small"
+      },
+      {
+        "caption": "The size for lists.",
+        "id": "medium",
+        "label": "Medium"
+      },
+      {
+        "caption": "The size for chat.",
+        "id": "large",
+        "label": "Large"
+      },
+      {
+        "caption": "For a profile.",
+        "id": "xlarge",
+        "label": "Xlarge"
+      }
+    ]
+  },
+  "badge": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A quiet label for a status.",
+        "id": "soft",
+        "label": "Soft"
+      },
+      {
+        "caption": "The strongest look. Use one per row.",
+        "id": "solid",
+        "label": "Solid"
+      },
+      {
+        "caption": "A status with an edge and no fill.",
+        "id": "outline",
+        "label": "Outline"
+      },
+      {
+        "caption": "A status where there is no room for words.",
+        "id": "dot-only",
+        "label": "Dot only"
+      },
+      {
+        "caption": "An icon helps tell the status at a glance.",
+        "id": "with-icon",
+        "label": "With icon"
+      },
+      {
+        "caption": "The dot pulses while something is happening now.",
+        "id": "live",
+        "label": "Live"
+      },
+      {
+        "caption": "A number that stops at 9+.",
+        "id": "count",
+        "label": "Count"
+      },
+      {
+        "caption": "How many people liked a post.",
+        "id": "impressions",
+        "label": "Impressions"
+      }
+    ]
+  },
+  "banner": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Something people should know.",
+        "id": "info",
+        "label": "Info"
+      },
+      {
+        "caption": "A problem has cleared.",
+        "id": "success",
+        "label": "Success"
+      },
+      {
+        "caption": "Something needs attention soon.",
+        "id": "warning",
+        "label": "Warning"
+      },
+      {
+        "caption": "Something is wrong.",
+        "id": "danger",
+        "label": "Danger"
+      },
+      {
+        "caption": "Context, like acting for someone.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "A link names the fix.",
+        "id": "with-link",
+        "label": "With link"
+      },
+      {
+        "caption": "Read out at once.",
+        "id": "safety-alert",
+        "label": "Safety alert"
+      },
+      {
+        "caption": "A short note inside a sheet.",
+        "id": "sheet-note",
+        "label": "Sheet note"
+      }
+    ]
+  },
+  "big-number": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "obfuscated",
+        "label": "Hidden"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "An amount, how it moved, and when.",
+        "id": "amount",
+        "label": "Money"
+      },
+      {
+        "caption": "Counts to each new amount.",
+        "id": "counting",
+        "label": "Counting"
+      },
+      {
+        "caption": "For a cost, going up shows in red.",
+        "id": "cost",
+        "label": "A cost"
+      },
+      {
+        "caption": "A gain or a loss, signed and coloured.",
+        "id": "change",
+        "label": "Money change"
+      },
+      {
+        "caption": "The percent sits by the label.",
+        "id": "chip",
+        "label": "Percent in a chip"
+      },
+      {
+        "caption": "A rate, with the sign set small.",
+        "id": "percent",
+        "label": "Percent"
+      },
+      {
+        "caption": "Any other number, as written.",
+        "id": "plain",
+        "label": "Plain number"
+      },
+      {
+        "caption": "Money is written the way the language writes it.",
+        "id": "german",
+        "label": "In German"
+      }
+    ]
+  },
+  "big-value": {
+    "layers": false,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A shift from start to end.",
+        "id": "time-span",
+        "label": "Time span"
+      },
+      {
+        "caption": "How long something took.",
+        "id": "duration",
+        "label": "Duration"
+      },
+      {
+        "caption": "Where a request stands.",
+        "id": "status",
+        "label": "Status"
+      },
+      {
+        "caption": "A dash when nothing was recorded.",
+        "id": "no-value",
+        "label": "No value"
+      }
+    ]
+  },
+  "binary-choice": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Two answers, and neither chosen yet.",
+        "id": "unanswered",
+        "label": "Unanswered"
+      },
+      {
+        "caption": "One answer is chosen.",
+        "id": "answered",
+        "label": "Answered"
+      },
+      {
+        "caption": "An asterisk marks a question that needs an answer.",
+        "id": "required",
+        "label": "Required"
+      },
+      {
+        "caption": "A message says what is missing.",
+        "id": "error",
+        "label": "Error"
+      },
+      {
+        "caption": "The control alone, with the question kept for screen readers.",
+        "id": "control-only",
+        "label": "Control only"
+      }
+    ]
+  },
+  "button": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      },
+      {
+        "id": "loading",
+        "label": "Loading"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "The main action on a screen.",
+        "id": "primary",
+        "label": "Primary"
+      },
+      {
+        "caption": "An action inside a coloured block.",
+        "id": "inverse",
+        "label": "Inverse"
+      },
+      {
+        "caption": "A second action, with less weight.",
+        "id": "ghost",
+        "label": "Ghost"
+      },
+      {
+        "caption": "For an action that deletes or discards.",
+        "id": "destructive",
+        "label": "Destructive"
+      },
+      {
+        "caption": "When an icon helps show where it leads.",
+        "id": "with-icon",
+        "label": "With icon"
+      },
+      {
+        "caption": "Where room is tight.",
+        "id": "small",
+        "label": "Small"
+      },
+      {
+        "caption": "For the main outcome of a flow.",
+        "id": "large",
+        "label": "Large"
+      },
+      {
+        "caption": "A toolbar action clear from its icon.",
+        "id": "icon-only",
+        "label": "Icon only"
+      }
+    ]
+  },
+  "card": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A shell for one record.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "A picture runs edge to edge above the text.",
+        "id": "with-media",
+        "label": "With media"
+      },
+      {
+        "caption": "The whole card opens the record.",
+        "id": "tappable",
+        "label": "Tappable"
+      },
+      {
+        "caption": "A picture and a tap target together.",
+        "id": "tappable-media",
+        "label": "Tappable media"
+      },
+      {
+        "caption": "A press and hold, with no arrow.",
+        "id": "long-press",
+        "label": "Long press"
+      },
+      {
+        "caption": "No shadow, only the edge.",
+        "id": "flat",
+        "label": "Flat"
+      },
+      {
+        "caption": "A deeper shadow for this card alone.",
+        "id": "raised",
+        "label": "Raised"
+      },
+      {
+        "caption": "The deepest shadow.",
+        "id": "floating",
+        "label": "Floating"
+      }
+    ]
+  },
+  "checkbox": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "An option that is not chosen.",
+        "id": "unchecked",
+        "label": "Unchecked"
+      },
+      {
+        "caption": "An option that is chosen.",
+        "id": "checked",
+        "label": "Checked"
+      },
+      {
+        "caption": "One short line explains the option.",
+        "id": "with-text",
+        "label": "With text"
+      },
+      {
+        "caption": "The question needs an answer.",
+        "id": "error",
+        "label": "Error"
+      }
+    ]
+  },
+  "checkbox-group": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Nothing is chosen yet.",
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "caption": "One more can be chosen.",
+        "id": "one-chosen",
+        "label": "One chosen"
+      },
+      {
+        "caption": "The limit is reached, so the rest wait.",
+        "id": "at-limit",
+        "label": "At limit"
+      },
+      {
+        "caption": "Each option can explain itself.",
+        "id": "with-text",
+        "label": "With text"
+      },
+      {
+        "caption": "The question needs an answer.",
+        "id": "error",
+        "label": "Error"
+      }
+    ]
+  },
+  "chip": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A filter that is off.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "The same filter, on.",
+        "id": "selected",
+        "label": "Selected"
+      },
+      {
+        "caption": "Tap one to turn it on or off.",
+        "id": "filters",
+        "label": "Filters"
+      },
+      {
+        "caption": "A filter that takes one value from a list.",
+        "id": "dropdown",
+        "label": "Dropdown"
+      },
+      {
+        "caption": "A suggested question.",
+        "id": "prompt",
+        "label": "Prompt"
+      },
+      {
+        "caption": "A long label is cut short.",
+        "id": "long",
+        "label": "Long"
+      },
+      {
+        "caption": "An icon before the words.",
+        "id": "with-icon",
+        "label": "With icon"
+      },
+      {
+        "caption": "An icon after the words.",
+        "id": "trailing-icon",
+        "label": "Trailing icon"
+      },
+      {
+        "caption": "Bigger, for easy tapping.",
+        "id": "comfortable",
+        "label": "Comfortable"
+      },
+      {
+        "caption": "A label with no tap.",
+        "id": "display-only",
+        "label": "Display only"
+      },
+      {
+        "caption": "A pick people can take away.",
+        "id": "dismissable",
+        "label": "Dismissable"
+      },
+      {
+        "caption": "Tap a pick to take it away.",
+        "id": "picks",
+        "label": "Picks"
+      }
+    ]
+  },
+  "chip-rail": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A label above the prompts.",
+        "id": "with-kicker",
+        "label": "With kicker"
+      },
+      {
+        "caption": "The prompts on their own.",
+        "id": "no-kicker",
+        "label": "No kicker"
+      },
+      {
+        "caption": "For suggested questions.",
+        "id": "prompt",
+        "label": "Prompt"
+      },
+      {
+        "caption": "Without a tap handler the chips only show.",
+        "id": "display-only",
+        "label": "Display only"
+      }
+    ]
+  },
+  "choice-group": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Pick one answer from a short list.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "A second line explains each answer.",
+        "id": "with-text",
+        "label": "With text"
+      },
+      {
+        "caption": "The circles line up with the question above.",
+        "id": "contained",
+        "label": "Contained"
+      },
+      {
+        "caption": "Tap the chosen answer again to clear it.",
+        "id": "can-clear",
+        "label": "Can clear"
+      },
+      {
+        "caption": "The question needs an answer.",
+        "id": "error",
+        "label": "Error"
+      }
+    ]
+  },
+  "choice-picker": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Each option in its own card.",
+        "id": "rows",
+        "label": "Rows"
+      },
+      {
+        "caption": "Flat rows with a line between.",
+        "id": "contained",
+        "label": "Contained"
+      },
+      {
+        "caption": "A second line explains each option.",
+        "id": "with-sub",
+        "label": "With sub"
+      },
+      {
+        "caption": "A figure sits at the end of the row.",
+        "id": "with-value",
+        "label": "With value"
+      },
+      {
+        "caption": "Tighter rows for short lists.",
+        "id": "dense",
+        "label": "Dense"
+      },
+      {
+        "caption": "Extra controls open under the row.",
+        "id": "with-content",
+        "label": "With content"
+      },
+      {
+        "caption": "Extra controls with no card of their own.",
+        "id": "flat-content",
+        "label": "Flat content"
+      },
+      {
+        "caption": "Tap the chosen row again to clear it.",
+        "id": "can-clear",
+        "label": "Can clear"
+      }
+    ]
+  },
+  "confirm-dialog": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A question with two plain answers.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "The red button deletes or discards.",
+        "id": "destructive",
+        "label": "Destructive"
+      },
+      {
+        "caption": "The question alone, when it says enough.",
+        "id": "no-message",
+        "label": "No message"
+      },
+      {
+        "caption": "The answers stack when the labels are long.",
+        "id": "stacked",
+        "label": "Stacked"
+      }
+    ]
+  },
+  "contrast-chip": {
+    "layers": false,
+    "measures": false,
+    "states": [],
+    "variants": [
+      {
+        "caption": "One action that floats over the page.",
+        "id": "action",
+        "label": "Action"
+      },
+      {
+        "caption": "While someone is at work.",
+        "id": "working",
+        "label": "Working"
+      },
+      {
+        "caption": "During a meal or a break.",
+        "id": "on-break",
+        "label": "On break"
+      },
+      {
+        "caption": "Before work starts and after it ends.",
+        "id": "idle",
+        "label": "Idle"
+      }
+    ]
+  },
+  "date-block": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A day that has gone.",
+        "id": "past",
+        "label": "Past"
+      },
+      {
+        "caption": "The day it is now.",
+        "id": "today",
+        "label": "Today"
+      },
+      {
+        "caption": "A day still to come.",
+        "id": "future",
+        "label": "Future"
+      },
+      {
+        "caption": "A dot says the record needs a look.",
+        "id": "attention",
+        "label": "Attention"
+      },
+      {
+        "caption": "For the head of a day card.",
+        "id": "small",
+        "label": "Small"
+      }
+    ]
+  },
+  "date-picker": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Pick the first and last day.",
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "caption": "Pick a single day.",
+        "id": "one-day",
+        "label": "One day"
+      },
+      {
+        "caption": "Pick days that are apart.",
+        "id": "several-days",
+        "label": "Several days"
+      },
+      {
+        "caption": "A whole year to scroll through.",
+        "id": "a-year",
+        "label": "A year"
+      },
+      {
+        "caption": "Closed, it shows what was picked.",
+        "id": "fields",
+        "label": "Fields"
+      }
+    ]
+  },
+  "date-picker-panel": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Pick the first and last day.",
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "caption": "Pick a single day.",
+        "id": "one-day",
+        "label": "One day"
+      },
+      {
+        "caption": "Pick days that are apart.",
+        "id": "several-days",
+        "label": "Several days"
+      },
+      {
+        "caption": "A whole year to scroll through.",
+        "id": "a-year",
+        "label": "A year"
+      }
+    ]
+  },
+  "definition-row": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A name and what it is.",
+        "id": "text",
+        "label": "Text"
+      },
+      {
+        "caption": "Digits line up from row to row.",
+        "id": "amount",
+        "label": "Amount"
+      },
+      {
+        "caption": "Green for a gain, with the sign kept.",
+        "id": "positive",
+        "label": "Positive"
+      },
+      {
+        "caption": "Red for a loss, with the minus kept.",
+        "id": "negative",
+        "label": "Negative"
+      },
+      {
+        "caption": "The total line of a list.",
+        "id": "emphasized",
+        "label": "Emphasized"
+      },
+      {
+        "caption": "A short note under the value.",
+        "id": "with-sub",
+        "label": "With sub"
+      },
+      {
+        "caption": "A small figure after the value.",
+        "id": "trailing",
+        "label": "Trailing"
+      },
+      {
+        "caption": "An arrow shows the row can be opened.",
+        "id": "tappable",
+        "label": "Tappable"
+      }
+    ]
+  },
+  "divider": {
+    "layers": false,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Separates rows in a list.",
+        "id": "solid",
+        "label": "Solid"
+      },
+      {
+        "caption": "A lighter break inside a section.",
+        "id": "dashed",
+        "label": "Dashed"
+      },
+      {
+        "caption": "No space above or below.",
+        "id": "tight",
+        "label": "Tight"
+      }
+    ]
+  },
+  "fab": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "One clear icon for the thing people do most.",
+        "id": "circle",
+        "label": "Circle"
+      },
+      {
+        "caption": "A short word when an icon would not be enough.",
+        "id": "pill",
+        "label": "Pill"
+      },
+      {
+        "caption": "An icon before the word.",
+        "id": "pill-with-icon",
+        "label": "Pill with icon"
+      },
+      {
+        "caption": "A live value after the word.",
+        "id": "pill-with-timer",
+        "label": "Pill with timer"
+      }
+    ]
+  },
+  "field": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "error",
+        "label": "Error"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      },
+      {
+        "id": "pending",
+        "label": "Waiting"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A question with a label, a required mark and a line of help.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "With nothing to say, the line below stays empty.",
+        "id": "no-help",
+        "label": "No help"
+      },
+      {
+        "caption": "For an answer that runs over several lines.",
+        "id": "multiline",
+        "label": "Multiline"
+      },
+      {
+        "caption": "For choices that draw their own boxes.",
+        "id": "containerless",
+        "label": "Containerless"
+      },
+      {
+        "caption": "A picker with nothing below it ends at its box.",
+        "id": "picker",
+        "label": "Picker"
+      },
+      {
+        "caption": "When a heading above already asks the question.",
+        "id": "no-label",
+        "label": "No label"
+      },
+      {
+        "caption": "The form says what the asterisk means, once.",
+        "id": "legend",
+        "label": "Legend"
+      }
+    ]
+  },
+  "filter-bar": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A short set of options to turn on and off.",
+        "id": "options",
+        "label": "Options"
+      },
+      {
+        "caption": "Extra options wait behind the Filters button.",
+        "id": "collapsed",
+        "label": "Collapsed"
+      },
+      {
+        "caption": "Filters picked in a sheet. Tap one to take it away.",
+        "id": "added",
+        "label": "Added"
+      },
+      {
+        "caption": "Before anything is picked.",
+        "id": "added-empty",
+        "label": "Nothing added"
+      },
+      {
+        "caption": "Options first, then the filters picked in a sheet.",
+        "id": "both",
+        "label": "Both"
+      },
+      {
+        "caption": "Long words are cut short.",
+        "id": "long-labels",
+        "label": "Long labels"
+      }
+    ]
+  },
+  "filter-sheet": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Tick a few types and the button counts what is left.",
+        "id": "types",
+        "label": "Types"
+      },
+      {
+        "caption": "An order to pick and statuses to tick.",
+        "id": "sort-and-status",
+        "label": "Sort and status"
+      },
+      {
+        "caption": "Three groups, the most it holds.",
+        "id": "three-groups",
+        "label": "Three groups"
+      },
+      {
+        "caption": "When nothing is left, the button says so.",
+        "id": "no-matches",
+        "label": "No matches"
+      },
+      {
+        "caption": "Reset waits until something changes.",
+        "id": "nothing-to-reset",
+        "label": "Nothing to reset"
+      },
+      {
+        "caption": "The order opens a short menu under its field.",
+        "id": "menu-open",
+        "label": "Menu open"
+      }
+    ]
+  },
+  "fixed-percent-picker": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "error",
+        "label": "Error"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      },
+      {
+        "id": "pending",
+        "label": "Waiting"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "An amount of money in the currency given.",
+        "id": "currency",
+        "label": "Currency"
+      },
+      {
+        "caption": "The same box, set to a percentage.",
+        "id": "percent",
+        "label": "Percent"
+      },
+      {
+        "caption": "Before anything is typed, a zero shows the format.",
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "caption": "A currency without cents keeps whole numbers.",
+        "id": "no-cents",
+        "label": "No cents"
+      },
+      {
+        "caption": "Written the way the reader's language writes it.",
+        "id": "german",
+        "label": "German"
+      },
+      {
+        "caption": "A minus sign is allowed, for a refund or a cut.",
+        "id": "negative",
+        "label": "Negative"
+      }
+    ]
+  },
+  "focus-and-keyboard": {
+    "layers": false,
+    "measures": false,
+    "states": [],
+    "variants": [
+      {
+        "caption": "",
+        "id": "rounded",
+        "label": "Rounded"
+      },
+      {
+        "caption": "",
+        "id": "pill",
+        "label": "Pill"
+      },
+      {
+        "caption": "",
+        "id": "circle",
+        "label": "Circle"
+      },
+      {
+        "caption": "",
+        "id": "destructive",
+        "label": "Destructive"
+      },
+      {
+        "caption": "",
+        "id": "row",
+        "label": "Row"
+      }
+    ]
+  },
+  "foundation-surfaces": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "The page, a band across its top, and a card on both.",
+        "id": "page",
+        "label": "Page"
+      },
+      {
+        "caption": "A sheet rises over a dimmed page.",
+        "id": "sheet",
+        "label": "Sheet"
+      },
+      {
+        "caption": "A dialog sits on a dimmed page.",
+        "id": "dialog",
+        "label": "Dialog"
+      },
+      {
+        "caption": "A toast floats over everything.",
+        "id": "toast",
+        "label": "Toast"
+      }
+    ]
+  },
+  "full-screen-modal": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "busy",
+        "label": "Busy"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A task with a few fields, its main action pinned below.",
+        "id": "form",
+        "label": "Form"
+      },
+      {
+        "caption": "A subtitle and a worded status under the title.",
+        "id": "with-status",
+        "label": "With status"
+      },
+      {
+        "caption": "No footer when each change saves itself.",
+        "id": "no-footer",
+        "label": "No footer"
+      },
+      {
+        "caption": "Open it, change something, then close it.",
+        "id": "live",
+        "label": "Try it"
+      }
+    ]
+  },
+  "glass": {
+    "layers": false,
+    "measures": false,
+    "states": [
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A still pane over the page.",
+        "id": "pane",
+        "label": "Pane"
+      },
+      {
+        "caption": "A pane that opens under a press.",
+        "id": "press",
+        "label": "Press"
+      },
+      {
+        "caption": "A lens that travels along a track.",
+        "id": "track",
+        "label": "Lens track"
+      },
+      {
+        "caption": "A pane cut at the screen’s edges.",
+        "id": "sheet",
+        "label": "Cut pane"
+      }
+    ]
+  },
+  "glass-nav-pill": {
+    "layers": false,
+    "measures": false,
+    "states": [
+      {
+        "id": "slow",
+        "label": "Slow"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "",
+        "id": "workspaces",
+        "label": "Five workspaces"
+      },
+      {
+        "caption": "",
+        "id": "three",
+        "label": "Three workspaces"
+      },
+      {
+        "caption": "",
+        "id": "one",
+        "label": "One workspace"
+      }
+    ]
+  },
+  "glass-segmented-control": {
+    "layers": false,
+    "measures": false,
+    "states": [
+      {
+        "id": "slow",
+        "label": "Slow"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "",
+        "id": "glass",
+        "label": "Over colour"
+      },
+      {
+        "caption": "",
+        "id": "plain",
+        "label": "On the plain ground"
+      },
+      {
+        "caption": "",
+        "id": "calm",
+        "label": "Without bounce"
+      },
+      {
+        "caption": "",
+        "id": "two",
+        "label": "Two views"
+      },
+      {
+        "caption": "",
+        "id": "three",
+        "label": "Three views"
+      },
+      {
+        "caption": "",
+        "id": "last-selected",
+        "label": "The last view chosen"
+      }
+    ]
+  },
+  "group": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A heading sits close to its rows.",
+        "id": "rows",
+        "label": "Rows"
+      },
+      {
+        "caption": "Blocks inside a group sit a step apart.",
+        "id": "card-and-rows",
+        "label": "Card and rows"
+      },
+      {
+        "caption": "Each group opens its own section.",
+        "id": "two-groups",
+        "label": "Two groups"
+      },
+      {
+        "caption": "Without a heading, blocks keep the same step.",
+        "id": "no-heading",
+        "label": "No heading"
+      }
+    ]
+  },
+  "icon": {
+    "layers": false,
+    "measures": false,
+    "states": [],
+    "variants": [
+      {
+        "caption": "",
+        "id": "size-22",
+        "label": "Size 22"
+      },
+      {
+        "caption": "",
+        "id": "size-24",
+        "label": "Size 24"
+      },
+      {
+        "caption": "",
+        "id": "size-20",
+        "label": "Size 20"
+      },
+      {
+        "caption": "",
+        "id": "size-16",
+        "label": "Size 16"
+      },
+      {
+        "caption": "",
+        "id": "size-14",
+        "label": "Size 14"
+      },
+      {
+        "caption": "",
+        "id": "filled",
+        "label": "Filled"
+      },
+      {
+        "caption": "",
+        "id": "mirrored",
+        "label": "Mirrored"
+      },
+      {
+        "caption": "",
+        "id": "all",
+        "label": "All"
+      }
+    ]
+  },
+  "inline-alert": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A note under a field.",
+        "id": "field",
+        "label": "Field"
+      },
+      {
+        "caption": "Something worked.",
+        "id": "success",
+        "label": "Success"
+      },
+      {
+        "caption": "Something needs a look.",
+        "id": "warning",
+        "label": "Warning"
+      },
+      {
+        "caption": "Something is wrong.",
+        "id": "danger",
+        "label": "Danger"
+      },
+      {
+        "caption": "Context, no urgency.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "A link on the same line.",
+        "id": "with-link",
+        "label": "With link"
+      },
+      {
+        "caption": "A long note puts the link below.",
+        "id": "link-below",
+        "label": "Link below"
+      },
+      {
+        "caption": "One strong line under a figure.",
+        "id": "snapshot",
+        "label": "Snapshot"
+      }
+    ]
+  },
+  "inline-fab": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A short word for the action the card is about.",
+        "id": "pill",
+        "label": "Pill"
+      },
+      {
+        "caption": "An icon before the word.",
+        "id": "pill-with-icon",
+        "label": "Pill with icon"
+      },
+      {
+        "caption": "A live value after the word.",
+        "id": "pill-with-timer",
+        "label": "Pill with timer"
+      }
+    ]
+  },
+  "kicker": {
+    "layers": false,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "The quiet label above anything.",
+        "id": "muted",
+        "label": "Muted"
+      },
+      {
+        "caption": "A label that carries the brand ink.",
+        "id": "brand",
+        "label": "Brand"
+      },
+      {
+        "caption": "Says what the title is about.",
+        "id": "above-a-title",
+        "label": "Above a title"
+      },
+      {
+        "caption": "Names the figure below it.",
+        "id": "above-a-number",
+        "label": "Above a number"
+      }
+    ]
+  },
+  "list": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Entries grouped under the day they belong to.",
+        "id": "with-dates",
+        "label": "With dates"
+      },
+      {
+        "caption": "An icon marks what each group is.",
+        "id": "with-icons",
+        "label": "With icons"
+      },
+      {
+        "caption": "Entries with nothing beside them.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "A whole group opens as one.",
+        "id": "tappable",
+        "label": "Tappable"
+      },
+      {
+        "caption": "What shows when there is nothing yet.",
+        "id": "empty",
+        "label": "Empty"
+      }
+    ]
+  },
+  "list-row": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A row that opens a page.",
+        "id": "drill-down",
+        "label": "Drill down"
+      },
+      {
+        "caption": "A dated record, like a payment.",
+        "id": "dated",
+        "label": "Dated"
+      },
+      {
+        "caption": "Tap it and the amount counts up.",
+        "id": "counting",
+        "label": "Counting"
+      },
+      {
+        "caption": "Rows tucked under a folder.",
+        "id": "group",
+        "label": "Group"
+      },
+      {
+        "caption": "A status by the title and a tag at the end.",
+        "id": "badges",
+        "label": "Badges"
+      },
+      {
+        "caption": "The words you searched for stand out.",
+        "id": "search",
+        "label": "Search"
+      },
+      {
+        "caption": "A fact with nowhere to go.",
+        "id": "read-only",
+        "label": "Read only"
+      }
+    ]
+  },
+  "motion-primitives": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Brings a set in, one item after another.",
+        "id": "stagger",
+        "label": "Reveal"
+      },
+      {
+        "caption": "Swaps one view for the next, the way you moved.",
+        "id": "swap",
+        "label": "Swap"
+      },
+      {
+        "caption": "Turns one step of a task into the next.",
+        "id": "step",
+        "label": "Steps"
+      },
+      {
+        "caption": "Opens a full page over the one before.",
+        "id": "route",
+        "label": "New page"
+      }
+    ]
+  },
+  "multi-select-sheet": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "committing",
+        "label": "Saving"
+      },
+      {
+        "id": "failed",
+        "label": "Not saved"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A long list, with search, filters and its picks on top.",
+        "id": "search-and-filters",
+        "label": "Search and filters"
+      },
+      {
+        "caption": "A short list with some picked, so Select all shows a dash.",
+        "id": "short-list",
+        "label": "Short list"
+      },
+      {
+        "caption": "Search alone, with the names already picked listed first.",
+        "id": "search-only",
+        "label": "Search only"
+      },
+      {
+        "caption": "With every row picked, Select all shows a check.",
+        "id": "all-selected",
+        "label": "All selected"
+      },
+      {
+        "caption": "With nothing picked, a note says what Apply will do.",
+        "id": "nothing-picked",
+        "label": "Nothing picked"
+      },
+      {
+        "caption": "Some rows cannot be changed.",
+        "id": "locked",
+        "label": "Locked"
+      },
+      {
+        "caption": "What shows when nothing matches.",
+        "id": "no-matches",
+        "label": "No matches"
+      },
+      {
+        "caption": "Open it, pick a few and save.",
+        "id": "live",
+        "label": "Live"
+      }
+    ]
+  },
+  "nav-pill": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Five workspaces and the button that sets them up.",
+        "id": "workspaces",
+        "label": "Workspaces"
+      },
+      {
+        "caption": "Three workspaces and no settings button.",
+        "id": "three",
+        "label": "Three"
+      },
+      {
+        "caption": "Just one workspace.",
+        "id": "one",
+        "label": "One"
+      },
+      {
+        "caption": "On a wide screen it is only as wide as its icons.",
+        "id": "wide",
+        "label": "Wide"
+      },
+      {
+        "caption": "A solid band with a line on top.",
+        "id": "hard-edge",
+        "label": "Hard edge"
+      },
+      {
+        "caption": "For people who turn off see-through effects.",
+        "id": "solid",
+        "label": "Solid"
+      },
+      {
+        "caption": "For people who turn on higher contrast.",
+        "id": "high-contrast",
+        "label": "High contrast"
+      }
+    ]
+  },
+  "notification-link": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "One word is enough.",
+        "id": "short",
+        "label": "Short"
+      },
+      {
+        "caption": "Says what happens next.",
+        "id": "two-words",
+        "label": "Two words"
+      },
+      {
+        "caption": "The longest it should be.",
+        "id": "three-words",
+        "label": "Three words"
+      }
+    ]
+  },
+  "page-footer": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "One action that stays in view.",
+        "id": "approve",
+        "label": "Approve"
+      },
+      {
+        "caption": "The next step of a flow.",
+        "id": "next-step",
+        "label": "Next step"
+      }
+    ]
+  },
+  "page-indicator": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "The first of three pages.",
+        "id": "first",
+        "label": "First"
+      },
+      {
+        "caption": "The middle page is the longer mark.",
+        "id": "middle",
+        "label": "Middle"
+      },
+      {
+        "caption": "The last of three pages.",
+        "id": "last",
+        "label": "Last"
+      },
+      {
+        "caption": "Five pages is about the most it should show.",
+        "id": "five",
+        "label": "Five"
+      },
+      {
+        "caption": "Closer together when room is tight.",
+        "id": "compact",
+        "label": "Compact"
+      },
+      {
+        "caption": "Two pages need only two marks.",
+        "id": "two",
+        "label": "Two"
+      }
+    ]
+  },
+  "paper": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Tap a bar and it stands above the rest.",
+        "id": "bars",
+        "label": "Bars"
+      },
+      {
+        "caption": "Lines and dashes are strips of card.",
+        "id": "line",
+        "label": "Line"
+      },
+      {
+        "caption": "Tap a slice and it lifts off the ring.",
+        "id": "donut",
+        "label": "Donut"
+      },
+      {
+        "caption": "The higher a sheet sits, the longer its shadow.",
+        "id": "lift",
+        "label": "Lift"
+      },
+      {
+        "caption": "Holes show the card behind.",
+        "id": "cut-out",
+        "label": "Cut out"
+      },
+      {
+        "caption": "A note on a chart, cut from dark card.",
+        "id": "callout",
+        "label": "Callout"
+      },
+      {
+        "caption": "The card colours stay the same at night.",
+        "id": "cards",
+        "label": "Cards"
+      }
+    ]
+  },
+  "pinned-host": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "half",
+        "label": "Halfway"
+      },
+      {
+        "id": "folded",
+        "label": "Folded"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Keeps the top part and hides the rest.",
+        "id": "fold",
+        "label": "Fold"
+      },
+      {
+        "caption": "Keeps the bottom part instead.",
+        "id": "from-end",
+        "label": "From the end"
+      },
+      {
+        "caption": "Gets narrower too, so the cell closes in.",
+        "id": "narrows",
+        "label": "Narrows too"
+      },
+      {
+        "caption": "Folds sideways and keeps the start.",
+        "id": "across",
+        "label": "Across"
+      }
+    ]
+  },
+  "pressable": {
+    "layers": false,
+    "measures": false,
+    "states": [],
+    "variants": [
+      {
+        "caption": "",
+        "id": "tint",
+        "label": "Tint"
+      },
+      {
+        "caption": "",
+        "id": "darken",
+        "label": "Darken"
+      },
+      {
+        "caption": "",
+        "id": "compress",
+        "label": "Compress"
+      },
+      {
+        "caption": "",
+        "id": "tint-row",
+        "label": "Tint row"
+      }
+    ]
+  },
+  "probe": {
+    "layers": false,
+    "measures": false,
+    "states": [
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "hovered",
+        "label": "Hovered"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "What the view knows about the page.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "The same, with its name in the accent colour.",
+        "id": "accent",
+        "label": "Accent"
+      }
+    ]
+  },
+  "progress-bar": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "The name and the amount sit above the bar.",
+        "id": "header",
+        "label": "With its words"
+      },
+      {
+        "caption": "The percent rides over the end of the fill.",
+        "id": "above-fill",
+        "label": "Percent over the fill"
+      },
+      {
+        "caption": "Halfway through.",
+        "id": "half",
+        "label": "On its own"
+      },
+      {
+        "caption": "Slim, for rows and cards.",
+        "id": "thin",
+        "label": "Thin"
+      },
+      {
+        "caption": "Tall, for a headline read.",
+        "id": "thick",
+        "label": "Thick"
+      },
+      {
+        "caption": "An amount with no good or bad side.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "Close to the limit.",
+        "id": "warning",
+        "label": "Near the limit"
+      },
+      {
+        "caption": "More than the limit, and it says by how much.",
+        "id": "over-limit",
+        "label": "Over the limit"
+      },
+      {
+        "caption": "Done, and that is good news.",
+        "id": "positive",
+        "label": "Done"
+      },
+      {
+        "caption": "A little done still shows.",
+        "id": "one-percent",
+        "label": "One percent"
+      },
+      {
+        "caption": "A name, while the amount is unknown.",
+        "id": "unknown-label",
+        "label": "Unknown amount"
+      }
+    ]
+  },
+  "progress-ring": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "One goal, one number in the middle.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "A smaller ring with a short caption.",
+        "id": "medium",
+        "label": "Medium"
+      },
+      {
+        "caption": "A thin ring with no text.",
+        "id": "small",
+        "label": "Small"
+      },
+      {
+        "caption": "Nothing done yet.",
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "caption": "The goal is met.",
+        "id": "full",
+        "label": "Full"
+      },
+      {
+        "caption": "A quiet amount with no good or bad.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "Done, and that is good news.",
+        "id": "positive",
+        "label": "Positive"
+      },
+      {
+        "caption": "Close to the limit.",
+        "id": "warning",
+        "label": "Warning"
+      },
+      {
+        "caption": "Over the limit.",
+        "id": "negative",
+        "label": "Negative"
+      }
+    ]
+  },
+  "pulse": {
+    "layers": false,
+    "measures": false,
+    "states": [],
+    "variants": [
+      {
+        "caption": "",
+        "id": "orbs",
+        "label": "Orbs"
+      },
+      {
+        "caption": "",
+        "id": "bars",
+        "label": "Bars"
+      }
+    ]
+  },
+  "quick-links": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Shortcuts that scroll sideways.",
+        "id": "rail",
+        "label": "On a rail"
+      },
+      {
+        "caption": "An icon and a name.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "Work waiting there.",
+        "id": "count",
+        "label": "With a count"
+      },
+      {
+        "caption": "Neutral, warning and danger.",
+        "id": "tones",
+        "label": "Count tones"
+      },
+      {
+        "caption": "Past 99 it reads 99+.",
+        "id": "many",
+        "label": "More than 99"
+      },
+      {
+        "caption": "A dot says something is new.",
+        "id": "unread",
+        "label": "Something new"
+      },
+      {
+        "caption": "For an icon everybody knows.",
+        "id": "icon-only",
+        "label": "Icon only"
+      },
+      {
+        "caption": "A long name makes a long pill.",
+        "id": "long",
+        "label": "A long name"
+      },
+      {
+        "caption": "Links with a count come first.",
+        "id": "counted-first",
+        "label": "Counted first"
+      }
+    ]
+  },
+  "range-picker": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Two handles pick a low and a high.",
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "caption": "One handle picks an upper limit.",
+        "id": "single",
+        "label": "One handle"
+      },
+      {
+        "caption": "A fixed mark shows where today is.",
+        "id": "anchor",
+        "label": "Today mark"
+      },
+      {
+        "caption": "Each step named under the track.",
+        "id": "stop-labels",
+        "label": "Stop labels"
+      },
+      {
+        "caption": "A bigger track for a main control.",
+        "id": "large",
+        "label": "Large"
+      },
+      {
+        "caption": "Tags alone, when they say enough.",
+        "id": "tags-only",
+        "label": "Tags only"
+      },
+      {
+        "caption": "Close steps thin out to fit.",
+        "id": "many-steps",
+        "label": "Many steps"
+      }
+    ]
+  },
+  "rating": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Display only"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "No stars yet. Tap one to rate.",
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "caption": "Tap a star to change the rating.",
+        "id": "rated",
+        "label": "Rated"
+      },
+      {
+        "caption": "Every star is filled.",
+        "id": "full",
+        "label": "Full"
+      },
+      {
+        "caption": "A fixed rating that people cannot change.",
+        "id": "display",
+        "label": "Display"
+      }
+    ]
+  },
+  "screen": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Blocks with even space between them and a margin at each side.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "A line between topics.",
+        "id": "sectioned",
+        "label": "Sectioned"
+      },
+      {
+        "caption": "A heading brings its own space below it.",
+        "id": "headings",
+        "label": "Headings"
+      },
+      {
+        "caption": "One floating button, in the bottom corner.",
+        "id": "floating-button",
+        "label": "Floating button"
+      },
+      {
+        "caption": "A bar at the top that shrinks as the page scrolls.",
+        "id": "pinned",
+        "label": "Pinned"
+      },
+      {
+        "caption": "Swipe the page sideways to change the day.",
+        "id": "page-swipe",
+        "label": "Page swipe"
+      },
+      {
+        "caption": "The button rises above a floating bar.",
+        "id": "above-a-bar",
+        "label": "Above a bar"
+      }
+    ]
+  },
+  "search-field": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "has-text",
+        "label": "With text"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Narrows a list as people type.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "For a search that sits at the bottom of the screen.",
+        "id": "floating",
+        "label": "Floating"
+      }
+    ]
+  },
+  "section-container": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "A module read as one piece.",
+        "id": "content",
+        "label": "Content"
+      },
+      {
+        "caption": "For rows that bring their own padding.",
+        "id": "rows",
+        "label": "Rows"
+      },
+      {
+        "caption": "One local action sits below a rule.",
+        "id": "with-footer",
+        "label": "With footer"
+      }
+    ]
+  },
+  "section-footer": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "One action to finish a module.",
+        "id": "action",
+        "label": "Action"
+      },
+      {
+        "caption": "An icon shows what the action does.",
+        "id": "with-icon",
+        "label": "With icon"
+      },
+      {
+        "caption": "A short note sits at the end.",
+        "id": "with-metadata",
+        "label": "With metadata"
+      },
+      {
+        "caption": "When the note does not fit, it moves below.",
+        "id": "long-metadata",
+        "label": "Long metadata"
+      }
+    ]
+  },
+  "section-header": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A page section with one action beside it.",
+        "id": "see-all",
+        "label": "See all"
+      },
+      {
+        "caption": "A page section with only its name.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "A smaller heading inside a page section.",
+        "id": "smaller",
+        "label": "Smaller"
+      },
+      {
+        "caption": "One action shown as an icon.",
+        "id": "icon-action",
+        "label": "Icon action"
+      },
+      {
+        "caption": "Two to four actions fold into a menu.",
+        "id": "menu",
+        "label": "Menu"
+      },
+      {
+        "caption": "Five or more, or one that removes, open a list from below.",
+        "id": "sheet",
+        "label": "Sheet"
+      },
+      {
+        "caption": "A long name wraps. The action stays on one line.",
+        "id": "long-name",
+        "label": "Long name"
+      },
+      {
+        "caption": "Inside a card, a small label with its value.",
+        "id": "in-a-card",
+        "label": "In a card"
+      }
+    ]
+  },
+  "section-header-scope": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "After other content, a heading adds only the air it is missing.",
+        "id": "after-content",
+        "label": "After content"
+      },
+      {
+        "caption": "A card sits as close to its heading as rows do.",
+        "id": "over-a-card",
+        "label": "Over a card"
+      },
+      {
+        "caption": "A main heading opens a new topic with more air above.",
+        "id": "new-topic",
+        "label": "New topic"
+      },
+      {
+        "caption": "Under a section line, the line already gives the air.",
+        "id": "section-line",
+        "label": "Section line"
+      },
+      {
+        "caption": "A heading right under another adds no air above it.",
+        "id": "heading-after-heading",
+        "label": "Heading after heading"
+      },
+      {
+        "caption": "A heading at the top of a group gets the same air.",
+        "id": "top-of-a-group",
+        "label": "Top of a group"
+      }
+    ]
+  },
+  "segmented-control": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Two views of the same content.",
+        "id": "two",
+        "label": "Two"
+      },
+      {
+        "caption": "Three views, never more.",
+        "id": "three",
+        "label": "Three"
+      },
+      {
+        "caption": "The thumb rests on the chosen view.",
+        "id": "last-selected",
+        "label": "Last selected"
+      }
+    ]
+  },
+  "select-field": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      },
+      {
+        "id": "loading",
+        "label": "Loading"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Shows the pick, with an arrow at the end.",
+        "id": "chosen",
+        "label": "Chosen"
+      },
+      {
+        "caption": "Shows a hint until something is picked.",
+        "id": "placeholder",
+        "label": "Placeholder"
+      },
+      {
+        "caption": "The Field adds a required mark and a line of help.",
+        "id": "required",
+        "label": "Required"
+      },
+      {
+        "caption": "The Field shows what went wrong.",
+        "id": "error",
+        "label": "Error"
+      },
+      {
+        "caption": "A long answer wraps instead of being cut off.",
+        "id": "long",
+        "label": "Long"
+      },
+      {
+        "caption": "Tap it and pick from the list.",
+        "id": "live",
+        "label": "Live"
+      },
+      {
+        "caption": "While its list is open the arrow points up.",
+        "id": "open",
+        "label": "Open"
+      },
+      {
+        "caption": "Shows the first two picks and a count. Tap to change how many.",
+        "id": "multi",
+        "label": "Multi"
+      },
+      {
+        "caption": "Shows a hint and no count until something is picked.",
+        "id": "multi-none",
+        "label": "Multi none"
+      }
+    ]
+  },
+  "select-menu": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Drops under the field, as wide as its box.",
+        "id": "open",
+        "label": "Open"
+      },
+      {
+        "caption": "Tap the field and pick a value.",
+        "id": "live",
+        "label": "Live"
+      },
+      {
+        "caption": "Opens above the field when there is no room below.",
+        "id": "above",
+        "label": "Above"
+      },
+      {
+        "caption": "Holds up to eight values with no scrolling.",
+        "id": "eight",
+        "label": "Eight"
+      },
+      {
+        "caption": "A value that cannot be picked right now.",
+        "id": "disabled-value",
+        "label": "Disabled value"
+      }
+    ]
+  },
+  "select-panel": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Pick one from a short list.",
+        "id": "plain",
+        "label": "Plain"
+      },
+      {
+        "caption": "A fact that helps the choice sits on each row.",
+        "id": "rich",
+        "label": "Rich"
+      },
+      {
+        "caption": "Headings group the options.",
+        "id": "sections",
+        "label": "Sections"
+      },
+      {
+        "caption": "Above ten options a search box narrows the list.",
+        "id": "search",
+        "label": "Search"
+      },
+      {
+        "caption": "What shows when nothing matches.",
+        "id": "no-results",
+        "label": "No results"
+      },
+      {
+        "caption": "Pick, then save with the button.",
+        "id": "apply",
+        "label": "Apply"
+      },
+      {
+        "caption": "Open it and pick.",
+        "id": "live",
+        "label": "Live"
+      }
+    ]
+  },
+  "selection-mark": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "For a row that can be ticked on and off.",
+        "id": "box",
+        "label": "Box"
+      },
+      {
+        "caption": "For the one row picked from a set.",
+        "id": "radio",
+        "label": "Circle"
+      }
+    ]
+  },
+  "sheet": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "scrolled",
+        "label": "Scrolled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Opens at two thirds of the screen.",
+        "id": "half",
+        "label": "Half"
+      },
+      {
+        "caption": "The lowest rest, just under half.",
+        "id": "peek",
+        "label": "Peek"
+      },
+      {
+        "caption": "Drawn up nearly to the top.",
+        "id": "full",
+        "label": "Full"
+      },
+      {
+        "caption": "As tall as what it holds.",
+        "id": "fit-content",
+        "label": "Fit content"
+      },
+      {
+        "caption": "Rows that bring their own spacing.",
+        "id": "flush-body",
+        "label": "Flush body"
+      },
+      {
+        "caption": "A subject and a note stay put while the rows scroll.",
+        "id": "pinned",
+        "label": "Pinned"
+      },
+      {
+        "caption": "A second sheet over the first.",
+        "id": "two-layers",
+        "label": "Two layers"
+      },
+      {
+        "caption": "Open it, drag it, let it go.",
+        "id": "live",
+        "label": "Live"
+      }
+    ]
+  },
+  "sheet-actions": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "loading",
+        "label": "Loading"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "The main action on top, a quiet one under it.",
+        "id": "both",
+        "label": "Pair"
+      },
+      {
+        "caption": "A lone main action fills the width.",
+        "id": "primary-only",
+        "label": "Main only"
+      },
+      {
+        "caption": "A line above says what is needed.",
+        "id": "with-status",
+        "label": "With status"
+      },
+      {
+        "caption": "A line above says what is wrong.",
+        "id": "negative-status",
+        "label": "Problem"
+      },
+      {
+        "caption": "A fact about the pick sits over the button.",
+        "id": "with-detail",
+        "label": "With a fact"
+      }
+    ]
+  },
+  "sheet-header": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A name and a way out.",
+        "id": "title-only",
+        "label": "Title only"
+      },
+      {
+        "caption": "A subtitle and a worded status.",
+        "id": "with-status",
+        "label": "With status"
+      },
+      {
+        "caption": "A small label above the title.",
+        "id": "with-kicker",
+        "label": "With kicker"
+      },
+      {
+        "caption": "A second action beside Close.",
+        "id": "with-action",
+        "label": "With action"
+      },
+      {
+        "caption": "Small related state next to the label.",
+        "id": "kicker-accessory",
+        "label": "Kicker accessory"
+      },
+      {
+        "caption": "A long title wraps and never runs under Close.",
+        "id": "long-title",
+        "label": "Long title"
+      }
+    ]
+  },
+  "skeleton": {
+    "layers": false,
+    "measures": true,
+    "states": [
+      {
+        "id": "still",
+        "label": "Still"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Stands in for a line of text.",
+        "id": "line",
+        "label": "Line"
+      },
+      {
+        "caption": "Stands in for a picture or a card.",
+        "id": "block",
+        "label": "Block"
+      },
+      {
+        "caption": "Stands in for a round photo.",
+        "id": "avatar",
+        "label": "Avatar"
+      },
+      {
+        "caption": "A flat placeholder that does not move.",
+        "id": "still",
+        "label": "Still"
+      },
+      {
+        "caption": "A group of blocks that stands in for a small card.",
+        "id": "card",
+        "label": "Card"
+      }
+    ]
+  },
+  "slide-confirm": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "processing",
+        "label": "Sending"
+      },
+      {
+        "id": "success",
+        "label": "Done"
+      },
+      {
+        "id": "failure",
+        "label": "Failed"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Slide across to confirm something that counts.",
+        "id": "brand",
+        "label": "Brand"
+      },
+      {
+        "caption": "For removing something for good.",
+        "id": "danger",
+        "label": "Danger"
+      },
+      {
+        "caption": "With a note to read before sliding.",
+        "id": "with-warning",
+        "label": "With warning"
+      }
+    ]
+  },
+  "spinner": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "On its own, when a list loads more.",
+        "id": "with-words",
+        "label": "With words"
+      },
+      {
+        "caption": "On its own, when a whole area waits.",
+        "id": "words-under",
+        "label": "Words under it"
+      },
+      {
+        "caption": "The size inside a button.",
+        "id": "small",
+        "label": "Small"
+      },
+      {
+        "caption": "For a row that is busy.",
+        "id": "medium",
+        "label": "Medium"
+      },
+      {
+        "caption": "At a larger size.",
+        "id": "large",
+        "label": "Large"
+      },
+      {
+        "caption": "A heavier line, for a bigger arc.",
+        "id": "thick",
+        "label": "Thick"
+      },
+      {
+        "caption": "In the colour of the active control.",
+        "id": "accent",
+        "label": "Accent"
+      },
+      {
+        "caption": "What it shows when motion is off.",
+        "id": "still",
+        "label": "Still"
+      }
+    ]
+  },
+  "stat": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A labelled figure in a tinted tile.",
+        "id": "tile",
+        "label": "Tile"
+      },
+      {
+        "caption": "A short comparison under the figure.",
+        "id": "with-sub",
+        "label": "With sub"
+      },
+      {
+        "caption": "The whole tile opens something.",
+        "id": "tappable",
+        "label": "Tappable"
+      },
+      {
+        "caption": "A dash where there is no figure yet.",
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "caption": "No tile, for a row of figures.",
+        "id": "flat",
+        "label": "Flat"
+      },
+      {
+        "caption": "A thin line at the start.",
+        "id": "divider",
+        "label": "Divider"
+      },
+      {
+        "caption": "Everything on the centre line.",
+        "id": "centered",
+        "label": "Centered"
+      }
+    ]
+  },
+  "switch": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      },
+      {
+        "id": "loading",
+        "label": "Loading"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A setting that is turned off.",
+        "id": "off",
+        "label": "Off"
+      },
+      {
+        "caption": "A setting that is turned on.",
+        "id": "on",
+        "label": "On"
+      },
+      {
+        "caption": "One short line says what changes.",
+        "id": "with-text",
+        "label": "With text"
+      },
+      {
+        "caption": "A parent setting that other controls follow.",
+        "id": "section",
+        "label": "Section"
+      }
+    ]
+  },
+  "table": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Records in even columns.",
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "caption": "Tighter rows for long lists.",
+        "id": "dense",
+        "label": "Dense"
+      },
+      {
+        "caption": "A ledger that adds up.",
+        "id": "total",
+        "label": "Total"
+      },
+      {
+        "caption": "Columns can sit in the middle.",
+        "id": "centred",
+        "label": "Centred"
+      }
+    ]
+  },
+  "tabs": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Two sections start from the left.",
+        "id": "two",
+        "label": "Two sections"
+      },
+      {
+        "caption": "Three sections, each its own width.",
+        "id": "three",
+        "label": "Three sections"
+      },
+      {
+        "caption": "All the sections fit, so nothing scrolls.",
+        "id": "four",
+        "label": "Four sections"
+      },
+      {
+        "caption": "More sections than fit. Slide to see the rest.",
+        "id": "six",
+        "label": "Six sections"
+      },
+      {
+        "caption": "The chosen section moves to the middle.",
+        "id": "end-chosen",
+        "label": "Chosen near the end"
+      },
+      {
+        "caption": "A count sits after the label.",
+        "id": "counts",
+        "label": "With counts"
+      }
+    ]
+  },
+  "text-button": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "The main plain action.",
+        "id": "brand",
+        "label": "Brand"
+      },
+      {
+        "caption": "A quiet action beside text.",
+        "id": "ink",
+        "label": "Ink"
+      },
+      {
+        "caption": "Small copy for a header.",
+        "id": "muted",
+        "label": "Muted"
+      },
+      {
+        "caption": "For removing or signing out.",
+        "id": "destructive",
+        "label": "Destructive"
+      },
+      {
+        "caption": "A chevron says there is more.",
+        "id": "with-icon",
+        "label": "With icon"
+      },
+      {
+        "caption": "Reads as a link in a line of text.",
+        "id": "underlined",
+        "label": "Underlined"
+      },
+      {
+        "caption": "A bare icon for a menu.",
+        "id": "icon-only",
+        "label": "Icon only"
+      }
+    ]
+  },
+  "text-input": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      },
+      {
+        "id": "pending",
+        "label": "Waiting"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "A name, with a capital letter for each word.",
+        "id": "name",
+        "label": "Name"
+      },
+      {
+        "caption": "An email address, with a button to clear it.",
+        "id": "email",
+        "label": "Email"
+      },
+      {
+        "caption": "A number, with its unit at the end.",
+        "id": "amount",
+        "label": "Amount"
+      },
+      {
+        "caption": "Hidden as it is typed, with a button to show it.",
+        "id": "password",
+        "label": "Password"
+      },
+      {
+        "caption": "A longer note, up to four lines.",
+        "id": "note",
+        "label": "Note"
+      },
+      {
+        "caption": "A phone number, with a hint at the format.",
+        "id": "phone",
+        "label": "Phone"
+      },
+      {
+        "caption": "Hours and minutes, with the colon added for you.",
+        "id": "duration",
+        "label": "Duration"
+      }
+    ]
+  },
+  "time-picker": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "error",
+        "label": "Error"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Type the hour and minute, then pick AM or PM.",
+        "id": "twelve-hour",
+        "label": "12-hour"
+      },
+      {
+        "caption": "On a 24-hour clock there is no AM or PM.",
+        "id": "twenty-four-hour",
+        "label": "24-hour"
+      },
+      {
+        "caption": "Dashes until someone answers.",
+        "id": "empty",
+        "label": "Empty"
+      },
+      {
+        "caption": "Under a question, with a line of help.",
+        "id": "in-a-field",
+        "label": "In a field"
+      },
+      {
+        "caption": "When the question draws one box round it.",
+        "id": "in-a-box",
+        "label": "In a box"
+      },
+      {
+        "caption": "Likely times, one tap away.",
+        "id": "suggestions",
+        "label": "Suggestions"
+      },
+      {
+        "caption": "For a page that asks only for the time.",
+        "id": "large",
+        "label": "Large"
+      }
+    ]
+  },
+  "timeline": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Hours for each day, with today filled in.",
+        "id": "timecard",
+        "label": "Timecard"
+      },
+      {
+        "caption": "Requests, with where each one stands.",
+        "id": "time-off",
+        "label": "Time off"
+      },
+      {
+        "caption": "A new month opens with its own heading.",
+        "id": "months",
+        "label": "Months"
+      },
+      {
+        "caption": "A strip stands in for days with nothing new.",
+        "id": "band",
+        "label": "Summary strip"
+      },
+      {
+        "caption": "A day with something to fix.",
+        "id": "attention",
+        "label": "Needs a fix"
+      },
+      {
+        "caption": "A day with nothing on it, ready to fill in.",
+        "id": "add",
+        "label": "Empty day"
+      },
+      {
+        "caption": "What shows when there is nothing yet.",
+        "id": "empty",
+        "label": "Empty"
+      }
+    ]
+  },
+  "toast": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "working",
+        "label": "Working"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Says that something just happened.",
+        "id": "neutral",
+        "label": "Neutral"
+      },
+      {
+        "caption": "Work that finished well.",
+        "id": "success",
+        "label": "Success"
+      },
+      {
+        "caption": "Offers a moment to undo.",
+        "id": "with-action",
+        "label": "With action"
+      },
+      {
+        "caption": "Stays until it is closed.",
+        "id": "with-close",
+        "label": "With close"
+      },
+      {
+        "caption": "Work that failed, with a way to retry.",
+        "id": "danger",
+        "label": "Danger"
+      },
+      {
+        "caption": "Something to keep an eye on.",
+        "id": "warning",
+        "label": "Warning"
+      },
+      {
+        "caption": "The whole message opens more.",
+        "id": "tappable",
+        "label": "Tappable"
+      },
+      {
+        "caption": "Words alone, when they say enough.",
+        "id": "no-icon",
+        "label": "No icon"
+      }
+    ]
+  },
+  "top-nav": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "The account picture and a title.",
+        "id": "title-only",
+        "label": "Title only"
+      },
+      {
+        "caption": "Add search at the end.",
+        "id": "with-search",
+        "label": "With search"
+      },
+      {
+        "caption": "Search, to-dos and assistant together.",
+        "id": "with-tools",
+        "label": "With tools"
+      },
+      {
+        "caption": "A dot says something is waiting.",
+        "id": "with-badge",
+        "label": "With badge"
+      },
+      {
+        "caption": "Your own action sits before the tools.",
+        "id": "with-action",
+        "label": "With action"
+      },
+      {
+        "caption": "A long title shortens to one line.",
+        "id": "long-title",
+        "label": "Long title"
+      },
+      {
+        "caption": "It hugs its content once the page scrolls.",
+        "id": "condensed",
+        "label": "Condensed"
+      }
+    ]
+  },
+  "value-primitives": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "Counts its way to each new value.",
+        "id": "counting",
+        "label": "Counting number"
+      },
+      {
+        "caption": "A rise in green with a plus. A fall in red with a minus.",
+        "id": "change",
+        "label": "Up and down"
+      },
+      {
+        "caption": "For a cost, a rise is bad news.",
+        "id": "cost",
+        "label": "A cost"
+      },
+      {
+        "caption": "In a filled chip, beside a big number.",
+        "id": "pill",
+        "label": "In a chip"
+      },
+      {
+        "caption": "Past 100%, a change is counted in times.",
+        "id": "times",
+        "label": "Large changes"
+      },
+      {
+        "caption": "Small, medium and large.",
+        "id": "sizes",
+        "label": "Sizes"
+      },
+      {
+        "caption": "A share, a warning, progress, and no change.",
+        "id": "meanings",
+        "label": "Other meanings"
+      },
+      {
+        "caption": "A repeated month or year is written once.",
+        "id": "date-range",
+        "label": "Date range"
+      }
+    ]
+  },
+  "week-picker": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
+        "id": "disabled",
+        "label": "Disabled"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Pick a first and last day.",
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "caption": "A range that runs on past the week.",
+        "id": "across-weeks",
+        "label": "Across weeks"
+      },
+      {
+        "caption": "Pick a single day.",
+        "id": "one-day",
+        "label": "One day"
+      },
+      {
+        "caption": "Before the first tap.",
+        "id": "nothing-picked",
+        "label": "Nothing picked"
+      }
+    ]
+  }
+}

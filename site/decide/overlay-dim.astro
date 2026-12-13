@@ -1,0 +1,185 @@
+---
+// Four phones: a sheet open over a page, in light then dark, and under them a dialog over the same page,
+// in light then dark. Each phone is drawn 320 by 440 and shown at half size. Only the dimming of the page
+// changes; it is the scrim colour in both options (#121524 light, #0B0D14 dark).
+// `ours`: as built. 80% behind a sheet, 54% behind a dialog, the same in light and dark. `page`: the
+// Dialogs page, for everything that covers the page, and what the action sheet has now. 48% in light, 62%
+// in dark, behind both. The values are literal here so both themes can stand side by side.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const phones = [
+  { kind: 'sheet', mode: 'light' },
+  { kind: 'sheet', mode: 'dark' },
+  { kind: 'dialog', mode: 'light' },
+  { kind: 'dialog', mode: 'dark' },
+];
+---
+
+<div class="dr od" data-option={option.id} role="img" aria-label={`The page behind a sheet and behind a dialog, in light and in dark: ${option.label.toLowerCase()}`}>
+  {
+    phones.map((phone) => (
+      <div class="od__phone" data-mode={phone.mode} data-kind={phone.kind}>
+        <div class="od__screen">
+          <div class="od__title">Monday</div>
+          {[0, 1, 2].map(() => (
+            <div class="od__card">
+              <span class="od__line" />
+              <span class="od__line od__line--short" />
+            </div>
+          ))}
+          <div class="od__dim" />
+          {phone.kind === 'sheet' ? (
+            <div class="od__sheet">
+              <span class="od__grab" />
+              <div class="od__head">Swap this shift</div>
+              <span class="od__line" />
+              <span class="od__line od__line--short" />
+              <div class="od__button">Send request</div>
+            </div>
+          ) : (
+            <div class="od__dialog">
+              <div class="od__head">Drop this shift?</div>
+              <span class="od__line" />
+              <span class="od__line od__line--short" />
+              <div class="od__button">Drop shift</div>
+            </div>
+          )}
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .od {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 12px;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .od__phone {
+    --paper: #f8f9fb;
+    --surface: #ffffff;
+    --ink: #121524;
+    --on-ink: #f0f2f6;
+    --quiet: #dcdfe9;
+    --dim: rgba(18, 21, 36, 0.8);
+    zoom: 0.5;
+    inline-size: 320px;
+    block-size: 440px;
+    border-radius: 36px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--dr-line-strong);
+  }
+  .od__phone[data-mode='dark'] {
+    --paper: #13151d;
+    --surface: #1f222d;
+    --ink: #f0f2f6;
+    --on-ink: #121524;
+    --quiet: #393d50;
+    --dim: rgba(11, 13, 20, 0.8);
+  }
+  .od__phone[data-kind='dialog'] {
+    --dim: rgba(18, 21, 36, 0.54);
+  }
+  .od__phone[data-kind='dialog'][data-mode='dark'] {
+    --dim: rgba(11, 13, 20, 0.54);
+  }
+  .od[data-option='page'] .od__phone {
+    --dim: rgba(18, 21, 36, 0.48);
+  }
+  .od[data-option='page'] .od__phone[data-mode='dark'] {
+    --dim: rgba(11, 13, 20, 0.62);
+  }
+  .od__screen {
+    position: relative;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: 28px 16px 0;
+    background: var(--paper);
+  }
+  .od__title {
+    margin-block-end: 16px;
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .od__card {
+    display: grid;
+    gap: 10px;
+    margin-block-end: 12px;
+    padding: 18px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .od__line {
+    display: block;
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--quiet);
+  }
+  .od__line--short {
+    inline-size: 55%;
+    margin-block-start: 10px;
+  }
+  .od__card .od__line--short {
+    margin-block-start: 0;
+  }
+  .od__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .od__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding: 8px 20px 20px;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+  }
+  .od__dialog {
+    position: absolute;
+    inset-inline: 24px;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    padding: 20px;
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  .od__grab {
+    display: block;
+    inline-size: 36px;
+    block-size: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--quiet);
+  }
+  .od__head {
+    margin-block-end: 14px;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .od__button {
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    margin-block-start: 20px;
+    border-radius: 24px;
+    background: var(--ink);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--on-ink);
+  }
+</style>

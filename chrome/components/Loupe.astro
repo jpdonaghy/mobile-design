@@ -1,0 +1,55 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'section'>, 'id'> {
+  /** The panel's name, for assistive technology. */
+  label?: string;
+  /** Up whatever html[data-redlines] says: for a page that shows it all the time. */
+  open?: boolean;
+  /** The panel's id, and the root of its grid's. Give each panel its own if a page has more than one. */
+  id?: string;
+}
+
+const { label = 'Inspector', open = false, id = 'gc-loupe', class: className, ...rest } = Astro.props;
+const grid = `${id}-grid`;
+---
+
+{/* A glass frame round a live render, as a tile is. It is up while html[data-redlines] is "on". */}
+<section class:list={['gc-loupe', 'glass', 'glass--panel', 'glass--layer', className]} id={id} aria-label={label} data-loupe data-open={open ? '' : undefined} {...rest}>
+  {
+    Astro.slots.has('kicker') && (
+      <header class="gc-loupe__head">
+        <slot name="kicker" />
+      </header>
+    )
+  }
+  <div class="gc-loupe__stage">
+    {/* The measurement grid: one square of hairline, repeated. Its side is the grid's own em, set from a token in chrome.css. */}
+    <svg class="gc-loupe__grid" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id={grid} width="1em" height="1em" patternUnits="userSpaceOnUse">
+          <rect width="1em" height="1em"></rect>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${grid})`}></rect>
+    </svg>
+    {/* The live render is mounted here. The glass is a layer behind it, and the grid is under it. */}
+    <div class="gc-loupe__host" data-loupe-host><slot /></div>
+  </div>
+  {
+    Astro.slots.has('specs') && (
+      <div class="gc-loupe__specs">
+        <slot name="specs" />
+      </div>
+    )
+  }
+</section>
+
+<script>
+  import { startAdapt } from '../scripts/adapt.ts';
+  import { startLens } from '../scripts/lens.ts';
+  startLens();
+  startAdapt();
+</script>

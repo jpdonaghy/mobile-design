@@ -1,0 +1,1 @@
+{ "scene": "timecard", "slot": "action", "variants": { "proposition": { "scene": "timecard", "slot": "record" }, "receipt": { "scene": "timecard", "slot": "record" }, "value": { "scene": "timecard", "slot": "record" }, "neutral": { "scene": "timecard", "slot": "record" } } }

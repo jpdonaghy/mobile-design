@@ -1,0 +1,170 @@
+---
+// A bottom sheet, 320 wide, with the title "Department", the line "12 options" under it, a Close button
+// and plain rows; "Operations" is chosen, and the fifth row fades into the sheet to say the list goes
+// on. `ten`: a search box sits between the header and the rows. `fifteen`: the rows start under the
+// header. Both sheets sit on the bottom of the area. Drawn at 1.5 times: 480 wide, 48 tall rows.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const search = option.id === 'ten';
+const rows = ['Finance', 'Operations', 'Sales', 'Engineering', 'Marketing'];
+---
+
+<div class="dr sf" data-option={option.id} role="img" aria-label={`Department sheet, search ${search ? 'shown' : 'hidden'}`}>
+  <div class="sf__sheet">
+    <span class="sf__grab"></span>
+    <div class="sf__head">
+      <div>
+        <p class="sf__title">Department</p>
+        <p class="sf__sub">12 options</p>
+      </div>
+      <span class="sf__close">
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1L13 13M13 1L1 13" /></svg>
+      </span>
+    </div>
+    {
+      search && (
+        <div class="sf__search">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="7" />
+            <path d="M13.5 13.5L18 18" />
+          </svg>
+          <span>Search</span>
+        </div>
+      )
+    }
+    <div class="sf__list">
+      {
+        rows.map((r, i) => (
+          <div class="sf__row" data-fade={i === 4 ? '' : undefined}>
+            <span class="sf__label">{r}</span>
+            {i === 1 && (
+              <svg class="sf__tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M2.5 8.5L6 12L13.5 4" />
+              </svg>
+            )}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .sf {
+    display: grid;
+    justify-content: center;
+    align-content: end;
+    padding: 24px 0 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sf__sheet {
+    zoom: 1.5;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding-block-start: 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .sf__grab {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 144px;
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .sf__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+  }
+  .sf__title {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: var(--dr-ink-1);
+  }
+  .sf__sub {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-3);
+  }
+  .sf__close {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .sf__close svg {
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .sf__search {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    block-size: 48px;
+    margin: 0 20px 12px;
+    padding-inline-start: 14px;
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-3);
+  }
+  .sf__search svg {
+    flex: none;
+    fill: none;
+    stroke: var(--dr-ink-3);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+  /* The sheet ends half way down the fifth row. */
+  .sf__list {
+    block-size: 216px;
+    overflow: hidden;
+  }
+  .sf__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 48px;
+    padding-inline: 20px;
+  }
+  .sf__row {
+    position: relative;
+  }
+  .sf__row[data-fade]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent, var(--dr-surface) 85%);
+  }
+  .sf__label {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .sf__tick {
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

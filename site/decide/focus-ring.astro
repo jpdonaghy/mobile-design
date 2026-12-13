@@ -1,0 +1,82 @@
+---
+// Four controls, each drawn focused: a 2px ring 2px outside it. `one`: every ring is the
+// focus colour, but the destructive control's, which is its own red. `by-kind`: as `one`,
+// with the link and the text-only button ringed in link blue. Follows the page's theme.
+// Pictures of controls, not controls: nothing here takes the keyboard.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr fr" data-option={option.id} role="img" aria-label={`Focus rings: ${option.label.toLowerCase()}`}>
+  <span class="fr__primary fr__ring">Continue</span>
+  <span class="fr__text fr__ring fr__ring--link">Edit</span>
+  <p class="fr__sentence">Read the <span class="fr__link fr__ring fr__ring--link">terms</span> first.</p>
+  <span class="fr__danger fr__ring fr__ring--danger">Delete</span>
+</div>
+
+<style>
+  .fr {
+    --fr-ring: var(--dr-focus);
+    --fr-ring-link: var(--dr-focus);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 20px 24px;
+    padding: 28px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .fr[data-option='by-kind'] {
+    --fr-ring-link: var(--dr-link);
+  }
+
+  .fr__ring {
+    outline: 2px solid var(--fr-ring);
+    outline-offset: 2px;
+  }
+  .fr__ring--link {
+    outline-color: var(--fr-ring-link);
+  }
+  .fr__ring--danger {
+    outline-color: var(--dr-critical);
+  }
+
+  .fr__primary,
+  .fr__danger,
+  .fr__text {
+    display: inline-grid;
+    place-items: center;
+    block-size: 40px;
+    padding-inline: 18px;
+    border-radius: 999px;
+  }
+  .fr__primary {
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+  }
+  .fr__danger {
+    background: var(--dr-critical);
+    color: var(--dr-on-critical);
+  }
+  .fr__text {
+    padding-inline: 12px;
+    color: var(--dr-link);
+  }
+  .fr__sentence {
+    color: var(--dr-ink-1);
+    font-weight: 400;
+  }
+  .fr__link {
+    margin-inline: 4px;
+    padding-inline: 2px;
+    border-radius: 4px;
+    color: var(--dr-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

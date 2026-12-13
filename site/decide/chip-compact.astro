@@ -1,0 +1,64 @@
+---
+// Three compact chips at twice their size, a thin line through the middle of the row. A compact
+// chip is a 32 pill round a 20 line box with 4 above and below, so 4 is left over. `centred`
+// puts it half above, half below; `high` leaves it all below, as built. Doubled here: 64 tall,
+// 24 at the sides, 28/40 type, a 2 px edge.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr cc" data-option={option.id} role="img" aria-label={`Compact chips, text ${option.label.toLowerCase()}`}>
+  <div class="cc__row">
+    <p class="cc__chip">Day</p>
+    <p class="cc__chip">Week</p>
+    <p class="cc__chip">Month</p>
+  </div>
+</div>
+
+<style>
+  .cc {
+    --cc-above: 12px;
+    --cc-below: 12px;
+    display: grid;
+    align-content: center;
+    padding: 32px 24px;
+    overflow: hidden;
+  }
+  .cc[data-option='high'] {
+    --cc-above: 8px;
+    --cc-below: 16px;
+  }
+
+  .cc__row {
+    position: relative;
+    display: flex;
+    gap: 16px;
+  }
+  /* The middle of the pills, across the whole render. */
+  .cc__row::after {
+    content: '';
+    position: absolute;
+    inset-inline: -24px;
+    inset-block-start: calc(50% - 0.5px);
+    block-size: 1px;
+    background: var(--dr-link);
+  }
+
+  .cc__chip {
+    flex: none;
+    box-sizing: border-box;
+    block-size: 64px;
+    padding: var(--cc-above) 24px var(--cc-below);
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 2px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 28px;
+    line-height: 40px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+</style>

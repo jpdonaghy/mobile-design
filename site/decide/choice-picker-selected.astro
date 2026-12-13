@@ -1,0 +1,146 @@
+---
+// Three rows as cards on a sheet, 320 wide with 20 at the sides, 8 between rows; the first is chosen.
+// `outline`: ours as built. Each card is paper, corner 14, a 1 line edge, 12 and 16 of padding, at least 56
+// tall; the chosen one has a 2 edge in the first ink, drawn inside. The 20 circle is at the end: an empty
+// ring with a 2 edge, and for the chosen one a filled circle with a check. `outline-fill`: the reference.
+// A surface fill and a 1 edge; the chosen card has a 2 edge in the first ink and the soft fill. The circle
+// is at the start, 22 with a 2 ring, and a 12 dot when chosen; padding 10 and 14, corner 14, at least 56.
+// The second line is `--dr-ink-2` in both, chosen or not. Both sheets start at the top of the area. Drawn at 1.5 times: 480 wide.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const fill = option.id === 'outline-fill';
+const rows = [
+  { title: 'Full day', sub: '8 hours' },
+  { title: 'Half day, morning', sub: '4 hours' },
+  { title: 'Half day, afternoon', sub: '4 hours' },
+];
+---
+
+<div class="dr cps" data-option={option.id} role="img" aria-label={`Choice rows, chosen row ${option.label.toLowerCase()}`}>
+  <div class="cps__sheet">
+    {
+      rows.map((r, i) => (
+        <div class="cps__row" data-on={i === 0 ? '' : undefined}>
+          {fill && (
+            <span class="cps__ring">{i === 0 && <span class="cps__dot" />}</span>
+          )}
+          <span class="cps__text">
+            <span class="cps__title">{r.title}</span>
+            <span class="cps__sub">{r.sub}</span>
+          </span>
+          {!fill && (
+            <span class="cps__circle">
+              {i === 0 && (
+                <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+                  <path d="M5.5 10.5L8.5 13.5L14.5 6.5" />
+                </svg>
+              )}
+            </span>
+          )}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .cps {
+    display: grid;
+    justify-content: center;
+    align-content: start;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .cps__sheet {
+    zoom: 1.5;
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding: 20px;
+    display: grid;
+    gap: 8px;
+    border-radius: 20px;
+    background: var(--dr-surface);
+  }
+  .cps__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 56px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--dr-paper);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+  .cps__row[data-on] {
+    box-shadow: inset 0 0 0 2px var(--dr-ink-1);
+  }
+  .cps[data-option='outline-fill'] .cps__row {
+    padding: 10px 14px;
+    background: var(--dr-surface);
+  }
+  .cps[data-option='outline-fill'] .cps__row[data-on] {
+    background: var(--dr-neutral-soft);
+  }
+  .cps__text {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .cps__title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .cps__sub {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dr-ink-2);
+  }
+  .cps__circle {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px var(--dr-line-strong);
+  }
+  .cps__row[data-on] .cps__circle {
+    background: var(--dr-action);
+    box-shadow: inset 0 0 0 2px var(--dr-action);
+  }
+  .cps__circle svg {
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cps__ring {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px var(--dr-line-strong);
+  }
+  .cps__row[data-on] .cps__ring {
+    box-shadow: inset 0 0 0 2px var(--dr-action);
+  }
+  .cps__dot {
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    background: var(--dr-action);
+  }
+</style>

@@ -1,0 +1,67 @@
+---
+// Five page dots, the second current, keyboard focus on the fourth. Each page has a 48 target; a
+// mark is a 9 dot in hairlines.lineControl, the current one a 27 × 9 pill in brand.primary.
+// `inside`, its spec: the focused target filled brand.soft with a 2 px brand.primary border, a
+// full 48 circle. `ring`: the focus ring the owner picked, 2 px in wayfinding.focus, 2 px clear
+// of the mark.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const pages = [0, 1, 2, 3, 4];
+---
+
+<div class="dr pi" data-option={option.id} role="img" aria-label={`Page dots with keyboard focus on one: ${option.label.toLowerCase()}`}>
+  <div class="pi__row">
+    {pages.map((i) => (
+      <span class="pi__target" data-current={i === 1 ? '' : undefined} data-focus={i === 3 ? '' : undefined}>
+        <span class="pi__mark"></span>
+      </span>
+    ))}
+  </div>
+</div>
+
+<style>
+  .pi {
+    display: grid;
+    place-items: center;
+    padding: 32px 24px;
+  }
+  .pi__row {
+    display: flex;
+  }
+  .pi__target {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: 999px;
+  }
+  .pi__mark {
+    inline-size: 9px;
+    block-size: 9px;
+    border-radius: 999px;
+    background: var(--aura-hairlines-line-control, #7b8290);
+  }
+  :root[data-theme='dark'] .pi__mark {
+    background: var(--aura-hairlines-line-control, #9aa1ad);
+  }
+  .pi__target[data-current] .pi__mark {
+    inline-size: 27px;
+    background: var(--dr-action);
+  }
+
+  .pi[data-option='inside'] .pi__target[data-focus] {
+    background: var(--aura-brand-soft, #f0f2f6);
+    box-shadow: inset 0 0 0 2px var(--dr-action);
+  }
+  :root[data-theme='dark'] .pi[data-option='inside'] .pi__target[data-focus] {
+    background: var(--aura-brand-soft, #26293d);
+  }
+  .pi[data-option='ring'] .pi__target[data-focus] .pi__mark {
+    outline: 2px solid var(--dr-focus);
+    outline-offset: 2px;
+  }
+</style>

@@ -1,0 +1,180 @@
+---
+/**
+ * A component's room: the stage, then its variants. Every render is in a phone: a card that is
+ * the phone's frame, with the live component on its screen and under the screen the same room
+ * on every card for a name and two lines (lib/screens.ts has the owner's rule). A variant with a
+ * pick stands in its place on a scene, a whole screen of real components with it in the light;
+ * one without stands in the phone alone (lib/scenes.ts).
+ *
+ * The stage is one phone, with the page's name and the pager beside it. The pager steps the
+ * phone through the variants, and its name and line change with it. Beside the phone, at its
+ * foot, are the component's states. Under the stage the
+ * variants are a row of phones, one in the middle and one each side, and the page's own scroll
+ * carries the row along before it goes on down (lib/reel.ts, lib/wheel.ts). lib/room.ts drives
+ * the states and the row's names.
+ */
+import Pager from '../../chrome/components/Pager.astro';
+import PhoneZoom from './PhoneZoom.astro';
+import '../../chrome/styles/glass.css';
+import '../../chrome/styles/chrome.css';
+import '../styles/chip.css';
+import '../styles/room.css';
+import '../styles/reel.css';
+import { phoneOf, screenFor } from '../lib/screens.ts';
+import { SCENE_SCREEN, sceneFor, sceneScrolls } from '../lib/scenes.ts';
+import type { SpecimenInfo } from '../lib/specimens.ts';
+import type { Status } from '../lib/specs.ts';
+
+// The system's own custom properties: the ground the component is shown on. The page builds
+// without them; the ground falls back to the page's own well.
+import.meta.glob('../styles/aura-tokens.css', { eager: true });
+
+interface Props {
+  /** The specimen's id: what the live views are told to show. */
+  specimen: string;
+  info: SpecimenInfo;
+  family: string;
+  name: string;
+  summary?: string;
+  status?: Status;
+  /** It has a glass form. */
+  glass?: boolean;
+}
+
+const { specimen, info, family, name, summary, status, glass = false } = Astro.props;
+const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
+const { variants, states } = info;
+const first = variants[0]!;
+// The carousel's acts, for site/stub.ts: one a variant.
+const acts = JSON.stringify(variants.map((v) => ({ id: v.id, label: v.label, context: family, caption: v.caption }))).replace(/</g, '\\u003c');
+const many = variants.length > 1;
+// The phone: its screen's shape, and how the live view is asked to fit it.
+const phone = phoneOf(specimen);
+const screen = screenFor(specimen);
+const shape = `--reel-screen:${(phone.w / phone.h).toFixed(4)};--reel-screen-h:${phone.h}px`;
+// Where each variant stands: on a scene, in its pick's slot, with the whole phone for a screen;
+// else alone (lib/scenes.ts). The stage's phone follows the pager, so it carries every variant's
+// place and lib/room.ts moves it with the act.
+const places = Object.fromEntries(variants.map((v) => [v.id, sceneFor(specimen, v.id) ?? null]));
+const placeOf = (id: string) => {
+  const place = places[id];
+  return place
+    ? { 'data-scene': place.scene, 'data-slot': place.slot, 'data-anchor': place.anchor, 'data-screen': SCENE_SCREEN }
+    : { 'data-screen': screen };
+};
+const stagePlaces = Object.values(places).some(Boolean) ? JSON.stringify({ screen, scene: SCENE_SCREEN, places }) : undefined;
+// The stage's scene scrolls by hand where the component's pick asks for it.
+const stageScrolls = stagePlaces && sceneScrolls(specimen) ? '' : undefined;
+// Sizes are set in letters, at about six tenths of an em a letter in a bold face, so that a word
+// never breaks. The name is on one line when it is short, and on two at most when it is not.
+const LETTER = 0.6;
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+function nameLetters(text: string): number {
+  const w = words(text);
+  const whole = w.join(' ').length;
+  if (whole <= 12 || w.length < 2) return Math.max(whole, ...w.map((x) => x.length));
+  let best = whole;
+  for (let i = 1; i < w.length; i++) best = Math.min(best, Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length));
+  return best;
+}
+const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixed(2)}`;
+---
+
+<div class="room" data-room>
+  {many && <script is:inline type="application/json" data-room-acts set:html={acts} />}
+
+  <section class="room-stage" data-demo-hero aria-labelledby="room-name">
+    <div class="room-words" style={sizes}>
+      <div class="room-words__head">
+        {status && <span class="bd-chip room-words__status" data-status={status} data-room-status>{said[status]}</span>}
+        {glass && <span class="bd-chip bd-chip--glass glass glass--capsule room-words__status">Glass</span>}
+      </div>
+      <h1 class="room-words__name" id="room-name">{name}</h1>
+      {
+        summary && (
+          <p class="room-words__summary">
+            <bdi>{summary}</bdi>
+          </p>
+        )
+      }
+      {
+        many && (
+          <div class="room-words__pager">
+            <Pager total={variants.length} />
+          </div>
+        )
+      }
+    </div>
+
+    <div class="room-phone" style={shape}>
+      <div class="gc-tile glass glass--panel glass--layer reel-phone room-phone__card">
+        <div class="gc-tile__stage">
+          <div class="reel-phone__view" data-aura-view data-specimen={specimen} data-variant={first.id} data-mode="stage" {...placeOf(first.id)} data-scene-places={stagePlaces} data-scene-scroll={stageScrolls} data-follows-act data-room-view="stage" />
+        </div>
+        {/* The variant's words: its name and its line, which the pager changes (site/stub.ts). */}
+        <div class="gc-tile__text reel-phone__words">
+          <p class="gc-tile__label">
+            <bdi data-act-label>{first.label}</bdi>
+          </p>
+          <p class="gc-tile__note reel-phone__note">
+            <bdi data-act-caption>{first.caption}</bdi>
+          </p>
+          <PhoneZoom />
+        </div>
+      </div>
+      {/* The light round what is lit on the screen (lib/edge-aura.ts): over the card's shadow, never on the card, under the controls. */}
+      <canvas class="room-phone__aura" data-edge-aura aria-hidden="true"></canvas>
+      {
+        states.length > 0 && (
+          <div class="room-phone__side">
+            <div class="room-card__states" role="group" aria-label="State" data-room-states>
+              <button class="room-card__state" type="button" data-room-state-set="" aria-pressed="true">
+                Rest
+              </button>
+              {states.map((s) => (
+                <button class="room-card__state" type="button" data-room-state-set={s.id} aria-pressed="false">
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    many && (
+      <section class="room-variants reel" aria-labelledby="room-variants" data-head-part="Variants" data-reel data-scroll-steps={variants.length} style={`--reel-n:${variants.length};${shape}`}>
+        {variants.map((_, i) => <span class="reel__stop" style={`--reel-i:${i}`} aria-hidden="true" />)}
+        <div class="reel__stage">
+          <h2 class="head-part-label" id="room-variants">Variants</h2>
+          <ol class="reel__row" data-reel-row>
+            {variants.map((v, i) => (
+              <li class="reel__item room-tile" data-reel-item data-room-tile={v.id} data-on-stage={i === 0 ? '' : undefined} data-centre={i === 0 ? '' : undefined} style={`--away:${i === 0 ? 0 : 1}`}>
+                <div class="gc-tile glass glass--panel glass--layer reel-phone">
+                  <div class="gc-tile__stage">
+                    <div class="reel-phone__view" data-aura-view data-specimen={specimen} data-variant={v.id} data-mode="tile" {...placeOf(v.id)} data-room-view="tile" />
+                    <span class="reel-phone__veil" />
+                  </div>
+                  <div class="gc-tile__text reel-phone__words">
+                    <button class="gc-tile__label room-tile__go" type="button" data-room-go={v.id} aria-current={i === 0 ? 'true' : undefined}>
+                      {v.label}
+                    </button>
+                    <span class="gc-tile__note reel-phone__note">{v.caption}</span>
+                    <PhoneZoom />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    )
+  }
+</div>
+
+<script>
+  import '../lib/room.ts';
+  import '../lib/reel.ts';
+</script>

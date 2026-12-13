@@ -1,0 +1,62 @@
+/*
+ * Aura's own values, for the renders on the Decide page. Each comes from aura-tokens.css when
+ * that file is there, and from the literal beside it when it is not. Literals are allowed
+ * here and only here: in a render, the value is the thing being compared.
+ */
+.dr {
+  --dr-surface: var(--aura-surfaces-surface, #ffffff);
+  --dr-surface2: var(--aura-surfaces-surface2, #f0f2f6);
+  --dr-neutral-soft: var(--aura-neutral-soft, #dcdfe9);
+  --dr-paper: var(--aura-surfaces-paper, #f8f9fb);
+  --dr-canvas: var(--aura-surfaces-canvas, #f0f2f6);
+  --dr-line: var(--aura-hairlines-line, #dcdfe9);
+  --dr-line-strong: var(--aura-hairlines-line-strong, #c1c5d0);
+  --dr-line-control: var(--aura-hairlines-line-control, #7b8290);
+  --dr-brand-soft: var(--aura-brand-soft, #f0f2f6);
+  --dr-negative: var(--aura-negative-color, #820500);
+  --dr-ink-1: var(--aura-ink-primary, #121524);
+  --dr-ink-2: var(--aura-ink-secondary, #26293d);
+  --dr-ink-3: var(--aura-ink-tertiary, #494f60);
+  --dr-ink-4: var(--aura-ink-quaternary, #54565a);
+  --dr-action: var(--aura-brand-primary, #121524);
+  --dr-on-action: var(--aura-brand-ink, #f0f2f6);
+  --dr-link: var(--aura-wayfinding-link, #334dc7);
+  --dr-focus: var(--aura-wayfinding-focus, #121524);
+  --dr-critical: var(--aura-priority-critical-fill, #d0271d);
+  --dr-on-critical: var(--aura-priority-critical-ink, #ffffff);
+
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--dr-surface);
+  color: var(--dr-ink-1);
+  /* The system's own face, not the gallery's. The typeface card sets its own, per option. */
+  font-family: var(--aura-type-family, 'Figtree', sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='dark'] .dr {
+  --dr-surface: var(--aura-surfaces-surface, #1f222d);
+  --dr-surface2: var(--aura-surfaces-surface2, #26293d);
+  --dr-neutral-soft: var(--aura-neutral-soft, #393d50);
+  --dr-paper: var(--aura-surfaces-paper, #13151d);
+  --dr-canvas: var(--aura-surfaces-canvas, #191b24);
+  --dr-line: var(--aura-hairlines-line, #393d50);
+  --dr-line-strong: var(--aura-hairlines-line-strong, #494f60);
+  --dr-line-control: var(--aura-hairlines-line-control, #9aa1ad);
+  --dr-brand-soft: var(--aura-brand-soft, #26293d);
+  --dr-negative: var(--aura-negative-color, #ffaba6);
+  --dr-ink-1: var(--aura-ink-primary, #f0f2f6);
+  --dr-ink-2: var(--aura-ink-secondary, #dcdfe9);
+  --dr-ink-3: var(--aura-ink-tertiary, #c1c5d0);
+  --dr-ink-4: var(--aura-ink-quaternary, #9aa1ad);
+  --dr-action: var(--aura-brand-primary, #f0f2f6);
+  --dr-on-action: var(--aura-brand-ink, #121524);
+  --dr-link: var(--aura-wayfinding-link, #a8bfff);
+  --dr-focus: var(--aura-wayfinding-focus, #f0f2f6);
+  --dr-critical: var(--aura-priority-critical-fill, #ffaba6);
+  --dr-on-critical: var(--aura-priority-critical-ink, #000000);
+}
+
+.dr p {
+  margin: 0;
+}

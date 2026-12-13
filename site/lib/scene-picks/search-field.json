@@ -1,0 +1,10 @@
+{
+  "scene": "team",
+  "slot": "search",
+  "variants": {
+    "floating": {
+      "scene": "schedule",
+      "slot": "overlay"
+    }
+  }
+}

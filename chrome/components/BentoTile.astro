@@ -1,0 +1,51 @@
+---
+import '../styles/glass.css';
+import '../styles/chrome.css';
+import type { HTMLAttributes } from 'astro/types';
+import type { TileSize } from '../scripts/rank.ts';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'href' | 'label' | 'span'> {
+  /** The artifact's name. Also written to the host as data-item, for whoever mounts its render. */
+  label: string;
+  /** One line about it. */
+  note?: string;
+  /** Where the whole tile goes. Without one it is not a link. */
+  href?: string | null;
+  /** Columns by rows. */
+  span?: TileSize;
+  /**
+   * `glass`, the default: a glass frame round the render, with its name under it. The same
+   * card everywhere: search's field and a room's grid.
+   * `quiet`: the brief's tile, kept as an option. An opaque, sunken well that the render
+   * fills to its edge, with its name on a glass capsule at the bottom start, over the render.
+   */
+  surface?: 'quiet' | 'glass';
+  id?: string;
+}
+
+const { label, note, href = null, span = '1x1', surface = 'glass', id, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'div';
+const quiet = surface === 'quiet';
+---
+
+<Tag
+  class:list={['gc-tile', `gc-tile--${span}`, quiet ? 'gc-tile--quiet' : 'glass glass--panel glass--layer']}
+  id={id}
+  href={href ?? undefined}
+  data-tile
+  {...rest}
+>
+  {/* A live render or a picture of one is mounted here. Glass, where there is any, is a layer behind it. */}
+  <div class="gc-tile__stage" data-tile-host data-item={label}><slot /></div>
+  <div class:list={['gc-tile__text', quiet && 'glass glass--capsule']}>
+    <span class="gc-tile__label" data-tile-label>{label}</span>
+    {note && <span class="gc-tile__note">{note}</span>}
+  </div>
+</Tag>
+
+<script>
+  import { startAdapt } from '../scripts/adapt.ts';
+  import { startLens } from '../scripts/lens.ts';
+  startLens();
+  startAdapt();
+</script>

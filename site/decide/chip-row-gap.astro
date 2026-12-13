@@ -1,0 +1,109 @@
+---
+// Five filter chips wrapped onto two rows in a 360 wide area with 20 at each side (the first row needs 316): "Time off", "Expenses" (on), "Timecards",
+// then "Overtime", "Shift swaps". Chips are 32 tall pills, 14/20 type, 8 apart sideways. Behind each
+// chip is its tap area: as wide as the pill, 44 tall, a dashed edge, no fill. `twenty`: the rows of
+// pills are 20 apart, so the tap areas sit 8 apart. `twelve`: 12 apart, so they touch. The on chip
+// has a 10 wide check, 12 from its start, and is as wide as it would be off.
+// Drawn at 1.4 times: 504 wide, 45 tall pills.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  ['Time off', 'Expenses', 'Timecards'],
+  ['Overtime', 'Shift swaps'],
+];
+---
+
+<div class="dr cg" data-option={option.id} role="img" aria-label={`Filter chips with the rows ${option.label.toLowerCase()}`}>
+  <div class="cg__area">
+    {
+      rows.map((row) => (
+        <div class="cg__row">
+          {row.map((label) => (
+            <div class="cg__slot">
+              <p class="cg__chip" data-on={label === 'Expenses' ? '' : undefined}>
+                {label === 'Expenses' && (
+                  <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+                    <path d="M0.75 5.25L3.75 8.25L9.25 1.75" />
+                  </svg>
+                )}
+                {label}
+              </p>
+            </div>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .cg {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .cg__area {
+    zoom: 1.4;
+    box-sizing: border-box;
+    inline-size: 360px;
+    padding: 28px 20px;
+    display: grid;
+    row-gap: 20px;
+    background: var(--dr-paper);
+  }
+  .cg[data-option='twelve'] .cg__area {
+    row-gap: 12px;
+  }
+  .cg__row {
+    display: flex;
+    gap: 8px;
+  }
+  .cg__slot {
+    position: relative;
+    flex: none;
+  }
+  .cg__slot::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -6px;
+    border: 1px dashed var(--dr-line-strong);
+  }
+  .cg__chip {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 32px;
+    padding-inline: 19px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .cg__chip[data-on] {
+    padding-inline: 12px;
+    background: var(--dr-action);
+    box-shadow: none;
+    color: var(--dr-on-action);
+  }
+  .cg__chip svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

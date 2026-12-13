@@ -1,0 +1,32 @@
+name: aura_gallery
+description: "Live renders for the Aura gallery: one Flutter web engine, many embedded views."
+publish_to: 'none'
+version: 0.0.1
+
+environment:
+  sdk: ^3.13.3
+  flutter: ">=3.50.2"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  aura:
+    path: ../aura
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # No Material widgets; the MaterialIcons font is bundled because AuraIcon draws from it. The
+  # licensed type comes from the page at runtime.
+  uses-material-design: true
+  fonts:
+    # The engine fetches Roboto from fonts.gstatic.com at start unless the bundle declares a
+    # family by that name. This Latin subset (Apache 2.0, see fonts/) is that family, and the
+    # default when the page hands over no font.
+    - family: Roboto
+      fonts:
+        - asset: fonts/Roboto-Regular-Latin.ttf

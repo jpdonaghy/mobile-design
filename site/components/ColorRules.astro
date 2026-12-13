@@ -1,0 +1,245 @@
+---
+/**
+ * The colour rules, on the Color page: a row of glass cards that runs sideways, one rule to a
+ * card, each with a small figure of it drawn in the system's own colours. Two cards and the gap
+ * between them are as wide as two columns of the grid above, so the cards stand on its edges.
+ * The row scrolls by swipe, wheel, drag, keys and the two buttons under it (lib/color-rules.ts).
+ */
+import Kicker from '../../chrome/components/Kicker.astro';
+import tokens from '../../tokens/aura.tokens.json';
+import { groups, over, parseColour, ratio, ratioText, valueText, type ColorToken } from '../pages/foundations/color/_color.ts';
+import '../../chrome/styles/glass.css';
+import '../../chrome/styles/chrome.css';
+import '../styles/aura-tokens.css';
+import '../styles/foundation.css';
+import '../styles/color-rules.css';
+
+const BY_NAME = new Map(groups(tokens.color).flatMap((g) => g.tokens).map((t) => [t.name, t]));
+const tok = (name: string): ColorToken => {
+  const t = BY_NAME.get(name);
+  if (!t) throw new Error(`tokens/aura.tokens.json has no colour "${name}"`);
+  return t;
+};
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/* 1. One name, two colours: what brand.primary is in each brightness, in each palette. */
+const PRIMARY = tok('brand.primary');
+const halves = (['light', 'dark'] as const).map((brightness) => ({
+  brightness,
+  cool: valueText(PRIMARY.values.cool[brightness]),
+  black: valueText(PRIMARY.values.black[brightness]),
+}));
+
+/* 2 and 3. The status colours, each with the shape of its own icon. */
+const STATUSES = [
+  { id: 'positive', word: 'Positive' },
+  { id: 'warning', word: 'Warning' },
+  { id: 'negative', word: 'Negative' },
+].map((s) => ({ ...s, color: tok(`${s.id}.color`).prop, soft: tok(`${s.id}.soft`).prop }));
+const POSITIVE = STATUSES[0]!;
+
+/* 4. Each ink's contrast on the surface, as the light cool theme has it. The script works them
+   out again from the page's own colours, and again whenever the theme or palette changes. */
+const SCALE = 21;
+const FLOOR = 4.5;
+const SURFACE = tok('surfaces.surface');
+const surface = parseColour(SURFACE.values.cool.light);
+const INKS = ['ink.primary', 'ink.secondary', 'ink.tertiary', 'ink.quaternary'].map((name, i) => {
+  const t = tok(name);
+  const ink = parseColour(t.values.cool.light);
+  const r = ink && surface ? ratio(over(ink, surface), surface) : 1;
+  return { name: t.name, prop: t.prop, r, figure: ratioText(r).split(' ')[0] ?? '', i };
+});
+
+const rules = [
+  { line: 'Name a colour by its job.', support: ['Code says ', { code: 'brand.primary' }, '. It never says a hex.'] },
+  { line: 'Status colours only report status.', support: ['No button borrows them.'] },
+  { line: 'Colour never works alone.', support: ['A word, an icon or a shape goes with it.'] },
+  { line: 'Every ink can carry text.', support: ['Each one clears 4.5 to 1 on every ground.'] },
+  { line: 'A theme change switches colours halfway.', support: ['They never mix on the way.'] },
+];
+---
+
+<section class="foundation-section" aria-labelledby="color-rules">
+  <Kicker id="color-rules">Rules</Kicker>
+  <div class="color-rules" data-color-rules>
+    <ol class="color-rules__track" tabindex="0" aria-label="Rules" data-rules-track>
+      {
+        rules.map((rule, i) => (
+          <li class="color-rules__card glass glass--panel glass--layer" data-rise data-rules-card data-current={i === 0 ? '' : undefined}>
+            {i === 0 && (
+              <div class="color-rules__well color-rules__name" aria-hidden="true">
+                {halves.map((h) => (
+                  <span class:list={['color-rules__half', `color-rules__half--${h.brightness}`]} data-theme={h.brightness} />
+                ))}
+                <code class="color-rules__tag" data-theme="light">
+                  {PRIMARY.name}
+                </code>
+                {halves.map((h) => (
+                  <>
+                    <span class:list={['color-rules__leader', `color-rules__leader--${h.brightness}`]} data-theme={h.brightness} />
+                    <span class:list={['color-rules__button', `color-rules__button--${h.brightness}`]} data-theme={h.brightness}>
+                      Continue
+                    </span>
+                    <span class:list={['color-rules__hex', `color-rules__hex--${h.brightness}`]} data-theme={h.brightness}>
+                      <s data-rules-palette="cool">{h.cool}</s>
+                      <s data-rules-palette="black">{h.black}</s>
+                    </span>
+                  </>
+                ))}
+              </div>
+            )}
+
+            {i === 1 && (
+              <div class="color-rules__well color-rules__only" aria-hidden="true">
+                <div class="color-rules__case">
+                  <svg class="color-rules__mark" viewBox="0 0 24 24">
+                    <path d="m5.5 12.5 4 4 9-9.5" />
+                  </svg>
+                  <span class="color-rules__said" style={`--soft:var(${POSITIVE.soft});--ink:var(${POSITIVE.color})`}>
+                    <svg class="color-rules__icon" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="m8 12.5 2.8 2.8L16.5 9" />
+                    </svg>
+                    Saved
+                  </span>
+                </div>
+                <span class="color-rules__divide" />
+                <div class="color-rules__case">
+                  <svg class="color-rules__mark" viewBox="0 0 24 24">
+                    <path d="m6.5 6.5 11 11m0-11-11 11" />
+                  </svg>
+                  <span class="color-rules__misuse">
+                    <span class="color-rules__save" style={`--fill:var(${POSITIVE.color});--ink:var(${POSITIVE.soft})`}>
+                      Save
+                    </span>
+                    <svg class="color-rules__strike" viewBox="0 0 100 100" preserveAspectRatio="none">
+                      <line class="color-rules__strike-halo" x1="0" y1="100" x2="100" y2="0" />
+                      <line class="color-rules__strike-line" x1="0" y1="100" x2="100" y2="0" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {i === 2 && (
+              <div class="color-rules__well color-rules__alone" aria-hidden="true">
+                {['color', 'grey'].map((way) => (
+                  <div class:list={['color-rules__pills', `color-rules__pills--${way}`]}>
+                    {STATUSES.map((s) => (
+                      <span class="color-rules__pill" style={`--soft:var(${s.soft});--ink:var(${s.color})`}>
+                        <svg class="color-rules__icon" viewBox="0 0 24 24">
+                          {s.id === 'positive' && (
+                            <>
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="m8 12.5 2.8 2.8L16.5 9" />
+                            </>
+                          )}
+                          {s.id === 'warning' && (
+                            <>
+                              <path d="M12 3.5 21.5 20h-19z" />
+                              <path d="M12 10v4.5m0 2.6v.1" />
+                            </>
+                          )}
+                          {s.id === 'negative' && (
+                            <>
+                              <path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z" />
+                              <path d="m9 9 6 6m0-6-6 6" />
+                            </>
+                          )}
+                        </svg>
+                        {s.word}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {i === 3 && (
+              <div class="color-rules__well color-rules__inks" style={`--scale:${SCALE};--floor:${FLOOR}`} aria-hidden="true" data-rules-inks>
+                <div class="color-rules__chart">
+                  <span class="color-rules__scale">
+                    <span class="color-rules__floor">
+                      <span class="color-rules__floor-no">{FLOOR.toFixed(1)}</span>
+                    </span>
+                  </span>
+                  {INKS.map((ink) => (
+                    <>
+                      <span class="color-rules__ink-name" style={`--ink:var(${ink.prop})`}>
+                        {ink.name}
+                      </span>
+                      <span class="color-rules__lane" style={`--ink:var(${ink.prop});--r:${ink.r.toFixed(3)};--i:${ink.i}`} data-rules-ink={ink.prop}>
+                        <span class="color-rules__bar" />
+                        <span class="color-rules__ratio" data-rules-ratio>
+                          {ink.figure}
+                        </span>
+                      </span>
+                    </>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {i === 4 && (
+              <div class="color-rules__well color-rules__switch" aria-hidden="true" data-rules-play>
+                <div class="color-rules__stack">
+                  {(['light', 'dark'] as const).map((brightness) => (
+                    <div
+                      class:list={['color-rules__row', brightness === 'dark' && 'color-rules__row--after']}
+                      data-theme={brightness}
+                      data-rules-row={brightness === 'light' ? '' : undefined}
+                    >
+                      <span class="color-rules__row-art">
+                        <svg class="color-rules__icon" viewBox="0 0 24 24">
+                          <path d="M12 20.5s-6.25-5.2-6.25-10.25a6.25 6.25 0 0 1 12.5 0C18.25 15.3 12 20.5 12 20.5z" />
+                          <circle cx="12" cy="10.25" r="2.25" />
+                        </svg>
+                      </span>
+                      <span class="color-rules__row-title">Morning run</span>
+                      <span class="color-rules__row-quiet">Riverside loop</span>
+                      <svg class="color-rules__row-go" viewBox="0 0 24 24">
+                        <path d="m9.5 6 6 6-6 6" />
+                      </svg>
+                    </div>
+                  ))}
+                </div>
+                <div class="color-rules__time">
+                  <span class="color-rules__time-done" />
+                  {[0, 0.5, 1].map((at) => (
+                    <span class:list={['color-rules__tick', at === 0.5 && 'color-rules__tick--half']} style={`--at:${at}`} />
+                  ))}
+                  <span class="color-rules__head" />
+                </div>
+              </div>
+            )}
+
+            <p class="color-rules__no foundation-tnum">{two(i + 1)}</p>
+            <p class="color-rules__rule">{rule.line}</p>
+            <p class="color-rules__support">
+              {rule.support.map((part) => (typeof part === 'string' ? part : <code class="color-rules__code">{part.code}</code>))}
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="gc-pager color-rules__pager" role="group" aria-label="Rules">
+      <button class="gc-pager__step glass glass--capsule" type="button" aria-label="Previous rule" disabled data-rules-step="-1">
+        <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9.75 3.5 5.25 8l4.5 4.5"></path></svg>
+      </button>
+      <p class="gc-pager__count">
+        <span class="gc-pager__no" data-rules-no>01</span><span class="gc-pager__of" aria-hidden="true"> / </span><span class="gc-pager__total">{two(rules.length)}</span>
+      </p>
+      <span class="gc-pager__progress" style={`--p:${1 / rules.length}`} data-rules-progress></span>
+      <button class="gc-pager__step glass glass--capsule" type="button" aria-label="Next rule" data-rules-step="1">
+        <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6.25 3.5 4.5 4.5-4.5 4.5"></path></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../lib/color-rules.ts';
+</script>

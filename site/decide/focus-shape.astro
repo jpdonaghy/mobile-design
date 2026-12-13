@@ -1,0 +1,102 @@
+---
+// Four controls, all focused: a filled button, an outlined button, a chip and a round icon
+// button, the ring in wayfinding.focus, 2 px. `inside`: the spec's canonical recipe, the stroke
+// inside the control's edge and over its content, at the control's radius. Where the ring is the
+// fill's own colour, it cannot be seen, and is drawn so. `outside`: the same stroke 2 px clear of
+// the edge, its corners following the control's.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr fs" data-option={option.id} role="img" aria-label={`Focused controls, the ring ${option.label.toLowerCase()}`}>
+  <p class="fs__c fs__filled">Continue</p>
+  <p class="fs__c fs__outlined">Back</p>
+  <p class="fs__c fs__chip">Week</p>
+  <p class="fs__c fs__icon">
+    <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3.5v11M3.5 9h11" /></svg>
+  </p>
+</div>
+
+<style>
+  .fs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 16px;
+    padding: 28px;
+  }
+
+  .fs__c {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  /* md button: 48 tall, 16 at the sides, label 16/24 500, radius md. */
+  .fs__filled,
+  .fs__outlined {
+    min-block-size: 48px;
+    padding-inline: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .fs__filled {
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+  }
+  .fs__outlined {
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    color: var(--dr-ink-1);
+  }
+  /* Compact chip: 32 tall, 12 at the sides, label 14/20 500, a pill. */
+  .fs__chip {
+    block-size: 32px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--dr-surface2);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  /* Icon button, ghost: a 48 circle, a 1 px outline, an 18 glyph. */
+  .fs__icon {
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+    color: var(--dr-ink-1);
+  }
+  .fs__icon svg {
+    inline-size: 18px;
+    block-size: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  /* Inside: a 2 px stroke on the control's own edge, laid over everything in it. */
+  .fs[data-option='inside'] .fs__c::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--dr-focus);
+    pointer-events: none;
+  }
+  /* Outside: the same stroke, 2 px clear; the outline's corners follow the control's. */
+  .fs[data-option='outside'] .fs__c {
+    outline: 2px solid var(--dr-focus);
+    outline-offset: 2px;
+  }
+</style>

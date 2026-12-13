@@ -1,0 +1,87 @@
+---
+// Three kickers in place. `as-written`: 14/20 medium, the string's own case. `uppercase`: the
+// same strings uppercased, 12/16 medium, tracked 0.06em. Follows the page's theme.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr kc" data-option={option.id} role="img" aria-label={`Kickers ${option.label.toLowerCase()}`}>
+  <div class="kc__group">
+    <p class="kc__kicker">Available balance</p>
+    <p class="kc__figure">$4,280.16</p>
+  </div>
+  <div class="kc__group">
+    <p class="kc__kicker">Step 2 of 3</p>
+    <p class="kc__title">Choose a date</p>
+  </div>
+  <div class="kc__group">
+    <p class="kc__kicker">This week</p>
+    <div class="kc__rows">
+      <p class="kc__row"><span>Groceries</span><span>$82.40</span></p>
+      <p class="kc__row"><span>Transport</span><span>$24.00</span></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .kc {
+    display: grid;
+    align-content: start;
+    gap: 24px;
+    padding: 24px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+  }
+  .kc__group {
+    display: grid;
+    gap: 6px;
+  }
+  .kc__kicker {
+    color: var(--dr-ink-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .kc[data-option='uppercase'] .kc__kicker {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .kc__figure {
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+  }
+  .kc__title {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .kc__rows {
+    display: grid;
+  }
+  .kc__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 8px;
+  }
+  /* The padding is to the letters: the first kicker's capitals, the last row's baseline. */
+  .kc__group:first-child .kc__kicker {
+    text-box: trim-start cap alphabetic;
+  }
+  .kc__row:last-child {
+    padding-block-end: 0;
+  }
+  .kc__row:last-child > span {
+    text-box: trim-end cap alphabetic;
+  }
+  .kc__row + .kc__row {
+    box-shadow: inset 0 1px 0 var(--dr-line);
+  }
+</style>

@@ -1,0 +1,140 @@
+---
+// The same four columns and four rows. `small`, an earlier description: header 10/600 as
+// written, cells 13/600 with figures 13/700, a line above the header, columns as wide as their
+// content. `even`, as built: header in the kicker role 14/20 500, cells 14/20 500, no line
+// above the header, columns of equal width. Rows, inks and hairlines are the spec's for both.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+
+const rows: [string, string, string, string][] = [
+  ['3 Mar', 'Lisbon', '12', '€1,240.00'],
+  ['9 Mar', 'Porto', '7', '€860.50'],
+  ['14 Mar', 'Braga', '21', '€2,315.00'],
+  ['22 Mar', 'Faro', '4', '€412.75'],
+];
+
+// Tabular figures on the digit runs only; the punctuation keeps its own width.
+const runs = (text: string) => text.split(/(\d+)/).filter(Boolean).map((run) => ({ run, digits: /^\d/.test(run) }));
+---
+
+<div class="dr tb" data-option={option.id} role="img" aria-label={`A table, ${option.label.toLowerCase()}`}>
+  <table>
+    <thead>
+      <tr><th>Date</th><th>Place</th><th class="tb__fig">Visits</th><th class="tb__fig">Amount</th></tr>
+    </thead>
+    <tbody>
+      {rows.map(([date, place, visits, amount]) => (
+        <tr><td>{date}</td><td>{place}</td>{[visits, amount].map((figure) => (
+          <td class="tb__fig">{runs(figure).map(({ run, digits }) => (digits ? <span class="tb__digits">{run}</span> : run))}</td>
+        ))}</tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .tb {
+    --tb-head-size: 14px;
+    --tb-head-line: 20px;
+    --tb-head-weight: 500;
+    --tb-size: 14px;
+    --tb-line: 20px;
+    --tb-weight: 500;
+    --tb-fig-weight: 500;
+    --tb-top: transparent;
+    display: grid;
+    align-content: center;
+    padding-block: 24px;
+    container-type: inline-size;
+  }
+  .tb[data-option='small'] {
+    --tb-head-size: 10px;
+    --tb-head-line: 14px;
+    --tb-head-weight: 600;
+    --tb-size: 13px;
+    --tb-line: 18px;
+    --tb-weight: 600;
+    --tb-fig-weight: 700;
+    --tb-top: var(--dr-line);
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .tb[data-option='small'] table {
+    table-layout: auto;
+  }
+  /* A tile narrower than a phone: lay the table out at about a phone's width, then scale it to
+     fit. Both options alike, so neither is drawn tighter than a real screen would draw it. */
+  @container (max-width: 389px) {
+    table {
+      zoom: 0.85;
+    }
+  }
+  @container (max-width: 331px) {
+    table {
+      zoom: 0.75;
+    }
+  }
+  @container (max-width: 292px) {
+    table {
+      zoom: 0.65;
+    }
+  }
+
+  th,
+  td {
+    padding: 12px 0;
+    text-align: start;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  /* The row runs edge to edge; its text sits 20 in from either end. */
+  th:first-child,
+  td:first-child {
+    padding-inline-start: 20px;
+  }
+  th:last-child,
+  td:last-child {
+    padding-inline-end: 20px;
+  }
+
+  th {
+    color: var(--dr-ink-2);
+    font-size: var(--tb-head-size);
+    line-height: var(--tb-head-line);
+    font-weight: var(--tb-head-weight);
+  }
+  thead tr {
+    border-block-start: 1px solid var(--tb-top);
+    border-block-end: 1px solid var(--dr-line);
+  }
+
+  /* Body rows: at least 56 tall, 12 above and below. */
+  td {
+    block-size: 32px;
+    color: var(--dr-ink-2);
+    font-size: var(--tb-size);
+    line-height: var(--tb-line);
+    font-weight: var(--tb-weight);
+  }
+  tbody tr + tr {
+    border-block-start: 1px solid var(--dr-line);
+  }
+
+  .tb__fig {
+    text-align: end;
+  }
+  td.tb__fig {
+    color: var(--dr-ink-1);
+    font-weight: var(--tb-fig-weight);
+  }
+  .tb__digits {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+</style>

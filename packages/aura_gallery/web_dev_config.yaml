@@ -1,0 +1,11 @@
+# `flutter run -d web-server` settings for the review loop. Open the gallery through this server,
+# so the page and the debug bundle share an origin (hot restart fetches root-relative module paths
+# from the page's origin). The dev server answers its own paths (/flutter_bootstrap.js,
+# /main.dart.js, DDC modules) and forwards everything under the site's sub-path to the site's
+# dev server: point `target` at it. 4870 is the harness server.
+server:
+  host: 127.0.0.1
+  port: 4871
+  proxy:
+    - prefix: /sub/path/
+      target: http://127.0.0.1:4870/

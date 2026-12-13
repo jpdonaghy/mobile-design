@@ -1,0 +1,79 @@
+---
+/**
+ * A study: liquid glass, drawn by the Flutter gallery itself
+ * (packages/aura_gallery/lib/lab/liquid_glass/). First the nav pill, on a phone's screen of
+ * content that scrolls beneath it: its capsule and settings circle are glass, and its marker is
+ * a lens. Then the segmented control, its selection the same lens, on three stages: over colour,
+ * where the glass has something to bend; on the plain ground the component sits on today; and
+ * the same glass without bounce or stretch, to hold beside it.
+ *
+ * The Slow switch plays every motion four times slower (`?slow=on` starts with it on).
+ */
+import Demo from '../../../layouts/Demo.astro';
+import '../../../../chrome/styles/glass.css';
+import '../../../../chrome/styles/chrome.css';
+import '../../../styles/aura-tokens.css';
+import '../../../styles/lab-glass.css';
+import { PHONE } from '../../../lib/screens.ts';
+
+const stages = [
+  { variant: 'plain', name: 'On the plain ground' },
+  { variant: 'calm', name: 'Without bounce' },
+];
+---
+
+<Demo title="Liquid glass" word="quiet">
+  <div class="lg" data-lg>
+    <header class="lg__head">
+      <h1 class="lg__title">Liquid glass</h1>
+      <p class="lg__hint" dir="auto">Tap an icon or a view. Press and hold one. Drag the lens. Drag the screen.</p>
+      <div class="lg__switches">
+        <button class="lg__switch" type="button" data-lg-slow aria-pressed="false">Slow</button>
+      </div>
+    </header>
+
+    <div class="lg__stages">
+      <article class="gc-tile glass glass--panel glass--layer lg-phone">
+        <div class="gc-tile__stage">
+          <div
+            class="lg-stage__view"
+            data-aura-view
+            data-specimen="glass-nav-pill"
+            data-variant="workspaces"
+            data-mode="tile"
+            data-screen={`${PHONE.w}x${PHONE.h} full`}
+            data-lg-nav
+          >
+          </div>
+        </div>
+        <div class="gc-tile__text">
+          <h2 class="gc-tile__label">Nav pill</h2>
+        </div>
+      </article>
+      {
+        stages.map((stage) => (
+          <article class="gc-tile glass glass--panel glass--layer lg-stage">
+            <div class="gc-tile__stage">
+              <div class="lg-stage__view" data-aura-view data-specimen="glass-segmented-control" data-variant={stage.variant} data-mode="stage" />
+            </div>
+            <div class="gc-tile__text">
+              <h2 class="gc-tile__label">{stage.name}</h2>
+            </div>
+          </article>
+        ))
+      }
+      <article class="gc-tile glass glass--panel glass--layer lg-stage lg-stage--hero">
+        <div class="gc-tile__stage">
+          <div class="lg-stage__view" data-aura-view data-specimen="glass-segmented-control" data-variant="glass" data-mode="stage"></div>
+        </div>
+        <div class="gc-tile__text">
+          <h2 class="gc-tile__label">Over colour</h2>
+        </div>
+      </article>
+    </div>
+  </div>
+</Demo>
+
+<script>
+  import '../../../lib/lab-glass.ts';
+</script>

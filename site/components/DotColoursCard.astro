@@ -1,0 +1,212 @@
+---
+/**
+ * A Decide card of its own kind: the owner composes the answer. Five colours, in order from
+ * the letters out, for the dots of the word behind every page. They come from the ramps
+ * (the colour primitives), or from the colour tokens, which wait behind a disclosure. The two tiles draw the word and its field with the real renderer in
+ * the colours as they stand.
+ *
+ * Light and dark each have a five. A brightness with none of its own shows the other's.
+ *
+ * The pick goes to the same endpoint as every other card (tools/dev-endpoints.mjs): option
+ * `palette` with the names as its note, or option `own` to keep the old list.
+ * lib/dot-pick.ts reads it back, and the layout hands it to the dots and the logo.
+ */
+import BentoTile from '../../chrome/components/BentoTile.astro';
+import Kicker from '../../chrome/components/Kicker.astro';
+import '../styles/aura-tokens.css';
+import '../styles/decide-colours.css';
+import type { Decision } from '../decide/types.ts';
+import { DOT_COUNT, dotRamps, dotTokens, listsIn } from '../lib/dot-pick.ts';
+
+interface Props {
+  decision: Decision;
+  /** Its place in the record, for the settled list. */
+  order: number;
+  /** Under `astro dev` the card can save; a build is a read-only record. */
+  dev: boolean;
+}
+
+const { decision: d, order, dev } = Astro.props;
+const { steps, ramps } = dotRamps();
+const clusters = dotTokens();
+const pick = d.status === 'decided' ? (d.pick ?? null) : null;
+const saved = pick === 'palette' ? listsIn(d.note) : { light: [], dark: [] };
+const fromTokens = [...saved.light, ...saved.dark].some((name) => !name.startsWith('ramp.'));
+const labelOf = (id: string): string => d.options?.find((o) => o.id === id)?.label ?? id;
+const slots = Array.from({ length: DOT_COUNT }, (_, i) => i);
+---
+
+<section
+  class="decide-card dc"
+  aria-labelledby={`decide-q-${d.id}`}
+  data-decision={d.id}
+  data-topic={d.topic ?? d.id}
+  data-order={order}
+  data-state={pick ? 'decided' : 'open'}
+  data-pick={pick ?? ''}
+  data-dc
+  data-dc-light={saved.light.join(' ')}
+  data-dc-dark={saved.dark.join(' ')}
+>
+  <header class="decide-card__head">
+    <Kicker>{d.topic ?? d.id}</Kicker>
+    <h2 class="decide-card__question" id={`decide-q-${d.id}`}>{d.question}</h2>
+  </header>
+
+  <div class="dc-body">
+    <div class="dc-palette">
+      <div class="dc-ramps" role="group" aria-label="Ramps" style={`--dc-steps:${steps.length}`}>
+        <div class="dc-ramps__row" aria-hidden="true">
+          <span></span>
+          {steps.map((step) => <span class="dc-ramps__step">{step}</span>)}
+        </div>
+        {
+          ramps.map((ramp) => (
+            <div class="dc-ramps__row">
+              <h3 class="gc-kicker dc-ramps__name">{ramp.name}</h3>
+              {ramp.choices.map((choice) => (
+                <button
+                  class="dc-swatch"
+                  type="button"
+                  data-dc-swatch={choice.name}
+                  data-hex={choice.hex}
+                  data-short={choice.short}
+                  data-full={choice.full}
+                  aria-pressed="false"
+                  aria-label={choice.full}
+                  title={`${choice.full} ${choice.hex}`}
+                  style={`--dc-colour:${choice.css}`}
+                >
+                  <span class="dc-swatch__n" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+
+      <details class="dc-tokens" data-dc-tokens open={fromTokens}>
+        <summary class="dc-tokens__summary">
+          <span class="gc-kicker">Tokens</span>
+          <svg class="gc-icon dc-tokens__chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M6 3.5 10.5 8 6 12.5"></path>
+          </svg>
+        </summary>
+        <div class="dc-clusters" role="group" aria-label="Tokens">
+          {
+            clusters.map((cluster) => (
+              <div class="dc-cluster">
+                <h3 class="gc-kicker dc-cluster__name">{cluster.name}</h3>
+                <div class="dc-cluster__row">
+                  {cluster.choices.map((choice) => (
+                    <button
+                      class="dc-swatch"
+                      type="button"
+                      data-dc-swatch={choice.name}
+                      data-prop={choice.prop}
+                      data-short={choice.short}
+                      data-full={choice.full}
+                      aria-pressed="false"
+                      aria-label={choice.full}
+                      title={choice.full}
+                      style={`--dc-colour:${choice.css}`}
+                    >
+                      <span class="dc-swatch__n" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </details>
+    </div>
+
+    <div class="dc-side">
+      <div class="dc-views">
+        <BentoTile label="The word">
+          <canvas class="dc-view" data-dc-view="word" aria-hidden="true"></canvas>
+        </BentoTile>
+        <BentoTile label="Let go">
+          <canvas class="dc-view" data-dc-view="field" aria-hidden="true"></canvas>
+        </BentoTile>
+      </div>
+
+      <div class="dc-order">
+        <ol class="dc-slots" aria-label="The five, from the letters out">
+          {
+            slots.map((i) => (
+              <li class="dc-slots__item">
+                <button class="dc-slot" type="button" data-dc-slot={i} aria-pressed="false" aria-label={`Place ${i + 1}: empty`}>
+                  <span class="dc-slot__n" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                </button>
+                <span class="dc-slot__name" data-dc-slot-name />
+              </li>
+            ))
+          }
+        </ol>
+        <p class="dc-order__ends">
+          <span aria-hidden="true">Letters</span>
+          <span class="dc-order__theme" data-dc-theme aria-live="polite"></span>
+          <span aria-hidden="true">Outside</span>
+        </p>
+      </div>
+
+      <div class="dc-actions">
+        {
+          dev ? (
+            <>
+              <button class="decide-pick glass glass--capsule" type="button" id={`decide-pick-${d.id}-palette`} data-dc-use aria-pressed="false" disabled>
+                <span class="decide-pick__faces">
+                  <span class="decide-pick__face" data-face="pick">Use these five</span>
+                  <span class="decide-pick__face" data-face="picked">
+                    <svg class="gc-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                    Picked
+                  </span>
+                  <span class="decide-pick__face" data-face="instead">Use these instead</span>
+                </span>
+              </button>
+              <button class="decide-pick glass glass--capsule" type="button" id={`decide-pick-${d.id}-own`} data-dc-keep aria-pressed={pick === 'own' ? 'true' : 'false'}>
+                <span class="decide-pick__faces">
+                  <span class="decide-pick__face" data-face="pick">Keep the old list</span>
+                  <span class="decide-pick__face" data-face="picked">
+                    <svg class="gc-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                    Kept
+                  </span>
+                  <span class="decide-pick__face" data-face="instead">Keep the old list</span>
+                </span>
+              </button>
+              <button class="dc-clear" type="button" data-dc-clear disabled>
+                Clear
+              </button>
+            </>
+          ) : (
+            pick && (
+              <span class="decide-mark">
+                <svg class="gc-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                </svg>
+                {labelOf(pick)}
+              </span>
+            )
+          )
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="decide-trail">
+    <p class="decide-reason">{d.reason}</p>
+    <p class="decide-error" role="alert" data-decide-error></p>
+  </div>
+</section>
+
+<script>
+  import '../lib/dot-colours.ts';
+</script>

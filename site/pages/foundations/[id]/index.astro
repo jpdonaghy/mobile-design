@@ -1,0 +1,11 @@
+---
+import SpecDoc from '../../../components/SpecDoc.astro';
+import { pathsFor } from '../../../lib/specs.ts';
+
+// A foundation with a page of its own has its document at <id>/spec instead.
+export function getStaticPaths() {
+  return pathsFor('foundation');
+}
+---
+
+<SpecDoc id={Astro.params.id!} />

@@ -1,0 +1,102 @@
+---
+/**
+ * A study: a second backdrop for a page, a Japanese maple at the window's left edge with the
+ * wind taking its leaves to the right (lib/maple.ts). Over it, what a page has: a large title
+ * at the left as a component's page has, and a few of the gallery's cards that scroll up over
+ * the tree, so it can be judged behind words and behind glass. The cards hold its switches;
+ * `?habit=windswept|tiers`, `?wind=calm|breeze|gusty`, `?leaves=red|amber|both`,
+ * `?wood=neutral|ink`, `?moon=on|off` and `?seed=<n>` do the same.
+ */
+import Demo from '../../../layouts/Demo.astro';
+import '../../../../chrome/styles/glass.css';
+import '../../../../chrome/styles/chrome.css';
+import '../../../styles/lab-maple.css';
+
+const cards = [
+  {
+    name: 'Wind',
+    line: 'How hard it blows.',
+    key: 'wind',
+    choices: [
+      ['calm', 'Calm'],
+      ['breeze', 'Breeze'],
+      ['gusty', 'Gusty'],
+    ],
+  },
+  {
+    name: 'Leaves',
+    line: 'The colours they turn.',
+    key: 'leaves',
+    choices: [
+      ['red', 'Red'],
+      ['amber', 'Amber'],
+      ['both', 'Both'],
+    ],
+  },
+  {
+    name: 'Habit',
+    line: 'How it grows.',
+    key: 'habit',
+    choices: [
+      ['windswept', 'Windswept'],
+      ['tiers', 'Tiers'],
+    ],
+  },
+  {
+    name: 'Wood',
+    line: '',
+    key: 'wood',
+    choices: [
+      ['neutral', 'Grey'],
+      ['ink', 'White'],
+    ],
+  },
+  {
+    name: 'Moon',
+    line: 'A pale moon behind it.',
+    key: 'moon',
+    choices: [
+      ['off', 'Off'],
+      ['on', 'On'],
+    ],
+  },
+] as const;
+const defaults: Record<string, string> = { wind: 'breeze', leaves: 'red', habit: 'windswept', wood: 'neutral', moon: 'off' };
+---
+
+<Demo title="Maple">
+  <canvas class="mp-scene" data-maple aria-hidden="true"></canvas>
+  <div class="mp">
+    <section class="mp-first" aria-labelledby="mp-name">
+      <h1 class="mp-name" id="mp-name">Maple</h1>
+      <p class="mp-line">A tree at the edge of the page. The wind takes its leaves.</p>
+      <a class="mp-again glass glass--capsule" href="?seed=7" data-maple-set="seed:next">Another tree</a>
+    </section>
+
+    <section class="mp-cards" aria-label="Switches">
+      {
+        cards.map((card) => (
+          <article class="gc-tile glass glass--panel glass--layer mp-card">
+            <div class="gc-tile__stage mp-card__stage">
+              <div class="mp-choices">
+                {card.choices.map(([value, said]) => (
+                  <a class="mp-choice" href={`?${card.key}=${value}`} data-maple-set={`${card.key}:${value}`} aria-current={defaults[card.key] === value ? 'true' : 'false'}>
+                    {said}
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div class="gc-tile__text">
+              <h2 class="gc-tile__label">{card.name}</h2>
+              {card.line && <p class="gc-tile__note">{card.line}</p>}
+            </div>
+          </article>
+        ))
+      }
+    </section>
+  </div>
+</Demo>
+
+<script>
+  import '../../../lib/maple.ts';
+</script>

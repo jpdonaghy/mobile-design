@@ -1,0 +1,1289 @@
+/*
+ * chrome.css — component styles for the kit.
+ *
+ * Reads only --chrome-* tokens and the variables derived in glass.css and below.
+ * No literal colours, sizes or durations; no gradients. The one exception is the
+ * breakpoint in @media rules, which CSS can't take from a custom property; it is
+ * written in em so it follows the reader's text size.
+ */
+
+:root {
+  --chrome-masthead-inset: var(--chrome-space-4);
+  --chrome-masthead-pad: var(--chrome-space-3);
+  --chrome-masthead-h: calc(var(--chrome-control-h) + 2 * var(--chrome-masthead-pad));
+  --chrome-z-masthead: 100;
+  --chrome-track-tight: -0.01em;
+  --chrome-track-caps: 0.08em;
+  --chrome-icon: var(--chrome-space-4);
+
+  /* One geometry for every card: the loupe, a tile, a card in search.
+     A well is --chrome-card-gap in from the card's edge on every side it faces, and its
+     corner is concentric with the card's. Text is --chrome-card-inset in from the edge and
+     as far from a well, measured to the letters. A label that floats in a card's corner is
+     a capsule, as far in as makes its corner concentric with the card's too. */
+  --chrome-card-r: var(--chrome-radius-xl);
+  --chrome-card-gap: var(--chrome-space-2);
+  --chrome-card-well-r: calc(var(--chrome-card-r) - var(--chrome-card-gap));
+  --chrome-card-inset: var(--chrome-space-4);
+  --chrome-card-label-r: var(--chrome-radius-md);
+  --chrome-card-label-h: calc(2 * var(--chrome-card-label-r));
+  --chrome-card-label-inset: calc(var(--chrome-card-r) - var(--chrome-card-label-r));
+  /* A card's well is solid: the page's own sunken surface, in the page's theme, whatever
+     the glass round it is doing. What is in a well is drawn for the page, not for glass. */
+  --chrome-card-well: var(--chrome-surface-sunken);
+
+  /* Search: the box, and the one clock and curve everything in it moves on. */
+  /* One box: the large bar that opens search and the open box you type in are the same
+     width, height, corners and type. Opening moves it and changes nothing else. */
+  --chrome-search-w: calc(var(--chrome-space-9) * 8);
+  --chrome-search-h: var(--chrome-space-9);
+  --chrome-search-dur: calc(var(--chrome-dur-slow) * 1.5);
+  --chrome-search-ease: var(--chrome-ease-emph);
+  /* How long one trigger takes to stand down for the other, and how far the header's rises. */
+  --chrome-search-swap: var(--chrome-dur-slow);
+  --chrome-search-rise: var(--chrome-space-2);
+
+  /* Search field: a full-window field of cards, in rows that fill the height. */
+  --chrome-field-rows: 4;
+  --chrome-field-gap: var(--chrome-space-3);
+  --chrome-field-top: calc(var(--chrome-masthead-pad) + var(--chrome-search-h) + var(--chrome-space-6));
+  --chrome-field-bottom: var(--chrome-space-7);
+  --chrome-field-cell: clamp(
+    calc(var(--chrome-space-9) * 2.75),
+    calc(
+      (100dvh - var(--chrome-field-top) - var(--chrome-field-bottom) - (var(--chrome-field-rows) - 1) * var(--chrome-field-gap)) /
+        var(--chrome-field-rows)
+    ),
+    calc(var(--chrome-space-9) * 4.5)
+  );
+  /* The veil over the page while the field is open: how much of the glass's own light or
+     dark is laid over it. */
+  --chrome-field-veil-a: 52%;
+}
+
+/* em, because a media query cannot read a custom property. */
+@media (max-height: 50em) {
+  :root {
+    --chrome-field-rows: 3;
+  }
+}
+
+@media (max-height: 36em) {
+  :root {
+    --chrome-field-rows: 2;
+  }
+}
+
+/* Registered so scripts/field.ts can read it as a plain time. */
+@property --chrome-search-dur {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 0s;
+}
+
+/* ------------------------------------------------------------------ icons */
+
+.gc-icon {
+  flex: none;
+  inline-size: var(--chrome-icon);
+  block-size: var(--chrome-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gc-icon__fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* -------------------------------------------------------------------- kbd */
+
+.gc-kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: var(--chrome-space-5);
+  block-size: var(--chrome-space-5);
+  padding-inline: var(--chrome-space-1);
+  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font-mono);
+  color: var(--glass-ink);
+}
+
+.gc-kbd--flat {
+  border-radius: var(--chrome-radius-xs);
+  background: color-mix(in srgb, var(--glass-ink) 7%, transparent);
+  box-shadow: inset 0 0 0 var(--glass-hairline) color-mix(in srgb, var(--glass-ink) 10%, transparent);
+}
+
+/* --------------------------------------------------------------- controls */
+
+/* Shared by every capsule control in the header. The visual is --chrome-control-h
+   tall; ::after stretches the hit target to --chrome-target. */
+.gc-wordmark,
+.gc-search-trigger,
+.gc-toggle {
+  box-sizing: border-box;
+  block-size: var(--chrome-control-h);
+  margin: 0;
+  border: 0;
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.gc-wordmark::after,
+.gc-search-trigger::after,
+.gc-toggle::after,
+.gc-field__close::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc((var(--chrome-control-h) - var(--chrome-target)) / 2);
+  min-inline-size: var(--chrome-target);
+}
+
+/* --------------------------------------------------------------- wordmark */
+
+.gc-wordmark {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: baseline;
+  align-content: center;
+  gap: var(--chrome-space-2);
+  padding-inline: var(--chrome-space-4);
+}
+
+/* A host's mark, before the words. It is centred on the capsule's height and takes none
+   of it, so the words sit where they would without one. */
+.gc-wordmark__mark {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  block-size: 0;
+}
+
+.gc-wordmark__title {
+  font-size: var(--chrome-text-md);
+  font-weight: 700;
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.gc-wordmark__subtitle {
+  font-size: var(--chrome-text-xs);
+  font-weight: 600;
+  letter-spacing: var(--chrome-track-caps);
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------- search trigger */
+
+.gc-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  min-inline-size: calc(var(--chrome-space-9) * 4);
+  padding-inline: var(--chrome-space-3) var(--chrome-space-2);
+}
+
+.gc-search-trigger__label {
+  flex: 1;
+}
+
+/* The hero size: the same control, for a page that leads with search. */
+.gc-search-trigger--lg {
+  --chrome-icon: var(--chrome-space-5);
+  gap: var(--chrome-space-3);
+  block-size: var(--chrome-search-h);
+  inline-size: var(--chrome-search-w);
+  max-inline-size: 100%;
+  padding-inline: var(--chrome-space-5) var(--chrome-space-4);
+  font-size: var(--chrome-text-lg);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+/* Its words stand where the open box's placeholder will, and are as dim: a hint of what
+   the box is for. The header's small search keeps the full ink. */
+.gc-search-trigger--lg .gc-search-trigger__label {
+  color: var(--glass-ink-faint);
+}
+
+.gc-search-trigger--lg::after {
+  inset-block: 0;
+}
+
+/* While search is open the trigger has become its box. Its place is kept. */
+.gc-search-trigger[data-search-open] {
+  visibility: hidden;
+}
+
+/* One way into search at a time. On a page that leads with search there is a large
+   trigger in the page and a small one in the header. The header's stands down while the
+   large one is in view; when the large one goes up under the header it goes, and the
+   header's comes in as it does, and back again. scripts/field.ts says which, with
+   data-search-lead on the root: "in" (the large one is in view), "past" (it has gone up
+   under the header) or "ahead" (not reached yet). The glass's own transitions are listed
+   again here, because a list can only be replaced. */
+.gc-masthead .gc-search-trigger,
+.gc-search-trigger[data-size='lg'] {
+  transition:
+    box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
+    background-color var(--chrome-dur-base) var(--chrome-ease-out),
+    color var(--chrome-dur-base) var(--chrome-ease-out),
+    --glass-band-lo var(--chrome-dur-base) var(--chrome-ease-out),
+    --glass-band-hi var(--chrome-dur-base) var(--chrome-ease-out),
+    opacity var(--chrome-search-swap) var(--chrome-ease-out),
+    translate var(--chrome-search-swap) var(--chrome-ease-out),
+    visibility 0s;
+}
+
+:root[data-search-lead='in'] .gc-masthead .gc-search-trigger,
+:root[data-search-lead='past'] .gc-search-trigger[data-size='lg'] {
+  opacity: 0;
+  visibility: hidden;
+  /* Hidden once it has faded, and not before. */
+  transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, var(--chrome-search-swap);
+}
+
+/* The header's comes up from where the large one was heading. */
+:root[data-search-lead='in'] .gc-masthead .gc-search-trigger {
+  translate: 0 var(--chrome-search-rise);
+}
+
+/* Before the script has looked, a page that leads with search is taken to be at its top. */
+@media (scripting: enabled) {
+  :root:not([data-search-lead]):has(.gc-search-trigger[data-size='lg']) .gc-masthead .gc-search-trigger {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 var(--chrome-search-rise);
+  }
+}
+
+/* ----------------------------------------------------------------- toggle */
+
+/* A glyph in a round capsule. The label is not shown; it stays in the accessibility tree,
+   where it is the button's name. */
+.gc-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--chrome-control-h);
+  padding-inline: 0;
+}
+
+.gc-toggle__label {
+  position: absolute;
+  inline-size: var(--glass-hairline);
+  block-size: var(--glass-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gc-toggle__icon {
+  transition:
+    rotate var(--chrome-dur-slow) var(--chrome-ease-emph),
+    color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.gc-toggle[data-toggle='theme'][aria-pressed='true'] .gc-toggle__icon {
+  rotate: 0.5turn;
+}
+
+/* A page with no use for a toggle keeps it in the document, for the host's scripts, and
+   does not show it. */
+.gc-toggle[hidden] {
+  display: none;
+}
+
+/* Redlines on: the glass takes the redline colour, and so does its glyph. */
+.gc-toggle[data-toggle='redlines'][aria-pressed='true'] {
+  --glass-tint: var(--chrome-alert);
+  --glass-tint-a: 18%;
+  --glass-rim: color-mix(in srgb, var(--chrome-alert) 80%, transparent);
+}
+
+.gc-toggle[data-toggle='redlines'][aria-pressed='true'] .gc-toggle__icon {
+  color: var(--chrome-alert);
+}
+
+/* ------------------------------------------------------------------ pager */
+
+.gc-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-4);
+  max-inline-size: calc(var(--chrome-space-9) * 7);
+  color: var(--chrome-ink);
+}
+
+.gc-pager__step {
+  flex: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--chrome-target);
+  block-size: var(--chrome-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gc-pager__step:dir(rtl) .gc-icon {
+  transform: scaleX(-1);
+}
+
+.gc-pager__count {
+  flex: none;
+  margin: 0;
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+.gc-pager__of,
+.gc-pager__total {
+  color: var(--chrome-ink-2);
+}
+
+/* The progress rule: a hairline, with the part done drawn heavier. --p (0 to 1) is
+   written by the gallery; this only reads it. */
+.gc-pager__progress {
+  position: relative;
+  flex: 1;
+  min-inline-size: var(--chrome-space-8);
+  block-size: calc(var(--chrome-space-1) / 2);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-line-strong);
+  overflow: hidden;
+}
+
+.gc-pager__progress::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--p, 0) * 100%);
+  border-radius: inherit;
+  background: var(--chrome-ink);
+  transition: inline-size var(--chrome-dur-slow) var(--chrome-ease-emph);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --chrome-search-swap: var(--chrome-dur-fast);
+    --chrome-search-rise: 0px;
+  }
+
+  .gc-field::backdrop {
+    transition-duration: var(--chrome-dur-fast);
+  }
+
+  .gc-pager__progress::after {
+    transition-duration: var(--chrome-dur-fast);
+  }
+}
+
+/* ------------------------------------------------------------ search field */
+
+/* The dialog is the whole window and draws nothing. The page behind is dimmed; the bar and
+   the cards are the glass. */
+.gc-field {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  overflow: hidden;
+  background: none;
+  color: var(--glass-ink);
+  font: 400 var(--chrome-text-md) / 1.3 var(--chrome-font);
+}
+
+/* The veil takes the page towards the glass's own tone: washed out under light glass,
+   dimmed under dark glass. Either way the cards stay clear and the page steps back. */
+.gc-field {
+  --chrome-field-veil: var(--chrome-on-inverse);
+}
+
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) .gc-field,
+.gc-field[data-glass-scheme='dark'] {
+  --chrome-field-veil: var(--chrome-scrim);
+}
+
+.gc-field[data-glass-scheme='light'] {
+  --chrome-field-veil: var(--chrome-on-inverse);
+}
+
+.gc-field::backdrop {
+  background: color-mix(in srgb, var(--chrome-field-veil) var(--chrome-field-veil-a), transparent);
+  opacity: 0;
+  transition: opacity var(--chrome-search-dur) var(--chrome-ease-out);
+}
+
+.gc-field[data-state='open']::backdrop {
+  opacity: 1;
+}
+
+/* Where the header's search sits, so the trigger opens in place. */
+.gc-field__bar {
+  --glass-radius: calc(var(--chrome-search-h) / 2);
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--chrome-masthead-pad);
+  inset-inline: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-3);
+  inline-size: min(var(--chrome-search-w), 100% - 2 * var(--chrome-masthead-inset));
+  block-size: var(--chrome-search-h);
+  margin-inline: auto;
+  padding-inline: var(--chrome-space-5) var(--chrome-space-4);
+}
+
+.gc-field__bar > .gc-icon {
+  --chrome-icon: var(--chrome-space-5);
+  color: var(--glass-ink-quiet);
+}
+
+.gc-field__input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--glass-ink);
+  caret-color: var(--chrome-accent);
+  font: 500 var(--chrome-text-lg) / 1.2 var(--chrome-font);
+  letter-spacing: var(--chrome-track-tight);
+}
+
+.gc-field__input::placeholder {
+  color: var(--glass-ink-faint);
+  opacity: 1;
+}
+
+.gc-field__close {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  block-size: var(--chrome-control-h);
+  margin: 0;
+  padding: 0 var(--chrome-space-1);
+  border: 0;
+  border-radius: var(--chrome-radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gc-field__close:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+/* Read out, not seen. */
+.gc-field__status {
+  position: absolute;
+  inline-size: var(--glass-hairline);
+  block-size: var(--glass-hairline);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The trigger's face, riding on the search box while the box opens out of it. */
+.gc-field__ghost {
+  position: absolute;
+  margin: 0;
+  color: var(--glass-ink);
+  pointer-events: none;
+  view-transition-name: none;
+}
+
+.gc-field__view {
+  position: absolute;
+  inset-block: var(--chrome-field-top) var(--chrome-field-bottom);
+  inset-inline: 0;
+  display: grid;
+  align-content: center;
+  /* A finger pulls the field along; two can still zoom the page. */
+  touch-action: pinch-zoom;
+}
+
+/* How far in a card is: 1 is there, 0 is gone. A number of its own and not the card's
+   opacity, because glass inside anything part-transparent has nothing to see through. */
+@property --chrome-field-in {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* Where the track is. Its own, not its cards': moving it restyles one element, not all of them. */
+@property --chrome-field-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The side of a cell, as a length that can be moved from one value to another, and the
+   number of rows in use. The track's own, like its place: nothing inside a card reads
+   them, and a change to an inherited one restyles every element in the field. */
+@property --chrome-field-size {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --chrome-field-rows-now {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 1;
+}
+
+/* Cards pack into the rows column by column, and the track is as long as that takes.
+   scripts/field.ts moves the track (--chrome-field-x), and with a query uses fewer rows
+   (--chrome-field-rows-now) and, for a few results, larger cells (--chrome-field-size), so
+   that what is left sits together in the middle and fills the window. */
+.gc-field__track {
+  --chrome-field-size: var(--chrome-field-cell);
+  --chrome-field-rows-now: var(--chrome-field-rows);
+  position: relative;
+  display: grid;
+  grid-auto-flow: column dense;
+  grid-template-rows: repeat(var(--chrome-field-rows-now), var(--chrome-field-size));
+  translate: var(--chrome-field-x, 0px) 0;
+  grid-auto-columns: var(--chrome-field-size);
+  /* The cards are pulled along by a press that travels, so a press selects no text. */
+  -webkit-user-select: none;
+  user-select: none;
+  gap: var(--chrome-field-gap);
+  inline-size: max-content;
+  padding-inline: var(--chrome-field-gap);
+}
+
+/* What is left when nothing is: the last card. On glass like the rest, the search box's
+   own shape, so that it reads over whatever the page happens to be. */
+.gc-field__empty {
+  --glass-radius: calc(var(--chrome-search-h) / 2);
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--chrome-masthead-inset));
+  block-size: var(--chrome-search-h);
+  margin: auto;
+  padding-inline: var(--chrome-space-6);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--glass-ink);
+  font: 500 var(--chrome-text-lg) / var(--chrome-search-h) var(--chrome-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc-field__empty[hidden] {
+  display: none;
+}
+
+/* -------------------------------------------------------------- bento tile */
+
+/* A card's glass: a thinner blur than a panel's, and half the glass's tone.
+   --chrome-tile-frost is how much of that tone a card keeps, 0 to 1. The tone is what light
+   glass lifts and dark glass dims, and it opens at both ends by the same share, so a card
+   is as clear in one scheme as in the other. At 1 a card is the glass as it is everywhere.
+   The full tone holds text at 4.5:1 over anything. Less of it holds text over a ground
+   that suits the ink: measured over the demo's grounds in CONTRACT.md. */
+:root {
+  --chrome-tile-frost: 0.5;
+  --chrome-tile-blur: calc(var(--chrome-space-3) / 8);
+}
+
+/* A glass frame round a render, with its name and one line under it. Every size keeps the
+   same skeleton: the render on top, the words in the same place at the bottom. */
+.gc-tile {
+  --glass-radius: var(--chrome-card-r);
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--chrome-card-gap);
+  min-inline-size: 0;
+  padding: var(--chrome-card-gap);
+  color: var(--glass-ink);
+  font: 400 var(--chrome-text-md) / 1.3 var(--chrome-font);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A card that has drifted off one end comes round again at the other. */
+.gc-field .gc-tile {
+  translate: calc(var(--chrome-field-wrap, 0) * var(--chrome-field-period, 0px)) 0;
+}
+
+.gc-tile[hidden] {
+  display: none;
+}
+
+.gc-tile.glass {
+  --glass-blur: var(--chrome-tile-blur);
+  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
+  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+}
+
+/* On its way out: lifted off the grid, so the others can close up under it. */
+/* A card on its way out falls behind the ones that stay, which are what the eye follows. */
+.gc-tile[data-leaving] {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.gc-tile::before,
+.gc-tile > * {
+  opacity: var(--chrome-field-in);
+}
+
+.gc-tile--2x1,
+.gc-tile--2x2 {
+  grid-column: span 2;
+}
+
+.gc-tile--1x2,
+.gc-tile--2x2 {
+  grid-row: span 2;
+}
+
+/* The host. Concentric with the card: its radius less the gap between them. */
+.gc-tile__stage {
+  position: relative;
+  min-block-size: 0;
+  overflow: hidden;
+  border-radius: var(--chrome-card-well-r);
+  /* Solid: the render has a ground of its own, and the glass is the frame round it. */
+  background: var(--chrome-card-well);
+  color: var(--chrome-ink);
+}
+
+/* The whole card is the link, so the render inside it does not take the pointer. */
+.gc-field .gc-tile__stage {
+  pointer-events: none;
+}
+
+.gc-tile__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--chrome-space-1) / 2);
+  min-inline-size: 0;
+  padding: 0 calc(var(--chrome-card-inset) - var(--chrome-card-gap)) calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+}
+
+/* Cut at the end of the line only: a trimmed line keeps its ascenders and descenders.
+   A line cut this way is not a scroll box, so its least width would be all of its text and
+   it would push out of a narrow card: the least is set to nothing by hand. */
+.gc-tile__label,
+.gc-tile__note {
+  min-inline-size: 0;
+  overflow-x: clip;
+  overflow-y: visible;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Text in a card is measured from the top of its capitals to its baseline, so that a
+   padding is that far to the letters themselves, on every side. An engine that cannot trim
+   a line keeps the same paddings to the line's box, with a little more room above and below. */
+.gc-kicker,
+.gc-callout__text,
+.gc-spec__label,
+.gc-spec__value,
+.gc-spec__token,
+.gc-tile__label,
+.gc-tile__note {
+  text-box: trim-both cap alphabetic;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  /* As far under the well as from the card's edges. */
+  .gc-tile__text {
+    gap: var(--chrome-space-2);
+    padding: calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+  }
+}
+
+.gc-tile__label {
+  font-weight: 600;
+}
+
+.gc-tile__label mark {
+  border-radius: calc(var(--chrome-radius-xs) / 2);
+  background: color-mix(in srgb, var(--glass-ink) 14%, transparent);
+  color: inherit;
+}
+
+/* Full ink, like the name: a card keeps only half the glass's tone, and a quieter ink was
+   at the 4.5:1 floor on dark glass. Its size and weight are what set it under the name. */
+.gc-tile__note {
+  color: var(--glass-ink);
+  font-size: var(--chrome-text-sm);
+}
+
+/* The best match, or the one the arrow keys are on. It passes in front of the others. */
+.gc-tile[aria-selected='true'] {
+  z-index: 1;
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* In the collection, not yet on view: there to be found, not to be opened. */
+.gc-tile[aria-disabled='true'] {
+  cursor: default;
+}
+
+.gc-tile[aria-disabled='true'] .gc-tile__stage {
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--chrome-line);
+  color: var(--chrome-ink-3);
+}
+
+/* Lighter in weight, not in ink: see the note, above. */
+.gc-tile[aria-disabled='true'] .gc-tile__label {
+  font-weight: 500;
+}
+
+/* ----------------------------------------------------------------- kicker */
+
+/* A short line that names what follows it: small, quiet, written as it is. No capitals,
+   and none where the thing under it already says the same. On glass it takes the glass's
+   own ink. */
+.gc-kicker {
+  margin: 0;
+  color: var(--chrome-ink-2);
+  font: 600 var(--chrome-text-sm) / 1.2 var(--chrome-font);
+}
+
+.glass .gc-kicker {
+  color: var(--glass-ink-quiet);
+}
+
+/* --------------------------------------------------------------- colophon */
+
+/* The foot of a page: a hairline, then a line of text at each end. */
+.gc-colophon {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--chrome-space-2) var(--chrome-space-6);
+  padding-block: var(--chrome-space-5) var(--chrome-space-6);
+  border-block-start: var(--glass-hairline) solid var(--chrome-line);
+  color: var(--chrome-ink-2);
+  font: 400 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+}
+
+.gc-colophon__end {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* ---------------------------------------------------------------- callout */
+
+/* A label where a leader line ends. The dot is the end of the line: it sits on the middle
+   of one edge, half on the label and half off, so a line drawn to that point meets it.
+   It is an annotation, and takes no pointer from whatever it is over. */
+.gc-callout {
+  --chrome-callout-dot: var(--chrome-space-2);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  /* The same capsule as a tile's caption. */
+  block-size: var(--chrome-card-label-h);
+  padding-inline: var(--chrome-space-3);
+  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gc-callout[hidden],
+.gc-spec[hidden],
+.gc-loupe[hidden] {
+  display: none;
+}
+
+.gc-callout__dot {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: var(--chrome-callout-dot);
+  block-size: var(--chrome-callout-dot);
+  margin: calc(var(--chrome-callout-dot) / -2);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-alert);
+  /* A ring of the sheet's own colour keeps the dot apart from the line and the glass. */
+  box-shadow: 0 0 0 calc(var(--glass-hairline) * 2) var(--chrome-surface-raised);
+}
+
+.gc-callout[data-anchor='end'] .gc-callout__dot {
+  inset-inline-start: 100%;
+}
+
+.gc-callout[data-anchor='top'] .gc-callout__dot {
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+}
+
+.gc-callout[data-anchor='bottom'] .gc-callout__dot {
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+}
+
+/* -------------------------------------------------------------- spec list */
+
+/* Every row has the same three places: what is measured, its value, and the token the
+   value comes from. A swatch has a place of its own before the value, kept in every row
+   of a list that has any, so the values stay in one line down the list. */
+.gc-spec {
+  --chrome-spec-swatch-size: var(--chrome-space-3);
+  display: grid;
+  /* The token has what is left, at the end. In a narrow list it wraps before anything is cut. */
+  grid-template-columns: auto auto minmax(0, 1fr);
+  column-gap: var(--chrome-space-5);
+  margin: 0;
+  color: var(--glass-ink);
+  font: 400 var(--chrome-text-sm) / 1.3 var(--chrome-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.gc-spec__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding-block: var(--chrome-space-2);
+}
+
+/* The list has no padding of its own: its first and last lines are its edges, and whatever
+   holds it says how far in they are. */
+.gc-spec__row:first-child {
+  padding-block-start: 0;
+}
+
+.gc-spec__row:last-child {
+  padding-block-end: 0;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .gc-spec__row:not(:first-child) {
+    padding-block-start: var(--chrome-space-3);
+  }
+
+  .gc-spec__row:not(:last-child) {
+    padding-block-end: var(--chrome-space-3);
+  }
+}
+
+.gc-spec__row + .gc-spec__row {
+  border-block-start: var(--glass-hairline) solid var(--glass-divider);
+}
+
+.gc-spec__label {
+  color: var(--glass-ink-quiet);
+}
+
+.gc-spec__value,
+.gc-spec__token {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.gc-spec__value {
+  position: relative;
+  font-weight: 600;
+}
+
+.gc-spec--swatches .gc-spec__value {
+  padding-inline-start: calc(var(--chrome-spec-swatch-size) + var(--chrome-space-2));
+}
+
+.gc-spec__swatch {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: var(--chrome-spec-swatch-size);
+  block-size: var(--chrome-spec-swatch-size);
+  margin-block-start: calc(var(--chrome-spec-swatch-size) / -2);
+  border-radius: calc(var(--chrome-radius-xs) / 2);
+  background: var(--chrome-spec-swatch);
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--glass-divider);
+}
+
+.gc-spec__token {
+  grid-column: 3;
+  justify-self: end;
+  overflow-wrap: anywhere;
+  text-align: end;
+  color: var(--glass-ink-quiet);
+  font: 500 var(--chrome-text-xs) / 1.3 var(--chrome-font-mono);
+}
+
+/* ------------------------------------------------------------------ loupe */
+
+/* The inspect panel: a glass frame round a live render, as a tile is, with a line above
+   it and the measurements under it.
+
+   It is up while html[data-redlines] is "on", the hook the gallery already flips, or
+   always with data-open. It comes in from the start side and goes back the way it came,
+   on one clock (--chrome-loupe-dur, --chrome-loupe-ease), which the gallery can use to
+   fade its words by. It only slides and fades: nothing is scaled, so the render inside
+   keeps its pointer. The fade is on the glass and on what it holds, each by itself,
+   and never on the panel, which would leave the glass nothing to see through. */
+:root {
+  --chrome-loupe-w: calc(var(--chrome-space-9) * 9);
+  --chrome-loupe-ratio: 3 / 2;
+  /* A height for the stage, in place of the ratio: for a page that has to fit a window. */
+  --chrome-loupe-stage-h: auto;
+  --chrome-loupe-cell: var(--chrome-space-4);
+  --chrome-loupe-dur: calc(var(--chrome-dur-slow) * 2.25);
+  --chrome-loupe-ease: var(--chrome-ease-emph);
+  --chrome-loupe-travel: var(--chrome-space-9);
+}
+
+.gc-loupe {
+  /* Which way the start side is. */
+  --chrome-loupe-from: -1;
+  --glass-radius: var(--chrome-card-r);
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--chrome-card-gap);
+  inline-size: 100%;
+  max-inline-size: var(--chrome-loupe-w);
+  padding: var(--chrome-card-gap);
+  font: 400 var(--chrome-text-sm) / 1.3 var(--chrome-font);
+  translate: calc(var(--chrome-loupe-from) * var(--chrome-loupe-travel)) 0;
+  visibility: hidden;
+  /* The glass's own transitions are listed again, because a list can only be replaced. */
+  transition:
+    color var(--chrome-dur-base) var(--chrome-ease-out),
+    --glass-band-lo var(--chrome-dur-base) var(--chrome-ease-out),
+    --glass-band-hi var(--chrome-dur-base) var(--chrome-ease-out),
+    translate var(--chrome-loupe-dur) var(--chrome-loupe-ease),
+    visibility 0s var(--chrome-loupe-dur);
+}
+
+.gc-loupe:dir(rtl) {
+  --chrome-loupe-from: 1;
+}
+
+.gc-loupe::before,
+.gc-loupe > * {
+  opacity: 0;
+  transition:
+    opacity var(--chrome-loupe-dur) var(--chrome-loupe-ease),
+    box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
+    background-color var(--chrome-dur-base) var(--chrome-ease-out),
+    color var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+:root[data-redlines='on'] .gc-loupe,
+.gc-loupe[data-open] {
+  translate: 0 0;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+:root[data-redlines='on'] .gc-loupe::before,
+:root[data-redlines='on'] .gc-loupe > *,
+.gc-loupe[data-open]::before,
+.gc-loupe[data-open] > * {
+  opacity: 1;
+}
+
+/* The line above the well and the list below it: the card's inset from its edges, and the
+   same from the well. */
+.gc-loupe__head,
+.gc-loupe__specs {
+  padding: calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+}
+
+/* The well the render sits in. Concentric with the panel: its radius less the gap. */
+.gc-loupe__stage {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  /* Always the panel's width: with a height given, the ratio is not asked. */
+  inline-size: 100%;
+  block-size: var(--chrome-loupe-stage-h);
+  aspect-ratio: var(--chrome-loupe-ratio);
+  overflow: hidden;
+  border-radius: var(--chrome-card-well-r);
+  background: var(--chrome-card-well);
+}
+
+.gc-loupe__stage > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* Its em is the side of a square of the grid. */
+.gc-loupe__grid {
+  inline-size: 100%;
+  block-size: 100%;
+  font-size: var(--chrome-loupe-cell);
+  pointer-events: none;
+}
+
+.gc-loupe__grid pattern rect {
+  fill: none;
+  stroke: var(--chrome-line-strong);
+  stroke-width: var(--glass-hairline);
+  /* Faint: it is there to measure against, and the render is what is looked at. */
+  stroke-opacity: 0.6;
+}
+
+.gc-loupe__host {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --chrome-loupe-dur: var(--chrome-dur-fast);
+    --chrome-loupe-travel: 0px;
+  }
+}
+
+/* ------------------------------------------------------------- bento grid */
+
+/* Square cells, sized from the grid's own width: four across, two on a narrow grid, one
+   on a phone. A tile spans cells by its size. On a phone every tile is the full width,
+   and a tall one is two rows deep. */
+:root {
+  --chrome-bento-gap: var(--chrome-space-3);
+}
+
+.gc-bento {
+  container-type: inline-size;
+}
+
+.gc-bento__grid {
+  --chrome-bento-cols: 4;
+  --chrome-bento-cell: calc((100cqi - (var(--chrome-bento-cols) - 1) * var(--chrome-bento-gap)) / var(--chrome-bento-cols));
+  display: grid;
+  grid-template-columns: repeat(var(--chrome-bento-cols), minmax(0, 1fr));
+  grid-auto-rows: var(--chrome-bento-cell);
+  grid-auto-flow: dense;
+  gap: var(--chrome-bento-gap);
+}
+
+/* em, because a container query cannot read a custom property. */
+@container (max-width: 56em) {
+  .gc-bento__grid {
+    --chrome-bento-cols: 2;
+  }
+}
+
+@container (max-width: 26em) {
+  .gc-bento__grid {
+    --chrome-bento-cols: 1;
+    --chrome-bento-cell: calc(100cqi * 2 / 3);
+  }
+
+  .gc-bento__grid > .gc-tile {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The lift: shadow and rim, and nothing that moves or scales the render. */
+@media (hover: hover) {
+  .gc-bento a.gc-tile:hover {
+    --glass-shadow-y: var(--chrome-space-5);
+    --glass-shadow-blur: calc(var(--chrome-space-9) + var(--chrome-space-4));
+  }
+}
+
+/* The quiet tile: content first. An opaque, sunken well that the render fills to its
+   edge, with its name on a glass capsule at the bottom start, over the render. */
+.gc-tile--quiet {
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  border-radius: var(--chrome-card-r);
+  background: var(--chrome-surface-sunken);
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--chrome-line);
+  color: var(--chrome-ink);
+  transition: box-shadow var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.gc-tile--quiet .gc-tile__stage {
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+}
+
+/* The caption: a capsule as far in from the tile's corner as makes the two concentric. */
+.gc-tile--quiet .gc-tile__text {
+  position: absolute;
+  inset-block-end: var(--chrome-card-label-inset);
+  inset-inline-start: var(--chrome-card-label-inset);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  block-size: var(--chrome-card-label-h);
+  max-inline-size: calc(100% - 2 * var(--chrome-card-label-inset));
+  padding: 0 var(--chrome-space-3);
+  font-size: var(--chrome-text-sm);
+  pointer-events: none;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  /* Name and note on one baseline, the name's capitals in the middle of the capsule. */
+  .gc-tile--quiet .gc-tile__text {
+    align-items: baseline;
+    padding-block: calc((var(--chrome-card-label-h) - 1cap) / 2);
+  }
+}
+
+.gc-tile--quiet .gc-tile__note {
+  font-size: var(--chrome-text-xs);
+}
+
+a.gc-tile--quiet:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+@media (hover: hover) {
+  .gc-bento a.gc-tile--quiet:hover {
+    box-shadow:
+      inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong),
+      0 var(--chrome-space-2) var(--chrome-space-6) 0 var(--glass-shadow-ambient);
+  }
+}
+
+/* --------------------------------------------------------------- masthead */
+
+.gc-masthead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--chrome-z-masthead);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--chrome-space-2);
+  block-size: var(--chrome-masthead-h);
+  padding-inline: var(--chrome-masthead-inset);
+}
+
+.gc-masthead > .gc-wordmark {
+  justify-self: start;
+}
+
+.gc-masthead__toggles {
+  justify-self: end;
+  display: flex;
+  gap: var(--chrome-space-2);
+}
+
+/* The header is empty air with glass islands in it. Pointer and wheel pass through the
+   gaps to the stage. */
+.gc-masthead {
+  pointer-events: none;
+}
+
+.gc-masthead > * {
+  pointer-events: auto;
+}
+
+/* A named element is a backdrop root, so the header can't carry the transition name
+   itself: its islands would frost nothing. Each island carries its own instead, and
+   they share a class so one selector still reaches them all. */
+.gc-masthead :is(.gc-wordmark, .gc-search-trigger, .gc-toggle) {
+  view-transition-class: masthead;
+}
+
+.gc-masthead .gc-wordmark {
+  view-transition-name: masthead-mark;
+}
+
+.gc-masthead .gc-search-trigger {
+  view-transition-name: masthead-search;
+}
+
+.gc-masthead .gc-toggle[data-toggle='redlines'] {
+  view-transition-name: masthead-redlines;
+}
+
+.gc-masthead .gc-toggle[data-toggle='theme'] {
+  view-transition-name: masthead-theme;
+}
+
+/* While a transition runs the browser draws each island's frost on its group box, which
+   is a plain rectangle; give that box the island's shape. */
+::view-transition-group(*.masthead) {
+  border-radius: var(--chrome-radius-pill);
+}
+
+/* During the theme reveal the islands rejoin the page, so the one reveal sweeps
+   across them along with everything else. */
+:root.is-theming .gc-masthead :is(.gc-wordmark, .gc-search-trigger, .gc-toggle) {
+  view-transition-name: none;
+}
+
+@media (max-width: 40em) {
+  :root {
+    --chrome-masthead-inset: var(--chrome-space-3);
+  }
+
+  .gc-masthead {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .gc-wordmark__subtitle,
+  .gc-masthead .gc-search-trigger .gc-kbd {
+    display: none;
+  }
+
+  /* The label stays in the accessibility tree; only the glyph shows. */
+  .gc-masthead .gc-search-trigger__label {
+    position: absolute;
+    inline-size: var(--glass-hairline);
+    block-size: var(--glass-hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gc-masthead .gc-search-trigger {
+    justify-content: center;
+    min-inline-size: 0;
+    inline-size: var(--chrome-control-h);
+    padding-inline: 0;
+  }
+
+  /* Both boxes, the large bar and the open one, are a little lower here. */
+  :root {
+    --chrome-search-h: calc(var(--chrome-space-8) + var(--chrome-space-2));
+  }
+}

@@ -1,0 +1,197 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../../chrome/tokens/chrome.placeholder.css';
+import '../styles/chrome-tokens.css';
+import '../demo.css';
+import '../styles/rise.css';
+import '../styles/head-logo.css';
+// The design system's tokens, on every page: the word's dots can be made of them (lib/palette.ts).
+import '../styles/aura-tokens.css';
+import Masthead from '../../chrome/components/Masthead.astro';
+import SearchField from '../../chrome/components/SearchField.astro';
+import { items } from '../lib/items.ts';
+import { LETTER, RINGS } from '../lib/palette.ts';
+import { fan, LOGO, RAMPS, STEPS } from '../lib/logo-fan.ts';
+import { pickedDots, pickedDotsCss, pickedDotValues } from '../lib/dot-pick.ts';
+import { href } from '../lib/paths.ts';
+import { backdropOf } from '../lib/rotation.ts';
+import type { Hue } from '../lib/hues.ts';
+
+interface Props {
+  title: string;
+  /**
+   * The word, in particles, on the dust field behind this page: in full colour, a few shades
+   * off the page, or quiet with its colours lit. `field`: no word, for a page whose hero is the
+   * subject; its dots are the field from the start and come up as the hero scrolls out.
+   */
+  word?: 'full' | 'quiet' | 'lit' | 'field';
+  /** The page's one colour: the ramp the water behind it is drawn in with `?hue=one` (lib/hues.ts). */
+  hue?: Hue;
+  /** A component's page: it has redlines, so its header shows the Redlines toggle. */
+  redlines?: boolean;
+  /** The header's theme toggle shows. A page whose dock has the button asks for it not to. */
+  theme?: boolean;
+}
+
+const { title, word, hue, redlines = false, theme = true } = Astro.props;
+
+// Two faces. The gallery's own words are set in a licensed face when its files are in
+// site/fonts (they are local and never packed); without them, in the system's face below.
+// Where those files are, the system is shown in that face too: it is the system's own, and the
+// type family is a theme input. The styles get it from the rule below and the live renders are
+// handed the files as they start (lib/aura-views.ts reads `data-faces`). `?face=open` keeps the
+// open face, to compare.
+const files = import.meta.glob<string>('../fonts/*.otf', { query: '?url', import: 'default', eager: true });
+const weights: Record<string, number> = { Book: 400, Medium: 500, Bold: 700 };
+const faces = Object.entries(files).flatMap(([path, url]) => {
+  const weight = weights[/-(\w+)\.otf$/.exec(path)?.[1] ?? ''];
+  return weight ? [{ url, weight }] : [];
+});
+// The design system's open face: Figtree, one file that holds every weight. It is what ships, and
+// what the system is set in where the licensed files are not; the live renders carry their own copy.
+const figtree = Object.values(import.meta.glob<string>('../fonts/open/figtree/*.ttf', { query: '?url', import: 'default', eager: true }))[0];
+const stack = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
+const typeface =
+  (figtree ? `@font-face{font-family:'Figtree';src:url('${figtree}') format('truetype');font-weight:300 900;font-display:swap}` : '') +
+  faces.map(({ url, weight }) => `@font-face{font-family:'Circular';src:url('${url}') format('opentype');font-weight:${weight};font-display:swap}`).join('') +
+  (faces.length ? `html:root{--chrome-font:'Circular',${stack}}` : figtree ? `html:root{--chrome-font:'Figtree',${stack}}` : '') +
+  (faces.length ? `html:root:not([data-face='open']){--aura-type-family:'Circular','Figtree',${stack}}` : '');
+// What the live renders are handed: the same files, by address.
+const handed = faces.length ? JSON.stringify(faces.map(({ url, weight }) => ({ family: 'Circular', weight, url }))) : undefined;
+
+// The logo takes its colours from custom properties, so that it follows what it is on: the
+// page's theme, a ground a study puts it on, and the scheme the glass it sits in has taken
+// from what is behind it.
+// Its five lines are the dots' five: the owner's pick from the palette (lib/dot-pick.ts), or
+// the sandbox's list while there is none. The palette's values are written out for each
+// brightness, since the logo's is its ground's and not always the page's; the black palette
+// gets rules of its own only where it differs.
+const lines = pickedDotValues();
+const inks = (theme: 'dark' | 'light', rings: readonly string[] = lines?.cool[theme] ?? RINGS[theme]): string =>
+  `--logo-ink:${LETTER[theme]};${rings.map((c, i) => `--logo-${i + 1}:${c};`).join('')}`;
+const black = ':root[data-palette=\'black\']';
+// The page's own ground is dark when its theme is, or when the chrome is pinned dark.
+const darkIs = ':is([data-theme=\'dark\'],[data-chrome-theme=\'dark\'])';
+const dark = `:root${darkIs}`;
+// A fan of dots can run each spoke through its colour's ramp (lib/logo-fan.ts): the steps from
+// the pivot out, each fading into its ground.
+const fanSteps = { dark: [200, 300, 400, 500], light: [600, 500, 400, 300] } as const;
+const stepsOn = (ground: 'dark' | 'light'): string =>
+  RAMPS.flatMap((ramp) => Array.from({ length: STEPS }, (_, n) => `--fan-${ramp}-${n + 1}:var(--aura-ramp-${ramp}-${fanSteps[ground][n]});`)).join('');
+const logo =
+  `:root,.demo-logo-light,[data-glass-scheme='light']{${inks('light')}${stepsOn('light')}}${dark},.demo-logo-dark,[data-glass-scheme='dark']{${inks('dark')}${stepsOn('dark')}}` +
+  (lines && lines.black.light.join() !== lines.cool.light.join() ? `${black},${black} .demo-logo-light,${black} [data-glass-scheme='light']{${inks('light', lines.black.light)}}` : '') +
+  (lines && lines.black.dark.join() !== lines.cool.dark.join() ? `${black}${darkIs},${black} .demo-logo-dark,${black} [data-glass-scheme='dark']{${inks('dark', lines.black.dark)}}` : '');
+/**
+ * The header's mark: the fan of dots, as it is drawn small. After it the header has the page's
+ * name: the system's own on the page the header leads to. The part of the page in view follows
+ * the name as the page scrolls (lib/head-logo.ts).
+ */
+const home = Astro.url.pathname.replace(/(index\.html)?\/?$/, '') === href().replace(/(index\.html)?\/?$/, '');
+const name = home ? 'Aura' : title;
+const mark = fan(LOGO, 24, { detail: 'small' }, home ? undefined : 'Aura');
+// The scene behind the page, by its place in the site's order (lib/rotation.ts); none on a page that keeps what it has.
+// The whole word stands for the whole page and becomes the water, so a page that shows it keeps the water.
+const backdrop = word === 'full' ? undefined : backdropOf(Astro.url.pathname);
+---
+
+<!doctype html>
+<html lang="en" data-theme="light" data-chrome-theme="dark" data-redlines="off" data-dot-picked={pickedDots()?.join(' ')} data-faces={handed}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="icon" href="data:," />
+    {faces.map(({ url }) => <link rel="preload" as="font" type="font/otf" href={url} crossorigin />)}
+    {typeface && <style is:inline set:html={typeface} />}
+    {figtree && <link rel="preload" as="font" type="font/ttf" href={figtree} crossorigin />}
+    <style is:inline set:html={logo}></style>
+    {pickedDots() && <style is:inline set:html={pickedDotsCss()} />}
+    <ClientRouter />
+    <script is:inline>
+      // Demo only: ?theme=dark&dir=rtl&glass=solid&adapt=off&redlines=on&act=2 set the page up before first paint.
+      (() => {
+        const q = new URLSearchParams(location.search);
+        const root = document.documentElement;
+        if (q.get('theme')) root.dataset.theme = q.get('theme');
+        if (q.get('dir')) root.dir = q.get('dir');
+        if (q.get('glass')) root.dataset.glass = q.get('glass');
+        if (q.get('adapt')) root.dataset.demoAdapt = q.get('adapt');
+        if (q.get('guard')) root.style.setProperty('--glass-guard', q.get('guard'));
+        if (q.get('t')) root.dataset.demoTime = q.get('t');
+        if (q.get('redlines')) root.dataset.redlines = q.get('redlines');
+        if (q.get('act')) root.dataset.demoAct = q.get('act');
+        // The design system's axes: ?density=compact&radius=pill&card=flat&material=glass&text=1.3&motion=reduced
+        for (const axis of ['density', 'radius', 'card', 'material', 'motion']) if (q.get(axis)) root.dataset[axis] = q.get(axis);
+        if (q.get('text')) root.dataset.textScale = q.get('text');
+        // ?face=open shows the system in its open face where the licensed one is at hand.
+        if (q.get('face')) root.dataset.face = q.get('face');
+        // The backdrop and the scroll: ?dots=canvas&release=off&reveal=off&wheel=off put one back as it was; ?size=1 sizes the dots.
+        // ?release=scatter has the dots spread over the window in place of the water; ?hue=one gives the water the page's one ramp in place of the five colours.
+        // ?shoot=off has no shooting stars, and ?shoot=often one after another.
+        // ?backdrop=water|maple|hole puts that scene behind the page (lib/rotation.ts).
+        // ?edge=off takes away the light round what is lit on a component's phone (lib/edge-aura.ts).
+        for (const fx of ['dots', 'release', 'reveal', 'wheel', 'hue', 'shoot', 'backdrop', 'edge']) if (q.get(fx)) root.dataset[`fx${fx[0].toUpperCase()}${fx.slice(1)}`] = q.get(fx);
+        if (q.get('size')) root.dataset.dotSize = q.get('size');
+        if (q.get('colours')) root.dataset.dotColours = q.get('colours');
+        // ?tune=--glass-blur:8px retunes every capsule, for side-by-side comparisons.
+        // ?tunepanel=… does the same for panels.
+        if (q.get('tune') || q.get('tunepanel')) {
+          const style = document.createElement('style');
+          style.textContent = `.glass--capsule{${q.get('tune') ?? ''}}.glass--panel{${q.get('tunepanel') ?? ''}}`;
+          document.head.append(style);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <canvas class="demo-dust" data-demo-dots aria-hidden="true" transition:persist="demo-dots"></canvas>
+    <canvas class="demo-dust" data-demo-canvas="dust" aria-hidden="true" hidden transition:persist="demo-dust"></canvas>
+    <Masthead homeHref={href()} searchHref={href()} title={name} redlines={redlines} theme={theme}>
+      <span slot="mark" class="head-fan" data-head-fan={LOGO} set:html={mark} />
+    </Masthead>
+    <main class="demo-main" data-demo-word={word} data-demo-hue={hue} data-demo-backdrop={backdrop} data-head-name={name}>
+      <slot />
+    </main>
+    <SearchField items={items} />
+    <aside class="demo-config" aria-label="Sandbox" transition:persist="demo-controls">
+      <button class="demo-config__toggle" type="button" data-demo-config aria-expanded="false" aria-controls="demo-controls" aria-label="Sandbox controls">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M2.5 5h3.5M10 5h3.5M2.5 11h4.5M11 11h2.5"></path>
+          <circle cx="8" cy="5" r="2"></circle>
+          <circle cx="9" cy="11" r="2"></circle>
+        </svg>
+      </button>
+      <div class="demo-controls" id="demo-controls" hidden>
+      <span>Glass</span>
+      <button type="button" data-demo-set="glass:glass">Glass</button>
+      <button type="button" data-demo-set="glass:solid">Solid</button>
+      <span>Text guard</span>
+      <input data-demo-range="--glass-guard" type="range" min="0" max="1" step="0.05" value="1" aria-label="Text guard" />
+      <output data-demo-readout="--glass-guard">1.00</output>
+      <span>Card blur</span>
+      <input data-demo-range="--chrome-tile-blur" data-demo-unit="px" type="range" min="0" max="24" step="0.5" value="1.5" aria-label="Card blur, in pixels" />
+      <output data-demo-readout="--chrome-tile-blur">1.5 px</output>
+      <span>Card frost</span>
+      <input data-demo-range="--chrome-tile-frost" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Card frost: how much of the glass's tone a card keeps" />
+      <output data-demo-readout="--chrome-tile-frost">0.50</output>
+      <span>Reads</span>
+      <button type="button" data-demo-set="dir:ltr">LTR</button>
+      <button type="button" data-demo-set="dir:rtl">RTL</button>
+      <button type="button" data-demo-fps aria-pressed="false">FPS</button>
+      <div class="demo-fps" popover="manual" aria-hidden="true" data-demo-fps-readout>
+        <canvas width="180" height="24"></canvas>
+        <span data-demo-fps-text></span>
+      </div>
+      </div>
+    </aside>
+    <script>
+      import '../stub.ts';
+      import '../lib/canvases.ts';
+      import '../lib/gauge.ts';
+      import '../lib/aura-views.ts';
+      import '../lib/wheel.ts';
+      import '../lib/head-logo.ts';
+    </script>
+  </body>
+</html>

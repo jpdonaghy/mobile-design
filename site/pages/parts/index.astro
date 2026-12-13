@@ -1,0 +1,190 @@
+---
+// Demo only: every part of the kit that the room uses, one by one, to review.
+import Demo from '../../layouts/Demo.astro';
+import BentoGrid from '../../../chrome/components/BentoGrid.astro';
+import BentoTile from '../../../chrome/components/BentoTile.astro';
+import Callout from '../../../chrome/components/Callout.astro';
+import Colophon from '../../../chrome/components/Colophon.astro';
+import Kicker from '../../../chrome/components/Kicker.astro';
+import Loupe from '../../../chrome/components/Loupe.astro';
+import Pager from '../../../chrome/components/Pager.astro';
+import SpecList from '../../../chrome/components/SpecList.astro';
+import { ACTS } from '../../lib/acts.ts';
+import { href } from '../../lib/paths.ts';
+
+const first = ACTS[0]!;
+const uneven = [
+  { label: 'Height', value: '56', token: 'control-lg' },
+  { label: 'Fill', value: 'None' },
+  { label: 'Label', value: '17 semibold', token: 'text-body-strong' },
+  { label: 'Shadow', value: '12%', swatch: '#0b0c10' },
+];
+const trio = [
+  { key: 'with-icon', span: '2x1', label: 'With icon', note: 'Leading or trailing' },
+  { key: 'loading', span: '1x1', label: 'Loading', note: 'Keeps its width' },
+  { key: 'icon', span: '1x1', label: 'Icon only', note: 'A glyph, no label' },
+] as const;
+const leads = [
+  { anchor: 'start', text: 'Height 56', x: 20, y: 30, fx: 6, fy: 66 },
+  { anchor: 'end', text: 'Radius 28', x: 46, y: 70, fx: 56, fy: 30 },
+  { anchor: 'bottom', text: 'Inset 24', x: 70, y: 38, fx: 70, fy: 82 },
+  { anchor: 'top', text: 'Accent', x: 88, y: 58, fx: 88, fy: 18 },
+] as const;
+// The same three labels, for the two kinds of glass side by side.
+const marks = [
+  { anchor: 'start', text: 'Height 56', x: 10, y: 26 },
+  { anchor: 'end', text: 'Radius 28', x: 90, y: 50 },
+  { anchor: 'start', text: 'Inset 24', x: 36, y: 76 },
+] as const;
+---
+
+<Demo title="Parts" word="quiet">
+  <div class="demo-parts">
+    <h1 class="demo-unseen">Parts</h1>
+
+    <section class="demo-part" id="pager">
+      <header class="demo-part__head">
+        <Kicker>Pager</Kicker>
+        <p>Two round glass buttons, the count and a progress rule. ← and → step it too.</p>
+      </header>
+      <Pager total={ACTS.length} />
+    </section>
+
+    <section class="demo-part" id="loupe">
+      <header class="demo-part__head">
+        <Kicker>Loupe</Kicker>
+        <p>A glass panel round a live render, on a grid of hairlines, with a line above it and its measurements below.</p>
+      </header>
+      <Loupe open id="parts-loupe">
+        <Kicker slot="kicker">Inspecting · <span data-demo-act-label>{first.label}</span></Kicker>
+        <canvas class="demo-fill" data-demo-canvas="loupe" aria-hidden="true"></canvas>
+        <Fragment slot="specs">
+          {ACTS.map((act, i) => <SpecList rows={act.rows} swatches hidden={i > 0} data-demo-specs={i} />)}
+        </Fragment>
+      </Loupe>
+    </section>
+
+    <section class="demo-part" id="spec">
+      <header class="demo-part__head">
+        <Kicker>Spec list</Kicker>
+        <p>Name, value, token. Every row keeps the same three places, filled or not.</p>
+      </header>
+      <div class="demo-pair">
+        <figure>
+          <div class="demo-sheet glass glass--panel"><SpecList rows={first.rows} /></div>
+          <figcaption>Every row complete</figcaption>
+        </figure>
+        <figure>
+          <div class="demo-sheet glass glass--panel"><SpecList rows={uneven} /></div>
+          <figcaption>Rows with no token, or no swatch</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="demo-part" id="callout">
+      <header class="demo-part__head">
+        <Kicker>Callout</Kicker>
+        <p>The label where a leader line ends. Its dot is the end of the line, on any of its four edges.</p>
+      </header>
+      <div class="demo-leads">
+        <canvas class="demo-fill" data-demo-canvas="busy" aria-hidden="true"></canvas>
+        <svg class="demo-fill" aria-hidden="true">
+          {leads.map((lead) => <line x1={`${lead.fx}%`} y1={`${lead.fy}%`} x2={`${lead.x}%`} y2={`${lead.y}%`} />)}
+          {leads.map((lead) => <circle cx={`${lead.fx}%`} cy={`${lead.fy}%`} r="3" />)}
+        </svg>
+        {
+          leads.map((lead) => (
+            <div class={`demo-leads__at demo-leads__at--${lead.anchor}`} style={`left:${lead.x}%;top:${lead.y}%`}>
+              <Callout anchor={lead.anchor}>{lead.text}</Callout>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="demo-part" id="labels">
+      <header class="demo-part__head">
+        <Kicker>A choice · labels over content</Kicker>
+        <p>The same labels over the same moving picture: as flat chips, and with the lens.</p>
+      </header>
+      <div class="demo-pair">
+        {
+          (['chip', 'capsule'] as const).map((kind) => (
+            <figure>
+              <div class="demo-leads demo-leads--short">
+                <canvas class="demo-fill" data-demo-canvas="busy" aria-hidden="true" />
+                {marks.map((mark) => (
+                  <div class={`demo-leads__at demo-leads__at--${mark.anchor}`} style={`left:${mark.x}%;top:${mark.y}%`}>
+                    {kind === 'capsule' ? (
+                      <Callout anchor={mark.anchor}>{mark.text}</Callout>
+                    ) : (
+                      <span class="gc-callout glass glass--chip demo-flat" data-anchor={mark.anchor}>
+                        <span class="gc-callout__dot" aria-hidden="true" />
+                        <span class="gc-callout__text">{mark.text}</span>
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <figcaption>
+                {kind === 'chip' ? 'A · Flat chip. A light blur, no lens' : 'B · Lensed capsule. As it is now'}
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="demo-part" id="bento">
+      <header class="demo-part__head">
+        <Kicker>Bento grid and tile</Kicker>
+        <p>Square cells. A tile takes one, two across, two down or four. It is the card search has.</p>
+      </header>
+      <div class="demo-pair">
+        <figure>
+          <BentoGrid label="Glass tiles">
+            {
+              trio.map((tile) => (
+                <BentoTile label={tile.label} note={tile.note} span={tile.span}>
+                  <canvas class="demo-fill" data-demo-canvas="tile" data-demo-key={tile.key} aria-hidden="true" />
+                </BentoTile>
+              ))
+            }
+          </BentoGrid>
+          <figcaption>Glass. The kit’s tile, as in search and the room</figcaption>
+        </figure>
+        <figure>
+          <BentoGrid label="Quiet tiles">
+            {
+              trio.map((tile) => (
+                <BentoTile label={tile.label} note={tile.note} span={tile.span} surface="quiet">
+                  <canvas class="demo-fill" data-demo-canvas="tile" data-demo-key={tile.key} aria-hidden="true" />
+                </BentoTile>
+              ))
+            }
+          </BentoGrid>
+          <figcaption>Quiet. The brief’s tile, kept as an option</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="demo-part" id="kicker">
+      <header class="demo-part__head">
+        <Kicker>Kicker</Kicker>
+        <p>The line above what it introduces. Every heading on this page is one. On glass it takes the glass's ink.</p>
+      </header>
+      <div class="demo-sheet demo-sheet--line glass glass--panel"><Kicker>Inspecting · Primary</Kicker></div>
+    </section>
+
+    <section class="demo-part" id="colophon">
+      <header class="demo-part__head">
+        <Kicker>Colophon</Kicker>
+        <p>The foot of a page: a hairline, and a line of text at each end.</p>
+      </header>
+      <Colophon>
+        Stand-in content, drawn on canvases.
+        <a slot="end" href={href('room')}>Back to the room</a>
+      </Colophon>
+    </section>
+  </div>
+</Demo>

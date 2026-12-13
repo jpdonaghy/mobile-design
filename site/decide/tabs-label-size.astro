@@ -1,0 +1,14 @@
+---
+// The same rail of four, the second chosen. `small`: labels 12 on 16 (the spec). `large`: 14 on 20 (the reference).
+import './render.css';
+import TabsRail from './tabs/TabsRail.astro';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const four = ['Summary', 'Earnings', 'Taxes', 'Time off'];
+---
+
+<div class="dr tbs" data-option={option.id} role="group" aria-label={`Tabs, labels ${option.label}`}>
+  <TabsRail names={four} size={option.id === 'large' ? 'large' : 'small'} />
+</div>

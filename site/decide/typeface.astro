@@ -1,0 +1,104 @@
+---
+// The same specimen in each face. `reference` sets it in the licensed face, which
+// typeface.reference.astro loads when its files are on this machine.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr spec" data-face={option.id} role="img" aria-label={`The specimen in ${option.label}`}>
+  <p class="spec__display">Good morning</p>
+  <p class="spec__title">Withdraw this request?</p>
+  <p class="spec__head">Upcoming payments</p>
+  <p class="spec__body">Your transfer is on its way.<br />It should arrive within two days.</p>
+  <div class="spec__row">
+    <p class="spec__label">Quarterly rent</p>
+    <p class="spec__meta">Due Friday · $1,284.50</p>
+  </div>
+</div>
+
+<style>
+  /* Variable faces, with their licences beside them in site/fonts/open. Block, not swap: a
+     specimen shown for a moment in the wrong face would be a wrong answer. */
+  @font-face {
+    font-family: 'Decide DM Sans';
+    src: url('../fonts/open/dm-sans/dm-sans.ttf') format('truetype');
+    font-weight: 100 1000;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Decide Figtree';
+    src: url('../fonts/open/figtree/figtree.ttf') format('truetype');
+    font-weight: 300 900;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Decide Albert Sans';
+    src: url('../fonts/open/albert-sans/albert-sans.ttf') format('truetype');
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  .spec {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    padding: 24px;
+    font-synthesis: none;
+  }
+  .spec[data-face='dm-sans'] {
+    font-family: 'Decide DM Sans', sans-serif;
+  }
+  .spec[data-face='figtree'] {
+    font-family: 'Decide Figtree', sans-serif;
+  }
+  .spec[data-face='albert-sans'] {
+    font-family: 'Decide Albert Sans', sans-serif;
+  }
+  .spec[data-face='reference'] {
+    font-family: 'Decide Reference', sans-serif;
+  }
+
+  /* The padding is to the letters: the first line's capitals, the last line's baseline. */
+  .spec__display {
+    text-box: trim-start cap alphabetic;
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .spec__title {
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .spec__head {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .spec__body {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+  }
+  .spec__row {
+    display: grid;
+    gap: 2px;
+  }
+  .spec__label {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .spec__meta {
+    text-box: trim-end cap alphabetic;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--dr-ink-2);
+  }
+</style>

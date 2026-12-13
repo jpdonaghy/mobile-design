@@ -1,0 +1,107 @@
+---
+/**
+ * A component's gallery page. With a specimen it is the component's room: the live stage, its
+ * variants, its parts taken apart where it has an exploded view, then when to use it and when
+ * not, each case on a phone, what it is built from and what uses it, and the dock for the
+ * settings a reviewer flips. Without one it keeps its words alone. The written spec is one link away.
+ */
+import Demo from '../layouts/Demo.astro';
+import Colophon from '../../chrome/components/Colophon.astro';
+import '../../chrome/styles/glass.css';
+import '../styles/chip.css';
+import '../styles/doc.css';
+import Dock from './Dock.astro';
+import Exploded from './Exploded.astro';
+import Room from './Room.astro';
+import SpecRows from './SpecRows.astro';
+import UseReel from './UseReel.astro';
+import { modelFor } from '../lib/exploded-models.ts';
+import { phoneOf } from '../lib/screens.ts';
+import { specimenOf } from '../lib/specimens.ts';
+import { familyOf, spec, specDocHref, title, useLists, type Piece } from '../lib/specs.ts';
+import { hueOf } from '../lib/hues.ts';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const self = spec(id)!;
+const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
+const info = specimenOf(id);
+const lists = useLists(id);
+const model = info ? await modelFor(id) : undefined;
+// Its cases are on phones, in a row, as its variants are.
+const phone = info ? phoneOf(id) : undefined;
+const columns = [
+  { label: 'Use it when', lines: lists.use },
+  { label: 'Not when', lines: lists.not },
+].filter((c) => c.lines.length > 0);
+const line = (pieces: Piece[]) => pieces;
+---
+
+<Demo title={title(id)} word={info ? 'quiet' : undefined} hue={hueOf(self.family)} redlines={false} theme={!info}>
+  {
+    info ? (
+      <Room specimen={id} info={info} family={familyOf(self)} name={title(id)} summary={self.summary} status={self.status} glass={self.glass} />
+    ) : (
+      <section class="doc-head">
+        <h1 class="doc-title">{title(id)}</h1>
+        {self.summary && <p class="doc-lead">{self.summary}</p>}
+        <p class="doc-meta">
+          <span class="bd-chip" data-status={self.status}>
+            {said[self.status]}
+          </span>
+          {self.glass && <span class="bd-chip bd-chip--glass glass glass--capsule">Glass</span>}
+        </p>
+      </section>
+    )
+  }
+
+  {model && <Exploded model={model} section />}
+
+  {phone && <UseReel id={id} screen={phone} />}
+
+  <div class:list={['cp-foot', info && 'cp-foot--room']}>
+    {
+      !info && columns.length > 0 && (
+        <section class="cp-use">
+          {columns.map((column) => (
+            <div class="cp-use__col">
+              <h2 class="cp-use__head">{column.label}</h2>
+              <ul class="cp-use__list">
+                {column.lines.map((pieces) => (
+                  <li>
+                    {line(pieces).map((p) =>
+                      p.href ? <a href={p.href}>{p.text}</a> : p.code ? <code>{p.text}</code> : p.text,
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )
+    }
+
+    <section class:list={['cp-rows', info && 'glass glass--panel']} data-rise={info ? '' : undefined}>
+      <SpecRows id={id} />
+    </section>
+
+    {
+      info ? (
+        <Colophon class="cp-full">
+          <a slot="end" href={specDocHref(id)}>
+            Full spec
+          </a>
+        </Colophon>
+      ) : (
+        <p class="cp-full">
+          <a href={specDocHref(id)}>Full spec</a>
+        </p>
+      )
+    }
+  </div>
+
+  {info && <Dock id={id} name={title(id)} status={self.status} />}
+</Demo>

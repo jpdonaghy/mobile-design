@@ -1,0 +1,193 @@
+/*
+ * What every foundation page shares: the one clock things move on, section spacing, the
+ * rules said large, and the full-width reference tables. Literal sizes are fine here;
+ * colours come from --chrome-* (the page) or --aura-* (the system's own).
+ */
+
+:root {
+  /* Everything on a foundation page that moves, moves on this: eased, no bounce. */
+  --foundation-dur: calc(var(--chrome-dur-slow) * 1.5);
+  --foundation-ease: var(--chrome-ease-emph);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --foundation-dur: var(--chrome-dur-fast);
+  }
+}
+
+/* ----------------------------------------------------------------- sections */
+
+.foundation-section {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 160px 6vw 0;
+}
+
+/* Nearly the full window: the header's own inset, and no more. */
+.foundation-section--wide {
+  gap: 72px;
+  padding-inline: var(--chrome-masthead-inset);
+}
+
+/* ---------------------------------------------------------------- statements */
+
+/* One glass panel: the page's backlight is up by here, and bare text over it would not hold.
+   Its padding is the same on every side, measured to the letters. */
+.foundation-statements {
+  --glass-radius: var(--chrome-card-r);
+  --foundation-pad: clamp(24px, 3.2vw, 44px);
+  margin: 0;
+  padding: var(--foundation-pad);
+  list-style: none;
+  color: var(--glass-ink);
+}
+
+.foundation-statement {
+  display: grid;
+  gap: 18px;
+  padding-block: var(--foundation-pad);
+}
+
+.foundation-statement:first-child {
+  padding-block-start: 0;
+}
+
+.foundation-statement:last-child {
+  padding-block-end: 0;
+}
+
+.foundation-statement + .foundation-statement {
+  border-block-start: 1px solid var(--glass-divider);
+}
+
+.foundation-statement p {
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+.foundation-statement__line {
+  font-size: clamp(28px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.foundation-statement__support {
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--glass-ink-quiet);
+}
+
+/* ------------------------------------------------------------------ tables */
+
+/* Tabular figures on runs of digits only: in this face a tabular space or point is as wide
+   as a digit. */
+.foundation-tnum {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.foundation-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* The kicker stands where the table's text starts. */
+.foundation-reference > .gc-kicker {
+  padding-inline: var(--chrome-card-inset);
+}
+
+.foundation-table {
+  --glass-radius: var(--chrome-card-r);
+  box-sizing: border-box;
+  color: var(--glass-ink);
+}
+
+/* The inset is inside the scroller, so what reaches past a line (a descender, a side
+   bearing) is drawn, not cut; and the scroller is cut to the panel's corners. */
+.foundation-table__scroll {
+  overflow-x: auto;
+  padding: var(--chrome-card-inset);
+  border-radius: var(--chrome-card-r);
+}
+
+.foundation-table__scroll:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+.foundation-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: 400 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+}
+
+/* Measured to the letters, as the chrome's cards are: a padding is that far to the text. */
+.foundation-table :is(th, td) {
+  padding: 14px 16px;
+  text-align: start;
+  vertical-align: baseline;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+
+.foundation-table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.foundation-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.foundation-table thead th {
+  padding-block-start: 0;
+  color: var(--glass-ink-quiet);
+  font-size: var(--chrome-text-xs);
+  font-weight: 500;
+}
+
+.foundation-table tbody tr:last-child :is(th, td) {
+  padding-block-end: 0;
+}
+
+.foundation-table tbody :is(th, td) {
+  border-block-start: 1px solid var(--glass-divider);
+}
+
+.foundation-table tbody th {
+  font-weight: 400;
+}
+
+.foundation-table__token {
+  /* One width in every table on the page, so their columns line up. */
+  inline-size: 136px;
+  font-family: var(--chrome-font-mono);
+  font-size: var(--chrome-text-xs);
+}
+
+.foundation-table .foundation-table__num {
+  text-align: end;
+}
+
+/* What it is for takes what is left, and wraps there before anything is cut. */
+.foundation-table .foundation-table__use {
+  inline-size: 100%;
+  min-inline-size: 24ch;
+  white-space: normal;
+  color: var(--glass-ink-quiet);
+}
+
+/* Where the table has to scroll anyway, a row keeps to one line. */
+@media (max-width: 52em) {
+  .foundation-table .foundation-table__use {
+    white-space: nowrap;
+  }
+}
+
+.foundation-section .gc-colophon {
+  margin-top: -24px;
+}

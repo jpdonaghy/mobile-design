@@ -1,0 +1,147 @@
+---
+// The head of a screen: its title, its hero and a rail of quick links. `under`: the rail under
+// the hero and above the content, as the reference says and its demo shows. `over`: the rail
+// straight under the title and above the hero, as our composition rules had it. Drawn at its own
+// size: pills 44 tall with a hairline, 16 inside it, 8 between, a 20 icon, 13/16 labels.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const links = [
+  { label: 'Missing times', count: 2, d: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14ZM10 6.5V10l2.5 1.5' },
+  { label: 'Timecards', d: 'M4 3.5h12v13H4ZM4 7.5h12M7 2v3M13 2v3' },
+  { label: 'Time off', d: 'M3 11.5l14-5-3.5 8-3-3.5-3 2.5-.5-3.5Z' },
+];
+---
+
+<div class="dr qp" data-option={option.id} role="img" aria-label={`A screen with its quick links ${option.label.toLowerCase()}`}>
+  <p class="qp__title">Time</p>
+  <div class="qp__hero">
+    <p class="qp__kicker">At work</p>
+    <p class="qp__figure">1h 12m</p>
+    <p class="qp__line">Until your break at 12:30 PM</p>
+  </div>
+  <div class="qp__rail">
+    {
+      links.map((link) => (
+        <span class="qp__pill">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path d={link.d} />
+          </svg>
+          {link.label}
+          {link.count && <span class="qp__count">{link.count}</span>}
+        </span>
+      ))
+    }
+  </div>
+  <div class="qp__rows">
+    <span></span>
+    <span></span>
+  </div>
+</div>
+
+<style>
+  .qp {
+    display: grid;
+    grid-template-areas: 'title' 'hero' 'rail' 'rows';
+    align-content: start;
+    gap: 16px;
+    padding: 20px 0 0;
+    background: var(--dr-paper);
+    overflow: hidden;
+  }
+  .qp[data-option='over'] {
+    grid-template-areas: 'title' 'rail' 'hero' 'rows';
+  }
+  .qp > :not(.qp__rail) {
+    margin-inline: 20px;
+  }
+  .qp__title {
+    grid-area: title;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .qp__hero {
+    grid-area: hero;
+  }
+  .qp__kicker {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+  }
+  .qp__figure {
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .qp__line {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dr-ink-2);
+  }
+  /* The rail runs to both edges and pads itself; the last pill is cut by the edge. */
+  .qp__rail {
+    grid-area: rail;
+    display: flex;
+    gap: 8px;
+    padding: 6px 20px 14px;
+    overflow: hidden;
+  }
+  .qp__pill {
+    flex: none;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 44px;
+    padding-inline: 16px;
+    border: 1px solid var(--dr-line-strong);
+    border-radius: 999px;
+    background: var(--dr-surface);
+    box-shadow:
+      0 2px 4px rgb(15 18 26 / 5%),
+      0 6px 18px rgb(15 18 26 / 6%);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .qp__pill svg {
+    flex: none;
+    fill: none;
+    stroke: var(--dr-ink-3);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .qp__count {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 24px;
+    block-size: 24px;
+    border-radius: 999px;
+    background: var(--dr-action);
+    color: var(--dr-on-action);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The content that follows, as two quiet rows. */
+  .qp__rows {
+    grid-area: rows;
+    display: grid;
+    gap: 8px;
+    padding-block-end: 20px;
+  }
+  .qp__rows span {
+    block-size: 44px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+  }
+</style>

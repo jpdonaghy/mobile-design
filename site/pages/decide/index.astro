@@ -1,0 +1,383 @@
+---
+// Decide: the owner's open decisions, each with its options side by side, and the record of
+// the ones settled. Picks are written to specs/decisions.json by tools/dev-endpoints.mjs,
+// which exists under `astro dev` only: a build is a read-only record.
+import Demo from '../../layouts/Demo.astro';
+import BentoTile from '../../../chrome/components/BentoTile.astro';
+import Kicker from '../../../chrome/components/Kicker.astro';
+import DotColoursCard from '../../components/DotColoursCard.astro';
+import '../../../chrome/styles/glass.css';
+import '../../../chrome/styles/chrome.css';
+import '../../styles/decide.css';
+import { href } from '../../lib/paths.ts';
+import { day, openCount, type Decision, type RenderProps } from '../../decide/types.ts';
+import { DOT_DECISION } from '../../lib/dot-pick.ts';
+
+// Aura's own values, for the renders. Generated, so it may not be there yet; the renders
+// carry their literals as fallbacks.
+import.meta.glob('../../styles/aura-tokens.css', { eager: true });
+
+type Render = (props: RenderProps) => unknown;
+type Reference = (props: Record<string, never>) => unknown;
+
+const files = import.meta.glob<{ default: { decisions?: Decision[] } }>('../../../specs/decisions.json', { eager: true });
+const all = Object.values(files)[0]?.default.decisions ?? [];
+
+// One render per decision, site/decide/<id>.astro, given one option. A decision may also
+// have <id>.reference.astro: something to compare the options with, that is not one of them.
+const found = import.meta.glob<{ default: Render & Reference }>('../../decide/*.astro', { eager: true });
+const part = (name: string) => found[`../../decide/${name}.astro`]?.default;
+
+const drawable = all.filter((d) => (d.status === 'open' || d.status === 'decided') && (d.options?.length ?? 0) > 0);
+// One decision is composed, not chosen from renders: the dots' colours. It has a card of its
+// own kind, first on the page, for as long as it is in the record.
+const dots = drawable.find((d) => d.id === DOT_DECISION);
+const shaped = drawable.filter((d) => d !== dots);
+const batchOf = (d: Decision): number => d.batch ?? 0;
+const pickOf = (d: Decision): string | null =>
+  d.status === 'decided' && d.options?.some((o) => o.id === d.pick) ? (d.pick ?? null) : null;
+
+// A batch is drawn while anything in it is open, and the newest batch always is, so what was
+// just picked stays where it was picked.
+const live = new Set([...shaped.filter((d) => d.status === 'open').map(batchOf), Math.max(0, ...shaped.map(batchOf))]);
+const cards = shaped
+  .filter((d) => live.has(batchOf(d)) && part(d.id))
+  .sort((a, b) => batchOf(a) - batchOf(b))
+  .map((d) => ({
+    d,
+    options: d.options ?? [],
+    number: String(shaped.filter((e) => batchOf(e) === batchOf(d)).indexOf(d) + 1).padStart(2, '0'),
+    pick: pickOf(d),
+    order: all.indexOf(d),
+    Render: part(d.id) as Render,
+    Reference: part(`${d.id}.reference`) as Reference | undefined,
+  }));
+const open = cards.filter((c) => !c.pick).length + (dots?.status === 'open' ? 1 : 0);
+const settled = all.flatMap((d, order) => {
+  const pick = pickOf(d);
+  const option = d.options?.find((o) => o.id === pick);
+  return option && d.decided ? [{ id: d.id, order, topic: d.topic ?? d.id, label: option.label, decided: d.decided }] : [];
+});
+
+const dev = import.meta.env.DEV;
+---
+
+<Demo title="Decide">
+  <script is:inline>
+    // The dev server reloads the page when specs/decisions.json changes: a pick does that, and
+    // so does any edit to the files under it. Before the first paint, put back the theme,
+    // direction and glass the page had when it went.
+    (() => {
+      if (document.readyState !== 'loading') return;
+      const navigation = performance.getEntriesByType('navigation')[0];
+      if (!navigation || navigation.type !== 'reload') return;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('aura:decide:return') || 'null');
+        if (!saved || Date.now() - saved.at > 5000) return;
+        const root = document.documentElement;
+        if (saved.theme) root.dataset.theme = saved.theme;
+        root.dir = saved.dir || '';
+        if (saved.glass) root.dataset.glass = saved.glass;
+        else delete root.dataset.glass;
+      } catch {}
+    })();
+  </script>
+
+  <div class="decide" data-decide data-endpoint={dev ? href('__aura/decide') : undefined}>
+    <header class="decide-head">
+      <Kicker>Decide</Kicker>
+      <h1 class="decide-count" data-decide-count><span>{openCount(open)}</span></h1>
+    </header>
+
+    {dots && <DotColoursCard decision={dots} order={all.indexOf(dots)} dev={dev} />}
+
+    {
+      cards.map(({ d, options, number, pick, order, Render, Reference }) => (
+        <section
+          class="decide-card"
+          aria-labelledby={`decide-q-${d.id}`}
+          data-decision={d.id}
+          data-topic={d.topic ?? d.id}
+          data-order={order}
+          data-state={pick ? 'decided' : 'open'}
+          data-pick={pick ?? ''}
+        >
+          <header class="decide-card__head">
+            <Kicker>
+              {number} · {d.topic ?? d.id}
+            </Kicker>
+            <h2 class="decide-card__question" id={`decide-q-${d.id}`}>
+              {d.question}
+            </h2>
+          </header>
+
+          {Reference && (
+            <div class="decide-reference" data-count={options.length}>
+              <Reference />
+            </div>
+          )}
+
+          <div class="decide-options" role="group" aria-label="Options" data-count={options.length}>
+            {options.map((option) => (
+              <div class="decide-option" data-option={option.id} data-label={option.label} data-picked={pick === option.id ? '' : undefined}>
+                <BentoTile label={option.label} note={option.source}>
+                  <Render option={option} />
+                </BentoTile>
+                <div class="decide-option__control">
+                  {dev ? (
+                    <button
+                      class="decide-pick glass glass--capsule"
+                      type="button"
+                      id={`decide-pick-${d.id}-${option.id}`}
+                      data-decide-pick={option.id}
+                      aria-pressed={pick === option.id ? 'true' : 'false'}
+                    >
+                      <span class="decide-pick__faces">
+                        <span class="decide-pick__face" data-face="pick">Pick</span>
+                        <span class="decide-pick__face" data-face="picked">
+                          <svg class="gc-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                          </svg>
+                          Picked
+                        </span>
+                        <span class="decide-pick__face" data-face="instead">Pick instead</span>
+                      </span>
+                      <span class="decide-unseen">{` ${option.label}`}</span>
+                    </button>
+                  ) : (
+                    pick === option.id && (
+                      <span class="decide-mark">
+                        <svg class="gc-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                          <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                        </svg>
+                        Picked
+                      </span>
+                    )
+                  )}
+                  {d.suggest === option.id && <span class="decide-suggested">Suggested</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div class="decide-trail">
+            <p class="decide-reason">{d.reason}</p>
+            <p class="decide-error" role="alert" data-decide-error />
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="decide-settled" aria-labelledby="decide-settled" data-decide-settled hidden={settled.length === 0}>
+      <h2 class="gc-kicker" id="decide-settled">Settled</h2>
+      <ul class="decide-settled__list" data-decide-settled-list>
+        {
+          settled.map((s) => (
+            <li data-id={s.id} data-order={s.order}>
+              <span class="decide-settled__topic">{s.topic}</span>
+              <span class="decide-settled__pick">{s.label}</span>
+              <time datetime={s.decided}>{day(s.decided)}</time>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Demo>
+
+<script>
+  import { day, openCount } from '../../decide/types.ts';
+
+  const RETURN = 'aura:decide:return';
+  let firstLoad = true;
+
+  /** Today on this machine, as YYYY-MM-DD: what the endpoint will write. */
+  function today(): string {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  /** Once whatever is leaving has faded, take it out. */
+  function leave(el: Element): void {
+    el.setAttribute('data-leaving', '');
+    el.setAttribute('aria-hidden', 'true');
+    let gone = false;
+    const go = () => {
+      if (gone) return;
+      gone = true;
+      el.remove();
+    };
+    el.addEventListener('transitionend', go, { once: true });
+    const ms = parseFloat(getComputedStyle(el).transitionDuration) * 1000;
+    setTimeout(go, (Number.isFinite(ms) ? ms : 0) + 100);
+  }
+
+  /** Draw a card as picked (an option id) or open (null). Nothing moves: states only. */
+  function show(card: HTMLElement, pick: string | null): void {
+    card.dataset.pick = pick ?? '';
+    card.dataset.state = pick ? 'decided' : 'open';
+    for (const option of card.querySelectorAll<HTMLElement>('[data-option]')) {
+      const on = option.dataset.option === pick;
+      option.toggleAttribute('data-picked', on);
+      option.querySelector('[data-decide-pick]')?.setAttribute('aria-pressed', String(on));
+    }
+  }
+
+  /** The page's head: the open cards, counted again. */
+  function recount(root: HTMLElement): void {
+    const head = root.querySelector('[data-decide-count]');
+    if (!head) return;
+    const text = openCount(root.querySelectorAll('[data-decision][data-state="open"]').length);
+    const now = [...head.children].filter((el) => !el.hasAttribute('data-leaving'));
+    if (now.length === 1 && now[0]?.textContent === text) return;
+    now.forEach(leave);
+    const next = document.createElement('span');
+    next.dataset.new = '';
+    next.textContent = text;
+    head.append(next);
+  }
+
+  /** The record below the cards: one line per settled decision, in the file's order. */
+  function record(root: HTMLElement, card: HTMLElement, pick: string | null, date: string): void {
+    const section = root.querySelector<HTMLElement>('[data-decide-settled]');
+    const list = root.querySelector<HTMLElement>('[data-decide-settled-list]');
+    if (!section || !list) return;
+    const id = card.dataset.decision ?? '';
+    for (const old of list.querySelectorAll<HTMLElement>(`li[data-id="${CSS.escape(id)}"]:not([data-leaving])`)) {
+      if (pick) old.remove();
+      else leave(old);
+    }
+    if (pick) {
+      const label = card.querySelector<HTMLElement>(`[data-option="${CSS.escape(pick)}"]`)?.dataset.label ?? pick;
+      const row = document.createElement('li');
+      row.dataset.id = id;
+      row.dataset.order = card.dataset.order ?? '0';
+      row.dataset.new = '';
+      const topic = Object.assign(document.createElement('span'), { className: 'decide-settled__topic', textContent: card.dataset.topic ?? id });
+      const chosen = Object.assign(document.createElement('span'), { className: 'decide-settled__pick', textContent: label });
+      const time = Object.assign(document.createElement('time'), { dateTime: date, textContent: day(date) });
+      row.append(topic, chosen, time);
+      const after = [...list.querySelectorAll<HTMLElement>('li:not([data-leaving])')].find((li) => Number(li.dataset.order) > Number(row.dataset.order));
+      list.insertBefore(row, after ?? null);
+    }
+    section.hidden = !list.querySelector('li:not([data-leaving])');
+  }
+
+  /** The date on a card's line in the record, if it has one. */
+  function settledTime(root: HTMLElement, card: HTMLElement): HTMLTimeElement | null {
+    const id = CSS.escape(card.dataset.decision ?? '');
+    return root.querySelector<HTMLTimeElement>(`[data-decide-settled-list] li[data-id="${id}"]:not([data-leaving]) time`);
+  }
+
+  /** As the page goes, what to put back if it is coming straight back: a reload. */
+  function remember(): void {
+    if (!document.querySelector('[data-decide]')) return;
+    const root = document.documentElement;
+    const active = document.activeElement;
+    const saved = {
+      at: Date.now(),
+      y: scrollY,
+      focus: active?.closest('[data-decide]') ? active.id : '',
+      keyboard: active?.matches(':focus-visible') ?? false,
+      theme: root.dataset.theme ?? '',
+      dir: root.dir,
+      glass: root.dataset.glass ?? '',
+    };
+    try {
+      sessionStorage.setItem(RETURN, JSON.stringify(saved));
+    } catch {}
+  }
+
+  /** After a reload: the same place on the page, and the keyboard on the same control. */
+  function restore(): void {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    let saved: { at: number; y: number; focus: string; keyboard: boolean } | null = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(RETURN) ?? 'null');
+    } catch {}
+    if (!saved || navigation?.type !== 'reload' || Date.now() - saved.at > 5000) return;
+    if (Math.abs(scrollY - saved.y) > 1) scrollTo({ top: saved.y, behavior: 'instant' });
+    const control = saved.focus ? document.getElementById(saved.focus) : null;
+    if (saved.keyboard && control) control.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+  }
+
+  addEventListener('pagehide', remember);
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-decide]');
+    if (firstLoad) {
+      firstLoad = false;
+      if (root) restore();
+    }
+    const endpoint = root?.dataset.endpoint;
+    if (!root || !endpoint) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
+
+    // What the file says, per card, and the latest request per card: an answer to an older
+    // request does not undo a newer pick.
+    const confirmed = new Map<HTMLElement, { pick: string | null; date: string }>();
+    const latest = new Map<HTMLElement, number>();
+    let asked = 0;
+
+    root.addEventListener(
+      'click',
+      async (event) => {
+        const button = (event.target as Element).closest<HTMLButtonElement>('[data-decide-pick]');
+        const card = button?.closest<HTMLElement>('[data-decision]');
+        if (!button || !card) return;
+        if (!confirmed.has(card)) confirmed.set(card, { pick: card.dataset.pick || null, date: settledTime(root, card)?.dateTime ?? today() });
+        const option = button.dataset.decidePick ?? null;
+        const pick = card.dataset.pick === option ? null : option;
+        const ticket = ++asked;
+        latest.set(card, ticket);
+
+        show(card, pick);
+        recount(root);
+        record(root, card, pick, today());
+        card.removeAttribute('data-error');
+
+        let error = '';
+        let decided = today();
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: card.dataset.decision, pick }),
+            signal,
+          });
+          const body = await response.json().catch(() => null);
+          if (!response.ok || !body?.ok) error = body?.error ?? `The dev server answered ${response.status}.`;
+          else decided = body.decision?.decided ?? decided;
+        } catch (failure) {
+          if (signal.aborted) return;
+          error = failure instanceof Error && failure.name !== 'TypeError' ? failure.message : 'The dev server did not answer.';
+        }
+        if (latest.get(card) !== ticket) return;
+
+        if (error) {
+          const back = confirmed.get(card) ?? { pick: null, date: '' };
+          show(card, back.pick);
+          recount(root);
+          record(root, card, back.pick, back.date);
+          // One line for every cause; the cause itself goes to the console.
+          console.warn(`Decide: ${card.dataset.decision} not saved.`, error);
+          const line = card.querySelector('[data-decide-error]');
+          if (line) line.textContent = 'Not saved. Try again.';
+          card.setAttribute('data-error', '');
+          return;
+        }
+        confirmed.set(card, { pick, date: decided });
+        const time = settledTime(root, card);
+        if (time && pick && time.dateTime !== decided) {
+          time.dateTime = decided;
+          time.textContent = day(decided);
+        }
+      },
+      { signal },
+    );
+  });
+</script>

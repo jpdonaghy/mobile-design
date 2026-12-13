@@ -1,0 +1,18 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import SearchTrigger from '../../../chrome/components/SearchTrigger.astro';
+import { href } from '../../lib/paths.ts';
+---
+
+<Demo title="Search field" word="full">
+  <section class="demo-hero">
+    <h1 class="demo-unseen">Search</h1>
+    <div class="demo-hero__actions">
+      <SearchTrigger href={href('field')} label="Search components" size="lg" />
+    </div>
+  </section>
+  <!-- Room to scroll: past the search bar, the header's takes over. -->
+  <section class="demo-band" data-band="word">
+    <p class="demo-band__label">The word, in particles</p>
+  </section>
+</Demo>

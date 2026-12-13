@@ -1,0 +1,252 @@
+import 'package:aura/aura.dart';
+import 'package:flutter/widgets.dart';
+
+import '../src/registry.dart';
+import '../src/stage.dart';
+
+/// A rail, a plain link, with a count, the count tones, past 99, unread, icon only, a long name,
+/// and a rail that draws the counted link first. The tones stand one over another, so each is
+/// its own size on a phone's width.
+final Specimen specimen = Specimen(
+  id: 'quick-links',
+  variants: const <String>[
+    'rail',
+    'plain',
+    'count',
+    'tones',
+    'many',
+    'unread',
+    'icon-only',
+    'long',
+    'counted-first',
+  ],
+  labels: const <String, String>{
+    'rail': 'On a rail',
+    'count': 'With a count',
+    'tones': 'Count tones',
+    'many': 'More than 99',
+    'unread': 'Something new',
+    'long': 'A long name',
+    'counted-first': 'Counted first',
+  },
+  captions: const <String, String>{
+    'rail': 'Shortcuts that scroll sideways.',
+    'plain': 'An icon and a name.',
+    'count': 'Work waiting there.',
+    'tones': 'Neutral, warning and danger.',
+    'many': 'Past 99 it reads 99+.',
+    'unread': 'A dot says something is new.',
+    'icon-only': 'For an icon everybody knows.',
+    'long': 'A long name makes a long pill.',
+    'counted-first': 'Links with a count come first.',
+  },
+  // Back to front: the press layer lies over the pill.
+  parts: const <SpecimenPart>[
+    (id: 'rail', label: 'Rail'),
+    (id: 'touch-target-padding', label: 'Tap area'),
+    (id: 'pill', label: 'Pill'),
+    (id: 'press-layer', label: 'Press wash'),
+    (id: 'icon', label: 'Icon'),
+    (id: 'unread-dot', label: 'Dot'),
+    (id: 'label', label: 'Label'),
+    (id: 'count', label: 'Count'),
+  ],
+  measures: const <SpecimenMeasure>[
+    SpecimenMeasure.height(
+      id: 'target',
+      label: 'Tap area',
+      part: 'touch-target-padding',
+      token: 'affordance.standardTapTarget',
+    ),
+    SpecimenMeasure.height(id: 'pill-height', label: 'Pill', part: 'pill'),
+    SpecimenMeasure.inset(
+      id: 'start-padding',
+      label: 'Start padding',
+      part: 'icon',
+      within: 'pill',
+      edge: MeasureEdge.start,
+      token: 'spacing.s4 + 1',
+      variants: <String>['count', 'unread'],
+    ),
+    SpecimenMeasure.inset(
+      id: 'end-padding',
+      label: 'End padding',
+      part: 'count',
+      within: 'pill',
+      edge: MeasureEdge.end,
+      token: 'spacing.s4 + 1',
+      variants: <String>['count', 'many'],
+    ),
+    SpecimenMeasure.inset(
+      id: 'label-end-padding',
+      label: 'End padding',
+      part: 'label',
+      within: 'pill',
+      edge: MeasureEdge.end,
+      token: 'spacing.s4 + 1',
+      variants: <String>['plain', 'unread', 'long'],
+    ),
+    SpecimenMeasure.width(id: 'icon-size', label: 'Icon', part: 'icon'),
+    SpecimenMeasure.gap(
+      id: 'icon-gap',
+      label: 'Gap',
+      from: 'icon',
+      to: 'label',
+      axis: Axis.horizontal,
+      token: 'spacing.s2',
+    ),
+    SpecimenMeasure.gap(
+      id: 'count-gap',
+      label: 'Gap',
+      from: 'label',
+      to: 'count',
+      axis: Axis.horizontal,
+      token: 'spacing.s2',
+    ),
+    SpecimenMeasure.height(id: 'count-height', label: 'Count', part: 'count'),
+    SpecimenMeasure.width(id: 'count-width', label: 'Count', part: 'count'),
+    SpecimenMeasure.width(id: 'dot-size', label: 'Dot', part: 'unread-dot'),
+    SpecimenMeasure.inset(
+      id: 'dot-rise',
+      label: 'Dot above icon',
+      part: 'unread-dot',
+      within: 'icon',
+      edge: MeasureEdge.top,
+      variants: <String>['unread'],
+    ),
+    SpecimenMeasure.inset(
+      id: 'dot-past',
+      label: 'Dot past icon',
+      part: 'unread-dot',
+      within: 'icon',
+      edge: MeasureEdge.end,
+      variants: <String>['unread'],
+    ),
+    SpecimenMeasure.inset(
+      id: 'rail-inset',
+      label: 'Rail inset',
+      part: 'touch-target-padding',
+      within: 'rail',
+      edge: MeasureEdge.start,
+      token: 'spacing.padScreen',
+      variants: <String>['rail', 'counted-first'],
+    ),
+    SpecimenMeasure.height(
+      id: 'rail-height',
+      label: 'Rail',
+      part: 'rail',
+      variants: <String>['rail', 'counted-first'],
+    ),
+  ],
+  builder: (BuildContext context, SpecimenArgs args) => switch (args.variant) {
+    'plain' => const AuraQuickLink(label: 'Direct deposit', icon: AuraIconName.bank, onTap: noop),
+    'count' => const AuraQuickLink(
+      label: 'Documents',
+      icon: AuraIconName.doc,
+      onTap: noop,
+      count: 3,
+      semanticLabel: 'Documents, 3 new',
+    ),
+    'tones' => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: context.aura.spacing.s2,
+      children: <Widget>[
+        const AuraQuickLink(
+          label: 'Documents',
+          icon: AuraIconName.doc,
+          onTap: noop,
+          count: 3,
+          semanticLabel: 'Documents, 3 new',
+        ),
+        const AuraQuickLink(
+          label: 'Timecards',
+          icon: AuraIconName.scheduleClock,
+          onTap: noop,
+          count: 2,
+          countTone: AuraQuickLinkCountTone.warning,
+          semanticLabel: 'Timecards, 2 to review',
+        ),
+        const AuraQuickLink(
+          label: 'Missing times',
+          icon: AuraIconName.punchClock,
+          onTap: noop,
+          count: 12,
+          countTone: AuraQuickLinkCountTone.danger,
+          semanticLabel: 'Missing times, 12 to fix',
+        ),
+      ],
+    ),
+    'many' => const AuraQuickLink(
+      label: 'Messages',
+      icon: AuraIconName.bell,
+      onTap: noop,
+      count: 128,
+      semanticLabel: 'Messages, 128 new',
+    ),
+    'unread' => const AuraQuickLink(
+      label: 'Tax withholding',
+      icon: AuraIconName.tax,
+      onTap: noop,
+      unread: true,
+      semanticLabel: 'Tax withholding, updated',
+    ),
+    'icon-only' => const AuraQuickLink(
+      label: 'Search',
+      icon: AuraIconName.search,
+      onTap: noop,
+      iconOnly: true,
+    ),
+    'long' => const AuraQuickLink(
+      label: 'Retirement and savings plans',
+      icon: AuraIconName.wallet,
+      onTap: noop,
+    ),
+    'counted-first' => SizedBox(
+      width: _phoneWidth,
+      child: AuraQuickLinks(
+        semanticLabel: 'Shortcuts',
+        links: const <AuraQuickLink>[
+          AuraQuickLink(label: 'Schedule', icon: AuraIconName.calendar, onTap: noop),
+          AuraQuickLink(label: 'Time off', icon: AuraIconName.plane, onTap: noop),
+          AuraQuickLink(
+            label: 'Missing times',
+            icon: AuraIconName.punchClock,
+            onTap: noop,
+            count: 2,
+            countTone: AuraQuickLinkCountTone.danger,
+            semanticLabel: 'Missing times, 2 to fix',
+          ),
+          AuraQuickLink(label: 'Timecards', icon: AuraIconName.scheduleClock, onTap: noop),
+        ],
+      ),
+    ),
+    _ => SizedBox(
+      width: _phoneWidth,
+      child: AuraQuickLinks(
+        semanticLabel: 'Pay shortcuts',
+        links: const <AuraQuickLink>[
+          AuraQuickLink(
+            label: 'Documents',
+            icon: AuraIconName.doc,
+            onTap: noop,
+            count: 3,
+            semanticLabel: 'Documents, 3 new',
+          ),
+          AuraQuickLink(label: 'Direct deposit', icon: AuraIconName.bank, onTap: noop),
+          AuraQuickLink(
+            label: 'Tax withholding',
+            icon: AuraIconName.tax,
+            onTap: noop,
+            unread: true,
+            semanticLabel: 'Tax withholding, updated',
+          ),
+          AuraQuickLink(label: 'Earnings report', icon: AuraIconName.chart, onTap: noop),
+        ],
+      ),
+    ),
+  },
+);
+
+/// A phone's width, so the last pill in view is cut by the edge.
+const double _phoneWidth = 390;

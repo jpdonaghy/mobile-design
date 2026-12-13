@@ -1,0 +1,86 @@
+---
+// A form's legend and one required field. Label 14/20 500, the asterisk 2 after it on its
+// baseline, 6 above a 48 high box, help 14/20 under it. `drawn`: the asterisk at 16, weight 500,
+// as the reference draws it. `written`: 15, weight 700, as its words say.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr rm" data-option={option.id} role="img" aria-label={`A required field, its asterisk set ${option.label.toLowerCase()}`}>
+  <p class="rm__legend"><span class="rm__mark">*</span> Required</p>
+  <div class="rm__field">
+    <p class="rm__label">Amount (hours)<span class="rm__mark">*</span></p>
+    <div class="rm__box">8.0</div>
+    <p class="rm__help">Available: 16 hours · Vacation</p>
+  </div>
+</div>
+
+<style>
+  .rm {
+    --rm-negative: var(--aura-negative-color, #820500);
+    display: grid;
+    align-content: center;
+    gap: 16px;
+    padding: 28px 24px;
+  }
+  :root[data-theme='dark'] .rm {
+    --rm-negative: var(--aura-negative-color, #ffaba6);
+  }
+  .rm__legend {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--dr-ink-2);
+  }
+  .rm__field {
+    display: grid;
+  }
+  .rm__label {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    margin-block-end: 6px;
+  }
+  /* The mark takes no room of its own in the line: the row is the label's line tall. */
+  .rm__mark {
+    color: var(--rm-negative);
+    line-height: 0;
+  }
+  .rm__label .rm__mark {
+    margin-inline-start: 2px;
+  }
+  .rm[data-option='drawn'] .rm__mark {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .rm[data-option='written'] .rm__mark {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .rm__box {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-block-size: 48px;
+    padding-inline: 16px;
+    border-radius: var(--aura-radius-md, 14px);
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--aura-hairlines-line-control, #7b8290);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+  }
+  :root[data-theme='dark'] .rm__box {
+    box-shadow: inset 0 0 0 1px var(--aura-hairlines-line-control, #9aa1ad);
+  }
+  .rm__help {
+    margin-block-start: 4px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--dr-ink-2);
+  }
+</style>
