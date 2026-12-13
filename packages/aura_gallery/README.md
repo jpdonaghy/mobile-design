@@ -76,7 +76,8 @@ On the host, for that view:
 | `data-slot` | a slot of the scene: the specimen's variant stands there, under the host's `data-state`, and everything else takes no pointer or focus and reads as one label. Missing: the scene plain. Unknown to the scene: the specimen alone. With no `data-specimen`, the scene's own component in the slot, lit |
 | `data-wash` | how far the rest of a scene is washed back, `0` to `1`; not at all without it |
 | `data-anchor` | with `data-slot="overlay"`, a listed slot of the scene the overlay stands against: `Scene.anchorOf` tells the specimen where it is. Otherwise ignored |
-| `data-scene-scroll` | the scene's page scrolls by hand: a drag that begins off the lit component, or the wheel over the view. Nothing else in the scene answers. A turn of the wheel is the scene's only if it began over the view with the page at rest and the scene had room to go that way; any other turn is the page's |
+| `data-material` | `flat` or `glass` for this view alone, whatever the page says: a feature's screens are shown in glass. Missing: the page's |
+| `data-scene-scroll` | the scene's page scrolls by hand: a drag that begins off the lit component, or the wheel over the view. What moves is what scrolls under the hand: a sheet's own scrolling where a sheet stands, the page's elsewhere. Nothing else in the scene answers, apart from the slots a scene keeps live while it is plain (`Scene.live`: a week, a filter). A turn of the wheel is the scene's only if it began over the view with the page at rest and the scene had room to go that way; any other turn is the page's |
 | `data-lit` | written by the site, never read by the view: the last `aura:lit` as `<top> <bottom> <left> <right>`, four decimals; gone when nothing is lit (`site/lib/aura-views.ts`) |
 
 ### Out: events
@@ -131,6 +132,11 @@ component stands (`lib/src/scene.dart` says how to write one).
 Every scene is drawn on a phone: a status bar stands over its head (the clock, the camera's
 housing, signal, wifi and battery), and the scene's top inset is the bar's height, so whatever
 is at the head of the screen leaves room for it.
+
+A scene is a picture: with a component lit in it, only that component answers. A scene can name
+a few of its slots as live (`Scene.live`), and hold what they change. Shown plain, as on a
+feature's page, those answer to the pointer and the keyboard: the Schedule's weeks and its
+choice of days. Everything else on the screen stays a picture.
 
 An author looks at a scene from its one file, without the web bundle or the indexes:
 

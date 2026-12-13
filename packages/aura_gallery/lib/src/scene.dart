@@ -57,7 +57,9 @@
 ///    page, and the overlay over one of the whole screen ([AuraGlassBackdrop.picture]): glass
 ///    there bends what is under it.
 /// 6. The scene is a picture. Nobody can tap it, focus it or hear it, apart from the one
-///    component spotted in it, so give its controls callbacks only so they draw enabled. Start
+///    component spotted in it, so give its controls callbacks only so they draw enabled. A
+///    scene shown plain, with nothing spotted, can let a few of its slots answer: name them in
+///    [Scene.live] and hold what they change in the scene (a week, a filter). Start
 ///    nothing that loops (a pulse, a ticking clock): it would pull the eye from the spotted one.
 ///    A page may ask for its scene to scroll by hand ([SceneView.scrolls]): then a drag off the
 ///    spotted component, or the wheel, moves the page, and still nothing else answers.
@@ -89,7 +91,13 @@ typedef SceneSlotInfo = ({String id, String component});
 /// One full phone screen, made of real components, with named places for them.
 @immutable
 class Scene {
-  const Scene({required this.id, required this.name, required this.slots, required this.builder});
+  const Scene({
+    required this.id,
+    required this.name,
+    required this.slots,
+    this.live = const <String>[],
+    required this.builder,
+  });
 
   /// The slot every scene has, over the whole screen, empty: where a sheet or a dialog stands.
   static const String overlay = 'overlay';
@@ -102,6 +110,12 @@ class Scene {
 
   /// Every [SceneSlot] the scene builds, in reading order. [overlay] is not listed.
   final List<SceneSlotInfo> slots;
+
+  /// The slots that answer while the scene is shown plain, with no slot spotted: a control that
+  /// changes what the scene shows, such as the week or a filter. They take the pointer, focus and
+  /// a name of their own; the rest of the scene is still a picture. With a slot spotted, or under
+  /// an overlay, only the spotted slot answers.
+  final List<String> live;
 
   /// Builds the whole screen. It is laid out on the phone's screen, edge to edge.
   final WidgetBuilder builder;
@@ -224,7 +238,20 @@ class SceneSlot extends StatelessWidget implements AuraSectionHeaderMarker, Aura
     if (scope == null) return child;
     // The slot the overlay stands against carries the scene's key, so the scene can find it.
     if (scope.slot != id) {
-      return scope.anchor == id ? KeyedSubtree(key: scope.link.anchorKey, child: child) : child;
+      final Widget own = scope.anchor == id ? KeyedSubtree(key: scope.link.anchorKey, child: child) : child;
+      // Plain, a live slot answers: its box is known to the scene's root, and its focus hangs
+      // from the node outside the scene's exclusion, as the spotted slot's does.
+      if (scope.slot != null || !scope.scene.live.contains(id)) return own;
+      return _LiveBox(
+        link: scope.link,
+        child: Focus(
+          parentNode: scope.live,
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          child: own,
+        ),
+      );
     }
     final WidgetBuilder? spotted = scope.spotted;
     return _SlotBox(
@@ -488,7 +515,9 @@ class _ScenePageState extends State<ScenePage> {
 /// top inset is the bar's height, so a top bar leaves room for it. Every scene has one.
 ///
 /// With [scrolls], the page scrolls by hand: a drag that begins off the spotted slot, and the
-/// wheel anywhere on the screen. Nothing else in the scene answers, as before. A turn of the
+/// wheel anywhere on the screen. What moves is what scrolls under the hand: a sheet's own
+/// scrolling where a sheet stands, the page's elsewhere. Nothing else in the scene answers,
+/// apart from its live slots while it is plain ([Scene.live]). A turn of the
 /// wheel is the scene's from its first move to its last, if the page had room to go that way
 /// when it began and [wheelMayBegin] agreed; any other turn is left to whatever the view stands
 /// in, so a page the view is embedded in scrolls on when the scene has reached its end.
@@ -704,15 +733,15 @@ class _SceneViewState extends State<SceneView> {
     return position.pixels != was;
   }
 
-  /// The page's own scrolling: the first one down the screen that runs up and down.
-  ScrollPosition? _pagePosition() {
-    ScrollableState? found;
+  /// Every scrolling in the scene that runs up and down and is inside no other, in the order
+  /// they are drawn: the page's, and a sheet's over it.
+  List<ScrollableState> _scrollers() {
+    final List<ScrollableState> found = <ScrollableState>[];
     void visit(Element element) {
-      if (found != null) return;
       if (element is StatefulElement && element.state is ScrollableState) {
         final ScrollableState state = element.state as ScrollableState;
         if (axisDirectionToAxis(state.axisDirection) == Axis.vertical) {
-          found = state;
+          if (state.position.hasContentDimensions) found.add(state);
           return;
         }
       }
@@ -720,15 +749,40 @@ class _SceneViewState extends State<SceneView> {
     }
 
     context.visitChildElements(visit);
-    final ScrollPosition? position = found?.position;
-    return position != null && position.hasContentDimensions ? position : null;
+    return found;
+  }
+
+  /// The scrolling a hand at [at] moves: the one that shows there, so a sheet's own and not the
+  /// page's under it. Off anything that scrolls (a bar, a sheet's head), the one drawn last in
+  /// the nearest thing that holds one. With no place, the first down the screen.
+  ScrollPosition? _pagePosition([Offset? at]) {
+    final List<ScrollableState> all = _scrollers();
+    if (all.isEmpty) return null;
+    final List<RenderObject> hit = at == null ? const <RenderObject>[] : (_link.root?.hitsAt(at) ?? const <RenderObject>[]);
+    if (hit.isEmpty || all.length == 1) return all.first.position;
+    final Map<RenderObject, ScrollableState> boxes = <RenderObject, ScrollableState>{
+      for (final ScrollableState state in all)
+        if (state.context.findRenderObject() case final RenderObject box) box: state,
+    };
+    for (final RenderObject target in hit) {
+      final ScrollableState? under = boxes[target];
+      if (under != null) return under.position;
+    }
+    for (RenderObject? node = hit.first; node != null; node = node.parent) {
+      ScrollableState? last;
+      for (final MapEntry<RenderObject, ScrollableState> entry in boxes.entries) {
+        if (_RenderSceneRoot._holds(node, entry.key)) last = entry.value;
+      }
+      if (last != null) return last.position;
+    }
+    return all.first.position;
   }
 
   /// A drag on the scene that moves its page ([SceneView.scrolls]).
   late final VerticalDragGestureRecognizer _pull = VerticalDragGestureRecognizer(debugOwner: this)
     ..onStart = (DragStartDetails details) {
       _held?.cancel();
-      _held = _pagePosition()?.drag(details, () => _held = null);
+      _held = _pagePosition(_pressedAt)?.drag(details, () => _held = null);
     }
     ..onUpdate = (DragUpdateDetails details) {
       _held?.update(details);
@@ -740,10 +794,12 @@ class _SceneViewState extends State<SceneView> {
       _held?.cancel();
     };
   Drag? _held;
+  Offset? _pressedAt;
 
   /// A press off the spotted slot may become a pull on the page; one on it is the component's.
   void _pressed(PointerDownEvent event) {
     if (!_shown || (_link.root?.spotAt(event.localPosition) ?? false)) return;
+    _pressedAt = event.localPosition;
     _pull.addPointer(event);
   }
 
@@ -757,7 +813,8 @@ class _SceneViewState extends State<SceneView> {
     if (!_shown || event is! PointerScrollEvent) return;
     final double delta = event.scrollDelta.dy;
     if (delta == 0) return;
-    final ScrollPosition? position = _pagePosition();
+    final Offset at = event.localPosition;
+    final ScrollPosition? position = _pagePosition(at);
     if (position == null) return;
     final bool fresh = event.timeStamp - _wheelSeen > _wheelPause || delta.sign != _wheelWay;
     _wheelSeen = event.timeStamp;
@@ -770,7 +827,7 @@ class _SceneViewState extends State<SceneView> {
     }
     if (!_wheelMine) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (PointerSignalEvent event) {
-      final ScrollPosition? page = _pagePosition();
+      final ScrollPosition? page = _pagePosition(at);
       if (page != null && event is PointerScrollEvent) page.pointerScroll(event.scrollDelta.dy);
     });
   }
@@ -882,6 +939,9 @@ class _SceneViewState extends State<SceneView> {
 /// overlay's anchor is, and what floats over the page.
 class _SpotLink {
   _RenderSceneRoot? root;
+
+  /// The boxes of the scene's live slots ([Scene.live]), while the scene is shown plain.
+  final Set<RenderBox> lives = <RenderBox>{};
   BuildContext? context;
   double foot = 0;
 
@@ -1029,7 +1089,9 @@ class _SceneScope extends InheritedModel<String> {
         (dependencies.contains(slot) || dependencies.contains(old.slot));
     final bool anchored =
         anchor != old.anchor && (dependencies.contains(anchor) || dependencies.contains(old.anchor));
-    return spot || anchored;
+    // A live slot answers only while nothing is spotted.
+    final bool plain = (slot == null) != (old.slot == null) && scene.live.any(dependencies.contains);
+    return spot || anchored || plain;
   }
 }
 
@@ -1064,6 +1126,58 @@ class _SlotBoxElement extends SingleChildRenderObjectElement {
     final _SpotLink link = (widget as _SlotBox).link;
     if (identical(link.context, this)) link.context = null;
     super.unmount();
+  }
+}
+
+/// A live slot's box in a plain scene ([Scene.live]): the scene's root lets the pointer through
+/// to it, and it is a node of its own for assistive tech.
+class _LiveBox extends SingleChildRenderObjectWidget {
+  const _LiveBox({required this.link, required super.child});
+
+  final _SpotLink link;
+
+  @override
+  _RenderLiveBox createRenderObject(BuildContext context) => _RenderLiveBox(link);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderLiveBox renderObject) => renderObject.link = link;
+}
+
+class _RenderLiveBox extends RenderProxyBox {
+  _RenderLiveBox(this._link);
+
+  _SpotLink _link;
+  set link(_SpotLink value) {
+    if (identical(value, _link)) return;
+    if (attached) _leave();
+    _link = value;
+    if (attached) _join();
+  }
+
+  void _join() {
+    if (_link.lives.add(this)) _link.root?.spotChanged();
+  }
+
+  void _leave() {
+    if (_link.lives.remove(this)) _link.root?.spotChanged();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
   }
 }
 
@@ -1117,8 +1231,8 @@ class _RenderSlotBox extends RenderProxyBox {
 }
 
 /// The scene's root: it takes the screen's size, lets pointers through to the spotted slot
-/// alone, reads to assistive tech as the scene's name with the spotted slot inside, and washes
-/// everything but the slot toward the ground.
+/// alone (or, plain, to the scene's live slots), reads to assistive tech as the scene's name
+/// with those inside, and washes everything but the spotted slot toward the ground.
 class _SceneRoot extends SingleChildRenderObjectWidget {
   const _SceneRoot({
     required this.link,
@@ -1244,10 +1358,45 @@ class _RenderSceneRoot extends RenderProxyBox {
   /// [box]'s rectangle in this box's pixels.
   Rect rectOf(RenderBox box) => MatrixUtils.transformRect(box.getTransformTo(this), Offset.zero & box.size);
 
-  /// Whether [position], in the screen's own pixels, is on the spotted slot.
+  /// The live slots' boxes, while the scene is plain and they are in it ([Scene.live]).
+  Iterable<RenderBox> get _lives sync* {
+    if (_lit) return;
+    for (final RenderBox box in _link.lives) {
+      if (box.attached && box.hasSize && _holds(this, box)) yield box;
+    }
+  }
+
+  /// The live slot that shows at [position]: the one an ordinary hit test reaches, so a slot
+  /// that has scrolled under a bar, or is cut off by the page's edge, does not answer there.
+  RenderBox? _liveAt(Offset position) {
+    final RenderBox? child = this.child;
+    if (child == null || _link.lives.isEmpty || _lit) return null;
+    final BoxHitTestResult probe = BoxHitTestResult();
+    if (!child.hitTest(probe, position: position)) return null;
+    final Set<RenderBox> lives = _lives.toSet();
+    for (final HitTestEntry entry in probe.path) {
+      if (lives.contains(entry.target)) return entry.target as RenderBox;
+    }
+    return null;
+  }
+
+  /// What shows at [position], in the screen's own pixels, from the nearest thing to the eye
+  /// back: all that an ordinary press there would reach.
+  List<RenderObject> hitsAt(Offset position) {
+    final RenderBox? child = this.child;
+    final BoxHitTestResult probe = BoxHitTestResult();
+    if (child == null || !child.hitTest(probe, position: position)) return const <RenderObject>[];
+    return <RenderObject>[
+      for (final HitTestEntry entry in probe.path)
+        if (entry.target case final RenderObject target) target,
+    ];
+  }
+
+  /// Whether [position], in the screen's own pixels, is on the spotted slot, or on a live one.
   bool spotAt(Offset position) {
     final RenderBox? spot = _spot;
-    return spot != null && spot.attached && spot.hasSize && rectOf(spot).contains(position);
+    if (spot != null) return spot.attached && spot.hasSize && rectOf(spot).contains(position);
+    return _shown && _liveAt(position) != null;
   }
 
   @override
@@ -1283,8 +1432,10 @@ class _RenderSceneRoot extends RenderProxyBox {
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    final RenderBox? spot = _spot;
-    if (!_shown || spot == null || !size.contains(position)) return false;
+    if (!_shown || !size.contains(position)) return false;
+    // Plain, a live slot answers where it shows; lit, the spotted slot alone.
+    final RenderBox? spot = _spot ?? _liveAt(position);
+    if (spot == null) return false;
     return result.addWithPaintTransform(
       transform: spot.getTransformTo(this),
       position: position,
@@ -1413,7 +1564,9 @@ class _RenderSceneRoot extends RenderProxyBox {
   /// this box's child, but every step between is a picture that says nothing.
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    final RenderBox? spot = _shown ? _spot : null;
-    if (spot != null) visitor(spot);
+    if (!_shown) return;
+    final RenderBox? spot = _spot;
+    if (spot != null) return visitor(spot);
+    _lives.forEach(visitor);
   }
 }

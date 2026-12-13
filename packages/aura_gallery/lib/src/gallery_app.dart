@@ -181,6 +181,9 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   String? _anchorId;
   String? _washAttribute;
   String? _scrollAttribute;
+
+  /// The host's own `data-material`; null leaves the page's.
+  String? _materialAttribute;
   bool _told = false;
 
   /// Whether the hand has put the keyboard in this view: a press in it, or Tab coming in from
@@ -222,6 +225,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     'data-anchor',
     'data-wash',
     'data-scene-scroll',
+    'data-material',
   ];
 
   @override
@@ -273,6 +277,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     if (!first || host.hasAttribute('data-anchor')) _anchorId = host.getAttribute('data-anchor');
     if (!first || host.hasAttribute('data-wash')) _washAttribute = host.getAttribute('data-wash');
     _scrollAttribute = host.getAttribute('data-scene-scroll');
+    _materialAttribute = host.getAttribute('data-material');
   }
 
   void _onHostMutations(JSArray<web.MutationRecord> records, web.MutationObserver observer) {
@@ -294,6 +299,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
         'data-slot' => _slotId,
         'data-anchor' => _anchorId,
         'data-wash' => _washAttribute,
+        'data-material' => _materialAttribute,
         _ => _scrollAttribute,
       };
       if (now != was) changed = true;
@@ -530,7 +536,8 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
       density: _named(AuraDensity.values, environment.density, AuraDensity.comfortable),
       radius: _named(AuraRadiusScale.values, environment.radius, AuraRadiusScale.soft),
       card: _named(AuraCardStyle.values, environment.card, AuraCardStyle.soft),
-      material: _named(AuraMaterial.values, environment.material, AuraMaterial.flat),
+      // A view's own material comes before the page's: a feature's screens are shown in glass.
+      material: _named(AuraMaterial.values, _materialAttribute ?? environment.material, AuraMaterial.flat),
       fontFamily: environment.fontFamily,
     );
 

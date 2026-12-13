@@ -5,8 +5,10 @@ import '../src/scene.dart';
 
 /// The Schedule feature's main screen: one person's shifts for a week. The weeks are a rail
 /// pinned under the top bar, which folds to one line as the page scrolls; under it the
-/// choice of scheduled days or the others, then the chosen week's scheduled days, and the app's
-/// navigation.
+/// choice of scheduled days or the others, then the chosen week's days, and the app's navigation.
+///
+/// Shown plain, the rail and the control answer: another week, or the other days, and the list
+/// under them follows.
 final Scene scene = Scene(
   id: 'schedule',
   name: 'Schedule',
@@ -17,8 +19,30 @@ final Scene scene = Scene(
     (id: 'days', component: 'timeline'),
     (id: 'bottom', component: 'nav-pill'),
   ],
-  builder: (BuildContext context) => const SchedulePage(),
+  live: const <String>['weeks', 'filters'],
+  builder: (BuildContext context) => const _Chosen(),
 );
+
+/// The page with its two choices held, so the scene's live places have something to change.
+class _Chosen extends StatefulWidget {
+  const _Chosen();
+
+  @override
+  State<_Chosen> createState() => _ChosenState();
+}
+
+class _ChosenState extends State<_Chosen> {
+  int _week = 0;
+  bool _scheduled = true;
+
+  @override
+  Widget build(BuildContext context) => SchedulePage(
+    week: _week,
+    scheduled: _scheduled,
+    onWeek: (int week) => setState(() => _week = week),
+    onScheduled: (bool scheduled) => setState(() => _scheduled = scheduled),
+  );
+}
 
 void _none() {}
 
@@ -37,9 +61,9 @@ AuraSemanticValue _time(String shown, String spoken) => AuraSemanticValue(
 /// The whole screen. `schedule_day.dart` draws it again under a day's sheet, as a picture with
 /// no places of its own ([slotted] false), so it is public.
 ///
-/// As a scene it is a picture: this week, its scheduled days, and nothing answers. Whoever holds
-/// the choices can hand them in ([week], [scheduled]) and hear of a tap, and then the rail, the
-/// control and the days follow, each with its own motion.
+/// By itself it is a picture: this week, its scheduled days, and nothing answers. Whoever holds
+/// the choices hands them in ([week], [scheduled]) and hears of a tap, and then the rail, the
+/// control and the days follow, each with its own motion. The scene holds them itself.
 class SchedulePage extends StatelessWidget {
   const SchedulePage({
     super.key,
@@ -201,7 +225,11 @@ const Map<int, List<_Day>> _weeks = <int, List<_Day>>{
   ],
 };
 
-String _clock(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+/// An hour of the day as a clock with two halves shows it: `8:00 AM`, `12:00 PM`.
+String _clock(int hour) => '${hour % 12 == 0 ? 12 : hour % 12}:00 ${hour < 12 ? 'AM' : 'PM'}';
+
+/// The same hour, said: `8 AM`.
+String _said(int hour) => '${hour % 12 == 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}';
 
 /// A [week]'s days, the [scheduled] ones or the others, the first of each month under its name.
 Widget _days(int week, {required bool scheduled, ValueChanged<int>? onDay}) {
@@ -223,7 +251,7 @@ Widget _days(int week, {required bool scheduled, ValueChanged<int>? onDay}) {
             if (day.from case final int from)
               AuraTimelineEntry(
                 title: 'Delivery route',
-                semanticSubtitle: _time('${_clock(from)} – ${_clock(day.to!)}', '$from to ${day.to}'),
+                semanticSubtitle: _time('${_clock(from)} – ${_clock(day.to!)}', '${_said(from)} to ${_said(day.to!)}'),
                 semanticValue: _time('${day.to! - from}:00', '${day.to! - from} hours'),
                 onTap: onDay == null ? _none : () => onDay(day.date),
               )

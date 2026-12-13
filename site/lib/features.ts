@@ -53,7 +53,7 @@ export const features: Feature[] = [
     summary: 'A week of shifts, and one day up close.',
     screens: [
       { scene: 'schedule', label: 'The week', scrolls: true },
-      { scene: 'schedule-day', label: 'A day' },
+      { scene: 'schedule-day', label: 'A day', scrolls: true },
     ],
   },
   {

@@ -53,6 +53,9 @@ for (const name of files) {
   const built = new Set([...text.matchAll(/\bSceneSlot\(\s*(?:key:[^,]*,\s*)?id:\s*'([^']+)'/g)].map((m) => m[1]));
   for (const slot of built) if (!declared.has(slot)) problems.push(`${where}: builds a slot "${slot}" its slots list does not have`);
   for (const slot of declared) if (!built.has(slot)) problems.push(`${where}: lists a slot "${slot}" it never builds (write it as SceneSlot(id: '${slot}', …))`);
+  // The slots a scene keeps live are slots it lists.
+  const live = /\blive:\s*(?:const\s*)?(?:<String>)?\[([^\]]*)\]/.exec(head)?.[1] ?? '';
+  for (const [, slot] of live.matchAll(/'([^']+)'/g)) if (!declared.has(slot)) problems.push(`${where}: keeps a slot "${slot}" live that its slots list does not have`);
   scenes[id] = { name: label.replace(/\\(.)/g, '$1'), slots: [...slots, { id: OVERLAY, component: null }] };
 }
 

@@ -515,6 +515,10 @@
         "component": "step-indicator"
       },
       {
+        "id": "location",
+        "component": "definition-row"
+      },
+      {
         "id": "overlay",
         "component": null
       }
