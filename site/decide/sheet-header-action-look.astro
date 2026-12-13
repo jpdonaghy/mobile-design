@@ -1,0 +1,165 @@
+---
+// One strip: the top of a sheet over a dimmed page, with its title, a second button and Close. The
+// strip is 320 wide, at full size. Close is the filled 44 circle in both. Only the second button
+// changes. Each button keeps a 48 tap area, 4 apart.
+// `ring`: a 36 circle with a 1 px edge and no fill; its glyph is 18. The edges are 12 apart.
+// `plain`: the glyph alone, 20, in the place of a 44 circle with no fill and no edge. The two
+// circles' places are 8 apart.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr sha" data-option={option.id} role="img" aria-label={`The top of a sheet with a second button beside Close: ${option.label.toLowerCase()}`}>
+  <div class="sha__phone">
+    <div class="sha__page">
+      <span class="sha__bar" />
+      <span class="sha__bar sha__bar--short" />
+    </div>
+    <div class="sha__dim" />
+    <div class="sha__sheet">
+      <span class="sha__grab" />
+      <div class="sha__head">
+        <div class="sha__title">Filters</div>
+        <div class="sha__tap"><div class="sha__more"><span /><span /><span /></div></div>
+        <div class="sha__tap"><div class="sha__close"><span /><span /></div></div>
+      </div>
+      <div class="sha__body">
+        <span class="sha__bar" />
+        <span class="sha__bar sha__bar--short" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sha {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sha__phone {
+    --dim: rgba(18, 21, 36, 0.48);
+    position: relative;
+    inline-size: 320px;
+    block-size: 196px;
+    overflow: hidden;
+    background: var(--dr-paper);
+  }
+  .sha__page {
+    display: grid;
+    gap: 10px;
+    padding: 12px 20px;
+  }
+  .sha__bar {
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--dr-neutral-soft);
+  }
+  .sha__bar--short {
+    inline-size: 55%;
+  }
+  .sha__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .sha__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: 44px 0;
+    padding-block-start: 8px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .sha__grab {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .sha__head {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+  }
+  .sha__title {
+    flex: 1;
+    margin-inline-end: 8px;
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--dr-ink-1);
+  }
+  .sha__tap {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+  .sha__tap + .sha__tap {
+    margin-inline-start: 4px;
+  }
+  /* The second button: three dots, one over the other. */
+  .sha__more {
+    --dot: 3px;
+    --gap: 2.25px;
+    box-sizing: border-box;
+    display: grid;
+    place-content: center;
+    gap: var(--gap);
+    inline-size: 36px;
+    block-size: 36px;
+    border: 1px solid var(--dr-line-strong);
+    border-radius: 50%;
+  }
+  .sha[data-option='plain'] .sha__more {
+    --dot: 3.33px;
+    --gap: 2.5px;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 0;
+  }
+  .sha__more span {
+    inline-size: var(--dot);
+    block-size: var(--dot);
+    border-radius: 50%;
+    background: var(--dr-ink-1);
+  }
+  .sha__close {
+    --cross: 11.7px;
+    position: relative;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .sha__close span {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: calc(var(--cross) * 1.4142);
+    block-size: 1.5px;
+    translate: -50% -50%;
+    border-radius: 1px;
+    background: var(--dr-ink-1);
+    rotate: 45deg;
+  }
+  .sha__close span + span {
+    rotate: -45deg;
+  }
+  .sha__body {
+    display: grid;
+    gap: 10px;
+    padding: 12px 20px;
+  }
+</style>

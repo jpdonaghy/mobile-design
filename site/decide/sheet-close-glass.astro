@@ -1,0 +1,147 @@
+---
+// One strip: the top of a glass sheet over a dimmed page whose words pass behind it. The strip is 320
+// wide, at full size. Only the circle under Close's cross changes; it is 44 across in both.
+// `solid`: the muted surface, as on a flat sheet. Nothing shows through it.
+// `clear`: a wash of the first ink at 7%. The page shows through it as it does through the sheet.
+// The glass here is a likeness in CSS of what the build draws: the surface at 0.8 over a light
+// blur. The 7% is an estimate.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const lines = [
+  { label: 44, value: 30 },
+  { label: 30, value: 38 },
+  { label: 52, value: 26 },
+  { label: 36, value: 34 },
+];
+---
+
+<div class="dr scg" data-option={option.id} role="img" aria-label={`The top of a glass sheet with a Close button: ${option.label.toLowerCase()}`}>
+  <div class="scg__phone">
+    <div class="scg__page">
+      {lines.map(({ label, value }) => (
+        <div class="scg__line">
+          <span style={`inline-size:${label}%`} />
+          <span style={`inline-size:${value}%`} />
+        </div>
+      ))}
+    </div>
+    <div class="scg__dim" />
+    <div class="scg__sheet">
+      <span class="scg__grab" />
+      <div class="scg__head">
+        <div class="scg__title">Shift details</div>
+        <div class="scg__tap"><div class="scg__close"><span /><span /></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .scg {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .scg__phone {
+    --dim: rgba(18, 21, 36, 0.48);
+    position: relative;
+    inline-size: 320px;
+    block-size: 196px;
+    overflow: hidden;
+    background: var(--dr-paper);
+  }
+  /* The page's words: four lines, a label at the start and a value at the end, so that a value
+     passes behind Close. */
+  .scg__page {
+    display: grid;
+    gap: 22px;
+    padding: 20px 20px 0;
+  }
+  .scg__line {
+    display: flex;
+    justify-content: space-between;
+  }
+  .scg__line span {
+    block-size: 14px;
+    border-radius: 4px;
+    background: var(--dr-ink-2);
+  }
+  .scg__line span + span {
+    background: var(--dr-link);
+  }
+  .scg__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .scg__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: 44px 0;
+    padding-block-start: 8px;
+    border-radius: 20px 20px 0 0;
+    background: color-mix(in srgb, var(--dr-surface) 80%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+  .scg__grab {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .scg__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .scg__title {
+    flex: 1;
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--dr-ink-1);
+  }
+  .scg__tap {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+  .scg__close {
+    --cross: 11.7px;
+    position: relative;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .scg[data-option='clear'] .scg__close {
+    background: color-mix(in srgb, var(--dr-ink-1) 7%, transparent);
+  }
+  .scg__close span {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: calc(var(--cross) * 1.4142);
+    block-size: 1.5px;
+    translate: -50% -50%;
+    border-radius: 1px;
+    background: var(--dr-ink-1);
+    rotate: 45deg;
+  }
+  .scg__close span + span {
+    rotate: -45deg;
+  }
+</style>

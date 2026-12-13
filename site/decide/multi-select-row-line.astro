@@ -1,0 +1,129 @@
+---
+// One strip: the top of a multi select list in a sheet, 320 wide, at full size, with no header. A
+// Select all row 48 tall (some picked, "1 selected", Clear), then three rows 56 tall, the second
+// picked. The line under Select all stands 20 in from each side in all three. Only the lines under
+// the rows change; the last row has none.
+// `full`: a line under each row, from edge to edge.
+// `inset`: a line under each row, 20 in from each side.
+// `none`: no line under a row.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { label: 'Front tills', on: false },
+  { label: 'Bakery', on: true },
+  { label: 'Deli counter', on: false },
+];
+---
+
+<div class="dr msl" data-option={option.id} role="img" aria-label={`A multi select list: ${option.label.toLowerCase()}`}>
+  <div class="msl__sheet">
+    <div class="msl__all">
+      <span class="msl__box" data-on>
+        <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M6 11H16" /></svg>
+      </span>
+      <span class="msl__all-label">Select all</span>
+      <span class="msl__count">1 selected</span>
+      <span class="msl__clear">Clear</span>
+    </div>
+    {rows.map(({ label, on }) => (
+      <div class="msl__row">
+        <span class="msl__box" data-on={on ? '' : undefined}>
+          {on && (
+            <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M6.5 11.3l3 3 6-6.6" /></svg>
+          )}
+        </span>
+        {label}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .msl {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .msl__sheet {
+    inline-size: 320px;
+    padding-block: 4px;
+    background: var(--dr-surface);
+  }
+  .msl__all,
+  .msl__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .msl__all {
+    block-size: 48px;
+  }
+  .msl__row {
+    block-size: 56px;
+  }
+  /* The lines: under Select all always; under a row by the option, and never under the last. */
+  .msl__all::after,
+  .msl__row::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 20px;
+    block-size: 1px;
+    background: var(--dr-line);
+  }
+  .msl[data-option='full'] .msl__row::after {
+    inset-inline: 0;
+  }
+  .msl[data-option='none'] .msl__row::after,
+  .msl__row:last-child::after {
+    content: none;
+  }
+  .msl__all-label {
+    font-weight: 500;
+  }
+  .msl__count {
+    margin-inline-start: -4px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+  }
+  .msl__clear {
+    margin-inline-start: auto;
+    font-weight: 500;
+    color: var(--dr-link);
+  }
+  .msl__box {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    border: 2px solid var(--dr-line-control);
+    border-radius: 6px;
+  }
+  .msl__box[data-on] {
+    border-color: var(--dr-action);
+    background: var(--dr-action);
+  }
+  .msl__box svg {
+    margin: -2px;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

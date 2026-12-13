@@ -1,0 +1,105 @@
+---
+// One strip: the bottom of a full screen page on a phone with no home bar, holding the end of a form
+// and the pinned bar with its one button. The strip is 320 wide, at full size. The page is on the
+// paper ground in both. Only the bar changes.
+// `raised`: the bar is on the surface (the muted surface in dark), with a 1 px strong line on its top
+// edge and a shadow cast upward. 20 between the line and the button, 12 under the button.
+// `line`: the bar is on the page's own ground, with a 1 px quiet line on its top edge and no
+// shadow. 12 between the line and the button, 28 under the button.
+// On a phone with a home bar the space under the button is the bar's own in both.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { label: 'To', value: 'Fri 19 Dec' },
+  { label: 'Days', value: '5' },
+];
+---
+
+<div class="dr pfl" data-option={option.id} role="img" aria-label={`The bottom of a full screen page with one button: ${option.label.toLowerCase()}`}>
+  <div class="pfl__phone">
+    <div class="pfl__list">
+      {rows.map(({ label, value }) => (
+        <div class="pfl__row">
+          <span>{label}</span>
+          <b>{value}</b>
+        </div>
+      ))}
+    </div>
+    <div class="pfl__foot">
+      <div class="pfl__button">Send request</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .pfl {
+    --bar: var(--dr-surface);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  :root[data-theme='dark'] .pfl {
+    --bar: var(--dr-surface2);
+  }
+  .pfl__phone {
+    display: flex;
+    flex-direction: column;
+    inline-size: 320px;
+    block-size: 232px;
+    overflow: hidden;
+    /* The phone's own bottom corners, so the bar's end reads as the screen's end. */
+    border-radius: 0 0 28px 28px;
+    background: var(--dr-paper);
+  }
+  .pfl__list {
+    flex: 1;
+    min-block-size: 0;
+  }
+  .pfl__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 56px;
+    padding-inline: 20px;
+    border-block-end: 1px solid var(--dr-line);
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-2);
+  }
+  .pfl__row b {
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .pfl__foot {
+    position: relative;
+    padding: 20px 20px 12px;
+    border-block-start: 1px solid var(--dr-line-strong);
+    background: var(--bar);
+    box-shadow:
+      0 -4px 16px rgba(15, 18, 26, 0.102),
+      0 -1px 3px rgba(15, 18, 26, 0.0588);
+  }
+  .pfl[data-option='line'] .pfl__foot {
+    padding: 12px 20px 28px;
+    border-block-start-color: var(--dr-line);
+    background: var(--dr-paper);
+    box-shadow: none;
+  }
+  .pfl__button {
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    border-radius: 12px;
+    background: var(--dr-action);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-on-action);
+  }
+</style>

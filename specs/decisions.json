@@ -3499,7 +3499,7 @@
       "components": [
         "select-menu"
       ],
-      "question": "The select menu's check: only the chosen row makes room for it, so that row's label is cut 28 sooner than the others (its spec, as built), or every row keeps its place, as the select panel does"
+      "question": "The select menu's check: only the chosen row makes room for it, so that row's label is cut 28 sooner than the others (its spec, as built, and as the reference draws its menu), or every row keeps its place, as the select panel does"
     },
     {
       "id": "row-box-pill-corners",
@@ -3545,38 +3545,131 @@
       "question": "The choice picker is a pick one set, yet each row is its own Tab stop and the arrow keys do nothing (as built; its spec is silent). Keep it, or make it one Tab stop the arrows move through, as the choice group is"
     },
     {
-      "id": "multi-select-row-line",
-      "status": "candidate",
-      "components": [
-        "multi-select-sheet"
-      ],
-      "question": "A multi select row's line runs the sheet's full width (as built), while its spec says the line under Select all is inset as a row's line is. Full width for both, inset for both, or as built"
-    },
-    {
       "id": "sheet-header-action-look",
-      "status": "candidate",
+      "status": "decided",
+      "batch": 21,
+      "topic": "Sheet head",
       "components": [
         "sheet-header"
       ],
-      "question": "A sheet header's second action beside Close: Close is now a filled circle 44 across, and the action shown beside it is still a ring 36 across. Leave it to whoever puts it there (as built), or draw it as Close is drawn"
+      "question": "What does a second button beside Close look like?",
+      "options": [
+        {
+          "id": "ring",
+          "label": "A ring, 36 across",
+          "source": "Ours, as shown today"
+        },
+        {
+          "id": "plain",
+          "label": "The icon alone, 44 across",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "plain",
+      "reason": "Close is then the one filled button, so the way out is easy to find. Both buttons are one size.",
+      "folds": [],
+      "pick": "plain",
+      "note": null,
+      "decided": "2026-12-13"
     },
     {
-      "id": "page-footer-padding",
-      "status": "candidate",
+      "id": "page-footer-look",
+      "status": "decided",
+      "batch": 21,
+      "topic": "Full screen page",
       "components": [
         "page-footer",
         "full-screen-modal"
       ],
-      "question": "Room above and below a page footer's button: 20 above and 12 below (its spec, as built), or 12 above and 24 below, as a sheet's footer now is (decision sheet-footer-padding). A full screen modal uses the page footer, so today it differs from a sheet"
+      "question": "What does the bar under a full screen page look like?",
+      "options": [
+        {
+          "id": "raised",
+          "label": "Raised, with a shadow. 20 above, 12 below",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "line",
+          "label": "A line, on the page's colour. 12 above, 28 below",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "line",
+      "reason": "A sheet's footer is a line with the room kept under the button. This bar would read the same.",
+      "folds": [],
+      "pick": "line",
+      "note": null,
+      "decided": "2026-12-13"
     },
     {
       "id": "sheet-close-glass",
-      "status": "candidate",
+      "status": "decided",
+      "batch": 21,
+      "topic": "Glass",
       "components": [
         "sheet-header",
         "sheet"
       ],
-      "question": "Close on a glass sheet: the same solid quiet disc as on a flat sheet (as built), or a glass form of its own"
+      "question": "On a glass sheet, what is under Close's cross?",
+      "options": [
+        {
+          "id": "solid",
+          "label": "The solid circle, as on a flat sheet",
+          "source": "As built"
+        },
+        {
+          "id": "clear",
+          "label": "A wash the page shows through",
+          "source": "A sketch"
+        }
+      ],
+      "suggest": "solid",
+      "reason": "Close keeps its shape over a busy page, and what stands on a glass sheet stays as it is on a flat one.",
+      "folds": [],
+      "pick": "solid",
+      "note": null,
+      "decided": "2026-12-13"
+    },
+    {
+      "id": "multi-select-row-line",
+      "status": "decided",
+      "batch": 21,
+      "topic": "Multi select",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "Which lines does a multi select list have?",
+      "options": [
+        {
+          "id": "full",
+          "label": "Under each row, edge to edge",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "inset",
+          "label": "Under each row, 20 in",
+          "source": "Our action sheet's way"
+        },
+        {
+          "id": "none",
+          "label": "Under Select all only",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "none",
+      "reason": "Each row already has its box, and the list reads lighter. Select all still stands apart.",
+      "folds": [],
+      "pick": "none",
+      "note": null,
+      "decided": "2026-12-13"
+    },
+    {
+      "id": "full-screen-head-line",
+      "status": "candidate",
+      "components": [
+        "full-screen-modal"
+      ],
+      "question": "The head of a full screen page: nothing under it (as built), or a line under it, as the reference draws"
     }
   ]
 }
