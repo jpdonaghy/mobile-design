@@ -3622,7 +3622,7 @@
     },
     {
       "id": "full-screen-head-line",
-      "status": "open",
+      "status": "decided",
       "batch": 22,
       "topic": "Full screen page",
       "components": [
@@ -3644,13 +3644,13 @@
       "suggest": "line",
       "reason": "The page then has a line under its head and one over its button, and the form scrolls between them.",
       "folds": [],
-      "pick": null,
+      "pick": "line",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "row-two-line-metrics",
-      "status": "open",
+      "status": "decided",
       "batch": 22,
       "topic": "Rows",
       "components": [
@@ -3684,13 +3684,13 @@
       "suggest": "loose",
       "reason": "A one line row has 16 above and below its words. With 12, a two line row stays close to that, and every list reads the same.",
       "folds": [],
-      "pick": null,
+      "pick": "loose",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "row-height-switch-menu",
-      "status": "open",
+      "status": "decided",
       "batch": 22,
       "topic": "Rows",
       "components": [
@@ -3714,13 +3714,13 @@
       "suggest": "density",
       "reason": "Rows in one list then share a height. The reference draws its menu and choice rows 48 and has no densities.",
       "folds": [],
-      "pick": null,
+      "pick": "density",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "row-box-pill-corners",
-      "status": "open",
+      "status": "decided",
       "batch": 22,
       "topic": "Round setting",
       "components": [
@@ -3744,13 +3744,13 @@
       "suggest": "eight",
       "reason": "A chosen row then still reads as a row in a list. Buttons and fields keep the fully round shape.",
       "folds": [],
-      "pick": null,
+      "pick": "eight",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "select-menu-check-place",
-      "status": "open",
+      "status": "decided",
       "batch": 22,
       "topic": "Select menu",
       "components": [
@@ -3772,9 +3772,9 @@
       "suggest": "every",
       "reason": "A long label is then cut at the same place whether it is chosen or not, as with the check on a chip.",
       "folds": [],
-      "pick": null,
+      "pick": "chosen",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     }
   ]
 }
