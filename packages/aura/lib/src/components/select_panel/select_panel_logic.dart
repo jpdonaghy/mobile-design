@@ -86,17 +86,6 @@ String selectRowSemantics(AuraSelectOption<Object> option) => <String>[
 T? selectInitialDraft<T extends Object>(List<AuraSelectOption<T>> options, T? initial) =>
     initial != null && options.any((AuraSelectOption<T> o) => o.value == initial && o.enabled) ? initial : null;
 
-/// The next enabled row from [from], [step] at a time, wrapping at the ends; null when no other
-/// row is enabled.
-int? selectNeighbour(List<bool> enabled, int from, int step) {
-  final int n = enabled.length;
-  for (int k = 1; k < n; k++) {
-    final int i = (from + step * k) % n;
-    if (enabled[i]) return i;
-  }
-  return null;
-}
-
 /// The group's one Tab stop: the selected row when it is enabled, else the first enabled row;
 /// null when none is (select-panel.md, Layout & behaviour: Keyboard).
 int? selectTabStop(List<bool> enabled, int selected) {

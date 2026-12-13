@@ -9,6 +9,7 @@ import '../part/part.dart';
 import '../pressable/shown_state.dart';
 
 export 'escape_dismiss.dart';
+export 'group_keys.dart';
 export 'row_focus.dart';
 
 /// The keys that activate a focused control (focus-and-keyboard.md, Activation keys).

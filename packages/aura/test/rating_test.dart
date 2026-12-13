@@ -1,4 +1,5 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 import 'support/aura_tester.dart';
 
@@ -96,6 +97,62 @@ void main() {
       expect(d.value, '3 of 5 stars');
       handle.dispose();
     });
+  });
+
+  testWidgets('keys: one Tab stop, one star a key, ends stop, display passed by', (WidgetTester tester) async {
+    final List<int> got = <int>[];
+    Future<void> pump(int value, {TextDirection direction = TextDirection.ltr, bool input = true}) =>
+        pumpAura(
+          tester,
+          tabPage(
+            Column(
+              children: <Widget>[
+                const SizedBox(width: 20, height: 20, child: Focus(child: SizedBox())),
+                SizedBox(width: 300, child: AuraRating(value: value, onChanged: input ? got.add : null)),
+                const SizedBox(width: 20, height: 20, child: Focus(child: SizedBox())),
+              ],
+            ),
+          ),
+          direction: direction,
+        );
+    Future<void> key(LogicalKeyboardKey k) => tester.sendKeyEvent(k);
+
+    await pump(2);
+    await key(LogicalKeyboardKey.tab); // the stop before
+    await key(LogicalKeyboardKey.tab); // the rating, one stop
+    await tester.pump();
+    expect(tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible, isTrue);
+    await key(LogicalKeyboardKey.arrowRight);
+    await key(LogicalKeyboardKey.arrowUp);
+    await key(LogicalKeyboardKey.arrowLeft);
+    await key(LogicalKeyboardKey.arrowDown);
+    await key(LogicalKeyboardKey.home);
+    await key(LogicalKeyboardKey.end);
+    expect(got, <int>[3, 3, 1, 1, 0, 5]);
+    await key(LogicalKeyboardKey.tab); // leaves the rating
+    await tester.pump();
+    expect(tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible, isFalse);
+
+    got.clear();
+    await pump(5);
+    await key(LogicalKeyboardKey.arrowRight);
+    await key(LogicalKeyboardKey.end);
+    await pump(0);
+    await key(LogicalKeyboardKey.arrowLeft);
+    await key(LogicalKeyboardKey.home);
+    expect(got, isEmpty);
+
+    await pump(2, direction: TextDirection.rtl);
+    for (int i = 0; i < 3; i++) {
+      await tester.pump();
+      if (tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible) break;
+      await key(LogicalKeyboardKey.tab);
+    }
+    await key(LogicalKeyboardKey.arrowLeft);
+    expect(got, <int>[3]);
+
+    await pump(2, input: false);
+    expect(find.byType(AuraFocusRing), findsNothing);
   });
 
   testWidgets('at 200% text nothing changes or overflows', (WidgetTester tester) async {

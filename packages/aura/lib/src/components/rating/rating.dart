@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../theme/aura_theme.dart';
+import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../icon/icon.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
@@ -75,7 +76,7 @@ class AuraRating extends StatelessWidget {
       );
       if (input) {
         glyph = AuraPressable(
-          // Pointer and assistive taps only, until the control has keys of its own.
+          // The row is the one Tab stop, so a star is not its own.
           focusable: false,
           onTap: () => _set(index + 1),
           treatment: AuraPressTreatment.tint,
@@ -97,6 +98,25 @@ class AuraRating extends StatelessWidget {
       ),
     );
 
+    // Input: one Tab stop for the row, the keys read by the group primitive (value layout).
+    final Widget keyed = !input
+        ? row
+        : AuraGroupKeys(
+            layout: AuraGroupLayout.value,
+            onMove: (AuraGroupMove move) {
+              final int? to = auraGroupTarget(from: value, move: move, count: count + 1);
+              if (to != null) _set(to);
+            },
+            child: AuraFocusable(
+              enabled: true,
+              builder: (BuildContext context, bool focusVisible) => AuraFocusRing(
+                visible: focusVisible,
+                borderRadius: BorderRadius.circular(aura.radii.sm),
+                child: row,
+              ),
+            ),
+          );
+
     final String label = <String>[?groupLabel, ?requiredHint].join(', ');
     return Semantics(
       container: true,
@@ -108,7 +128,7 @@ class AuraRating extends StatelessWidget {
       decreasedValue: input && value > 0 ? _spoken(value - 1) : null,
       onIncrease: input && value < count ? () => _set(value + 1) : null,
       onDecrease: input && value > 0 ? () => _set(value - 1) : null,
-      child: AuraPart(id: 'row', child: row),
+      child: AuraPart(id: 'row', child: keyed),
     );
   }
 }

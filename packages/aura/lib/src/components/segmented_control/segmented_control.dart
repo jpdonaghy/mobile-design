@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
+import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../glass/glass.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
@@ -90,82 +91,99 @@ class AuraSegmentedControl extends StatelessWidget {
     // Start-to-end across the row: -1 is the first segment's slot, 1 the last's.
     final AlignmentDirectional thumbAt = AlignmentDirectional(n == 1 ? 0 : -1 + 2 * selected / (n - 1), 0);
 
+    final Widget track = AuraPart.around(
+      id: 'track',
+      builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
+        decoration: drawn
+            ? BoxDecoration(
+                color: colors.surfaces.surface2,
+                borderRadius: BorderRadius.circular(aura.radii.md),
+              )
+            : const BoxDecoration(),
+        child: child,
+      ),
+      child: SizedBox(
+        height: trackHeight,
+        width: double.infinity,
+        child: Padding(
+          padding: EdgeInsets.all(inset),
+          child: AnimatedAlign(
+            alignment: thumbAt,
+            duration: reduceMotion ? Duration.zero : motion.segmentedControlThumb,
+            curve: motion.decelerate,
+            child: FractionallySizedBox(
+              widthFactor: 1 / n,
+              heightFactor: 1,
+              child: AuraPart.around(
+                id: 'thumb',
+                builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
+                  decoration: drawn
+                      ? BoxDecoration(
+                          color: colors.surfaces.paper,
+                          border: Border.all(
+                            color: colors.hairlines.line,
+                            width: spacing.segmentedControlThumbBorder,
+                          ),
+                          borderRadius: thumbCorners,
+                          boxShadow: aura.shadows.level1,
+                        )
+                      : const BoxDecoration(),
+                  child: child,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: semanticLabel,
       child: AuraPart.around(
         id: 'frame',
-        child: SizedBox(
-          height: aura.affordance.standardTapTarget,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              AuraPart.around(
-                id: 'track',
-                builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
-                  decoration: drawn
-                      ? BoxDecoration(
-                          color: colors.surfaces.surface2,
-                          borderRadius: BorderRadius.circular(aura.radii.md),
-                        )
-                      : const BoxDecoration(),
-                  child: child,
-                ),
-                child: SizedBox(
-                  height: trackHeight,
-                  width: double.infinity,
-                  child: Padding(
-                    padding: EdgeInsets.all(inset),
-                    child: AnimatedAlign(
-                      alignment: thumbAt,
-                      duration: reduceMotion ? Duration.zero : motion.segmentedControlThumb,
-                      curve: motion.decelerate,
-                      child: FractionallySizedBox(
-                        widthFactor: 1 / n,
-                        heightFactor: 1,
-                        child: AuraPart.around(
-                          id: 'thumb',
-                          builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
-                            decoration: drawn
-                                ? BoxDecoration(
-                                    color: colors.surfaces.paper,
-                                    border: Border.all(
-                                      color: colors.hairlines.line,
-                                      width: spacing.segmentedControlThumbBorder,
-                                    ),
-                                    borderRadius: thumbCorners,
-                                    boxShadow: aura.shadows.level1,
-                                  )
-                                : const BoxDecoration(),
-                            child: child,
+        // One Tab stop for the whole control; the arrow keys, Home and End choose a segment.
+        child: AuraGroupKeys(
+          layout: AuraGroupLayout.row,
+          onMove: (AuraGroupMove move) {
+            final int? to = auraGroupTarget(from: selected, move: move, count: n, wrap: true);
+            if (to != null) onChange(segments[to].id);
+          },
+          child: AuraFocusable(
+            enabled: true,
+            builder: (BuildContext context, bool focusVisible) => SizedBox(
+              height: aura.affordance.standardTapTarget,
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  AuraFocusRing(
+                    visible: focusVisible,
+                    borderRadius: BorderRadius.circular(aura.radii.md),
+                    child: track,
+                  ),
+                  // The segments overlay the track, inside its inset, so each share is (W - 2 x inset) / n.
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: Row(
+                      children: <Widget>[
+                        for (final AuraSegmentedControlSegment segment in segments)
+                          Expanded(
+                            child: _Segment(
+                              segment: segment,
+                              selected: segment.id == value,
+                              height: trackHeight - 2 * inset,
+                              corners: thumbCorners,
+                              onTap: () => onChange(segment.id),
+                            ),
                           ),
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                ),
+                ],
               ),
-              // The segments overlay the track, inside its inset, so each share is (W - 2 x inset) / n.
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: inset),
-                child: Row(
-                  children: <Widget>[
-                    for (final AuraSegmentedControlSegment segment in segments)
-                      Expanded(
-                        child: _Segment(
-                          segment: segment,
-                          selected: segment.id == value,
-                          height: trackHeight - 2 * inset,
-                          corners: thumbCorners,
-                          onTap: () => onChange(segment.id),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -198,7 +216,7 @@ class _Segment extends StatelessWidget {
     return AuraPart.around(
       id: 'segment',
       child: AuraPressable(
-        // Pointer and assistive taps only, until the control has keys of its own.
+        // The control is the one Tab stop.
         focusable: false,
         onTap: onTap,
         treatment: AuraPressTreatment.tint,

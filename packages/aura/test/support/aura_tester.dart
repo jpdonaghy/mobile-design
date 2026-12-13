@@ -180,6 +180,18 @@ extension AuraPartRects on AuraPartRegistry {
   Rect operator [](String id) => rectOf(id) ?? (throw TestFailure('no part "$id" was drawn'));
 }
 
+/// A page where Tab moves focus as it does in an app: the app's own shortcuts and actions, and
+/// a place outside the Tab order that holds the focus first, so the first Tab lands on the first
+/// control in [child]. A new [key] starts again from the top.
+Widget tabPage(Widget child, {Key? key}) => Shortcuts(
+  key: key,
+  shortcuts: WidgetsApp.defaultShortcuts,
+  child: Actions(
+    actions: WidgetsApp.defaultActions,
+    child: Focus(autofocus: true, skipTraversal: true, child: child),
+  ),
+);
+
 /// Draws keyboard focus for the rest of this test, whatever was last used. Focus is otherwise
 /// drawn only after a key (focus-and-keyboard.md, When focus is shown).
 void showKeyboardFocus() {

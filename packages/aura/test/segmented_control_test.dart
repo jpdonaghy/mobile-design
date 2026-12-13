@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'support/glass_shot.dart';
 
 void _noop(String _) {}
@@ -106,6 +107,42 @@ void main() {
     );
     expect(find.bySemanticsLabel('Views'), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('keys: one Tab stop, arrows and Home/End choose, ring after a key', (tester) async {
+    final List<String> got = <String>[];
+    Widget app(String v, {Widget? after}) => tabPage(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[_control(_three, v, onChange: got.add), ?after],
+      ),
+    );
+    final Widget next = Focus(child: const SizedBox(width: 10, height: 10));
+    await pumpAura(tester, app('board', after: next));
+    bool ringed() => tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible;
+    expect(ringed(), isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(ringed(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    expect(got, <String>['map', 'list', 'list', 'map']);
+    got.clear();
+    await pumpAura(tester, app('map', after: next));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    expect(got, <String>['list'], reason: 'goes round; End on the selected segment calls nothing');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(ringed(), isFalse, reason: 'the next Tab leaves the control');
+    got.clear();
+    await pumpAura(tester, app('list', after: next), direction: TextDirection.rtl);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect(got, <String>['map'], reason: 'Right goes the way it points, toward the start in rtl');
   });
 
   testWidgets('bad input throws', (tester) async {

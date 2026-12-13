@@ -1143,11 +1143,12 @@
     },
     {
       "id": "range-picker-keyboard",
-      "status": "candidate",
+      "status": "folded",
       "components": [
         "range-picker"
       ],
-      "question": "The range picker and the keyboard: only a screen reader's increase and decrease move it (as built), or its handles take focus, show the ring and move with the arrow keys"
+      "question": "The range picker and the keyboard: only a screen reader's increase and decrease move it (as built), or its handles take focus, show the ring and move with the arrow keys",
+      "into": "focus-every-control"
     },
     {
       "id": "range-picker-lg",
@@ -1733,7 +1734,7 @@
         "multi-select-sheet",
         "date-picker"
       ],
-      "question": "At 200% text a sheet's title, search and footer can take the whole of a half-height sheet: the date sheet shows a row and a half of days, and the multi-select sheet shows no rows and its button runs about 24 off the bottom until the sheet is pulled up. Leave it, or a sheet whose fixed parts do not leave room for its body opens at the next height up"
+      "question": "At 200% text a sheet's title, search and footer can take the whole of a half-height sheet. As built now, a rest they do not fit in grows to hold them and one row, so the multi-select sheet's button stays on screen; a rest they just fit in stays, so on a small phone the list can show 12 of a row, and the date sheet still shows a row and a half of days. Keep it, or a sheet whose fixed parts leave little room for its body opens at the next height up"
     },
     {
       "id": "week-picker-clear-row",
@@ -1972,7 +1973,7 @@
     },
     {
       "id": "tabs-arrow-keys",
-      "status": "open",
+      "status": "decided",
       "batch": 20,
       "topic": "Tabs",
       "components": [
@@ -1994,9 +1995,9 @@
       "suggest": "choose",
       "reason": "Radio rows and the segmented control already choose as the arrows move. Tabs would be the only one that waits.",
       "folds": [],
-      "pick": null,
+      "pick": "choose",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "tabs-swipe",
@@ -3018,7 +3019,9 @@
       ],
       "suggest": "yes",
       "reason": "The foundation asks for it. A text button and a chip could not take focus, so five components drew their own and about fifteen could not be reached by keys.",
-      "folds": [],
+      "folds": [
+        "range-picker-keyboard"
+      ],
       "pick": "yes",
       "note": "Asked in conversation, with the hardening plan.",
       "decided": "2026-12-12"
@@ -3488,7 +3491,66 @@
         "sheet",
         "sheet-actions"
       ],
-      "question": "On a screen under about 600 tall, a sheet's head and two stacked buttons do not fit its lowest rest: leave it, let that rest grow to hold them, or let the footer scroll with the list"
+      "question": "On a screen under about 600 tall, a sheet's head and two stacked buttons did not fit its lowest rest. As built now, a rest that cannot hold them grows to hold them and one row of the list; a rest that can hold them stays, however little it leaves the list. Keep it; make every rest leave one row (a multi select sheet with search then opens a little taller); or let the footer scroll with the list"
+    },
+    {
+      "id": "select-menu-check-place",
+      "status": "candidate",
+      "components": [
+        "select-menu"
+      ],
+      "question": "The select menu's check: only the chosen row makes room for it, so that row's label is cut 28 sooner than the others (its spec, as built), or every row keeps its place, as the select panel does"
+    },
+    {
+      "id": "row-box-pill-corners",
+      "status": "candidate",
+      "components": [
+        "focus-and-keyboard",
+        "select-panel",
+        "select-menu"
+      ],
+      "question": "On the pill radius scale a row's box is fully round, for the focus ring and for the select panel's chosen fill (as built), or 8, as the select panel's spec reads and as the select menu is built"
+    },
+    {
+      "id": "row-height-switch-menu",
+      "status": "candidate",
+      "components": [
+        "switch",
+        "select-menu",
+        "multi-select-sheet"
+      ],
+      "question": "A switch row, a select menu row and Select all are 48 tall at every density (their specs, as built); every other row follows the density (48, 56, 64). Keep them, or let them follow it"
+    },
+    {
+      "id": "row-two-line-metrics",
+      "status": "candidate",
+      "components": [
+        "list-row",
+        "definition-row",
+        "action-sheet",
+        "checkbox",
+        "choice-group",
+        "switch",
+        "multi-select-sheet",
+        "select-panel"
+      ],
+      "question": "A row's second line sits 1 under the first, with 12 above and below the pair (list row, definition row, action sheet), or 2 under it, with 8 above and below (checkbox, choice group, switch, multi select row, select panel). One rule for all, or each as its spec has it"
+    },
+    {
+      "id": "choice-picker-arrows",
+      "status": "candidate",
+      "components": [
+        "choice-picker"
+      ],
+      "question": "The choice picker is a pick one set, yet each row is its own Tab stop and the arrow keys do nothing (as built; its spec is silent). Keep it, or make it one Tab stop the arrows move through, as the choice group is"
+    },
+    {
+      "id": "multi-select-row-line",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet"
+      ],
+      "question": "A multi select row's line runs the sheet's full width (as built), while its spec says the line under Select all is inset as a row's line is. Full width for both, inset for both, or as built"
     }
   ]
 }

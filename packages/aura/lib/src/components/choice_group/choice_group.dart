@@ -1,10 +1,10 @@
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
 import '../field/field.dart';
 import '../focus_and_keyboard/focus_and_keyboard.dart';
+import '../divider/divider.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
 import '../selection_mark/selection_mark.dart';
@@ -13,9 +13,6 @@ import '../selection_option/selection_option.dart';
 /// The gap under the label, and the radio's drop when supporting text shows (choice-group.md:
 /// `s1/2`).
 const double _supportGap = 2;
-
-/// The hairline between rows (choice-group.md, Sizes / Dimensions).
-const double _hairline = 1;
 
 /// A list of three to six answers where exactly one is picked (choice-group.md).
 ///
@@ -85,37 +82,24 @@ class _AuraChoiceGroupState<T extends Object> extends State<AuraChoiceGroup<T>> 
 
   bool _rowEnabled(int i, bool groupEnabled) => groupEnabled && widget.options[i].enabled;
 
-  // Moves by [step] over enabled rows, wrapping; null when there is nowhere else to go.
-  int? _neighbour(int from, int step, bool groupEnabled) {
-    final int n = widget.options.length;
-    for (int k = 1; k < n; k++) {
-      final int i = (from + step * k) % n;
-      if (_rowEnabled(i, groupEnabled)) return i;
-    }
-    return null;
-  }
-
-  KeyEventResult _onKey(int index, bool groupEnabled, KeyEvent event) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
-    final LogicalKeyboardKey key = event.logicalKey;
-    final int? step = key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowRight
-        ? 1
-        : key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowLeft
-        ? -1
-        : null;
-    if (step == null) return KeyEventResult.ignored;
-    final int? next = _neighbour(index, step, groupEnabled);
+  // The arrows choose as they move and go round at the ends; Home and End go to the ends.
+  void _move(int index, bool groupEnabled, AuraGroupMove move) {
+    final int? next = auraGroupTarget(
+      from: index,
+      move: move,
+      count: widget.options.length,
+      enabled: (int i) => _rowEnabled(i, groupEnabled),
+      wrap: true,
+    );
     if (next != null) {
       widget.onChanged?.call(widget.options[next].value);
       _nodes[next].requestFocus();
     }
-    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
     _syncNodes();
-    final aura = context.aura;
     final AuraFieldScope? scope = AuraFieldScope.maybeOf(context);
     final bool groupEnabled = widget.onChanged != null && !(scope?.dependentPending ?? false);
     final bool error = scope?.hasError ?? false;
@@ -154,7 +138,7 @@ class _AuraChoiceGroupState<T extends Object> extends State<AuraChoiceGroup<T>> 
             focusNode: _nodes[i],
             skipTraversal: i != stop,
             onActivate: activate,
-            onKey: (KeyEvent e) => _onKey(i, groupEnabled, e),
+            onMove: (AuraGroupMove move) => _move(i, groupEnabled, move),
           ),
         ),
       );
@@ -162,13 +146,7 @@ class _AuraChoiceGroupState<T extends Object> extends State<AuraChoiceGroup<T>> 
         rows.add(
           AuraPart(
             id: 'hairline',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: _hairline,
-                width: double.infinity,
-                child: ColoredBox(color: aura.colors.hairlines.line),
-              ),
-            ),
+            child: const AuraDivider(y: 0),
           ),
         );
       }
@@ -202,7 +180,7 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
     required this.focusNode,
     required this.skipTraversal,
     required this.onActivate,
-    required this.onKey,
+    required this.onMove,
   });
 
   final AuraSelectionOption<T> option;
@@ -213,7 +191,7 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
   final FocusNode focusNode;
   final bool skipTraversal;
   final VoidCallback? onActivate;
-  final KeyEventResult Function(KeyEvent) onKey;
+  final ValueChanged<AuraGroupMove> onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -273,10 +251,9 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
           treatment: AuraPressTreatment.tint,
           haptic: AuraPressHaptic.selection,
           enforceMinTapTarget: false,
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onKeyEvent: (FocusNode _, KeyEvent e) => onKey(e),
+          child: AuraGroupKeys(
+            layout: AuraGroupLayout.column,
+            onMove: onMove,
             child: AuraFocusable(
               focusNode: focusNode,
               skipTraversal: skipTraversal,

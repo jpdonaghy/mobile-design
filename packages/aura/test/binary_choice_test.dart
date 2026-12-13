@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'support/aura_tester.dart';
 
 const _yes = AuraBinaryChoiceOption<String>(value: 'yes', label: 'Yes');
@@ -171,5 +173,69 @@ void main() {
       textScale: 2,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keys: one Tab stop, arrows answer, Enter clears, disabled passes', (tester) async {
+    showKeyboardFocus();
+    final List<String?> got = <String?>[];
+    String? value;
+    int page = 0;
+    Widget build({bool enabled = true}) => tabPage(
+      key: ValueKey<int>(page++), // a fresh page, so focus starts above the control again
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _choice(value: value, onChanged: got.add, enabled: enabled),
+          const Focus(child: SizedBox(height: 10)),
+        ],
+      ),
+    );
+    await pumpAura(tester, build());
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(find.byType(AuraFocusRing), findsOneWidget);
+    expect(tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(got, isEmpty, reason: 'no answer: Enter does nothing');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    expect(got, <String?>['no', 'yes']);
+    got.clear();
+    // Tab leaves the control after one stop.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible, isFalse);
+
+    // Chosen: its own key calls nothing, the other answers, Enter clears.
+    value = 'yes';
+    got.clear();
+    await pumpAura(tester, build());
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    expect(got, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(got, <String?>['no', null]);
+
+    // Right to left: the keys swap.
+    value = null;
+    got.clear();
+    await pumpAura(tester, build(), direction: TextDirection.rtl);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    expect(got, <String?>['yes', 'no']);
+
+    // Disabled: no focus, no keys.
+    got.clear();
+    await pumpAura(tester, build(enabled: false));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect(got, isEmpty);
+    expect(tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).visible, isFalse);
   });
 }

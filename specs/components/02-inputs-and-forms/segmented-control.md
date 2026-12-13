@@ -66,10 +66,12 @@ None. Segment count is 2 or 3 (throws otherwise).
 | Unselected | `ink.secondary` (`#26293D` / `#DCDFE9`) | |
 | Selected | `ink.primary` (`#121524` / `#F0F2F6`) | thumb sits behind it |
 | Pressed | | `ink.primary` @ 6% wash clipped to the segment (thumb radius); instant in, 120 ms ease-out out; haptic selection tick |
+| Focused | | Keyboard only: the canonical ring round the track, on the track's radius |
 No disabled state. The control is always controlled.
 
 ## Layout & behaviour
 - Tap a segment: `onChange(segment.id)` (also when already selected).
+- Keys: the control is one Tab stop. Left and Right choose the neighbouring segment, the way they point, and go round at the ends. Down does what the key toward the end does, and Up the other. Home and End choose the first and the last. A key that lands on the selected segment calls nothing. See [Arrow keys inside groups](../00-primitives/focus-and-keyboard.md#arrow-keys-inside-groups).
 - Segment buttons overlay the track; thumb is behind labels.
 - RTL: first segment at the right; thumb offset is mirrored.
 - Validation: 2 or 3 segments, unique non-empty ids, non-empty labels, `value` must match a segment id (all throw).
@@ -102,7 +104,7 @@ In `material: glass` ([glass](../../foundations/glass.md)). Everything above sti
 - **Drag.** The thumb can be dragged along the track. Let go, it glides to the nearest segment and `onChange` fires once, for the segment it lands on.
 - **Tap.** A tap glides the thumb to the segment tapped, however long the press was held. A tap on the selected segment still calls `onChange`.
 - **Motion.** The glass springs replace `segmentedControlThumb`. The label colour follows the lens, so `segmentedControlLabel` is not used.
-- **Keys.** Left and right move the selection one segment, in reading order; Home and End go to the ends.
+- **Keys.** As above. The ring is drawn round the track, and a key sends the lens travelling as a tap does.
 - **Stands in.** As the foundation says. Opaque and reduced motion draw and move the control as above.
 - Ported from the open-source model: the growth of the open thumb. Estimated: the thumb's rest values over a pane.
 

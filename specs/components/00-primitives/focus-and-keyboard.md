@@ -92,12 +92,28 @@ Escape closes the topmost thing that covers the page: a menu, a sheet, an action
 The select menu also closes on Tab. That key stays its own.
 
 ### Arrow keys inside groups
-| Component | Keys | Behaviour |
-|---|---|---|
-| `AuraChoiceGroup` (radio rows), `AuraSelectPanel` | Down/Right = next, Up/Left = previous | Moves to the next **enabled** option, wraps at both ends, **selects it** (radio semantics) and moves focus to it |
-| `AuraTabs` | Left/Right (mirrored in RTL), Home, End | Moves focus only (does not select; Enter/Space selects); clamps at the ends; scrolls the focused tab to centre |
-| `AuraCheckboxGroup` rows | Arrow keys are captured by the row but have no handler (no `onNext`/`onPrevious` are passed) | No effect: each checkbox is its own Tab stop; Space/Enter toggles |
-| `AuraDatePicker`, `AuraWeekPicker` | Arrow keys move focus to the neighbouring day cell (mounting the neighbouring month/week if needed); focus is then scrolled into view | See their specs |
+
+A group the arrow keys move through is one Tab stop, and Tab leaves it. One function reads the keys for every such group (`auraGroupMove`), one finds where a move lands (`auraGroupTarget`), and `AuraGroupKeys` puts the two under a control. No such group reads an arrow key itself. A chord is never the group's: Alt or Command with Left stays the browser's way back, and a key held with Shift is left alone. A grid of days and a time field have keys of their own; see their specs.
+
+- **Side by side** (segments, a two way choice): Left and Right go the way they point, so they swap in right-to-left. Down does what the key toward the end does, and Up the other.
+- **Side by side over the content they choose** (tabs): Left and Right as above. Up and Down are not the group's, so they still scroll the page.
+- **In a column** (radio rows, select rows, a menu's rows): Down is next and Up is previous. Right does what Down does and Left what Up does, whatever the reading direction (candidate `arrow-keys-rtl` asks whether they should follow it).
+- **A value** (a rating, a range's handle): Up and the key toward the end are one more. Down and the key toward the start are one less.
+- Home and End go to the first and the last, or to the least and the most.
+- What cannot be chosen is passed over.
+
+| Component | An arrow | At the ends | Home, End |
+|---|---|---|---|
+| `AuraChoiceGroup`, `AuraSelectPanel` | Chooses the next option and moves focus to it (radio semantics) | Goes round | The first and the last option |
+| `AuraSelectPanel` in a sheet that closes on a pick | Moves focus; Enter or Space picks (candidate `select-panel-arrows`) | Goes round | The first and the last option |
+| `AuraSelectMenu` | Moves focus; Enter or Space picks; Tab closes the menu | Stops. The key is still the menu's, so the page does not scroll | The first and the last option |
+| `AuraSegmentedControl`, flat and glass | Chooses the next segment | Goes round | The first and the last segment |
+| `AuraBinaryChoice` | The key toward the start chooses the first answer, the key toward the end the second. Enter or Space clears the answer, as a tap on it does | Stops | The first and the second answer |
+| `AuraRating` | One star more or less | Stops | None and all of them |
+| `AuraRangePicker` | Moves the handle that has focus one stop. Each handle is a Tab stop | Stops. A handle does not pass the other | The ends of that handle's reach |
+| `AuraTabs` | Left and Right (swapped in right-to-left) move focus only; Enter or Space chooses; the focused tab scrolls to the centre (decision `tabs-arrow-keys` is on the Decide page) | Stops | The first and the last tab |
+| `AuraDatePicker`, `AuraWeekPicker` | Move focus to the neighbouring day cell (mounting the neighbouring month or week if needed); focus is then scrolled into view | See their specs | See their specs |
+| `AuraCheckboxGroup`, `AuraMultiSelectSheet`, `AuraActionSheet`, `AuraActionMenu`, `AuraChoicePicker`, list rows | None. Each row is its own Tab stop; Enter or Space works it | | |
 
 ### Focus order rules
 1. Default order is reading order (the platform's ordered traversal): top to bottom, logical start to end.
@@ -126,7 +142,9 @@ The select menu also closes on Tab. That key stays its own.
 | `AuraDatePicker` / `AuraWeekPicker` day cell | Pill border on the cell shape | `brand.primary` on empty cell; `selection.onIndicator` (light `#F0F2F6` / dark `#121524`) on a filled (selected/endpoint) cell | 1 | 0 (inside the 1 px border slot) | `radius.pill` | focus-visible (traditional highlight mode). Replaces the "today" outline while focused |
 | `AuraTimePicker` segment (hour/minute) | Border on the segment / hero well | `brand.primary` | 1 | 0 | `radius.md - 3` = 11 (hero: `radius.md`) | focus-visible; the focused segment's text is also selected |
 | `AuraTimePicker` AM / PM button | Border inside the button | `brand.primary` | 1 | 0 (inside) | `radius.md - 3` = 11 | focus-visible |
-| `AuraSegmentedControl` | One tab stop for the control; the arrow keys move the choice, as its glass form does. The flat form is not built to this yet (decision `focus-every-control`) | | | | | n/a |
+| `AuraSegmentedControl`, `AuraBinaryChoice` | Canonical ring round the track. The control is one Tab stop and the arrow keys move the choice | `wayfinding.focus` | 2 | 2 (outside) | the track's radius + 2 | focus-visible |
+| `AuraRating` that takes input | Canonical ring round the row of stars. One Tab stop; the arrow keys change the value | `wayfinding.focus` | 2 | 2 (outside) | `radius.sm` + 2 | focus-visible |
+| `AuraRangePicker` handle | Canonical ring round the handle: the selection's round end with the dot in it. Each handle is a Tab stop; the arrow keys move it | `wayfinding.focus` | 2 | 2 (outside that end) | pill | focus-visible |
 | `AuraPageIndicator` mark | Pill with wash and ring | `brand.primary` border, `brand.soft` fill | 2 | 0 | `radius.pill` | focus-visible; mark target is 48 square (standard density) |
 | `AuraTabs` tab | Outline box inside the tab, from its top to the bar's top (rail height - bar thickness) | `selection.outline` (light `#121524` / dark `#F0F2F6`); transparent when idle | `s1 / 2` = 2 | 0 | `radius.sm` (soft 10) | focus-visible |
 | `AuraActionSheet` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |

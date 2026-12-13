@@ -1,9 +1,9 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
+import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
 import '../search_field/search_field.dart';
@@ -196,22 +196,21 @@ class _AuraSelectPanelState<T extends Object> extends State<AuraSelectPanel<T>> 
 
   FocusNode _node(T value) => _nodes[value] ??= FocusNode(debugLabel: 'AuraSelectPanel row');
 
-  KeyEventResult _onKey(
-    KeyEvent event, {
+  // The arrows go round at the ends; Home and End go to the ends.
+  void _move(
+    AuraGroupMove move, {
     required int index,
     required List<AuraSelectOption<T>> visible,
     required List<bool> enabled,
   }) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
-    final LogicalKeyboardKey key = event.logicalKey;
-    final int? step = key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowRight
-        ? 1
-        : key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowLeft
-        ? -1
-        : null;
-    if (step == null) return KeyEventResult.ignored;
-    final int? next = selectNeighbour(enabled, index, step);
-    if (next == null) return KeyEventResult.handled;
+    final int? next = auraGroupTarget(
+      from: index,
+      move: move,
+      count: enabled.length,
+      enabled: (int i) => enabled[i],
+      wrap: true,
+    );
+    if (next == null) return;
     if (!SelectArrowsMoveFocusOnly.of(context)) widget.onChanged?.call(visible[next].value);
     final FocusNode node = _node(visible[next].value)..requestFocus();
     // In a long list the row comes into view, at the edge it moved toward.
@@ -228,7 +227,6 @@ class _AuraSelectPanelState<T extends Object> extends State<AuraSelectPanel<T>> 
             : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
     }
-    return KeyEventResult.handled;
   }
 
   @override
@@ -310,7 +308,7 @@ class _AuraSelectPanelState<T extends Object> extends State<AuraSelectPanel<T>> 
               focusNode: _node(option.value),
               tabStop: i == stop,
               onActivate: activate,
-              onKey: (KeyEvent e) => _onKey(e, index: i, visible: visible, enabled: enabled),
+              onMove: (AuraGroupMove move) => _move(move, index: i, visible: visible, enabled: enabled),
             );
             // Keyed by value, so a row keeps its state as a search narrows the list.
             rows.add(KeyedSubtree(key: ValueKey<T>(option.value), child: hold(row, shown: i == stop)));

@@ -82,7 +82,7 @@ Elevation (paper-cut lift `k`): the shape is overlaid by 3 unblurred shadow copi
 - **Step guard**: `minStep = T`. If `(stops − 1) > floor(railW / minStep)`, stride = `ceil((stops − 1) / maxSegments)`; keep stops 0, stride, 2·stride, ... and always the last. Value lookups snap to the nearest remaining stop.
 - **Snapping**: value to index = nearest stop by absolute value difference. Two values that snap to one stop are shown one stop apart. Pointer x to index = `round(clamp((x − inset)/railW, 0, 1) × (n − 1))`.
 - **Pointer down** anywhere on the rail (opaque): in range mode the nearer thumb is chosen by index distance (low wins ties), becomes the dragged thumb, jumps to the pressed stop and `onChangeStart` fires. In single mode the one thumb jumps. Pointer move updates the dragged thumb; up or cancel ends the drag and fires `onChangeEnd`.
-- **Constraints**: low index in [0, high−1]; high index in [low+1, n−1]. `onChanged((low, high))` emits snapped stop values on every change. Haptic selection tick only when the stop index changes.
+- **Constraints**: low index in [0, high−1]; high index in [low+1, n−1]. `onChanged((low, high))` emits snapped stop values on every change. Haptic selection tick only when the stop index changes: a drag or a key ticks once for each change of stop, and an assistive step does not.
 - **Tags**: each is centred over its thumb and clamped within the width; if the low and high tags (plus 2·`s1` gap) would overlap, they are pushed apart equally by the overlap, re-clamped to 0..W (shifting the other if one hits an edge).
 - **Ruler**: shown when `showStopLabels` or an `anchor` exists; labels only for stops with a label (anchor label replaces the stop's own label).
 - `showReadouts: false` removes readouts and their 8 gap.
@@ -96,7 +96,8 @@ No animation: thumbs, selection and tags jump to the stop; the drag lift is inst
 - Each thumb: slider node, enabled unless disabled; label = `"<label or 'Range'> <startLabel | endLabel>"`; value = `format(stop)`; increment/decrement move one stop (value announced as `format` of next/prev, clamped) and also fire `onChangeStart` then `onChangeEnd`, which bracket a drag or one assistive step; hit box 44×44.
 - Tags are excluded from semantics (the thumb speaks the value).
 - Colour is not the only cue: the selection is also a wider pill with labelled values.
-- Adjustment is by assistive increment and decrement actions on the slider nodes only. There is no arrow-key handler.
+- Keys: each handle is a Tab stop, the low one first. Up and the key toward the end move the focused handle one stop up; Down and the key toward the start move it one stop down. Home and End take it to the ends of its reach: a handle does not pass the other. Each press is one step, bracketed by `onChangeStart` and `onChangeEnd` as an assistive step is, and it ticks as a drag does. A key does nothing while a finger holds a handle. Disabled, the handles take no focus. Flat and glass alike. See [Arrow keys inside groups](../00-primitives/focus-and-keyboard.md#arrow-keys-inside-groups).
+- Focus: keyboard focus draws the canonical ring round the handle, as a pill. The handle is the selection's round end with the dot in it (`T` across), so the ring stands 2 clear of that end. Round the dot alone it would lie on the selection, in the selection's own colour, and not be seen. In glass the ring goes round the lens where the lens is drawn larger than that end, open on its way to a stop.
 
 ## Glass
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
+import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../icon/icon.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
@@ -107,6 +108,15 @@ class _AuraBinaryChoiceState<T> extends State<AuraBinaryChoice<T>> {
     cb(_selected == index ? null : o.value);
   }
 
+  // A key for an answer; the one already chosen calls nothing.
+  void _move(AuraGroupMove move) {
+    final ValueChanged<T?>? cb = widget.onChanged;
+    if (cb == null) return;
+    final bool second = move == AuraGroupMove.next || move == AuraGroupMove.last;
+    if (_selected == (second ? 1 : 0)) return;
+    cb((second ? widget.secondOption : widget.firstOption).value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final aura = context.aura;
@@ -173,6 +183,8 @@ class _AuraBinaryChoiceState<T> extends State<AuraBinaryChoice<T>> {
                   enabled: enabled,
                   borderColor: border,
                   onTap: _tap,
+                  onMove: enabled ? _move : null,
+                  onClear: enabled && selected != null ? () => widget.onChanged!(null) : null,
                 ),
                 SizedBox(height: spacing.s1),
                 _Lane(text: errorShown ? widget.errorText : null),
@@ -264,6 +276,8 @@ class _Control extends StatelessWidget {
     required this.enabled,
     required this.borderColor,
     required this.onTap,
+    required this.onMove,
+    required this.onClear,
   });
 
   final String first;
@@ -275,6 +289,8 @@ class _Control extends StatelessWidget {
   final bool enabled;
   final Color borderColor;
   final ValueChanged<int> onTap;
+  final ValueChanged<AuraGroupMove>? onMove;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +315,7 @@ class _Control extends StatelessWidget {
         child: AuraPart.around(
           id: 'segment',
           child: AuraPressable(
-            // Pointer and assistive taps only, until the control has keys of its own.
+            // The control is one Tab stop, held by the AuraFocusable round the track.
             focusable: false,
             onTap: () => onTap(i),
             disabled: !enabled,
@@ -337,7 +353,7 @@ class _Control extends StatelessWidget {
       );
     }
 
-    final Widget body = AuraPart.around(
+    final Widget track = AuraPart.around(
       id: 'segmented-control',
       builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
         decoration: BoxDecoration(
@@ -394,6 +410,17 @@ class _Control extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+
+    final Widget body = AuraGroupKeys(
+      layout: AuraGroupLayout.row,
+      onMove: onMove,
+      child: AuraFocusable(
+        enabled: enabled,
+        onActivate: onClear,
+        builder: (BuildContext context, bool focusVisible) =>
+            AuraFocusRing(visible: focusVisible, borderRadius: BorderRadius.circular(radius), child: track),
       ),
     );
 

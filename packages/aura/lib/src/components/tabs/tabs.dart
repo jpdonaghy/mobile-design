@@ -184,29 +184,15 @@ class _AuraTabsState extends State<AuraTabs> {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final String? focused = _focusedId;
     if (focused == null) return KeyEventResult.ignored;
-    final HardwareKeyboard keyboard = HardwareKeyboard.instance;
-    if (keyboard.isControlPressed ||
-        keyboard.isMetaPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isShiftPressed) {
-      return KeyEventResult.ignored;
-    }
-    final int last = widget.items.length - 1;
-    final int at = _indexOf(focused);
-    final int forward = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
-    final LogicalKeyboardKey key = event.logicalKey;
-    final int? target = key == LogicalKeyboardKey.arrowRight
-        ? at + forward
-        : key == LogicalKeyboardKey.arrowLeft
-        ? at - forward
-        : key == LogicalKeyboardKey.home
-        ? 0
-        : key == LogicalKeyboardKey.end
-        ? last
-        : null;
-    if (target == null) return KeyEventResult.ignored;
-    final int clamped = target.clamp(0, last);
-    if (clamped != at) _nodeFor(widget.items[clamped].id).requestFocus();
+    final AuraGroupMove? move = auraGroupMove(
+      event.logicalKey,
+      layout: AuraGroupLayout.strip,
+      direction: Directionality.of(context),
+    );
+    if (move == null) return KeyEventResult.ignored;
+    // It stops at the ends, and the key is still the tabs'.
+    final int? target = auraGroupTarget(from: _indexOf(focused), move: move, count: widget.items.length);
+    if (target != null) _nodeFor(widget.items[target].id).requestFocus();
     return KeyEventResult.handled;
   }
 

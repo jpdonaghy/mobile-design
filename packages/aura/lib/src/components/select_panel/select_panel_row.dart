@@ -30,7 +30,7 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
     required this.focusNode,
     required this.tabStop,
     required this.onActivate,
-    required this.onKey,
+    required this.onMove,
   });
 
   final AuraSelectOption<T> option;
@@ -48,7 +48,7 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
   final VoidCallback? onActivate;
 
   /// The arrow keys, while this row has focus.
-  final KeyEventResult Function(KeyEvent event) onKey;
+  final ValueChanged<AuraGroupMove> onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -204,10 +204,9 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
       onTap: onActivate,
       child: AuraPart.around(
         id: 'option-row',
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onKeyEvent: (FocusNode _, KeyEvent event) => onKey(event),
+        child: AuraGroupKeys(
+          layout: AuraGroupLayout.column,
+          onMove: onMove,
           child: AuraFocusable(
             focusNode: focusNode,
             enabled: enabled,

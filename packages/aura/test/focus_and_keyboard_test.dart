@@ -169,6 +169,36 @@ void main() {
     expect(behind, 1);
   });
 
+  test('an arrow key is read by how its group lies, and a move passes over what cannot be chosen', () {
+    AuraGroupMove? read(LogicalKeyboardKey key, AuraGroupLayout layout, [TextDirection direction = TextDirection.ltr]) =>
+        auraGroupMove(key, layout: layout, direction: direction);
+    // Side by side, Left and Right go the way they point; in a column Right is always next.
+    expect(read(LogicalKeyboardKey.arrowRight, AuraGroupLayout.row), AuraGroupMove.next);
+    expect(read(LogicalKeyboardKey.arrowRight, AuraGroupLayout.row, TextDirection.rtl), AuraGroupMove.previous);
+    expect(read(LogicalKeyboardKey.arrowDown, AuraGroupLayout.row, TextDirection.rtl), AuraGroupMove.next);
+    expect(read(LogicalKeyboardKey.arrowRight, AuraGroupLayout.column, TextDirection.rtl), AuraGroupMove.next);
+    // Over the content they choose, Up and Down stay the page's.
+    expect(read(LogicalKeyboardKey.arrowDown, AuraGroupLayout.strip), isNull);
+    expect(read(LogicalKeyboardKey.arrowLeft, AuraGroupLayout.strip, TextDirection.rtl), AuraGroupMove.next);
+    // A value rises with Up and with the key toward the end.
+    expect(read(LogicalKeyboardKey.arrowUp, AuraGroupLayout.value), AuraGroupMove.next);
+    expect(read(LogicalKeyboardKey.arrowLeft, AuraGroupLayout.value, TextDirection.rtl), AuraGroupMove.next);
+    expect(read(LogicalKeyboardKey.home, AuraGroupLayout.column), AuraGroupMove.first);
+    expect(read(LogicalKeyboardKey.keyA, AuraGroupLayout.row), isNull);
+
+    // Of four, the second and the fourth cannot be chosen.
+    int? land(int from, AuraGroupMove move, {bool wrap = false}) =>
+        auraGroupTarget(from: from, move: move, count: 4, enabled: (int i) => i.isEven, wrap: wrap);
+    expect(land(0, AuraGroupMove.next), 2);
+    expect(land(2, AuraGroupMove.next), isNull, reason: 'it stops at the end');
+    expect(land(2, AuraGroupMove.next, wrap: true), 0, reason: 'or goes round when asked');
+    expect(land(0, AuraGroupMove.previous, wrap: true), 2);
+    expect(land(0, AuraGroupMove.last), 2);
+    expect(land(2, AuraGroupMove.last), isNull, reason: 'already there');
+    expect(land(-1, AuraGroupMove.previous), 2, reason: 'with nothing focused, a step back starts from the end');
+    expect(land(-1, AuraGroupMove.next), 0);
+  });
+
   testWidgets('every kind of tappable control is reached by Tab and worked by Enter', (WidgetTester tester) async {
     final Map<String, Widget Function(VoidCallback tap)> controls = <String, Widget Function(VoidCallback)>{
       'a tappable card': (VoidCallback tap) =>
@@ -204,17 +234,9 @@ void main() {
       await pumpAura(
         tester,
         // Keyed, so each control starts from a page that has just taken focus.
-        Shortcuts(
+        tabPage(
           key: ValueKey<String>(control.key),
-          shortcuts: WidgetsApp.defaultShortcuts,
-          child: Actions(
-            actions: WidgetsApp.defaultActions,
-            child: Focus(
-              autofocus: true,
-              skipTraversal: true,
-              child: SizedBox(width: 360, child: control.value(() => taps++)),
-            ),
-          ),
+          SizedBox(width: 360, child: control.value(() => taps++)),
         ),
       );
       await tester.pump();

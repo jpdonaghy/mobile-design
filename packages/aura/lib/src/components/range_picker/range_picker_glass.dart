@@ -34,17 +34,22 @@ const double _catchTime = 0.25;
 /// A thumb this open or less is shut: another thumb's open lens sees it beneath as its dot.
 const double _shut = 0.01;
 
-/// The field lets the track's swell follow the press spring past open by this much at most; the
-/// track is painted here, so it repeats the field's arithmetic.
+/// The field lets the track's swell, and a lens, follow the press spring past open by this much at
+/// most; the track is painted here and the focus ring follows the lens, so they repeat the field's
+/// arithmetic.
 const double _swellOvershoot = 1.15;
+
+/// The field draws a lens shut past closed by this much at most, as its spring settles.
+const double _lensUndershoot = -0.12;
 
 /// The finger holding a thumb: which one, where it is along the rail (logical, from the start
 /// edge), and whether it has moved since it pressed.
 typedef RangeGlassHand = ({RangeRailPiece piece, double x, bool moved});
 
 /// One frame of the glass rail: where the thumbs stand (logical, from the start edge; null with
-/// one thumb), and the field to lay out in the track's place.
-typedef RangeGlassFrame = ({double? lowX, double highX, Widget field});
+/// one thumb), each thumb's lens as drawn (for the focus ring to go round), and the field to lay
+/// out in the track's place.
+typedef RangeGlassFrame = ({double? lowX, double highX, Size? lowLens, Size highLens, Widget field});
 
 /// Moves the thumbs and builds the lens field; [builder] lays the frame out as the picker's rail.
 class RangeGlassRail extends StatefulWidget {
@@ -327,7 +332,20 @@ class _RangeGlassRailState extends State<RangeGlassRail> with SingleTickerProvid
       restFrost: 1,
       restStrength: 0,
     );
-    return widget.builder(context, (lowX: _single ? null : _low.x.x, highX: _high.x.x, field: field));
+    // A lens as the field draws it: the dot grown by how open it is, a little past either end
+    // while its spring settles.
+    Size lens(RangeRailPiece piece) {
+      final double p = _thumb(piece).open.x.clamp(_lensUndershoot, _swellOvershoot);
+      return Size(dot + 2 * grow.dx * p, dot + 2 * grow.dy * p);
+    }
+
+    return widget.builder(context, (
+      lowX: _single ? null : _low.x.x,
+      highX: _high.x.x,
+      lowLens: _single ? null : lens(RangeRailPiece.lowThumb),
+      highLens: lens(RangeRailPiece.highThumb),
+      field: field,
+    ));
   }
 }
 

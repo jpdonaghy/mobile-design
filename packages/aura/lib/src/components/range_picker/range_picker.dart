@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
+import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../glass/glass.dart';
 import '../kicker/kicker.dart';
 import '../paper/paper.dart';
@@ -352,13 +353,27 @@ class _AuraRangePickerState extends State<AuraRangePicker> {
     _report(next, model);
   }
 
-  /// An assistive step of one stop, bracketed like a drag so a caller that commits on
-  /// [AuraRangePicker.onChangeEnd] hears it.
-  void _step((int?, int) next, _Model model) {
+  /// An assistive step of one stop, or a key's move, bracketed like a drag so a caller that
+  /// commits on [AuraRangePicker.onChangeEnd] hears it. A key ticks as a drag does on a change of
+  /// stop.
+  void _step((int?, int) next, _Model model, {bool tick = false}) {
     if (next == (model.low, model.high)) return;
     widget.onChangeStart?.call();
+    if (tick) unawaited(HapticFeedback.selectionClick());
     _report(next, model);
     widget.onChangeEnd?.call();
+  }
+
+  /// A key on a focused handle (range-picker.md, Accessibility: Keys): one kept stop up or down,
+  /// or to an end of the stops [first]..[last] it may take, as one change. Nothing while a finger
+  /// drags, and nothing past an end.
+  void _key(AuraGroupMove move, _Model model, RangeRailPiece piece, int first, int last) {
+    if (_pointer != null) return;
+    final bool low = piece == RangeRailPiece.lowThumb;
+    final int at = low ? model.low! : model.high;
+    final int? to = auraGroupTarget(from: at - first, move: move, count: last - first + 1);
+    if (to == null) return;
+    _step(low ? (first + to, model.high) : (model.low, first + to), model, tick: true);
   }
 
   void _report((int?, int) stops, _Model model) {
@@ -502,9 +517,11 @@ class _AuraRangePickerState extends State<AuraRangePicker> {
       return widget.showStopLabels ? widget.stops[model.kept[j]].label : null;
     }
 
+    // Keyed, so a handle keeps its focus when the rail keeps more or fewer stops.
     Widget thumb(RangeRailPiece piece) => RangeRailSlot(
+      key: ValueKey<RangeRailPiece>(piece),
       piece: piece,
-      child: _thumb(aura, model, piece, track, glass: glass != null),
+      child: _thumb(aura, model, piece, track, glass: glass),
     );
 
     Widget tag(RangeRailPiece piece, int stop) => RangeRailSlot(
@@ -607,8 +624,12 @@ class _AuraRangePickerState extends State<AuraRangePicker> {
   }
 
   /// One thumb: its hit box, which carries the slider's semantics, with the dot at its centre. In
-  /// glass the dot is the field's lens, and the hit box is empty.
-  Widget _thumb(AuraThemeData aura, _Model model, RangeRailPiece piece, double track, {bool glass = false}) {
+  /// glass the dot is the field's lens, and the hit box holds only the focus ring, round the lens
+  /// as [glass] has it on this frame.
+  ///
+  /// Each thumb is its own Tab stop, and the arrow keys, Home and End move it (range-picker.md,
+  /// Accessibility: Keys). Its focus is inside the slider's node, so it joins that node.
+  Widget _thumb(AuraThemeData aura, _Model model, RangeRailPiece piece, double track, {RangeGlassFrame? glass}) {
     final AuraColors colors = aura.colors;
     final AuraPaperLift lift = aura.shadows.paper.lift;
     final bool low = piece == RangeRailPiece.lowThumb;
@@ -630,6 +651,7 @@ class _AuraRangePickerState extends State<AuraRangePicker> {
         : _dragging == piece
         ? lift.selected
         : lift.card;
+    final Size? lens = glass == null ? null : (low ? glass.lowLens : glass.highLens);
 
     return Semantics(
       container: true,
@@ -641,25 +663,48 @@ class _AuraRangePickerState extends State<AuraRangePicker> {
       decreasedValue: enabled ? _format(model.values[down]) : null,
       onIncrease: enabled ? () => _step(moved(up), model) : null,
       onDecrease: enabled ? () => _step(moved(down), model) : null,
-      child: AuraPart.around(
-        id: 'hit-box',
-        // The hit box draws nothing of its own.
-        child: glass
-            ? const SizedBox.expand()
-            : Center(
-                child: AuraPart(
-                  id: 'thumb-dot',
-                  child: SizedBox.square(
-                    dimension: dot,
-                    child: _sheet(
-                      aura,
-                      enabled ? colors.brand.ink : colors.surfaces.surface,
-                      k,
-                      rtl: model.rtl,
-                    ),
-                  ),
+      child: AuraGroupKeys(
+        layout: AuraGroupLayout.value,
+        // The reach of this handle: it never passes the other (Constraints).
+        onMove: enabled
+            ? (AuraGroupMove move) => _key(move, model, piece, toward(0), toward(model.n - 1))
+            : null,
+        child: AuraFocusable(
+          enabled: enabled,
+          builder: (BuildContext context, bool focusVisible) => AuraPart.around(
+            id: 'hit-box',
+            // The hit box draws nothing of its own. The ring goes round the handle, never round
+            // the hit box: the selection's round end, which the dot sits in, or the lens where
+            // glass draws it larger. Round the dot alone it would lie on the selection, in the
+            // selection's own colour, and not be seen.
+            child: Center(
+              child: AuraFocusRing(
+                visible: focusVisible,
+                borderRadius: BorderRadius.circular(aura.radii.pill),
+                child: SizedBox(
+                  width: math.max(track, lens?.width ?? 0),
+                  height: math.max(track, lens?.height ?? 0),
+                  child: lens != null
+                      ? null
+                      : Center(
+                          child: AuraPart(
+                            id: 'thumb-dot',
+                            child: SizedBox.square(
+                              dimension: dot,
+                              child: _sheet(
+                                aura,
+                                enabled ? colors.brand.ink : colors.surfaces.surface,
+                                k,
+                                rtl: model.rtl,
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
               ),
+            ),
+          ),
+        ),
       ),
     );
   }

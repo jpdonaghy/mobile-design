@@ -88,7 +88,7 @@ Rows with support or a trailing label top-align text, trailing column and check;
 - Order is source order; option values must be unique (asserted), non-empty list, and `value` (if set) must be one of them.
 - Search: filters case-insensitively by `label`, `description` and `searchTerms` (substring), after trimming the query. Not searched: supporting lines, section labels. Search shows only for more than 10 source options and when `search` copy is provided; if it disappears the query is cleared.
 - Section headers: shown when `sectionLabel` changes from the previous visible row (options should be grouped contiguously).
-- Keyboard: Enter/Space activate the row. Arrow Down/Right = next enabled option, Up/Left = previous, wrapping at the ends. Arrow movement SELECTS (calls `onChanged`) and moves focus. One tab stop for the whole group: the selected enabled row, else the first enabled row.
+- Keyboard: Enter/Space activate the row. Arrow Down/Right = next enabled option, Up/Left = previous, wrapping at the ends; Home and End go to the first and the last enabled option. Arrow movement SELECTS (calls `onChanged`) and moves focus. One tab stop for the whole group: the selected enabled row, else the first enabled row. See [Arrow keys inside groups](../00-primitives/focus-and-keyboard.md#arrow-keys-inside-groups).
 - Tap on the selected row calls `onReselect`; on another enabled row calls `onChanged(value)`.
 - Panel is a column (min size); the sheet provides scrolling. RTL and text scaling supported (rows grow; no fixed height).
 

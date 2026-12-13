@@ -81,6 +81,7 @@ Part ids, back to front: `row-container`, `question`, `required-mark`, `segmente
 ## Layout & behaviour
 - Controlled: `selectedValue` null, first or second option value; any other value reads as unanswered.
 - Tap unselected segment: `onChanged(option.value)`. Tap selected segment: `onChanged(null)`.
+- Keys: the control is one Tab stop, and keyboard focus draws the canonical ring round it, on its radius. The key toward the start chooses the first answer and the key toward the end the second: Left and Right the way they point, Up as the first, Down as the second, Home and End the same. A key for the answer already chosen calls nothing. Enter or Space clears the answer, as a tap on it does; with no answer they do nothing. Disabled, it takes no focus. See [Arrow keys inside groups](../00-primitives/focus-and-keyboard.md#arrow-keys-inside-groups).
 - First option at logical start, second at end (RTL mirrors, pill included).
 - The pill remembers the last selected side, so when deselected it fades in place instead of sliding.
 - Haptic: selection tick on touch-down.

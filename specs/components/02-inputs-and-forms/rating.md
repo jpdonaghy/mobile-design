@@ -64,6 +64,7 @@ Part ids, back to front: `row`, `cell`, `press-layer`, `glyph`. The press wash i
 ## Layout & behaviour
 - Tapping star N reports `onChanged(N)` (1-based). Tapping the star that equals the current value does nothing; there is no way to clear to 0 by tapping.
 - Whole control is one adjustable node; individual stars are not exposed.
+- Keys, input only: the control is one Tab stop, and keyboard focus draws the canonical ring round the row of stars, on `radius.sm`. Up and the key toward the end are one star more; Down and the key toward the start are one less. Home is none and End is all of them. It stops at both ends. The keys do what the increase and decrease actions do, so they reach 0, which a tap cannot. See [Arrow keys inside groups](../00-primitives/focus-and-keyboard.md#arrow-keys-inside-groups).
 - RTL: row mirrors (first star at the logical start).
 
 ## Motion

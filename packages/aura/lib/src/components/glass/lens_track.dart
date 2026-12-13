@@ -797,24 +797,18 @@ class _AuraLensTrackState extends State<AuraLensTrack> with SingleTickerProvider
     if (event is KeyUpEvent || !_enabled) return KeyEventResult.ignored;
     final AuraLensTrackGeometry? g = _geometry;
     if (g == null) return KeyEventResult.ignored;
-    final LogicalKeyboardKey key = event.logicalKey;
-    final int n = widget.count;
-    // Home and End go to the ends, in reading order.
-    if (key == LogicalKeyboardKey.home || key == LogicalKeyboardKey.end) {
-      final int to = key == LogicalKeyboardKey.home ? 0 : n - 1;
-      if (to != _selected) _choose(to);
-      return KeyEventResult.handled;
-    }
-    int step = 0;
-    if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.arrowDown) step = g.rtl ? -1 : 1;
-    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowUp) step = g.rtl ? 1 : -1;
-    if (key == LogicalKeyboardKey.arrowDown) step = 1;
-    if (key == LogicalKeyboardKey.arrowUp) step = -1;
-    if (step == 0) return KeyEventResult.ignored;
+    // Left and Right go the way they point, Home and End to the ends, and a step past an end
+    // goes round.
+    final AuraGroupMove? move = auraGroupMove(
+      event.logicalKey,
+      layout: AuraGroupLayout.row,
+      direction: g.rtl ? TextDirection.rtl : TextDirection.ltr,
+    );
+    if (move == null) return KeyEventResult.ignored;
     // A key sends the lens travelling as a click does. Held down, each repeat gives the lens
     // a new place to go, and it turns towards it without stopping.
-    final int next = (_selected + step + n) % n;
-    _choose(next);
+    final int? next = auraGroupTarget(from: _selected, move: move, count: widget.count, wrap: true);
+    if (next != null) _choose(next);
     return KeyEventResult.handled;
   }
 

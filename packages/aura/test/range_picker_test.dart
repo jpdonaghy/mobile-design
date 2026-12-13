@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:aura/src/components/range_picker/range_picker_logic.dart';
 import 'package:aura/src/components/range_picker/range_picker_rail.dart';
 import 'package:flutter/semantics.dart';
@@ -458,6 +460,8 @@ void main() {
         isSlider: true,
         hasEnabledState: true,
         isEnabled: true,
+        isFocusable: true,
+        hasFocusAction: true,
         hasIncreaseAction: true,
         hasDecreaseAction: true,
       ),
@@ -469,6 +473,98 @@ void main() {
     await tester.pump();
     expect(log, <String>['start', '150-300', 'end']);
     handle.dispose();
+  });
+
+  testWidgets('keys: each handle is a Tab stop, moved one stop at a time within its reach', (
+    WidgetTester tester,
+  ) async {
+    final List<String> log = <String>[];
+    final FocusNode after = FocusNode();
+    addTearDown(after.dispose);
+    // A new page each time, with a stop after the picker.
+    Widget page({bool disabled = false}) => tabPage(
+      key: UniqueKey(),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          SizedBox(width: 320, child: _Holder(log: log, disabled: disabled)),
+          Focus(focusNode: after, child: const SizedBox.square(dimension: 10)),
+        ],
+      ),
+    );
+    List<bool> rings() => <bool>[
+      for (final AuraFocusRing ring in tester.widgetList<AuraFocusRing>(find.byType(AuraFocusRing))) ring.visible,
+    ];
+    // Each key's changes, then the log cleared.
+    Future<List<String>> press(LogicalKeyboardKey key) async {
+      log.clear();
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+      return List<String>.of(log);
+    }
+
+    final AuraPartRegistry parts = await pumpAuraParts(tester, page());
+    await tester.pump();
+    final Rect dot = parts['thumb-dot'], tag = parts['value-tag'];
+    expect(await press(LogicalKeyboardKey.tab), isEmpty);
+    expect(rings(), <bool>[true, false], reason: 'the low handle first, ringed after a key');
+    expect(
+      tester.getRect(find.byType(AuraFocusRing).first),
+      Rect.fromCircle(center: dot.center, radius: parts['selection-pill'].height / 2),
+      reason: "round the selection's round end, which the dot sits in, not round the hit box",
+    );
+    expect(<Rect>[parts['thumb-dot'], parts['value-tag']], <Rect>[dot, tag], reason: 'focus moves nothing');
+
+    // The low handle, from 100 of 100-300.
+    expect(await press(LogicalKeyboardKey.arrowRight), <String>['start', '150-300', 'end']);
+    expect(await press(LogicalKeyboardKey.arrowLeft), <String>['start', '100-300', 'end']);
+    expect(await press(LogicalKeyboardKey.home), <String>['start', '0-300', 'end']);
+    expect(await press(LogicalKeyboardKey.arrowLeft), isEmpty, reason: 'at an end a key calls nothing');
+    expect(await press(LogicalKeyboardKey.end), <String>['start', '250-300', 'end'], reason: 'one below the high');
+    expect(await press(LogicalKeyboardKey.arrowUp), isEmpty);
+
+    // The high handle.
+    await press(LogicalKeyboardKey.tab);
+    expect(rings(), <bool>[false, true]);
+    expect(await press(LogicalKeyboardKey.end), <String>['start', '250-500', 'end']);
+    expect(await press(LogicalKeyboardKey.arrowRight), isEmpty);
+    expect(await press(LogicalKeyboardKey.home), <String>['start', '250-300', 'end'], reason: 'one above the low');
+    expect(await press(LogicalKeyboardKey.arrowDown), isEmpty);
+    await press(LogicalKeyboardKey.tab);
+    expect([rings(), after.hasFocus], [<bool>[false, false], true], reason: 'Tab leaves the picker');
+
+    // Right to left: the low handle, on the right, comes first, and Left is up.
+    await pumpAuraParts(tester, page(), direction: TextDirection.rtl);
+    await tester.pump();
+    await press(LogicalKeyboardKey.tab);
+    expect(rings(), <bool>[true, false]);
+    expect(await press(LogicalKeyboardKey.arrowLeft), <String>['start', '150-300', 'end']);
+    expect(await press(LogicalKeyboardKey.arrowRight), <String>['start', '100-300', 'end']);
+
+    // Disabled, Tab passes it by and the keys do nothing.
+    await pumpAuraParts(tester, page(disabled: true));
+    await tester.pump();
+    expect(await press(LogicalKeyboardKey.tab), isEmpty);
+    expect([rings(), after.hasFocus], [<bool>[false, false], true]);
+
+    // In glass the handle is the field's lens: a key moves it to the stop. Shut, the lens is no
+    // larger than the selection's round end, so the ring stays there (20, the track's height);
+    // it follows the lens as it opens on the way.
+    await pumpGlass(tester, page());
+    await tester.pump();
+    await press(LogicalKeyboardKey.tab);
+    final Finder ring = find.byType(AuraFocusRing).first;
+    expect(tester.getSize(ring), const Size.square(20));
+    expect(await press(LogicalKeyboardKey.arrowRight), <String>['start', '150-300', 'end']);
+    double widest = 0;
+    for (int f = 0; f < 60; f++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      widest = math.max(widest, tester.getSize(ring).width);
+    }
+    expect(widest, greaterThan(20), reason: 'the ring follows the lens open');
+    final Rect rail = tester.getRect(find.byType(RangeRailLayout));
+    expect(tester.getCenter(ring).dx, closeTo(rail.left + 10 + 3 * 30, 0.5));
+    expect(tester.getSize(ring), within(distance: 0.01, from: const Size.square(20)), reason: 'closed again');
   });
 
   testWidgets('at 200% text the stack grows and nothing overlaps', (WidgetTester tester) async {

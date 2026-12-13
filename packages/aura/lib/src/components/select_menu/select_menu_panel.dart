@@ -156,19 +156,16 @@ class _SelectMenuPanelState<T extends Object> extends State<SelectMenuPanel<T>> 
       if (event is KeyDownEvent) widget.onClose();
       return KeyEventResult.handled;
     }
-    final int last = widget.options.length;
-    final int? at = _focused;
-    final (int?, bool)? to = switch (key) {
-      LogicalKeyboardKey.arrowDown => (_step(at ?? -1, 1), true),
-      LogicalKeyboardKey.arrowUp => (_step(at ?? last, -1), false),
-      LogicalKeyboardKey.home => (_step(-1, 1), false),
-      LogicalKeyboardKey.end => (_step(last, -1), true),
-      _ => null,
-    };
-    if (to == null) return KeyEventResult.ignored;
+    final AuraGroupMove? move = auraGroupMove(key, layout: AuraGroupLayout.column);
+    if (move == null) return KeyEventResult.ignored;
     // At an end the key is still the menu's: it stops there and the page does not scroll.
-    final (int? row, bool down) = to;
-    if (row != null) _focus(row, down: down);
+    final int? row = auraGroupTarget(
+      from: _focused ?? -1,
+      move: move,
+      count: widget.options.length,
+      enabled: _enabled,
+    );
+    if (row != null) _focus(row, down: move == AuraGroupMove.next || move == AuraGroupMove.last);
     return KeyEventResult.handled;
   }
 
