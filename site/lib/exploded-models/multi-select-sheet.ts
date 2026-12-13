@@ -98,8 +98,8 @@ const multiSelectSheet: Model = {
 
     // Down the sheet: 8 and the grabber; the head, 12 over and under its title and subtitle; below
     // it 12, the failure when there is one and 12 more, the search, 12, the chips; the body, 12 in,
-    // the Select all row and the rows; the footer, a 1 line, then 20 over the commit button's 48, 8, Cancel's 48
-    // and 12 under it.
+    // the Select all row and the rows; the footer, a 1 line, then 12 over the commit button's 48, 8, Cancel's 48
+    // and 24 under it.
     const grab: Rect = { x: (W - 32) / 2, y: 8, w: 32, h: 4 };
     const headY = 12;
     const titleY = headY + 12;
@@ -117,19 +117,19 @@ const multiSelectSheet: Model = {
     const row1Y = headerY + 48;
     const rowH = 8 + 24 + 2 + 20 + 2 + 20 + 8;
     const row2Y = row1Y + rowH;
-    const footY = H - (1 + 20 + 48 + 8 + 48 + 12);
+    const footY = H - (1 + 12 + 48 + 8 + 48 + 24);
     /** What the body shows of a box: none of it past the footer. */
     const shows = (y: number, h: number) => y + h <= footY;
     const clip = (y: number, h: number) => Math.max(0, Math.min(h, footY - y));
 
-    // The head: the title, the subtitle under it, and Close, a 36 circle in a 48 tap area at the
-    // end, lifted so the circle's top meets the title's.
+    // The head: the title, the subtitle under it, and Close, a 44 circle in a 48 tap area at the
+    // end, centred where a 36 one would stand.
     const title = 'Approve timecards';
     const subtitle = 'Week of 1 December';
     const titleW = env.text(title, 24, 700, -0.24);
     const subW = env.text(subtitle, 16, 400);
     const close: Rect = { x: W - pad - 48, y: titleY - 6, w: 48, h: 48 };
-    const circle: Rect = { x: close.x + 6, y: titleY, w: 36, h: 36 };
+    const circle: Rect = { x: close.x + 2, y: titleY - 4, w: 44, h: 44 };
 
     // The Select all row, 48 tall: the checkbox in the rows' column, centred on the row, the label
     // 12 after it where the rows' labels start, the count 8 after the label, and Clear at the end,
@@ -272,7 +272,7 @@ const multiSelectSheet: Model = {
     // The footer's two buttons, full width. Saving, the commit button keeps its fill at 60% and
     // shows its spinner in place of the label; Cancel takes the disabled look.
     const btnW = W - 2 * pad;
-    const commitY = footY + 1 + 20;
+    const commitY = footY + 1 + 12;
     const cancelY = commitY + 48 + 8;
     const md = env.radius('md');
     const commitPaint: Piece['paint'] = {
@@ -395,19 +395,19 @@ const multiSelectSheet: Model = {
         level: at.title,
         ...close,
         r: 0,
-        anchor: { x: circle.x + circle.w, y: circle.y + 18 },
+        anchor: { x: circle.x + circle.w, y: circle.y + 22 },
         paint: {
           kind: 'group',
           bits: [
-            { ...circle, r: 18, paint: saving ? { kind: 'box', fill: v('surfaces-surface2'), ring: { w: 1, color: v('hairlines-line') } } : { kind: 'box', ring: { w: 1, color: v('hairlines-line-strong') } } },
-            { x: circle.x + 9, y: circle.y + 9, w: 18, h: 18, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v(saving ? 'ink-quaternary' : 'ink-primary') } },
+            { ...circle, r: 22, paint: { kind: 'box', fill: v('surfaces-surface2') } },
+            { x: circle.x + 12, y: circle.y + 12, w: 20, h: 20, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v(saving ? 'ink-quaternary' : 'ink-primary') } },
           ],
         },
         context: ['surface'],
         frame: { x: close.x - 40, y: headY - 4, w: W - close.x + 52, h: headEnd - headY + 8 },
         dims: [
           { kind: 'h', id: 'close.tap', label: 'Tap area', token: 'standardTapTarget', x1: close.x, x2: close.x + 48, ya: close.y, yb: close.y, edge: close.y, side: 'above' },
-          { kind: 'v', id: 'close.circle', label: 'Circle', token: 'button sm', y1: circle.y, y2: circle.y + 36, xa: circle.x, xb: circle.x, edge: close.x, side: 'start' },
+          { kind: 'v', id: 'close.circle', label: 'Circle', y1: circle.y, y2: circle.y + 44, xa: circle.x, xb: circle.x, edge: close.x, side: 'start' },
           { kind: 'h', id: 'close.end', label: 'End padding', token: 'padScreen', x1: W - pad, x2: W, ya: close.y + 48, yb: close.y + 48, edge: close.y + 48, side: 'below' },
         ],
       },
@@ -832,7 +832,7 @@ const multiSelectSheet: Model = {
         frame: { x: -8, y: footY + 6, w: W + 16, h: H - footY + 2 },
         dims: [
           { kind: 'v', id: 'primary.height', label: 'Height', token: 'controlH', y1: commitY, y2: commitY + 48, xa: W - pad, xb: W - pad, edge: W - pad, side: 'end' },
-          { kind: 'v', id: 'primary.top', label: 'Top padding', token: 's5', y1: footY + 1, y2: commitY, xa: pad, xb: pad, edge: pad, side: 'start' },
+          { kind: 'v', id: 'primary.top', label: 'Top padding', token: 's3', y1: footY + 1, y2: commitY, xa: pad, xb: pad, edge: pad, side: 'start' },
           { kind: 'r', id: 'primary.corner', label: 'Corner', token: 'radius.md', x: pad, y: commitY, r: md },
         ],
       },
@@ -852,7 +852,7 @@ const multiSelectSheet: Model = {
         dims: [
           { kind: 'v', id: 'secondary.gap', label: 'Gap above', token: 's2', y1: commitY + 48, y2: cancelY, xa: W - pad, xb: W - pad, edge: W - pad, side: 'end' },
           { kind: 'v', id: 'secondary.height', label: 'Height', token: 'controlH', y1: cancelY, y2: cancelY + 48, xa: pad, xb: pad, edge: pad, side: 'start' },
-          { kind: 'v', id: 'secondary.bottom', label: 'Bottom padding', token: 's3', y1: cancelY + 48, y2: H, xa: pad, xb: pad, edge: pad, side: 'start' },
+          { kind: 'v', id: 'secondary.bottom', label: 'Bottom padding', token: 's6', y1: cancelY + 48, y2: H, xa: pad, xb: pad, edge: pad, side: 'start' },
           { kind: 'in', id: 'secondary.border', label: 'Border', x1: pad + btnW - 1, x2: pad + btnW, y: cancelY + 24 },
         ],
       },

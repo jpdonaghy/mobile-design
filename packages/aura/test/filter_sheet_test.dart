@@ -272,7 +272,10 @@ String? _focused() {
   if (box != null) return box.label;
   final AuraField? field = c.findAncestorWidgetOfExactType<AuraField>();
   if (field != null) return field.label;
-  return c.findAncestorWidgetOfExactType<FilterSheetReset>()?.label;
+  final FilterSheetReset? reset = c.findAncestorWidgetOfExactType<FilterSheetReset>();
+  if (reset != null) return reset.label;
+  // Close: the header's own pressable, named by its spoken label.
+  return c.findAncestorWidgetOfExactType<AuraPressable>()?.semanticLabel;
 }
 
 /// Every label in the order a screen reader reads them.
@@ -410,8 +413,8 @@ void main() {
         );
         expect(footer.right - results.right, spacing.padScreen, reason: 'footer side padding, end');
         expect(results.left - reset.right, 12, reason: 's3 from Reset to the results button');
-        expect(results.top - footer.top, 20, reason: 'footer top s5');
-        expect(footer.bottom - results.bottom, 12, reason: 'footer bottom s3');
+        expect(results.top - footer.top, 12, reason: 'footer top s3');
+        expect(footer.bottom - results.bottom, 24, reason: 'footer bottom s6');
         expect(reset.center.dy, results.center.dy, reason: "Reset centred on the button's height");
         expect(
           reset.width,
@@ -469,10 +472,10 @@ void main() {
       final Rect footer = parts['footer'], reset = parts['reset'], results = parts['results'];
       expect(results.left - footer.left, 20);
       expect(footer.right - results.right, 20, reason: 'the button takes the whole width');
-      expect(results.top - footer.top, 20);
+      expect(results.top - footer.top, 12);
       expect(reset.top - results.bottom, 8, reason: 's2 under the button');
       expect(reset.center.dx, closeTo(results.center.dx, 0.01), reason: 'centred');
-      expect(footer.bottom - reset.bottom, 12);
+      expect(footer.bottom - reset.bottom, 24);
       final RenderParagraph label = tester.renderObject(find.text('Reset filters'));
       expect(label.didExceedMaxLines, isFalse, reason: 'Reset is not cut');
       expect(parts['caption'].height, 40, reason: 'the caption grows with the text');

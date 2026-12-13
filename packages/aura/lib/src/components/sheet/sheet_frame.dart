@@ -88,7 +88,8 @@ class AuraSheetFrame extends StatelessWidget {
   /// Size to the content, up to the height given.
   final bool fitContent;
 
-  /// Drops the body's `s3` top and bottom inset, for rows that carry their own.
+  /// Drops the body's `s3` top and bottom inset, for rows that carry their own. With no footer,
+  /// `s6` (or the safe area) still stands under the last row.
   final bool flushBody;
 
   /// Uniform padding round the frame; null is none.
@@ -104,8 +105,14 @@ class AuraSheetFrame extends StatelessWidget {
     final double safeBottom = MediaQuery.paddingOf(context).bottom;
     final bool hasFooter = footer != null;
     final double bodyInset = flushBody ? 0 : spacing.s3;
-    // The safe area joins the body's bottom inset when there is no footer to carry it.
-    final double bodyBottom = bodyInset + (hasFooter ? 0 : safeBottom);
+    // With no footer to carry the safe area, the body's foot does: added to the default inset; a
+    // flush body keeps `s6` under its last row, or the safe area where that is more (sheet.md,
+    // Sizes / Dimensions: Body inset; Bottom safe area, no footer).
+    final double bodyBottom = hasFooter
+        ? bodyInset
+        : flushBody
+        ? math.max(spacing.s6, safeBottom)
+        : bodyInset + safeBottom;
 
     Widget pass(BuildContext context, bool drawn, Widget child) => child;
 
@@ -164,8 +171,9 @@ class AuraSheetFrame extends StatelessWidget {
       ),
     );
 
-    // The line lies on the footer's top edge, the actions `s5` under it; toasts rise above both
-    // (sheet.md, Sizes / Dimensions: Footer line; Accessibility).
+    // The line lies on the footer's top edge, the actions `s3` under it and `s6` (or the safe
+    // area) under them; toasts rise above both (sheet.md, Sizes / Dimensions: Footer line, Footer
+    // padding; Accessibility).
     final Widget? foot = !hasFooter
         ? null
         : AuraToastObstruction(
@@ -179,9 +187,9 @@ class AuraSheetFrame extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsetsDirectional.fromSTEB(
                         spacing.padScreen,
-                        spacing.s5,
+                        spacing.s3,
                         spacing.padScreen,
-                        math.max(spacing.s3, safeBottom),
+                        math.max(spacing.s6, safeBottom),
                       ),
                       child: footer,
                     ),

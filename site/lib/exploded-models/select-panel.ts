@@ -108,8 +108,8 @@ const selectPanel: Model = {
 
     // Down the sheet: 8 and the grabber; the head, 12 over and under its title and subtitle; the
     // body, 12 in from its top, holds the panel: the search box and 8, then the heading with 16
-    // over it and 4 under, then the rows. The footer: a 1 line, 20, the message lane and its 8, the
-    // button, 12.
+    // over it and 4 under, then the rows. The footer: a 1 line, 12, the message lane and its 8, the
+    // button, 24.
     const grab: Rect = { x: (W - 32) / 2, y: 8, w: 32, h: 4 };
     const headY = 12;
     const titleY = headY + 12;
@@ -119,8 +119,8 @@ const selectPanel: Model = {
     const searchEnd = searchY + 48;
     const headingY = searchEnd + 8 + 16;
     const rowsY = headingY + 20 + 4;
-    const footY = H - (1 + 20 + 20 + 8 + 48 + 12);
-    const msgY = footY + 1 + 20;
+    const footY = H - (1 + 12 + 20 + 8 + 48 + 24);
+    const msgY = footY + 1 + 12;
     const btnY = msgY + 20 + 8;
     const btnEnd = btnY + 48;
     // With nothing found, the message stands under the search box, the gutter all round it.
@@ -128,14 +128,14 @@ const selectPanel: Model = {
     const emptyText = 'No policies match your search.';
     const emptyW = env.text(emptyText, 16, 400);
 
-    // The head: the title, tight as its style is, the subtitle under it, and Close, a 36 circle
-    // whose top meets the title's, in a 48 tap area at the end.
+    // The head: the title, tight as its style is, the subtitle under it, and Close, a 44 circle
+    // centred where a 36 one would stand, in a 48 tap area at the end.
     const titleText = 'Time off policy';
     const subText = 'You can change it later';
     const titleW = env.text(titleText, 24, 700, -0.24);
     const subW = env.text(subText, 16, 400);
     const close: Rect = { x: W - pad - 48, y: titleY - 6, w: 48, h: 48 };
-    const circle: Rect = { x: close.x + 6, y: titleY, w: 36, h: 36 };
+    const circle: Rect = { x: close.x + 2, y: titleY - 4, w: 44, h: 44 };
 
     // The search box, drawn whole: its well, the magnifier in its 48 slot, and the hint; with a
     // search typed, the words and the clear button at the end.
@@ -340,19 +340,19 @@ const selectPanel: Model = {
         level: at.title,
         ...close,
         r: 0,
-        anchor: { x: circle.x + circle.w, y: circle.y + 18 },
+        anchor: { x: circle.x + circle.w, y: circle.y + 22 },
         paint: {
           kind: 'group',
           bits: [
-            { ...circle, r: 18, paint: { kind: 'box', ring: { w: 1, color: v('hairlines-line-strong') } } },
-            { x: circle.x + 9, y: circle.y + 9, w: 18, h: 18, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v('ink-primary') } },
+            { ...circle, r: 22, paint: { kind: 'box', fill: v('surfaces-surface2') } },
+            { x: circle.x + 12, y: circle.y + 12, w: 20, h: 20, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v('ink-primary') } },
           ],
         },
         context: ['surface'],
         frame: { x: close.x - 36, y: headY - 8, w: W - close.x + 44, h: headEnd - headY + 16 },
         dims: [
           { kind: 'h', id: 'close.area', label: 'Tap area', x1: close.x, x2: close.x + 48, ya: close.y, yb: close.y, edge: close.y, side: 'above' },
-          { kind: 'h', id: 'close.circle', label: 'Circle', x1: circle.x, x2: circle.x + 36, ya: circle.y + 36, yb: circle.y + 36, edge: close.y + 48, side: 'below' },
+          { kind: 'h', id: 'close.circle', label: 'Circle', x1: circle.x, x2: circle.x + 44, ya: circle.y + 44, yb: circle.y + 44, edge: close.y + 48, side: 'below' },
           { kind: 'h', id: 'close.side', label: 'Side padding', token: 'padScreen', x1: close.x + 48, x2: W, ya: close.y + 48, yb: close.y + 48, edge: close.y + 48, side: 'below', level: 1 },
         ],
       },
@@ -677,7 +677,7 @@ const selectPanel: Model = {
         context: ['surface', 'primary'],
         frame: band(footY - 10, btnEnd + 14),
         dims: [
-          { kind: 'v', id: 'status-line.top', label: 'Top padding', token: 's5', y1: footY + 1, y2: msgY, xa: pad, xb: pad, edge: pad, side: 'start' },
+          { kind: 'v', id: 'status-line.top', label: 'Top padding', token: 's3', y1: footY + 1, y2: msgY, xa: pad, xb: pad, edge: pad, side: 'start' },
           { kind: 'v', id: 'status-line.line', label: 'Line height', token: 'bodySmall 14/20', y1: msgY, y2: msgY + 20, xa: W - pad, xb: W - pad, edge: W - pad, side: 'end' },
           { kind: 'v', id: 'status-line.under', label: 'Over button', token: 's2', y1: msgY + 20, y2: btnY, xa: pad, xb: pad, edge: pad, side: 'start' },
         ],
@@ -704,7 +704,7 @@ const selectPanel: Model = {
         frame: band(msgY - 10, H + 14),
         dims: [
           { kind: 'v', id: 'primary.height', label: 'Height', token: 'controlH', y1: btnY, y2: btnEnd, xa: W - pad, xb: W - pad, edge: W - pad, side: 'end' },
-          { kind: 'v', id: 'primary.bottom', label: 'Bottom padding', token: 's3', y1: btnEnd, y2: H, xa: pad, xb: pad, edge: pad, side: 'start' },
+          { kind: 'v', id: 'primary.bottom', label: 'Bottom padding', token: 's6', y1: btnEnd, y2: H, xa: pad, xb: pad, edge: pad, side: 'start' },
           { kind: 'h', id: 'primary.side', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: btnEnd, yb: btnEnd, edge: H, side: 'below' },
           { kind: 'r', id: 'primary.corner', label: 'Corner', token: 'radius.md', x: pad, y: btnY, r: md },
         ],

@@ -327,8 +327,12 @@ SheetPaneState _pane(WidgetTester tester, [int index = 0]) =>
     tester.state<SheetPaneState>(find.byType(SheetPane).at(index));
 
 /// The close button in the head of frame [index].
-Finder _close(WidgetTester tester, [int index = 0]) =>
-    find.descendant(of: find.byType(AuraSheetFrame).at(index), matching: find.byType(AuraButton)).first;
+Finder _close(WidgetTester tester, [int index = 0]) => find
+    .descendant(
+      of: find.descendant(of: find.byType(AuraSheetFrame).at(index), matching: find.byType(AuraSheetHeader)),
+      matching: find.byType(AuraPressable),
+    )
+    .last;
 
 // ---------------------------------------------------------------------------------------------
 
@@ -383,11 +387,11 @@ void main() {
         expect(body.left, surface.left, reason: 'blocks span the full width');
         expect(body.width, surface.width);
         expect(tester.getRect(find.byType(AuraDefinitionRow).first).top - body.top, 12, reason: 'body inset s3');
-        // The line lies where the body ends, the sheet's full width; the actions sit s5 under it.
+        // The line lies where the body ends, the sheet's full width; the actions sit s3 under it.
         expect(line, Rect.fromLTWH(surface.left, body.bottom, surface.width, 1), reason: '1 px, full width');
         expect(footer.top, line.bottom, reason: 'the footer is not part of the scroll');
-        expect(primary.top - footer.top, 20, reason: 'footer top padding s5');
-        expect(footer.bottom - secondary.bottom, 12, reason: 'footer bottom padding s3');
+        expect(primary.top - footer.top, 12, reason: 'footer top padding s3');
+        expect(footer.bottom - secondary.bottom, 24, reason: 'footer bottom padding s6');
         expect(secondary.left - footer.left, spacing.padScreen, reason: 'footer start padding');
         expect(footer.right - primary.right, spacing.padScreen, reason: 'footer end padding');
         expect(footer.bottom, surface.bottom);
@@ -413,10 +417,12 @@ void main() {
       }
     });
 
-    testWidgets('flush body drops the body inset', (WidgetTester tester) async {
+    testWidgets('flush body drops the body inset; with no footer s6 stands under the last row', (
+      WidgetTester tester,
+    ) async {
       final AuraPartRegistry parts = await _pumpInPlace(tester, _flush());
       expect(tester.getRect(find.byType(AuraActionSheetRow).first).top, parts.rectOf('body')!.top);
-      expect(parts.rectOf('body')!.bottom, tester.getRect(find.byType(AuraActionSheetRow).last).bottom);
+      expect(parts.rectOf('body')!.bottom - tester.getRect(find.byType(AuraActionSheetRow).last).bottom, 24);
     });
 
     testWidgets('pinned subject has no padding; below head is padded start, end and top', (
@@ -492,7 +498,7 @@ void main() {
       showAuraSheet<void>(host, barrierLabel: 'Close details', builder: (_) => _detented(AuraSheetDetent.half));
       await tester.pumpAndSettle();
       final Rect button = tester.getRect(find.byType(AuraButton).last);
-      expect(800 - button.bottom, 34, reason: 'max(s3, safe area) under the footer');
+      expect(800 - button.bottom, 34, reason: 'max(s6, safe area) under the footer');
       Navigator.of(host).pop();
       await tester.pumpAndSettle();
 
@@ -723,8 +729,8 @@ void main() {
       expect(surface.height, greaterThan(520 * AuraSheetDetent.peek.fraction), reason: 'peek is raised');
       expect(parts.rectOf('body')!.height, closeTo(AuraSpacing.of(auraDefaultDensity).rowH, 0.01), reason: 'one row');
       expect(footer.bottom, 520, reason: 'the footer is on screen');
-      expect(actions.top - footer.top, 20, reason: 'the footer is whole');
-      expect(footer.bottom - actions.bottom, 12);
+      expect(actions.top - footer.top, 12, reason: 'the footer is whole');
+      expect(footer.bottom - actions.bottom, 24);
 
       await tester.timedDrag(find.text('Family visit'), const Offset(0, 120), const Duration(seconds: 1));
       await tester.pumpAndSettle();
@@ -778,7 +784,7 @@ void main() {
       expect(boxes, hasLength(1));
       final Rect footer = MatrixUtils.transformRect(boxes.single.getTransformTo(null), Offset.zero & boxes.single.size);
       expect(footer.bottom, 800);
-      expect(footer.top, tester.getRect(find.byType(AuraSheetActions)).top - 20 - 1, reason: 's5 and the line');
+      expect(footer.top, tester.getRect(find.byType(AuraSheetActions)).top - 12 - 1, reason: 's3 and the line');
     });
   });
 

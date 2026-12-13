@@ -59,7 +59,7 @@ None. A group is one of two kinds, by what it is given.
 | Caption, options group | The type and colour an `AuraField` draws its label in, so every group in the sheet is labelled alike. `s1` (4) under it before the first row |
 | Rows | `AuraCheckbox` rows, `contained` (the body already pads them): the label only. A 1 px `hairlines.line` (`#DCDFE9` / `#393D50`) under every row but the group's last |
 | One value group | `AuraField` with the caption as its label and `collapseEmptyFoot: true`, holding an `AuraSelectField` |
-| Footer | The sheet's footer slot: `padScreen` at the sides, `s5` (20) above, `s3` (12) below plus the safe area; the sheet's line on its top edge. Reset stays beside the results button, by decision `filter-sheet-reset`: this footer is the one that is not the shared pair |
+| Footer | The sheet's footer slot: `padScreen` at the sides, `s3` (12) above, `s6` (24) below or the safe area if larger; the sheet's line on its top edge. Reset stays beside the results button, by decision `filter-sheet-reset`: this footer is the one that is not the shared pair |
 | Reset | The [text button](../01-buttons/text-button.md)'s label form, `brand` emphasis, with keyboard focus and its ring as the [filter bar](../04-chips-badges-avatars/filter-bar.md)'s Clear; `s2` (8) at its sides. As wide as its label and its sides. It is pulled out by `s2` at the start, so its label starts on the body's column, in line with the captions; its tap area and its washes reach `s2` into the side padding. Centred on the results button's height |
 | Reset → results button | `s3` (12), from Reset's box |
 | Results button | [`AuraButton`](../01-buttons/button.md), `primary`, filling the rest of the row. Its label is `resultsLabel` |

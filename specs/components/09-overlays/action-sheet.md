@@ -52,7 +52,7 @@ Part ids, back to front: `row`, `press-layer`, `focus-ring`, `divider`, `leading
 
 | Option | Rendering |
 |---|---|
-| default | label `ink.primary` (light `#121524` / dark `#F0F2F6`); leading glyph `ink.secondary` (light `#26293D` / dark `#DCDFE9`) |
+| default | label `ink.primary` (light `#121524` / dark `#F0F2F6`); leading glyph `ink.tertiary` (light `#494F60` / dark `#C1C5D0`), quieter than the label (decision `action-sheet-row`) |
 | `destructive` | label and leading glyph `negative.color` (light `#820500` / dark `#FFABA6`) |
 | `iconColor` set, no `icon` | leading becomes a plain filled disc in that color |
 | `iconColor` set, with `icon` | disc in that color, glyph on top in the label color (`ink.primary` or `negative.color`) |
@@ -69,7 +69,7 @@ Part ids, back to front: `row`, `press-layer`, `focus-ring`, `divider`, `leading
 | Surface, top corners, grabber, barrier, safe area | The [sheet](sheet.md)'s, with nothing of its own |
 | Height | The sheet's content fit: as tall as the head and the rows, up to the sheet's limit; the rows scroll inside when they overflow |
 | Head | [AuraSheetHeader](sheet-header.md): `title`, and Close with `closeSemanticLabel` |
-| Body | The sheet's flush body (`flushBody`): the rows meet the head on the sheet's rhythm and run the sheet's full width |
+| Body | The sheet's flush body (`flushBody`): the rows meet the head on the sheet's rhythm and run the sheet's full width. Under the last row the sheet keeps `s6` (24) (see [sheet](sheet.md)) |
 | Row dividers | 1 px `hairlines.line`, margin 0, inset `padScreen` on both sides (gutter held; rows own their vertical insets) |
 
 ### Row
@@ -77,12 +77,12 @@ Part ids, back to front: `row`, `press-layer`, `focus-ring`, `divider`, `leading
 | Part | Value |
 |---|---|
 | Min height | `rowH` (comfortable 56; compact 48; spacious 64) |
-| Content padding | horizontal `padScreen` (comfortable 20; compact 16; spacious 24), vertical `s3` (12) |
+| Content padding | horizontal `padScreen + s1` (comfortable 24; compact 20; spacious 28), so the content stands `s1` inside the dividers; vertical `s3` (12) |
 | Press wash | spans the full row width (through the gutter); content holds the gutter |
-| Leading glyph | 18 (`listRowIcon`) line-art, centered vertically on the first label line (line box = max(scaled label line height 24, 18)) |
+| Leading glyph | 20 (`s5`) line-art, centered vertically on the first label line (line box = max(scaled label line height 24, 20)) |
 | Leading swatch | 36 × 36 circle (`s7` + `s1`), glyph 18 centered; row cross-axis centers (otherwise the row aligns to the top) |
-| Gap leading to text | `s3` (12) |
-| Label | `body` 16/24 · 400 (even leading) in the foreground color; wraps |
+| Gap leading to text | 14 (`s3 + s1/2`) |
+| Label | `label` 16/24 · 500 (even leading) in the foreground color; wraps |
 | Subtitle | `bodySmall` 14/20 · 400, `ink.secondary`; 1 px (`listRowLineGap`) below the label; use sparingly |
 | Gap text to trailing | `s2` (8) |
 | Trailing glyph | 18, `ink.quaternary`, centered on the first label line |

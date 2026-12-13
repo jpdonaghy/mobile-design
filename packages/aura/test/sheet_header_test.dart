@@ -80,7 +80,7 @@ void main() {
     AuraPartRegistry p = await _pump(tester, _variants()[0]);
     expect(p['title'].center.dy, closeTo(p['close'].center.dy, 0.5));
     p = await _pump(tester, _variants()[1]);
-    expect(p['close'].top + 6, closeTo(p['identity'].top, 0.5));
+    expect(p['close'].top + 2, closeTo(p['identity'].top, 0.5));
   });
 
   testWidgets('kicker, title and subtitle gaps are 4', (WidgetTester tester) async {

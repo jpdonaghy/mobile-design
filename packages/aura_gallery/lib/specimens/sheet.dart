@@ -85,7 +85,7 @@ final Specimen specimen = Specimen(
       part: 'primary',
       within: 'footer',
       edge: MeasureEdge.top,
-      token: 'spacing.s5',
+      token: 'spacing.s3',
     ),
     // Under the last button: the quiet one where there are two.
     const SpecimenMeasure.inset(
@@ -94,7 +94,7 @@ final Specimen specimen = Specimen(
       part: 'secondary',
       within: 'footer',
       edge: MeasureEdge.bottom,
-      token: 'spacing.s3',
+      token: 'spacing.s6',
     ),
     const SpecimenMeasure.inset(
       id: 'footer-bottom-alone',
@@ -102,7 +102,7 @@ final Specimen specimen = Specimen(
       part: 'primary',
       within: 'footer',
       edge: MeasureEdge.bottom,
-      token: 'spacing.s3',
+      token: 'spacing.s6',
       variants: <String>['fit-content', 'pinned', 'two-layers'],
     ),
     SpecimenMeasure.corner(

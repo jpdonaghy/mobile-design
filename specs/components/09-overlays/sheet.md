@@ -77,10 +77,10 @@ Snap points are exactly these three. Dragging is continuous between 0.46 and 0.9
 | Head padding | start/end `padScreen` (comfortable 20; compact 16; spacious 24); top `s3` (12); bottom `s3` (12) |
 | Below-head padding | start/end `padScreen`; top `s3` (12); bottom 0 |
 | Body inset (default) | top `s3` (12), bottom `s3` (12) |
-| Body inset (`flushBody`) | top 0, bottom 0 |
+| Body inset (`flushBody`) | top 0, bottom 0 above a footer. With no footer, `s6` (24) stands under the last row, or the device bottom safe-area inset if larger; it is part of what scrolls (decision `flush-sheet-foot`) |
 | Body horizontal padding | none added by the sheet: blocks span the full width and own their gutters |
-| Bottom safe area, no footer | added to the body's bottom inset (device inset, e.g. 34 on a home-indicator phone) |
-| Footer padding | start/end `padScreen`; top `s5` (20), under the line; bottom `s3` (12), or the device bottom safe-area inset if larger |
+| Bottom safe area, no footer | added to the default body's bottom inset (device inset, e.g. 34 on a home-indicator phone). A flush body takes the larger of it and 24, as above |
+| Footer padding | start/end `padScreen`; top `s3` (12), under the line; bottom `s6` (24), or the device bottom safe-area inset if larger (decision `sheet-footer-padding`) |
 | Footer line | 1 px `hairlines.line` (light `#DCDFE9` / dark `#393D50`), the sheet's full width, on the footer's top edge. It takes its own 1 px: the body ends on its top edge and the footer's padding starts under it, so a fitted sheet with a footer is 1 px taller. Always there when there is a footer, whether or not the body scrolls (decision `sheet-footer-line`) |
 | Scroll-edge fade | at the body's top only: height `s7` (32), linear gradient `surfaces.surface` to the same color at 0% alpha |
 | Keyboard | bottom padding of the whole frame = keyboard inset, so the footer rides above the keyboard |
@@ -102,7 +102,7 @@ Content-fit: maximum height = 0.93 × available height. Without `bodySliver` the
 
 ## Layout & behaviour
 - **One scroller.** Callers pass body blocks (a list of widgets) or one `bodySliver` (lazy list), never a scroll view. `body` and `bodySliver` are mutually exclusive.
-- **Footer is not part of the scroll.** Its line lies on the body's bottom edge and its actions sit `s5` (20) under the line, so they read apart from content.
+- **Footer is not part of the scroll.** Its line lies on the body's bottom edge and its actions sit `s3` (12) under the line, with `s6` (24) kept under them, where the screen ends.
 - **Detented body physics:** always scrollable so any vertical drag can move the sheet. **Content-fit body physics:** platform physics; scrolls only if content overflows; short content does not bounce and a downward drag falls through to dismissal.
 - **Content-fit resizing.** When content height changes, the whole surface (head, body, footer) grows or shrinks as one over 240 ms (`motion.sheetResize`) with the `decelerate` curve; under reduced motion it changes at once. Growing reveals the taller frame beneath the rising top edge; shrinking lays the frame out at the animated height so everything travels with the descending edge. A clip of the top corners (radius `radius.lg`, inset by `inset`) is applied while revealing. Changes that arrive every frame (keyboard, nested animations) are tracked directly with no easing.
 - **Footer pinned to the bottom edge** while content-fit is animating (space is placed between content and footer).
@@ -227,7 +227,7 @@ showAuraSheet<void>(
 )
 ```
 
-Neutral equivalent: modal {scrim, the page dim; surface bottom-anchored, top radius 20} > grabber 32x4 > head (20 side padding, 12 vertical) > scroller (12 inset) > footer (20 top, 12 bottom, 20 sides).
+Neutral equivalent: modal {scrim, the page dim; surface bottom-anchored, top radius 20} > grabber 32x4 > head (20 side padding, 12 vertical) > scroller (12 inset) > footer (12 top, 24 bottom, 20 sides).
 
 ## Related
 - [AuraSheetHeader](sheet-header.md), [AuraSheetActions](sheet-actions.md), [AuraActionSheet](action-sheet.md), [AuraConfirmDialog](confirm-dialog.md), [AuraFullScreenModal](full-screen-modal.md)

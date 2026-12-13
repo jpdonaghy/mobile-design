@@ -106,9 +106,9 @@ void main() {
 
       final Rect label = tester.getRect(find.text('Download PDF'));
       final Rect glyph = tester.getRect(find.byType(AuraIcon).first);
-      expect(glyph.size, const Size.square(18));
-      expect(glyph.left - rows.first.left, spacing.padScreen, reason: 'start padding');
-      expect(label.left - glyph.right, spacing.s3, reason: 'glyph to text');
+      expect(glyph.size, const Size.square(20));
+      expect(glyph.left - rows.first.left, spacing.padScreen + spacing.s1, reason: 'start padding');
+      expect(label.left - glyph.right, 14, reason: 'glyph to text');
       expect(glyph.center.dy, rows.first.top + spacing.s3 + 12, reason: 'on the first label line');
     });
   }
@@ -138,7 +138,7 @@ void main() {
     final Rect swatch = parts['leading'];
     final Rect row = tester.getRect(find.byType(AuraActionSheetRow));
     expect(swatch.size, const Size.square(36));
-    expect(swatch.left - row.left, 20);
+    expect(swatch.left - row.left, 24);
     expect(swatch.center.dy, row.center.dy);
     expect(row.height, 60, reason: '36 swatch and 12 above and below');
   });
@@ -153,7 +153,7 @@ void main() {
     await pumpAura(tester, _rows(), direction: TextDirection.rtl, size: const Size(480, 900));
     final Rect row = tester.getRect(find.byType(AuraActionSheetRow).first);
     final Rect glyph = tester.getRect(find.byType(AuraIcon).first);
-    expect(row.right - glyph.right, 20);
+    expect(row.right - glyph.right, 24);
   });
 
   testWidgets('showAuraActionSheet: a picked row gives its id, Close gives null', (WidgetTester tester) async {
@@ -192,7 +192,7 @@ void main() {
 
     expect(await pick(() => find.text('Save as draft')), 'draft');
     expect(
-      await pick(() => find.descendant(of: find.byType(AuraSheetHeader), matching: find.byType(AuraButton))),
+      await pick(() => find.descendant(of: find.byType(AuraSheetHeader), matching: find.byType(AuraPressable))),
       isNull,
     );
   });

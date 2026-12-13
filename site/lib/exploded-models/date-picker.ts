@@ -55,10 +55,10 @@ const datePicker: Model = {
     const dividerY = gridY + rows * cellH + 16;
     const h2Y = dividerY + 1 + 20;
     const footY = h2Y + 24 + 12;
-    const voiceY = footY + 1 + 20;
+    const voiceY = footY + 1 + 12;
     const factY = voiceY + 20 + 8;
     const btnY = factY + 24 + 8;
-    const H = btnY + 48 + 12;
+    const H = btnY + 48 + 24;
     const md = env.radius('md');
 
     // The month: today, a week that is closed, the days past the last one open, and what is picked.
@@ -373,8 +373,8 @@ const datePicker: Model = {
         context: ['surface', 'status-line', 'detail', 'primary'],
         frame: { x: -10, y: footY - 12, w: W + 20, h: H - footY + 24 },
         dims: [
-          { kind: 'v', id: 'footer.padTop', label: 'Top padding', token: 's5', y1: footY + 1, y2: voiceY, xa: 0, xb: pad, edge: 0, side: 'start' },
-          { kind: 'v', id: 'footer.padBottom', label: 'Bottom padding', token: 's3', y1: btnY + 48, y2: H, xa: W - pad, xb: W, edge: W, side: 'end' },
+          { kind: 'v', id: 'footer.padTop', label: 'Top padding', token: 's3', y1: footY + 1, y2: voiceY, xa: 0, xb: pad, edge: 0, side: 'start' },
+          { kind: 'v', id: 'footer.padBottom', label: 'Bottom padding', token: 's6', y1: btnY + 48, y2: H, xa: W - pad, xb: W, edge: W, side: 'end' },
           { kind: 'h', id: 'footer.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: H, yb: btnY + 48, edge: H, side: 'below' },
         ],
       },

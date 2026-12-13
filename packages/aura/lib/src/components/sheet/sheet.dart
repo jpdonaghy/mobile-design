@@ -61,7 +61,8 @@ class AuraSheet extends StatelessWidget {
   final bool fitContent;
 
   /// Drops the body's `s3` top and bottom inset, for rows that carry their own (an action
-  /// sheet's rows). Other content in a flush sheet pads itself by `s3` vertically.
+  /// sheet's rows). Other content in a flush sheet pads itself by `s3` vertically. With no
+  /// footer, `s6` (or the safe area) still stands under the last row.
   final bool flushBody;
 
   /// Uniform inset round the frame; recedes a first sheet when a second layer is present.

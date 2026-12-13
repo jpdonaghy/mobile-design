@@ -53,7 +53,7 @@ final Specimen specimen = Specimen(
       part: 'leading',
       within: 'row',
       edge: MeasureEdge.start,
-      token: 'spacing.padScreen',
+      token: 'spacing.padScreen + s1',
       variants: <String>['default', 'open', 'subtitles', 'destructive', 'swatches'],
     ),
     const SpecimenMeasure.inset(
@@ -62,7 +62,7 @@ final Specimen specimen = Specimen(
       part: 'label',
       within: 'row',
       edge: MeasureEdge.start,
-      token: 'spacing.padScreen',
+      token: 'spacing.padScreen + s1',
       variants: <String>['trailing-icon'],
     ),
     const SpecimenMeasure.gap(
@@ -71,7 +71,7 @@ final Specimen specimen = Specimen(
       from: 'leading',
       to: 'label',
       axis: Axis.horizontal,
-      token: 'spacing.s3',
+      token: 'spacing.s3 + s1/2',
       variants: <String>['default', 'open', 'subtitles', 'destructive', 'swatches'],
     ),
   ],

@@ -85,11 +85,11 @@ const fullScreenModal: Model = {
     const badgeW = 8 + 6 + 5 + badgeLabelW + 8;
     const badgeEnd = badgeX + badgeW;
 
-    // Close: a 36 circle in its 48 tap area at the end, 20 in from the edge.
+    // Close: a 44 circle in its 48 tap area at the end, 20 in from the edge.
     const tapX = W - pad - 48;
     const tapY = rowY - (48 - 36) / 2;
-    const circleX = tapX + 6;
-    const circleY = tapY + 6;
+    const circleX = tapX + 2;
+    const circleY = tapY + 2;
 
     // The body: from under the header to the footer. A note padded 12 over and under and 20 at
     // the sides, then three full-bleed facts of 56, each with its hairline over its foot.
@@ -132,22 +132,20 @@ const fullScreenModal: Model = {
         : text(btn.x, btn.y + 12, 'Save changes', 16, 24, 500, v('brand-ink'), { align: 'center', w: btn.w }),
     ];
 
-    // Close: its tap area, the circle (ringed; unavailable while busy) and the cross; with focus,
+    // Close: its tap area, the circle on its quiet fill and the cross (quiet while busy); with focus,
     // the ring 2 outside it.
     const closeBits: Bit[] = [
       { x: tapX, y: tapY, w: 48, h: 48, r: 0, paint: none },
       {
         x: circleX,
         y: circleY,
-        w: 36,
-        h: 36,
-        r: 18,
-        paint: busy
-          ? { kind: 'box', fill: v('surfaces-surface2'), ring: { w: 1, color: v('hairlines-line') } }
-          : { kind: 'box', ring: { w: 1, color: v('hairlines-line-strong') } },
+        w: 44,
+        h: 44,
+        r: 22,
+        paint: { kind: 'box', fill: v('surfaces-surface2') },
       },
-      { x: circleX + 9, y: circleY + 9, w: 18, h: 18, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v(busy ? 'ink-quaternary' : 'ink-primary') } },
-      ...(focused ? [{ x: circleX - 4, y: circleY - 4, w: 44, h: 44, r: 22, paint: { kind: 'box', ring: { w: 2, color: v('wayfinding-focus') } } } as Bit] : []),
+      { x: circleX + 12, y: circleY + 12, w: 20, h: 20, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v(busy ? 'ink-quaternary' : 'ink-primary') } },
+      ...(focused ? [{ x: circleX - 4, y: circleY - 4, w: 52, h: 52, r: 26, paint: { kind: 'box', ring: { w: 2, color: v('wayfinding-focus') } } } as Bit] : []),
     ];
 
     // How far forward each piece stands. The page lies on the floor. The body stands low, so its
@@ -167,7 +165,7 @@ const fullScreenModal: Model = {
     ];
 
     const closeDims: Dim[] = [
-      { kind: 'h', id: 'close.circle', label: 'Circle', token: 'button sm', x1: circleX, x2: circleX + 36, ya: circleY, yb: circleY, edge: tapY, side: 'above' },
+      { kind: 'h', id: 'close.circle', label: 'Circle', x1: circleX, x2: circleX + 44, ya: circleY, yb: circleY, edge: tapY, side: 'above' },
       ...(focused
         ? [
             { kind: 'in' as const, id: 'close.ring', label: 'Focus ring', token: 's1 / 2', x1: circleX - 4, x2: circleX - 2, y: circleY + 12 },
@@ -292,7 +290,7 @@ const fullScreenModal: Model = {
         w: 48,
         h: 48,
         r: 0,
-        anchor: { x: circleX + 18 + 18 * Math.SQRT1_2, y: circleY + 18 - 18 * Math.SQRT1_2 },
+        anchor: { x: circleX + 22 + 22 * Math.SQRT1_2, y: circleY + 22 - 22 * Math.SQRT1_2 },
         paint: { kind: 'group', bits: closeBits },
         context: ['header'],
         frame: { x: tapX - 44, y: tapY - 22, w: 48 + 44 + pad + 14, h: 48 + 44 },

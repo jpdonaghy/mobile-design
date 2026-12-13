@@ -11,10 +11,18 @@ import '../pressable/pressable.dart';
 /// The leading swatch circle: `s7` + `s1` (action-sheet.md, Sizes / Dimensions: Leading swatch).
 double _swatchSide(AuraSpacing s) => s.s7 + s.s1;
 
-/// The glyph's box on both ends of a row (action-sheet.md: `listRowIcon`).
+/// The leading glyph (action-sheet.md, Sizes / Dimensions: Leading glyph, `s5`).
+double _leadingGlyph(AuraSpacing s) => s.s5;
+
+/// The glyph in the swatch and the trailing glyph (action-sheet.md: Leading swatch, Trailing
+/// glyph, 18, `listRowIcon`).
 double _glyph(AuraSpacing s) => s.listRowIcon;
 
-/// The label's line height, which the first-line glyphs centre on (action-sheet.md: `body` 16/24).
+/// From the leading glyph or swatch to the text: `s3 + s1/2` (action-sheet.md, Sizes /
+/// Dimensions: Gap leading to text).
+double _leadingGap(AuraSpacing s) => s.s3 + s.s1 / 2;
+
+/// The label's line height, which the first-line glyphs centre on (action-sheet.md: `label` 16/24).
 const double _labelLine = 24;
 
 /// One action in a sheet: what the person sees and what comes back when they pick it
@@ -101,12 +109,14 @@ class AuraActionSheetRow extends StatelessWidget {
         ? colors.ink.quaternary
         : destructive
         ? colors.negative.color
-        : colors.ink.secondary;
+        : colors.ink.tertiary;
     final Color subtitleInk = enabled ? colors.ink.secondary : colors.ink.quaternary;
     final Color trailingInk = colors.ink.quaternary;
 
     // The label's line box at the current text size; glyphs centre on it.
-    final double line = math.max(MediaQuery.textScalerOf(context).scale(_labelLine), _glyph(spacing));
+    final double scaledLine = MediaQuery.textScalerOf(context).scale(_labelLine);
+    final double line = math.max(scaledLine, _leadingGlyph(spacing));
+    final double trailingLine = math.max(scaledLine, _glyph(spacing));
     final bool swatch = iconColor != null;
 
     Widget? leading;
@@ -129,10 +139,10 @@ class AuraActionSheetRow extends StatelessWidget {
       leading = AuraPart(
         id: 'leading',
         child: SizedBox(
-          width: _glyph(spacing),
+          width: _leadingGlyph(spacing),
           height: line,
           child: Center(
-            child: AuraIcon(name: icon!, size: _glyph(spacing), color: glyphInk),
+            child: AuraIcon(name: icon!, size: _leadingGlyph(spacing), color: glyphInk),
           ),
         ),
       );
@@ -144,7 +154,7 @@ class AuraActionSheetRow extends StatelessWidget {
       children: <Widget>[
         AuraPart(
           id: 'label',
-          child: Text(label, style: aura.typography.body(color: labelInk)),
+          child: Text(label, style: aura.typography.label(color: labelInk)),
         ),
         if (subtitle != null) ...<Widget>[
           SizedBox(height: spacing.listRowLineGap),
@@ -156,12 +166,14 @@ class AuraActionSheetRow extends StatelessWidget {
       ],
     );
 
+    // The content stands `s1` inside the dividers, which keep `padScreen` (action-sheet.md, Row:
+    // Content padding).
     final Widget content = Padding(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen, vertical: spacing.s3),
+      padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen + spacing.s1, vertical: spacing.s3),
       child: Row(
         crossAxisAlignment: swatch ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: <Widget>[
-          if (leading != null) ...<Widget>[leading, SizedBox(width: spacing.s3)],
+          if (leading != null) ...<Widget>[leading, SizedBox(width: _leadingGap(spacing))],
           Expanded(child: text),
           if (trailingIcon != null) ...<Widget>[
             SizedBox(width: spacing.s2),
@@ -169,7 +181,7 @@ class AuraActionSheetRow extends StatelessWidget {
               id: 'trailing',
               child: SizedBox(
                 width: _glyph(spacing),
-                height: line,
+                height: trailingLine,
                 child: Center(
                   child: AuraIcon(name: trailingIcon!, size: _glyph(spacing), color: trailingInk),
                 ),

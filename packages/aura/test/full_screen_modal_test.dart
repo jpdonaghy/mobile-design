@@ -131,7 +131,7 @@ List<Widget> _blocks() => const <Widget>[
   SizedBox(key: _last, height: 240),
 ];
 
-final Finder _close = find.byWidgetPredicate((Widget w) => w is AuraButton && w.semanticsLabel == 'Close');
+final Finder _close = find.byWidgetPredicate((Widget w) => w is AuraPressable && w.semanticLabel == 'Close');
 const Key _open = ValueKey<String>('open');
 
 /// A small app: a page with a target that opens the page [modal] builds, and reports what it
@@ -368,7 +368,7 @@ void main() {
           body: _requestBody(),
         ),
       );
-      expect(tester.widget<AuraButton>(_close).onPressed, isNull);
+      expect(tester.widget<AuraPressable>(_close).onTap, isNull);
       await _back(tester);
       await _esc(tester);
       expect(find.byType(AuraConfirmDialog), findsNothing);

@@ -53,7 +53,7 @@ Discovery controls (search and filters) are shown only when `options.length > se
 | Kicker | `kicker` 14/20 · 500, `ink.secondary` (`#26293D` / `#DCDFE9`), `s1` (4) above the title, as the sheet header draws it: it wraps |
 | Title | `sheetTitle` 24/28 · 700 (tracking -0.01em), `ink.primary` (`#121524` / `#F0F2F6`) |
 | Subtitle | `body` 16/24 · 400, `ink.secondary` (`#26293D` / `#DCDFE9`), `s1` (4) below the title |
-| Close button | `AuraButton.iconOnly`, `close` glyph, size `sm`; keyboard focus draws the canonical ring (pill, outside, 2 px gap, paint only) |
+| Close button | The [sheet header](../09-overlays/sheet-header.md)'s Close: a filled 44 circle with the `close` glyph; keyboard focus draws the canonical ring (pill, outside, 2 px gap, paint only) |
 | Search | [`AuraSearchField`](search-field.md) (48 high) |
 | Search to chips gap | `s3` (12) |
 | Failure banner to discovery gap | `s3` (12) |

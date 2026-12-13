@@ -90,7 +90,7 @@ All at default density (`comfortable`: `padScreen` 20). `affordance.standardTapT
 | Head min height | 48 |
 | Weekday band container | padding start 20, top 12, end 20, bottom 0; plus 12 (`s3`) below the labels (reserved so month content never collides with them) |
 | Body padding | top 12, bottom 12 (+ safe-area bottom only when there is no footer) |
-| Footer padding | min start 20, top `s5` (20), end 20, bottom `s3` (12), plus safe area |
+| Footer padding | The [sheet](../09-overlays/sheet.md)'s: min start 20, top `s3` (12), end 20, bottom `s6` (24), or the safe area if larger |
 | Footer stack gaps | the shared footer's: `s2` (8) under the voice line and under the fact row |
 
 ### Head

@@ -4,8 +4,6 @@ import { none, v, type Bit, type Model, type Piece, type Solo } from '../explode
 const CROSS = 'M6 6l12 12M18 6L6 18';
 const SHARE = 'M12 15V4M8 8l4-4 4 4M6 12v7h12v-7';
 
-/** A share of a token, as the press wash is written. */
-const share = (name: string, pct: number) => `color-mix(in srgb, ${v(name)} ${pct}%, transparent)`;
 
 /** The top of a sheet with every slot filled, as the spec's numbers have it at the comfortable
     density across the specimen's 420: a small label with a compact badge beside it, the title,
@@ -46,6 +44,9 @@ const sheetHeader: Model = {
     const tap = 48;
     const circle = 36;
     const lift = (tap - circle) / 2;
+    // Close is a 44 circle (s8 + s1) in the same tap area, so 2 in from each side of it.
+    const closeD = 44;
+    const closeLift = (tap - closeD) / 2;
 
     // Across: the text column takes what is left of 420 after the action, 4, Close and the 8.
     const closeX = W - tap;
@@ -100,19 +101,21 @@ const sheetHeader: Model = {
       return bits;
     };
 
-    // The round ghost button in its 48 tap area, with its 36 circle 6 in from each side. Close
-    // takes the states; the action beside it stays as it is.
-    const button = (bx: number, d: string, scale: number, fill: Solo, ringPaint: Solo, glyphColor: string, focus: boolean): Bit[] => {
-      const cx = bx + lift;
-      const cy = 0;
+    // A round button in its 48 tap area, centred on the tap area's middle (the action's 36 circle
+    // 6 in from each side, Close's 44 circle 2 in). Close takes the states; the action beside it
+    // stays as it is.
+    const button = (bx: number, d: string, scale: number, ringPaint: Solo, glyphColor: string, focus: boolean, dia: number, glyph: number): Bit[] => {
+      const mid = -lift + tap / 2;
+      const cx = bx + (tap - dia) / 2;
+      const cy = mid - dia / 2;
       const k = scale;
-      const sz = circle * k;
-      const off = (circle - sz) / 2;
-      const gl = 18 * k;
+      const sz = dia * k;
+      const off = (dia - sz) / 2;
+      const gl = glyph * k;
       const bits: Bit[] = [{ x: bx, y: -lift, w: tap, h: tap, r: 0, paint: none }];
-      bits.push({ x: cx + off, y: cy + off, w: sz, h: sz, r: sz / 2, paint: fill.kind === 'box' && ringPaint.kind === 'box' ? { kind: 'box', fill: fill.fill, ring: ringPaint.ring } : ringPaint });
-      bits.push({ x: cx + circle / 2 - gl / 2, y: cy + circle / 2 - gl / 2, w: gl, h: gl, r: 0, paint: { kind: 'icon', d, view: 24, stroke: 2, color: glyphColor } });
-      if (focus) bits.push({ x: cx - 4, y: cy - 4, w: circle + 8, h: circle + 8, r: (circle + 8) / 2, paint: { kind: 'box', ring: { w: 2, color: v('wayfinding-focus') } } });
+      bits.push({ x: cx + off, y: cy + off, w: sz, h: sz, r: sz / 2, paint: ringPaint });
+      bits.push({ x: cx + dia / 2 - gl / 2, y: cy + dia / 2 - gl / 2, w: gl, h: gl, r: 0, paint: { kind: 'icon', d, view: 24, stroke: 2, color: glyphColor } });
+      if (focus) bits.push({ x: cx - 4, y: cy - 4, w: dia + 8, h: dia + 8, r: (dia + 8) / 2, paint: { kind: 'box', ring: { w: 2, color: v('wayfinding-focus') } } });
       return bits;
     };
     const line = (color: string): Solo => ({ kind: 'box', ring: { w: 1, color } });
@@ -120,14 +123,13 @@ const sheetHeader: Model = {
       closeX,
       CROSS,
       pressed ? 0.97 : 1,
-      pressed ? { kind: 'box', fill: share('ink-primary', 6) } : disabled ? { kind: 'box', fill: v('surfaces-surface2') } : { kind: 'box' },
-      disabled
-        ? { kind: 'box', fill: v('surfaces-surface2'), ring: { w: 1, color: v('hairlines-line') } }
-        : { kind: 'box', fill: pressed ? share('ink-primary', 6) : undefined, ring: { w: 1, color: v('hairlines-line-strong') } },
+      { kind: 'box', fill: pressed ? `color-mix(in srgb, ${v('ink-primary')} 6%, ${v('surfaces-surface2')})` : v('surfaces-surface2') },
       disabled ? v('ink-quaternary') : v('ink-primary'),
       focused,
+      closeD,
+      20,
     );
-    const actionBits = button(actionX, SHARE, 1, { kind: 'box' }, line(v('hairlines-line-strong')), v('ink-primary'), false);
+    const actionBits = button(actionX, SHARE, 1, line(v('hairlines-line-strong')), v('ink-primary'), false, circle, 18);
 
     const base = { r: 0, context: [] as string[] };
     const at = {
@@ -296,9 +298,8 @@ const sheetHeader: Model = {
         frame: { x: closeX - 34, y: -lift - 14, w: tap + 34 + 28, h: tap + 28 },
         dims: [
           { kind: 'h', id: 'close.tap', label: 'Tap area', token: 'touchTarget', x1: closeX, x2: closeX + tap, ya: -lift, yb: -lift, edge: -lift, side: 'above' },
-          { kind: 'v', id: 'close.circle', label: 'Circle', y1: 0, y2: circle, xa: closeX + tap - lift, xb: closeX + tap - lift, edge: closeX + tap, side: 'end' },
+          { kind: 'v', id: 'close.circle', label: 'Circle', y1: -lift + closeLift, y2: -lift + closeLift + closeD, xa: closeX + tap - closeLift, xb: closeX + tap - closeLift, edge: closeX + tap, side: 'end' },
           { kind: 'h', id: 'close.gap', label: 'Gap to action', token: 's1', x1: actionX + tap, x2: closeX, ya: circle + lift, yb: circle + lift, edge: circle + lift, side: 'below' },
-          { kind: 'in', id: 'close.border', label: 'Border', x1: closeX + lift, x2: closeX + lift + 1, y: circle / 2 + 8 },
         ],
       },
     ];

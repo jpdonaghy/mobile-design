@@ -2,10 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
 import '../badge/badge.dart';
-import '../button/button.dart';
+import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../icon/icon.dart';
 import '../motion_primitives/motion_primitives.dart';
 import '../part/part.dart';
+import '../pressable/pressable.dart';
 
 /// The top of a sheet: an optional small label, a title, an optional subtitle and status, a
 /// second action, and a round Close button that is always there (sheet-header.md).
@@ -116,15 +117,9 @@ class AuraSheetHeader extends StatelessWidget {
       child: ExcludeSemantics(child: identity),
     );
 
-    Widget close = AuraPart(
+    final Widget close = AuraPart(
       id: 'close',
-      child: AuraButton.iconOnly(
-        icon: AuraIconName.close,
-        semanticsLabel: closeSemanticLabel,
-        size: AuraButtonSize.sm,
-        autofocus: autofocusClose,
-        onPressed: onClose,
-      ),
+      child: _Close(semanticLabel: closeSemanticLabel, onClose: onClose, autofocus: autofocusClose),
     );
     Widget trailing = Row(
       mainAxisSize: MainAxisSize.min,
@@ -136,9 +131,12 @@ class AuraSheetHeader extends StatelessWidget {
         close,
       ],
     );
-    // The button keeps a 48 x 48 tap area round its 36 circle; at the top, lift the pair so the
-    // circle meets the row's top edge.
-    if (!titleOnly) trailing = Transform.translate(offset: Offset(0, -(48 - 36) / 2), child: trailing);
+    // Close keeps its tap area round its circle; at the top, lift the pair so the circle meets
+    // the row's top edge. Paint only: the row's layout stays.
+    if (!titleOnly) {
+      final double lift = (context.aura.affordance.standardTapTarget - _closeSide(spacing)) / 2;
+      trailing = Transform.translate(offset: Offset(0, -lift), child: trailing);
+    }
 
     return Row(
       crossAxisAlignment: titleOnly ? CrossAxisAlignment.center : CrossAxisAlignment.start,
@@ -147,6 +145,63 @@ class AuraSheetHeader extends StatelessWidget {
         SizedBox(width: spacing.s2),
         trailing,
       ],
+    );
+  }
+}
+
+/// Close's circle: `s8` + `s1` (sheet-header.md, Sizes / Dimensions: Close).
+double _closeSide(AuraSpacing s) => s.s8 + s.s1;
+
+/// Close: a round icon-only button on `surfaces.surface2`, with no border, in a tap area of at
+/// least 48 (sheet-header.md, Sizes / Dimensions; States). No button kind draws this look, so it
+/// stands on the pressable, with the press, haptic and ring an icon-only button has.
+class _Close extends StatelessWidget {
+  const _Close({required this.semanticLabel, required this.onClose, required this.autofocus});
+
+  final String semanticLabel;
+  final VoidCallback? onClose;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final aura = context.aura;
+    final colors = aura.colors;
+    final motion = aura.motion;
+    final bool reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final double side = _closeSide(aura.spacing);
+    final BorderRadius round = BorderRadius.circular(aura.radii.pill);
+    // Unavailable keeps the fill; only the glyph goes quiet.
+    final Color ink = onClose == null ? colors.ink.quaternary : colors.ink.primary;
+
+    return AuraPressable(
+      onTap: onClose,
+      disabled: onClose == null,
+      autofocus: autofocus,
+      treatment: AuraPressTreatment.compress,
+      borderRadius: round,
+      contentColor: ink,
+      semanticLabel: semanticLabel,
+      // The canonical ring round the circle, on the control clock, as an icon-only button's.
+      focusBuilder: (BuildContext context, bool focusVisible, Widget child) =>
+          AuraFocusRing(visible: focusVisible, borderRadius: round, fade: motion.durBase, child: child),
+      // The pressable's node carries the label, so the glyph is not read.
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: colors.surfaces.surface2, shape: BoxShape.circle),
+          child: SizedBox.square(
+            dimension: side,
+            child: Center(
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: ink),
+                duration: reduceMotion ? Duration.zero : motion.durBase,
+                curve: motion.standard,
+                builder: (BuildContext context, Color? shown, Widget? _) =>
+                    AuraIcon(name: AuraIconName.close, size: aura.spacing.s5, color: shown),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

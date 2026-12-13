@@ -69,7 +69,7 @@ Buttons are `AuraButton` at the default `md` size, `full: true`.
 | Trailing icon | 18, gap `s2` (8) from the label. A full-width primary with an icon places the label start-aligned in the remaining space and the icon at the end edge. |
 | Gap primary to secondary | `s2` (8) |
 | Gap status to what follows, and detail to the buttons | `s2` (8) |
-| Outer insets | owned by the sheet footer slot: start/end `padScreen`, top `s5` (20) under the footer's line, bottom `s3` (12) or safe area |
+| Outer insets | owned by the sheet footer slot: start/end `padScreen`, top `s3` (12) under the footer's line, bottom `s6` (24) or safe area |
 
 ## States
 The primary is **never disabled** (its `onPressed` is required). Loading is its only inert state. Validate on commit and report the problem on the field or in `status`. The secondary may be disabled, with `onPressed` null: a Cancel while the primary's commit is in flight.

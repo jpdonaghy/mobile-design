@@ -44,7 +44,7 @@ Part ids, back to front: `page`, `header`, `title`, `subtitle`, `status-badge`, 
 |---|---|
 | Page fill | `surfaces.paper` (light `#F8F9FB` / dark `#13151D`) |
 | Header container | top safe area respected; start/end `padScreen` (comfortable 20; compact 16; spacious 24); top `s3` (12); bottom `s3` (12) |
-| Header content | per [AuraSheetHeader](sheet-header.md): title `sheetTitle` 24/28 · 700; subtitle `body` 16/24 `ink.secondary`; optional badge (dot, `sm`); Close 36 circle. No kicker, action or required label |
+| Header content | per [AuraSheetHeader](sheet-header.md): title `sheetTitle` 24/28 · 700; subtitle `body` 16/24 `ink.secondary`; optional badge (dot, `sm`); Close, a filled 44 circle. No kicker, action or required label |
 | Body | single scroller (`AuraScreen`), gap between blocks 0 (blocks space themselves), top padding `padTop` (default 0), bottom padding `s8` (40) |
 | Body horizontal gutter | each block is padded start/end `padScreen` unless it is a full-bleed block |
 | Safe area | top edge handled by the header; with no footer the body's bottom safe area applies; with a footer the body drops it and the footer owns it |

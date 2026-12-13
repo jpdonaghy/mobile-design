@@ -43,12 +43,15 @@ const actionSheet: Model = {
     /** The top row, turned off. */
     const off = state === 'off';
 
-    // Across: the gutter, the 18 glyph and 12 to the text; from the end the gutter and the glyph.
+    // Across: the dividers keep the gutter of 20; the content stands 4 inside it, at 24. From there
+    // the 20 glyph and 14 to the text; from the end 24 and the 18 mark.
     const W = 390;
     const pad = 20;
-    const glyph = 18;
-    const textX = pad + glyph + 12;
-    const trailX = W - pad - glyph;
+    const inner = pad + 4;
+    const glyph = 20;
+    const trail = 18;
+    const textX = inner + glyph + 14;
+    const trailX = W - inner - trail;
     /** The row's box for the focus ring: padScreen - s2 in from each side, corners md - 6. */
     const boxX = pad - 8;
     const boxR = Math.max(0, env.radius('md') - 6);
@@ -61,6 +64,8 @@ const actionSheet: Model = {
     const div2 = row2.y + row2.h;
     const row3: Rect = { x: 0, y: div2 + 1, w: W, h: 56 };
     const listEnd = row3.y + row3.h;
+    /** What the sheet keeps under the last row when it has no footer: s6. */
+    const footRoom = 24;
     const rows = [row1, row2, row3];
     /** Where a row's first line stands: 12 down from its top. */
     const lineY = (r: Rect) => r.y + 12;
@@ -68,17 +73,17 @@ const actionSheet: Model = {
 
     const labels = ['Open in browser', 'Download PDF', 'Delete'];
     const subtitle = 'You may need to sign in again';
-    const labelW = labels.map((text) => env.text(text, 16, 400));
+    const labelW = labels.map((text) => env.text(text, 16, 500));
     const subW = env.text(subtitle, 14, 400);
 
     // Inks: the risky row in the negative colour; a row turned off in the quietest ink.
     const labelInk = (i: number) => v(i === 0 && off ? 'ink-quaternary' : i === 2 ? 'negative-color' : 'ink-primary');
-    const glyphInk = (i: number) => v(i === 0 && off ? 'ink-quaternary' : i === 2 ? 'negative-color' : 'ink-secondary');
+    const glyphInk = (i: number) => v(i === 0 && off ? 'ink-quaternary' : i === 2 ? 'negative-color' : 'ink-tertiary');
     const glyphs = [LINK, DOWNLOAD, CROSS];
 
     const leadBit = (i: number): Bit => ({
-      x: pad,
-      y: lineY(rows[i]!) + 3,
+      x: inner,
+      y: lineY(rows[i]!) + 2,
       w: glyph,
       h: glyph,
       r: 0,
@@ -90,7 +95,7 @@ const actionSheet: Model = {
       w: labelW[i]!,
       h: 24,
       r: 0,
-      paint: { kind: 'text', text: labels[i]!, size: 16, line: 24, weight: 400, color: labelInk(i) },
+      paint: { kind: 'text', text: labels[i]!, size: 16, line: 24, weight: 500, color: labelInk(i) },
     });
     const rowPaint = (_i: number): Solo => none;
 
@@ -128,12 +133,13 @@ const actionSheet: Model = {
         r: 0,
         paint: { kind: 'group', each: true, bits: rows.map((r, i) => ({ ...r, r: 0, paint: rowPaint(i) })) },
         context: ['divider', 'leading', 'label', 'subtitle', 'trailing'],
-        frame: { x: -12, y: row1.y - 14, w: W + 24, h: listEnd - row1.y + 28 },
+        frame: { x: -12, y: row1.y - 14, w: W + 24, h: listEnd - row1.y + 28 + footRoom },
         dims: [
           { kind: 'h', id: 'row.width', label: 'Width', x1: 0, x2: W, ya: row1.y, yb: row1.y, edge: row1.y, side: 'above' },
           { kind: 'v', id: 'row.height', label: 'Height', token: 'rowH', y1: row2.y, y2: row2.y + row2.h, xa: W, xb: W, edge: W, side: 'end' },
-          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's3', y1: row2.y, y2: lineY(row2), xa: 0, xb: pad, edge: 0, side: 'start' },
-          { kind: 'h', id: 'row.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: listEnd, yb: lineY(row3) + 21, edge: listEnd, side: 'below' },
+          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's3', y1: row2.y, y2: lineY(row2), xa: 0, xb: inner, edge: 0, side: 'start' },
+          { kind: 'h', id: 'row.pad', label: 'Side padding', token: 'padScreen + s1', x1: 0, x2: inner, ya: listEnd, yb: lineY(row3) + 21, edge: listEnd, side: 'below' },
+          { kind: 'v', id: 'row.foot', label: 'Room under', token: 's6', y1: listEnd, y2: listEnd + footRoom, xa: W, xb: W, edge: W, side: 'end' },
         ],
       },
       {
@@ -200,21 +206,21 @@ const actionSheet: Model = {
         label: 'Leading',
         side: 'start',
         level: at.label,
-        x: pad,
+        x: inner,
         y: lineY(row1),
         w: glyph,
         h: 24,
         r: 0,
         paint: { kind: 'group', each: true, bits: [g1] },
         rest: { level: at.row, bits: [leadBit(1), leadBit(2)] },
-        seat: { x: pad + glyph / 2, y: lineY(row1) + 12 },
+        seat: { x: inner + glyph / 2, y: lineY(row1) + 12 },
         context: ['row', 'label'],
         frame: lines,
         dims: [
-          { kind: 'h', id: 'leading.size', label: 'Size', token: 'listRowIcon', x1: pad, x2: pad + glyph, ya: g1.y, yb: g1.y, edge: lineY(row1), side: 'above' },
-          { kind: 'h', id: 'leading.gap', label: 'Gap', token: 's3', x1: pad + glyph, x2: textX, ya: g1.y + glyph, yb: lineY(row1) + 24, edge: lineY(row1) + 24, side: 'below' },
-          { kind: 'h', id: 'leading.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: lineY(row1) + 24, yb: lineY(row1) + 24, edge: lineY(row1) + 24, side: 'below' },
-          { kind: 'v', id: 'leading.line', label: 'First line', token: 'body 16/24', y1: lineY(row1), y2: lineY(row1) + 24, xa: pad, xb: pad, edge: pad, side: 'start' },
+          { kind: 'h', id: 'leading.size', label: 'Size', token: 's5', x1: inner, x2: inner + glyph, ya: g1.y, yb: g1.y, edge: lineY(row1), side: 'above' },
+          { kind: 'h', id: 'leading.gap', label: 'Gap', token: 's3 + s1/2', x1: inner + glyph, x2: textX, ya: g1.y + glyph, yb: lineY(row1) + 24, edge: lineY(row1) + 24, side: 'below' },
+          { kind: 'h', id: 'leading.pad', label: 'Side padding', token: 'padScreen + s1', x1: 0, x2: inner, ya: lineY(row1) + 24, yb: lineY(row1) + 24, edge: lineY(row1) + 24, side: 'below' },
+          { kind: 'v', id: 'leading.line', label: 'First line', token: 'label 16/24', y1: lineY(row1), y2: lineY(row1) + 24, xa: inner, xb: inner, edge: inner, side: 'start' },
         ],
       },
       {
@@ -234,7 +240,7 @@ const actionSheet: Model = {
         frame: words,
         dims: [
           { kind: 'h', id: 'label.width', label: 'Width', x1: textX, x2: textX + labelW[0]!, ya: lineY(row1), yb: lineY(row1), edge: lineY(row1), side: 'above' },
-          { kind: 'v', id: 'label.line', label: 'Line height', token: 'body 16/24', y1: lineY(row1), y2: lineY(row1) + 24, xa: textX + labelW[0]!, xb: textX + labelW[0]!, edge: textX + labelW[0]!, side: 'end' },
+          { kind: 'v', id: 'label.line', label: 'Line height', token: 'label 16/24', y1: lineY(row1), y2: lineY(row1) + 24, xa: textX + labelW[0]!, xb: textX + labelW[0]!, edge: textX + labelW[0]!, side: 'end' },
           { kind: 'v', id: 'label.padTop', label: 'Top padding', token: 's3', y1: row1.y, y2: lineY(row1), xa: textX, xb: textX, edge: textX, side: 'start' },
         ],
       },
@@ -264,16 +270,16 @@ const actionSheet: Model = {
         level: at.trailing,
         x: trailX,
         y: lineY(row1),
-        w: glyph,
+        w: trail,
         h: 24,
         r: 0,
-        paint: { kind: 'group', bits: [{ x: trailX, y: lineY(row1) + 3, w: glyph, h: glyph, r: 0, paint: { kind: 'icon', d: SEND, view: 24, stroke: 1.8, color: v('ink-quaternary') } }] },
+        paint: { kind: 'group', bits: [{ x: trailX, y: lineY(row1) + 3, w: trail, h: trail, r: 0, paint: { kind: 'icon', d: SEND, view: 24, stroke: 1.8, color: v('ink-quaternary') } }] },
         context: ['row'],
         frame: { x: trailX - 52, y: row1.y - 10, w: W - trailX + 64, h: 24 + 12 + 30 },
         dims: [
-          { kind: 'h', id: 'trailing.size', label: 'Size', token: 'listRowIcon', x1: trailX, x2: trailX + glyph, ya: lineY(row1) + 3, yb: lineY(row1) + 3, edge: lineY(row1), side: 'above' },
-          { kind: 'h', id: 'trailing.pad', label: 'Side padding', token: 'padScreen', x1: trailX + glyph, x2: W, ya: lineY(row1) + 24, yb: lineY(row1) + 24, edge: lineY(row1) + 24, side: 'below' },
-          { kind: 'v', id: 'trailing.line', label: 'First line', token: 'body 16/24', y1: lineY(row1), y2: lineY(row1) + 24, xa: trailX, xb: trailX, edge: trailX, side: 'start' },
+          { kind: 'h', id: 'trailing.size', label: 'Size', token: 'listRowIcon', x1: trailX, x2: trailX + trail, ya: lineY(row1) + 3, yb: lineY(row1) + 3, edge: lineY(row1), side: 'above' },
+          { kind: 'h', id: 'trailing.pad', label: 'Side padding', token: 'padScreen + s1', x1: trailX + trail, x2: W, ya: lineY(row1) + 24, yb: lineY(row1) + 24, edge: lineY(row1) + 24, side: 'below' },
+          { kind: 'v', id: 'trailing.line', label: 'First line', token: 'label 16/24', y1: lineY(row1), y2: lineY(row1) + 24, xa: trailX, xb: trailX, edge: trailX, side: 'start' },
         ],
       },
     ];

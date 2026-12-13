@@ -87,7 +87,7 @@ const sheet: Model = {
 
     // Down the sheet: 8 and the grabber; the head, 12 over and under its 56 of text; the subject,
     // a row of the date block's 50 with 12 over and under; the note, 12 over its 18; the body; and
-    // the footer, a 1 line, then 20 over the button and 12 under it.
+    // the footer, a 1 line, then 12 over the button and 24 under it.
     const grab: Rect = { x: (W - 32) / 2, y: 8, w: 32, h: 4 };
     const headY = 12;
     const headH = 12 + 28 + 4 + 24 + 12;
@@ -96,9 +96,9 @@ const sheet: Model = {
     const noteY = subY + subH;
     const noteH = 12 + 18;
     const bodyY = noteY + noteH;
-    const footY = H - 81;
+    const footY = H - 85;
     const bodyH = footY - bodyY;
-    const btnY = footY + 1 + 20;
+    const btnY = footY + 1 + 12;
 
     const text = (x: number, y: number, value: string, size: number, line: number, weight: number, color: string, extra: Partial<{ track: number; align: 'center'; tabular: boolean; w: number }> = {}): Bit => ({
       x,
@@ -120,14 +120,14 @@ const sheet: Model = {
     });
 
     // The head: the title (the headline style, a little tight), the subtitle under it, and Close,
-    // a 36 circle whose top meets the title's, inside a 48 tap area at the end.
+    // a 44 circle on the quiet fill, centred on the middle of the title's top 36, inside a 48 tap area at the end.
     const titleY = headY + 12;
-    const closeX = W - pad - 6 - 36;
+    const closeX = W - pad - 2 - 44;
     const headBits: Bit[] = [
       text(pad, titleY, 'Shift details', 24, 28, 700, v('ink-primary'), { track: -0.24 }),
       text(pad, titleY + 28 + 4, 'Store 12', 16, 24, 400, v('ink-secondary')),
-      { x: closeX, y: titleY, w: 36, h: 36, r: 18, paint: { kind: 'box', ring: { w: 1, color: v('hairlines-line-strong') } } },
-      { x: closeX + 9, y: titleY + 9, w: 18, h: 18, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v('ink-primary') } },
+      { x: closeX, y: titleY - 4, w: 44, h: 44, r: 22, paint: { kind: 'box', fill: v('surfaces-surface2') } },
+      { x: closeX + 12, y: titleY - 4 + 12, w: 20, h: 20, r: 0, paint: { kind: 'icon', d: CROSS, view: 24, stroke: 2, color: v('ink-primary') } },
     ];
 
     // The subject: a row with a date block for a day to come (a dashed outline on the paper
@@ -324,8 +324,8 @@ const sheet: Model = {
         context: ['surface'],
         frame: band(footY, H - footY),
         dims: [
-          { kind: 'v', id: 'footer.top', label: 'Top padding', token: 's5', y1: footY + 1, y2: btnY, xa: 0, xb: pad, edge: 0, side: 'start' },
-          { kind: 'v', id: 'footer.bottom', label: 'Bottom padding', token: 's3', y1: btnY + 48, y2: H, xa: W - pad, xb: W, edge: W, side: 'end' },
+          { kind: 'v', id: 'footer.top', label: 'Top padding', token: 's3', y1: footY + 1, y2: btnY, xa: 0, xb: pad, edge: 0, side: 'start' },
+          { kind: 'v', id: 'footer.bottom', label: 'Bottom padding', token: 's6', y1: btnY + 48, y2: H, xa: W - pad, xb: W, edge: W, side: 'end' },
           { kind: 'h', id: 'footer.side', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: H, yb: btnY + 48, edge: H, side: 'below' },
         ],
       },

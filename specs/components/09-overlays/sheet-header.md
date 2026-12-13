@@ -35,11 +35,11 @@ A horizontal row: **[text column (flexible)] [8] [action?] [4 if action] [Close]
 2. **Title** (required): wraps. Nothing stands beside it.
 3. **Supporting row** (optional): subtitle text and/or status badge, wrapping together.
 4. **Secondary action** (optional): any widget, pinned at the end edge before Close.
-5. **Close**: circular icon-only ghost button, always present.
+5. **Close**: a round icon-only button on a quiet fill, always present.
 
 Part ids, back to front: `identity`, `kicker-row`, `kicker`, `kicker-accessory`, `title`, `supporting-row`, `subtitle`, `status-badge`, `action`, `close`.
 
-Vertical alignment of the row: **title-only** identity (no kicker, no subtitle, no badge) centers vertically against Close; any richer identity aligns to the top (start) so Close's top edge meets the top of the first row.
+Vertical alignment of the row: **title-only** identity (no kicker, no subtitle, no badge) centers vertically against Close; any richer identity aligns to the top (start) so Close's top edge meets the top of the first row. A secondary action is centred on Close: beside the 44 circle a 36 button stands 4 below the row's top.
 
 ## Variants
 No style variants. Optional content slots change the layout:
@@ -58,8 +58,8 @@ No style variants. Optional content slots change the layout:
 |---|---|
 | Gap text column to action/Close | `s2` (8) |
 | Gap action to Close | `s1` (4) |
-| Visible gaps | The gaps of 8 and 4 are between layout boxes, and Close keeps its 48 tap area in layout, so the visible gaps to the circle are 14 and 10 |
-| Close | 36 × 36 circle (`AuraButtonSize.sm`), glyph `close` 18, 1 px border `hairlines.lineStrong` (light `#C1C5D0` / dark `#494F60`), transparent fill, glyph `ink.primary`. Hit area at least 48 × 48 (centered). |
+| Visible gaps | The gaps of 8 and 4 are between layout boxes, and Close keeps its 48 tap area in layout, so the visible gaps to the circle are 10 and 6 |
+| Close | 44 × 44 circle (`s8` + `s1`), fill `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`), no border, glyph `close` 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-close-look` |
 | Padding around header | none; the host (`AuraSheet` head slot: start/end `padScreen`, vertical `s3`) supplies it |
 
 ## States
@@ -69,7 +69,7 @@ No style variants. Optional content slots change the layout:
 | Close | default | as above |
 | Close | pressed | scale to 0.97 with `ink.primary` @ 6% wash (compress treatment), pressed on the same frame; release eases 120 ms. Selection haptic. |
 | Close | focused (keyboard) | 2 px ring, `wayfinding.focus` (= `brand.primary`; light `#121524` / dark `#F0F2F6`), outside the circle with a 2 px gap, following its shape |
-| Close | disabled (`onClose` null) | stays visible: fill `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`), 1 px `hairlines.line` border (light `#DCDFE9` / dark `#393D50`), glyph `ink.quaternary` (light `#54565A` / dark `#9AA1AD`) |
+| Close | disabled (`onClose` null) | stays visible: the same fill, no border, glyph `ink.quaternary` (light `#54565A` / dark `#9AA1AD`) |
 | Close | `autofocusClose` | keyboard focus starts here (full-page modal does this) |
 | Identity | step change (`stepTransition`) | see Motion |
 
@@ -85,7 +85,7 @@ Only when a `stepTransition` controller is passed (a sheet that changes step in 
 - Close does not move or fade and keeps its own focus stop.
 - The new step is announced through the identity's live region and the identity stays in the semantics tree during a step change.
 
-Close press/release motion: press instant, release 120 ms (`durFast`), ease-out `cubic-bezier(0.2, 0.7, 0.2, 1)`. Reduced motion zeroes the release ease.
+Close press/release motion: press instant, release 120 ms (`durFast`), ease-out `cubic-bezier(0.2, 0.7, 0.2, 1)`. Reduced motion zeroes the release ease. Close's glyph changes colour over `durBase` 180 ms, `standard`, when Close becomes available or stops being so, and at once under reduced motion.
 
 ## Accessibility
 - Identity: one **heading** node whose label is the joined text `kicker, title, subtitle, badgeLabel` (present parts only, comma-separated). Individual kicker/title/subtitle/badge nodes are excluded from semantics. With `stepTransition` it is also a **live region**.

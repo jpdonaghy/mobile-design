@@ -89,7 +89,7 @@ final Specimen specimen = Specimen(
       part: 'results',
       within: 'footer',
       edge: MeasureEdge.top,
-      token: 'spacing.s5',
+      token: 'spacing.s3',
     ),
     const SpecimenMeasure.inset(
       id: 'footer-bottom',
@@ -97,7 +97,7 @@ final Specimen specimen = Specimen(
       part: 'results',
       within: 'footer',
       edge: MeasureEdge.bottom,
-      token: 'spacing.s3',
+      token: 'spacing.s6',
     ),
     const SpecimenMeasure.gap(
       id: 'reset-gap',
