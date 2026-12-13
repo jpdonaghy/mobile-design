@@ -35,7 +35,7 @@ final Specimen specimen = Specimen(
       part: 'child',
       within: 'foot-surface',
       edge: MeasureEdge.top,
-      token: 'spacing.s5',
+      token: 'spacing.s3',
     ),
     const SpecimenMeasure.inset(
       id: 'bottom-padding',
@@ -43,7 +43,7 @@ final Specimen specimen = Specimen(
       part: 'child',
       within: 'foot-surface',
       edge: MeasureEdge.bottom,
-      token: 'spacing.s3',
+      token: 'spacing.s6 + spacing.s1',
     ),
   ],
   builder: (BuildContext context, SpecimenArgs args) => SizedBox(

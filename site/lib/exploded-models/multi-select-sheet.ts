@@ -50,7 +50,6 @@ const multiSelectSheet: Model = {
     { id: 'press-layer', label: 'Press layer', side: 'end' },
     { id: 'trailing', label: 'Value', side: 'end' },
     { id: 'trailing-label', label: 'Value label', side: 'end' },
-    { id: 'divider', label: 'Divider', side: 'end' },
     { id: 'row', label: 'Row', side: 'end' },
   ],
   gap: 34,
@@ -199,11 +198,10 @@ const multiSelectSheet: Model = {
     const glyph: Rect = { x: b1.x + 5, y: b1.y + 5, w: 12, h: 12 };
     const row1Shown = clip(row1Y, rowH);
     const row1Whole = row1Shown === rowH;
-    // The focus ring and the divider paint where the rows are at rest, and keep that place in
+    // The focus ring paints where the rows are at rest and keeps that place in
     // every state. The press wash keeps to its row: left where the rows were, it would lie under
     // the list's header that the failure pushes down there, and the spec has it in front.
     const homeY = row1Y - shift;
-    const lineY = homeY + rowH - 1;
 
     /** Row two's own pieces, those the body shows whole: they stay on the rows' plane. */
     const restOf = (bit: Bit | null): Bit[] => (bit && shows(bit.y, bit.h) ? [bit] : []);
@@ -217,9 +215,8 @@ const multiSelectSheet: Model = {
     };
 
     // How far forward each piece stands. The sheet's parts lie one under the other, so the higher
-    // a part is on the sheet, the further forward it stands. On the sheet's face lie the row's
-    // fill, just over the sheet, and the hairline at its foot, high enough to clear that fill
-    // (they are one colour); the value and its label stand off the sheet's end edge. The rest of
+    // a part is on the sheet, the further forward it stands. On the sheet's face lies the row's
+    // fill, just over the sheet; the value and its label stand off the sheet's end edge. The rest of
     // the row clears the sheet's top edge whole, even when the failure pushes the rows down, so
     // its names' lines are seen: the extra line, the description and the label, each over the
     // one under it; the checkbox and its check beside them, between the label's line and the
@@ -232,7 +229,6 @@ const multiSelectSheet: Model = {
     const at = {
       surface: 0,
       row: 0.4,
-      divider: 2.25,
       unit: 3.85,
       value: 4.25,
       supporting: lift - 2 * step,
@@ -606,7 +602,7 @@ const multiSelectSheet: Model = {
         ...rowBox,
         r: 0,
         paint: rowFill,
-        context: ['surface', 'checkbox', 'check', 'label', 'description', 'supporting-line', 'trailing', 'trailing-label', 'divider'],
+        context: ['surface', 'checkbox', 'check', 'label', 'description', 'supporting-line', 'trailing', 'trailing-label'],
         frame: { x: -8, y: row1Y - 8, w: W + 16, h: Math.min(footY, row2Y + rowH) + 4 - (row1Y - 8) },
         // Its paddings are read off row two, the same row unpicked on the same plane. When the failure pushes the rows down, the footer hides row
         // two and the foot of row one: nothing is left on the plate to read a padding off.
@@ -619,23 +615,6 @@ const multiSelectSheet: Model = {
               ]
             : []),
         ],
-      },
-      {
-        id: 'divider',
-        label: 'Divider',
-        side: 'end',
-        level: at.divider,
-        x: 0,
-        y: lineY,
-        w: W,
-        h: 1,
-        r: 0,
-        anchor: { x: W, y: lineY },
-        paint: shows(row1Y + rowH - 1, 1) ? { kind: 'box', fill: v('hairlines-line') } : none,
-        // The plate shows the line alone, at the sheet's start edge, where it begins.
-        context: ['surface'],
-        frame: { x: -8, y: lineY - 14, w: 64, h: 29 },
-        dims: [{ kind: 'v', id: 'divider.line', label: 'Line', y1: lineY, y2: lineY + 1, xa: 0, xb: 0, edge: 0, side: 'start' }],
       },
       {
         side: 'start',
@@ -812,7 +791,7 @@ const multiSelectSheet: Model = {
         ...rowBox,
         r: 0,
         paint: pressed ? { kind: 'box', fill: share('ink-primary', 6) } : none,
-        context: ['row', 'checkbox', 'check', 'label', 'description', 'supporting-line', 'trailing', 'trailing-label', 'divider'],
+        context: ['row', 'checkbox', 'check', 'label', 'description', 'supporting-line', 'trailing', 'trailing-label'],
         frame: { x: -8, y: row1Y - 8, w: W + 16, h: row1Shown + 12 },
         // Its width is the screen's: a sample, drawn and given no figure.
         dims: row1Whole ? [{ kind: 'v', id: 'press-layer.height', label: 'Height', y1: row1Y, y2: row1Y + rowH, xa: 0, xb: 0, edge: 0, side: 'start' }] : [],

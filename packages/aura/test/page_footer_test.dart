@@ -42,29 +42,29 @@ void main() {
   }, size: const Size(480, 360));
 
   for (final AuraDensity density in AuraDensity.values) {
-    testWidgets('${density.name}: gutters, top 20, bottom 12, height', (WidgetTester tester) async {
+    testWidgets('${density.name}: gutters, top 12, bottom 28, height', (WidgetTester tester) async {
       final AuraSpacing spacing = AuraSpacing.of(density);
       final AuraPartRegistry parts = await _pump(tester, _footer('Approve'), density: density);
       final Rect surface = parts['foot-surface'], child = parts['child'];
       expect(surface.width, 390);
       expect(child.left - surface.left, spacing.padScreen);
       expect(surface.right - child.right, spacing.padScreen);
-      expect(child.top - surface.top, 20);
-      expect(surface.bottom - child.bottom, 12);
-      expect(surface.height, child.height + 20 + 12);
+      expect(child.top - surface.top, 12);
+      expect(surface.bottom - child.bottom, 28);
+      expect(surface.height, child.height + 12 + 28);
     });
   }
 
-  testWidgets('a comfortable 48 button with no inset makes an 80 footer', (WidgetTester tester) async {
+  testWidgets('a comfortable 48 button with no inset makes an 88 footer', (WidgetTester tester) async {
     final AuraPartRegistry parts = await _pump(tester, _footer('Approve'));
-    expect(parts['foot-surface'].height, 80);
+    expect(parts['foot-surface'].height, 88);
   });
 
   testWidgets('a larger bottom inset wins, a smaller one does not', (WidgetTester tester) async {
     AuraPartRegistry parts = await _pump(tester, _footer('Approve'), inset: const EdgeInsets.only(bottom: 34));
     expect(parts['foot-surface'].bottom - parts['child'].bottom, 34);
     parts = await _pump(tester, _footer('Approve'), inset: const EdgeInsets.only(bottom: 5));
-    expect(parts['foot-surface'].bottom - parts['child'].bottom, 12);
+    expect(parts['foot-surface'].bottom - parts['child'].bottom, 28);
   });
 
   testWidgets('the top inset is not applied', (WidgetTester tester) async {
@@ -73,7 +73,7 @@ void main() {
       _footer('Approve'),
       inset: const EdgeInsets.only(top: 59),
     );
-    expect(parts['child'].top - parts['foot-surface'].top, 20);
+    expect(parts['child'].top - parts['foot-surface'].top, 12);
   });
 
   testWidgets('right to left keeps the gutters even', (WidgetTester tester) async {

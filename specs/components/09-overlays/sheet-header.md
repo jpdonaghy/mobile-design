@@ -34,12 +34,12 @@ A horizontal row: **[text column (flexible)] [8] [action?] [4 if action] [Close]
 1. **Kicker row** (optional): kicker text, plus optional `kickerAccessory` sharing the row.
 2. **Title** (required): wraps. Nothing stands beside it.
 3. **Supporting row** (optional): subtitle text and/or status badge, wrapping together.
-4. **Secondary action** (optional): any widget, pinned at the end edge before Close.
-5. **Close**: a round icon-only button on a quiet fill, always present.
+4. **Secondary action** (optional): an icon alone, in the place of a circle the size of Close's, with no fill and no edge (`AuraSheetHeaderAction`); pinned at the end edge before Close.
+5. **Close**: a round icon-only button on a quiet fill, always present. It is the one filled button in the head.
 
 Part ids, back to front: `identity`, `kicker-row`, `kicker`, `kicker-accessory`, `title`, `supporting-row`, `subtitle`, `status-badge`, `action`, `close`.
 
-Vertical alignment of the row: **title-only** identity (no kicker, no subtitle, no badge) centers vertically against Close; any richer identity aligns to the top (start) so Close's top edge meets the top of the first row. A secondary action is centred on Close: beside the 44 circle a 36 button stands 4 below the row's top.
+Vertical alignment of the row: **title-only** identity (no kicker, no subtitle, no badge) centers vertically against Close; any richer identity aligns to the top (start) so Close's top edge meets the top of the first row. A secondary action stands level with Close: both are 44 circles in 48 tap areas. Any other widget given as the action is centred on Close.
 
 ## Variants
 No style variants. Optional content slots change the layout:
@@ -58,8 +58,9 @@ No style variants. Optional content slots change the layout:
 |---|---|
 | Gap text column to action/Close | `s2` (8) |
 | Gap action to Close | `s1` (4) |
-| Visible gaps | The gaps of 8 and 4 are between layout boxes, and Close keeps its 48 tap area in layout, so the visible gaps to the circle are 10 and 6 |
-| Close | 44 × 44 circle (`s8` + `s1`), fill `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`), no border, glyph `close` 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-close-look` |
+| Visible gaps | The gaps of 8 and 4 are between layout boxes, and Close and the action each keep a 48 tap area in layout, so the text ends 10 from the first circle and the two circles' places are 8 apart |
+| Secondary action | `AuraSheetHeaderAction`: the place of a 44 × 44 circle (`s8` + `s1`) with no fill and no border, one glyph 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-header-action-look` |
+| Close | 44 × 44 circle (`s8` + `s1`), fill `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`), no border, glyph `close` 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-close-look`. On a glass sheet it is the same solid circle (decision `sheet-close-glass`) |
 | Padding around header | none; the host (`AuraSheet` head slot: start/end `padScreen`, vertical `s3`) supplies it |
 
 ## States
@@ -71,12 +72,15 @@ No style variants. Optional content slots change the layout:
 | Close | focused (keyboard) | 2 px ring, `wayfinding.focus` (= `brand.primary`; light `#121524` / dark `#F0F2F6`), outside the circle with a 2 px gap, following its shape |
 | Close | disabled (`onClose` null) | stays visible: the same fill, no border, glyph `ink.quaternary` (light `#54565A` / dark `#9AA1AD`) |
 | Close | `autofocusClose` | keyboard focus starts here (full-page modal does this) |
+| Secondary action | default | the glyph alone |
+| Secondary action | hovered, pressed, focused (keyboard) | as Close: the pressable's hover tint and the 6% wash are clipped to the 44 circle, the press scales to 0.97, the ring follows the circle |
+| Secondary action | disabled (`onPressed` null) | stays visible: glyph `ink.quaternary` |
 | Identity | step change (`stepTransition`) | see Motion |
 
 ## Layout & behaviour
 - Title, subtitle and status share one flexible column and wrap before the pinned actions: nothing flows under Close.
 - Logical start/end throughout; the action and Close sit at the end edge (left in RTL).
-- Close is the only dismiss affordance of the sheet. The secondary `action` is any widget (e.g. an icon button).
+- Close is the only dismiss affordance of the sheet. The secondary `action` is an `AuraSheetHeaderAction`; the slot takes any widget, for the rare head that needs something else.
 - Identity is announced as a single header stop; Close is a separate button stop.
 
 ## Motion
@@ -85,12 +89,13 @@ Only when a `stepTransition` controller is passed (a sheet that changes step in 
 - Close does not move or fade and keeps its own focus stop.
 - The new step is announced through the identity's live region and the identity stays in the semantics tree during a step change.
 
-Close press/release motion: press instant, release 120 ms (`durFast`), ease-out `cubic-bezier(0.2, 0.7, 0.2, 1)`. Reduced motion zeroes the release ease. Close's glyph changes colour over `durBase` 180 ms, `standard`, when Close becomes available or stops being so, and at once under reduced motion.
+Close press/release motion: press instant, release 120 ms (`durFast`), ease-out `cubic-bezier(0.2, 0.7, 0.2, 1)`. Reduced motion zeroes the release ease. Close's glyph changes colour over `durBase` 180 ms, `standard`, when Close becomes available or stops being so, and at once under reduced motion. The secondary action presses, releases and changes its glyph's colour as Close does.
 
 ## Accessibility
 - Identity: one **heading** node whose label is the joined text `kicker, title, subtitle, badgeLabel` (present parts only, comma-separated). Individual kicker/title/subtitle/badge nodes are excluded from semantics. With `stepTransition` it is also a **live region**.
 - Do not wrap the whole header in a live region: it would merge Close into the heading.
 - Close: button, label `closeSemanticLabel` (required, non-empty, caller-localized).
+- Secondary action: button, label `semanticLabel` (required, non-empty, caller-localized); the glyph is not read. It comes before Close in the focus order.
 - Title must be non-empty; kicker and subtitle non-empty when provided.
 
 ## API
@@ -105,11 +110,19 @@ Close press/release motion: press instant, release 120 ms (`durFast`), ease-out 
 | `onClose` | VoidCallback? | required (nullable) | Dismiss callback; null keeps Close visible but disabled. |
 | `badgeLabel` | String? | null | Worded status badge after the subtitle. |
 | `badgeTone` | AuraBadgeTone | `neutral` | Status badge tone. |
-| `action` | Widget? | null | Secondary action before Close. |
+| `action` | Widget? | null | Secondary action before Close, usually an `AuraSheetHeaderAction`. |
 | `stepTransition` | AuraStepTransitionController? | null | Step controller of an in-place stepping sheet. |
 | `autofocusClose` | bool | false | Start keyboard focus on Close. |
 
 `AuraBadgeTone`: `success`, `warning`, `danger`, `info`, `neutral`, `brand`, `accent`.
+
+`AuraSheetHeaderAction`, the head's second button:
+
+| Name | Type | Default | Purpose |
+|---|---|---|---|
+| `icon` | AuraIconName | required | The one glyph. |
+| `semanticLabel` | String | required | Spoken label. |
+| `onPressed` | VoidCallback? | required (nullable) | The action; null keeps it visible but disabled. |
 
 ## Content guidelines
 - Title is the record's name or the task; subtitle is a short qualifier; the badge is a worded status ("Pending"), never colour alone.

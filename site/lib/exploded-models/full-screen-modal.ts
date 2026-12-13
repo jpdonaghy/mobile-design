@@ -7,14 +7,11 @@ const CHEVRON = 'M9.5 6.5 15 12l-5.5 5.5';
 
 /** A share of a token. */
 const share = (name: string, pct: number) => `color-mix(in srgb, ${v(name)} ${pct}%, transparent)`;
-/** One value in light and another in dark, where no single token holds both. */
-const byTheme = (light: string, dark: string) => `var(--aura-if-theme-light, ${light}) var(--aura-if-theme-dark, ${dark})`;
 
 /** The page as the "with status" variant shows it: "Direct deposit", its subtitle and a worded
     status, a note and three facts in the body, and the main action pinned in the footer. On the
     specimen's page, 360 by 640, at the comfortable density, with no safe area. The states are
-    Close with focus (where focus starts) and busy (Close unavailable, the action sending).
-    The footer's upward shadow cannot be drawn. */
+    Close with focus (where focus starts) and busy (Close unavailable, the action sending). */
 const fullScreenModal: Model = {
   id: 'full-screen-modal',
   name: 'Full screen modal',
@@ -93,7 +90,7 @@ const fullScreenModal: Model = {
 
     // The body: from under the header to the footer. A note padded 12 over and under and 20 at
     // the sides, then three full-bleed facts of 56, each with its hairline over its foot.
-    const footY = H - 80;
+    const footY = H - 88;
     const bodyY = headH;
     const bodyH = footY - bodyY;
     const alertY = bodyY + s3;
@@ -121,11 +118,11 @@ const fullScreenModal: Model = {
     const rowsEnd = rowsY + facts.length * 56;
 
     // The footer: a page footer drawn whole. Its surface and top border, and the action filling
-    // the width 20 down. Busy, the action keeps its place and shows a spinner instead of words.
-    const btn: Rect = { x: pad, y: footY + 20, w: W - 2 * pad, h: 48 };
+    // the width 12 down, 28 above the bottom edge. Busy, the action keeps its place and shows a spinner instead of words.
+    const btn: Rect = { x: pad, y: footY + 12, w: W - 2 * pad, h: 48 };
     const footBits: Bit[] = [
-      { x: 0, y: footY, w: W, h: 80, r: 0, paint: { kind: 'box', fill: byTheme(v('surfaces-surface'), v('surfaces-surface2')) } },
-      { x: 0, y: footY, w: W, h: 1, r: 0, paint: { kind: 'box', fill: v('hairlines-line-strong') } },
+      { x: 0, y: footY, w: W, h: 88, r: 0, paint: { kind: 'box', fill: v('surfaces-paper') } },
+      { x: 0, y: footY, w: W, h: 1, r: 0, paint: { kind: 'box', fill: v('hairlines-line') } },
       { ...btn, r: md, paint: { kind: 'box', fill: busy ? share('brand-primary', 60) : v('brand-primary') } },
       busy
         ? { x: btn.x + (btn.w - 18) / 2, y: btn.y + 15, w: 18, h: 18, r: 9, paint: { kind: 'arc', stroke: 2, color: share('brand-ink', 45) } }
@@ -160,7 +157,7 @@ const fullScreenModal: Model = {
 
     const headDims: Dim[] = [
       { kind: 'v', id: 'header.top', label: 'Top padding', token: 's3', y1: 0, y2: rowY, xa: 0, xb: pad, edge: 0, side: 'start' },
-      { kind: 'v', id: 'header.bottom', label: 'Bottom padding', token: 's3', y1: rowY + rowH, y2: headH, xa: pad, xb: 0, edge: 0, side: 'start' },
+      { kind: 'v', id: 'header.bottom', label: 'Bottom padding', token: 's6 + s1', y1: rowY + rowH, y2: headH, xa: pad, xb: 0, edge: 0, side: 'start' },
       { kind: 'v', id: 'header.height', label: 'Height', y1: 0, y2: headH, xa: W, xb: W, edge: W, side: 'end' },
     ];
 
@@ -324,18 +321,18 @@ const fullScreenModal: Model = {
         x: 0,
         y: footY,
         w: W,
-        h: 80,
+        h: 88,
         r: 0,
         anchor: { x: W, y: btn.y + 24 },
         paint: { kind: 'group', bits: footBits },
         context: ['page'],
-        frame: band(footY, 80),
+        frame: band(footY, 88),
         // The height stands out past the top padding, clear of its figure.
         dims: [
-          { kind: 'v', id: 'footer.top', label: 'Top padding', token: 's5', y1: footY, y2: btn.y, xa: 0, xb: pad, edge: 0, side: 'start' },
+          { kind: 'v', id: 'footer.top', label: 'Top padding', token: 's3', y1: footY, y2: btn.y, xa: 0, xb: pad, edge: 0, side: 'start' },
           { kind: 'h', id: 'footer.side', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: H, yb: btn.y + btn.h, edge: H, side: 'below' },
-          { kind: 'v', id: 'footer.bottom', label: 'Bottom padding', token: 's3', y1: btn.y + btn.h, y2: H, xa: W - pad, xb: W, edge: W, side: 'end' },
-          { kind: 'v', id: 'footer.height', label: 'Height', token: 'child + s5 + s3', y1: footY, y2: H, xa: 0, xb: 0, edge: 0, side: 'start', level: 2 },
+          { kind: 'v', id: 'footer.bottom', label: 'Bottom padding', token: 's6 + s1', y1: btn.y + btn.h, y2: H, xa: W - pad, xb: W, edge: W, side: 'end' },
+          { kind: 'v', id: 'footer.height', label: 'Height', token: 'child + s3 + s6 + s1', y1: footY, y2: H, xa: 0, xb: 0, edge: 0, side: 'start', level: 2 },
         ],
       },
     ];

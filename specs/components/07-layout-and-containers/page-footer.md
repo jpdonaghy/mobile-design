@@ -19,7 +19,7 @@ deps: [toast]
 | Tier | Composite · Full-bleed |
 
 ## Purpose
-Holds one action or workflow step pinned at the bottom of a full-screen page, raised over the scrolling content. Toasts rise clear of it.
+Holds one action or workflow step pinned at the bottom of a full-screen page, under the scrolling content, with a line between them. Toasts rise clear of it.
 
 **Use when**
 - A full-screen page has one action or step that stays in view below its content.
@@ -30,22 +30,22 @@ Holds one action or workflow step pinned at the bottom of a full-screen page, ra
 - It would hold several unrelated actions. Keep to one job per footer.
 
 ## Anatomy
-1. **Foot surface**: full-width filled rectangle with top border and upward shadow.
+1. **Foot surface**: a full-width rectangle on the page's ground, with a line on its top edge.
 2. **Safe-area padding box** around the child.
 3. **Child**: typically one full-width `AuraButton`.
 
 Part ids, back to front: `foot-surface`, `safe-area-padding`, `child`.
 
 ## Variants
-None; the fill depends on brightness.
+None. The bar is a line on the page's colour, as a sheet's footer is (decision `page-footer-look`).
 
 | Part | Light | Dark |
 |---|---|---|
-| Fill | `surfaces.surface` `#FFFFFF` | `surfaces.surface2` `#26293D` |
-| Top border | 1 px `hairlines.lineStrong` `#C1C5D0` | 1 px `hairlines.lineStrong` `#494F60` |
-| Shadow | `navResting` mirrored vertically (cast upward), same in both themes | same |
+| Fill | `surfaces.paper` `#F8F9FB`, the page's ground | `surfaces.paper` `#13151D` |
+| Top border | 1 px `hairlines.line` `#DCDFE9` | 1 px `hairlines.line` `#393D50` |
+| Shadow | none | none |
 
-Shadow layers (offset x,y · blur · color): 0,-4 · 16 · `rgba(15,18,26,0.102)`; 0,-1 · 3 · `rgba(15,18,26,0.0588)` (the `navResting` offsets 0,4 and 0,1 negated). No corner radius.
+No corner radius.
 
 ## Sizes / Dimensions
 
@@ -53,12 +53,12 @@ Shadow layers (offset x,y · blur · color): 0,-4 · 16 · `rgba(15,18,26,0.102)
 |---|---|
 | Width | full width of the screen |
 | Padding start / end | `padScreen` (comfortable 20; compact 16; spacious 24), or the side safe-area inset if larger |
-| Padding top | `s5` (20) |
-| Padding bottom | `s3` (12), or the device bottom safe-area inset if larger (home indicator) |
+| Padding top | `s3` (12) |
+| Padding bottom | `s6 + s1` (28), or the device bottom safe-area inset if larger (home indicator) |
 | Top safe area | not applied |
-| Height | child height + 20 + max(12, bottom inset); the 1 px top border is drawn within it and adds nothing |
+| Height | child height + 12 + max(28, bottom inset); the 1 px top border is drawn within it and adds nothing |
 
-Example: a comfortable 48 px button on a device with no inset: 20 + 48 + 12 = 80.
+Example: a comfortable 48 px button on a device with no inset: 12 + 48 + 28 = 88.
 
 ## States
 None on the footer itself; the child owns its states.

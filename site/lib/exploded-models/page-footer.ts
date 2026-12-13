@@ -1,7 +1,6 @@
 import { none, v, type Bit, type Model, type Piece, type Rect } from '../exploded-types';
 
 const ARROW = 'M5 12h14M13 6l6 6-6 6';
-const byTheme = (light: string, dark: string) => `var(--aura-if-theme-light, ${light}) var(--aura-if-theme-dark, ${dark})`;
 
 /** The bar at the specimen's phone width, comfortable density, holding one full-width button. A
     state swaps the step the button names, or gives the bar a home indicator's inset, a sample. */
@@ -22,11 +21,11 @@ const pageFooter: Model = {
   build(env, state) {
     const W = 390;
     const padX = 20;
-    const padTop = 20;
+    const padTop = 12;
     const btnH = 48;
     const inset = state === 'inset';
-    // 12 below the child, or the device's bottom inset when larger: 34 is a sample.
-    const padBottom = inset ? 34 : 12;
+    // 28 below the child, or the device's bottom inset when larger: 34 is a sample.
+    const padBottom = inset ? 34 : 28;
     const H = padTop + btnH + padBottom;
     const md = env.radius('md');
     const label = state === 'next' ? 'Continue' : 'Approve';
@@ -62,16 +61,16 @@ const pageFooter: Model = {
         paint: {
           kind: 'group',
           bits: [
-            { x: 0, y: 0, w: W, h: H, r: 0, paint: { kind: 'box', fill: byTheme(v('surfaces-surface'), v('surfaces-surface2')) } },
-            { x: 0, y: 0, w: W, h: 1, r: 0, paint: { kind: 'box', fill: v('hairlines-line-strong') } },
+            { x: 0, y: 0, w: W, h: H, r: 0, paint: { kind: 'box', fill: v('surfaces-paper') } },
+            { x: 0, y: 0, w: W, h: 1, r: 0, paint: { kind: 'box', fill: v('hairlines-line') } },
           ],
         },
         context: [],
         frame: whole,
         dims: [
           { kind: 'h', id: 'foot-surface.width', label: 'Width', token: 'full', x1: 0, x2: W, ya: 0, yb: 0, edge: 0, side: 'above' },
-          ...(inset ? [] : [{ kind: 'v' as const, id: 'foot-surface.height', label: 'Height', token: 'child + s5 + s3', y1: 0, y2: H, xa: W, xb: W, edge: W, side: 'end' as const }]),
-          { kind: 'v', id: 'foot-surface.border', label: 'Top border', token: 'hairlines.lineStrong', y1: 0, y2: 1, xa: 0, xb: 0, edge: 0, side: 'start' },
+          ...(inset ? [] : [{ kind: 'v' as const, id: 'foot-surface.height', label: 'Height', token: 'child + s3 + s6 + s1', y1: 0, y2: H, xa: W, xb: W, edge: W, side: 'end' as const }]),
+          { kind: 'v', id: 'foot-surface.border', label: 'Top border', token: 'hairlines.line', y1: 0, y2: 1, xa: 0, xb: 0, edge: 0, side: 'start' },
         ],
       },
       {
@@ -89,9 +88,9 @@ const pageFooter: Model = {
         frame: whole,
         dims: [
           { kind: 'h', id: 'safe-area-padding.side', label: 'Side padding', token: 'padScreen', x1: 0, x2: padX, ya: H, yb: padTop + btnH, edge: H, side: 'below' },
-          { kind: 'v', id: 'safe-area-padding.top', label: 'Top padding', token: 's5', y1: 0, y2: padTop, xa: 0, xb: padX, edge: 0, side: 'start' },
+          { kind: 'v', id: 'safe-area-padding.top', label: 'Top padding', token: 's3', y1: 0, y2: padTop, xa: 0, xb: padX, edge: 0, side: 'start' },
           // The bottom is the device's own inset when larger: 34 is a sample, so no figure for it then.
-          ...(inset ? [] : [{ kind: 'v' as const, id: 'safe-area-padding.bottom', label: 'Bottom padding', token: 's3', y1: padTop + btnH, y2: H, xa: W - padX, xb: W, edge: W, side: 'end' as const }]),
+          ...(inset ? [] : [{ kind: 'v' as const, id: 'safe-area-padding.bottom', label: 'Bottom padding', token: 's6 + s1', y1: padTop + btnH, y2: H, xa: W - padX, xb: W, edge: W, side: 'end' as const }]),
         ],
       },
       {

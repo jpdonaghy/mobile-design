@@ -38,7 +38,7 @@ Sheet (see `AuraSheet`: surface `surfaces.surface`, top corners `radius.lg` 20, 
 3. **Scrolling body**: the Select all row (a checkbox, its label and the count of picks at the start, Clear at the end, a line under it), then rows or the empty-results banner. A long list that opens with picks lists those first, above a divider.
 4. **Footer**: [AuraSheetActions](../09-overlays/sheet-actions.md): the hint as its `status` while nothing is picked, the commit button as its primary, Cancel as its secondary under it. The sheet's footer slot and its line are the sheet's.
 
-Part ids, back to front: scrim, surface, grabber, kicker, title, subtitle, close, failure-banner, search-field, filter-chip, select-all, select-all-checkbox, select-all-label, count, clear, row, applied-divider, divider, checkbox, check, label, description, supporting-line, trailing, trailing-label, press-layer, focus-ring, empty-results, footer-line, status-line, primary, secondary. The footer's three are the shared footer's names.
+Part ids, back to front: scrim, surface, grabber, kicker, title, subtitle, close, failure-banner, search-field, filter-chip, select-all, select-all-checkbox, select-all-label, count, clear, row, applied-divider, checkbox, check, label, description, supporting-line, trailing, trailing-label, press-layer, focus-ring, empty-results, footer-line, status-line, primary, secondary. The footer's three are the shared footer's names.
 
 ## Variants
 Optional parts: kicker, search (+ clear), filter chips, the hint, async commit gate. No visual variants otherwise.
@@ -58,16 +58,16 @@ Discovery controls (search and filters) are shown only when `options.length > se
 | Search to chips gap | `s3` (12) |
 | Failure banner to discovery gap | `s3` (12) |
 | Filter chips | `AuraChip`, in a wrapping flow, 8 (`s2`) apart in a row. Rows of pills are `s3` (12) apart: the chips' 44 tall tap areas touch, so the run spacing is 0 (decision `chip-row-gap`). Active = `filters[index]` selected; keyboard focus draws the canonical ring (pill, outside, 2 px gap, paint only) |
-| Select all row | First in the scrolling body. Min height 48 (`standardTapTarget`), horizontal padding `padScreen` (20), a 1 px `hairlines.line` on its bottom edge, inside the 48, across the padded width, as a row's divider is drawn (decision `multi-select-select-all`) |
+| Select all row | First in the scrolling body. Min height 48 (`standardTapTarget`), horizontal padding `padScreen` (20), a 1 px `hairlines.line` on its bottom edge, inside the 48, across the padded width (decision `multi-select-select-all`). It is the one line in the list besides the applied divider |
 | Select all checkbox | The rows' checkbox (22 x 22), at the same distance from the start as theirs, so it stands in their column. Off, a dash, or a check (see States). The dash is 10 x 2 (`s2 + s1/2` by `s1/2`), centred, `selection.onIndicator` on a `selection.indicator` box |
 | Select all label | `label` 16/24 · 500, `ink.primary`; `s3` (12) after the checkbox, so it starts where the rows' labels start. One line, ellipsis |
 | Count | `metadata` strong 12/16 · 500 with proportional figures (it is a phrase: tabular figures would widen its space), `ink.secondary` (`#26293D` / `#DCDFE9`); `s2` (8) after the label, centred on the row. One line |
 | Select all tap area | The checkbox, the label and the count are one target, from the checkbox to the count's end, at least 48 tall. It is padded `s1` (4) as Clear is, and keyboard focus draws the canonical ring round that padded box (`radius.sm` + 2, outside, 2 px gap, paint only), so the ring stays inside the row |
 | Clear | Drawn as an `AuraTextButton`, `brand` emphasis, with keyboard focus added; at the logical end, centred on the row; at least `s2` (8) from the count, which gives way first (ellipsis). Keyboard focus draws the canonical ring (`radius.sm` + 2, outside, 2 px gap, paint only) |
-| Applied divider | 1 px `hairlines.lineStrong` (`#C1C5D0` / `#494F60`) across the padded width, `s2` (8) above and below it, between the applied rows and the rest. The last applied row draws no divider of its own |
+| Applied divider | 1 px `hairlines.lineStrong` (`#C1C5D0` / `#494F60`) across the padded width, `s2` (8) above and below it, between the applied rows and the rest |
 | Row min height | `rowH` (comfortable 56; compact 48; spacious 64) |
 | Row padding | horizontal `padScreen` (20), vertical `s2` (8) |
-| Row divider | 1 px bottom, `hairlines.line` (`#DCDFE9` / `#393D50`); transparent on last visible row |
+| Row divider | none. A row carries no line: its checkbox marks it (decision `multi-select-row-line`) |
 | Checkbox | [AuraSelectionMark](../00-primitives/selection-mark.md)`.box`: 22 x 22 (`s5 + s1/2`), radius `radius.xs` (soft 6; sharp 2), border 2; check glyph 12 (`s3`) |
 | Checkbox place | Centred on the label when it is alone; at the top, dropped by `s1/2` (2), when description or supporting lines follow |
 | Checkbox to text gap | `s3` (12) |

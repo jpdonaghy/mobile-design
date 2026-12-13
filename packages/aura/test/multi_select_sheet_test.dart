@@ -397,8 +397,6 @@ void main() {
         expect(description.top - label.bottom, 2, reason: 'description s1/2 below');
         expect(text.top - row.top, spacing.s2, reason: 'row top padding s2');
         expect(row.bottom - text.bottom, spacing.s2, reason: 'row bottom padding s2');
-        expect(parts['divider'].height, 1);
-        expect(parts['divider'].bottom, row.bottom, reason: 'the hairline is the row bottom');
 
         // Select all: 48 tall, its checkbox in the rows' column, its label on the rows' label line.
         final Rect all = parts['select-all'], allBox = parts['select-all-checkbox'];

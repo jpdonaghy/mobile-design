@@ -94,12 +94,7 @@ Widget _header(String variant, VoidCallback? onClose) {
     'with-action' => AuraSheetHeader(
       title: 'Receipt',
       subtitle: 'Harbour Cafe, 12 Oct',
-      action: AuraButton.iconOnly(
-        icon: AuraIconName.share,
-        semanticsLabel: 'Share',
-        size: AuraButtonSize.sm,
-        onPressed: () {},
-      ),
+      action: AuraSheetHeaderAction(icon: AuraIconName.share, semanticLabel: 'Share', onPressed: () {}),
       closeSemanticLabel: close,
       onClose: onClose,
     ),

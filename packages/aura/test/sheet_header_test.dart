@@ -21,12 +21,7 @@ List<Widget> _variants({VoidCallback? onClose = noop}) => <Widget>[
   AuraSheetHeader(
     title: 'Receipt',
     subtitle: 'Harbour Cafe, 12 Oct',
-    action: AuraButton.iconOnly(
-      icon: AuraIconName.share,
-      semanticsLabel: 'Share',
-      size: AuraButtonSize.sm,
-      onPressed: noop,
-    ),
+    action: const AuraSheetHeaderAction(icon: AuraIconName.share, semanticLabel: 'Share', onPressed: noop),
     closeSemanticLabel: _close,
     onClose: onClose,
   ),
@@ -74,6 +69,9 @@ void main() {
     expect(p['close'].size, const Size(48, 48));
     expect(p['close'].left - p['action'].right, 4);
     expect(p['action'].left - p['identity'].right, 8);
+    // The action's place is Close's 44, level with it.
+    expect(p['action'].size, const Size(48, 48));
+    expect(p['action'].top, p['close'].top);
   });
 
   testWidgets('a title alone centres on Close; richer identity sits at the top', (WidgetTester tester) async {

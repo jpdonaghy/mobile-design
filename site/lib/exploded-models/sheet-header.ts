@@ -42,9 +42,10 @@ const sheetHeader: Model = {
     const s3 = 12;
     const W = 420;
     const tap = 48;
-    const circle = 36;
+    const circle = 44;
     const lift = (tap - circle) / 2;
-    // Close is a 44 circle (s8 + s1) in the same tap area, so 2 in from each side of it.
+    // Close's 44 circle (s8 + s1) and the action's 44 place stand level in their own tap areas,
+    // 2 in from each side.
     const closeD = 44;
     const closeLift = (tap - closeD) / 2;
 
@@ -101,9 +102,9 @@ const sheetHeader: Model = {
       return bits;
     };
 
-    // A round button in its 48 tap area, centred on the tap area's middle (the action's 36 circle
-    // 6 in from each side, Close's 44 circle 2 in). Close takes the states; the action beside it
-    // stays as it is.
+    // A round button in its 48 tap area, centred on the tap area's middle (the action's 44 place
+    // and Close's 44 circle, each 2 in). Close takes the states; the action beside it stays as it
+    // is: its glyph alone, with no fill and no edge.
     const button = (bx: number, d: string, scale: number, ringPaint: Solo, glyphColor: string, focus: boolean, dia: number, glyph: number): Bit[] => {
       const mid = -lift + tap / 2;
       const cx = bx + (tap - dia) / 2;
@@ -118,7 +119,6 @@ const sheetHeader: Model = {
       if (focus) bits.push({ x: cx - 4, y: cy - 4, w: dia + 8, h: dia + 8, r: (dia + 8) / 2, paint: { kind: 'box', ring: { w: 2, color: v('wayfinding-focus') } } });
       return bits;
     };
-    const line = (color: string): Solo => ({ kind: 'box', ring: { w: 1, color } });
     const closeBits = button(
       closeX,
       CROSS,
@@ -129,7 +129,7 @@ const sheetHeader: Model = {
       closeD,
       20,
     );
-    const actionBits = button(actionX, SHARE, 1, line(v('hairlines-line-strong')), v('ink-primary'), false, circle, 18);
+    const actionBits = button(actionX, SHARE, 1, none, v('ink-primary'), false, circle, 20);
 
     const base = { r: 0, context: [] as string[] };
     const at = {
@@ -282,7 +282,7 @@ const sheetHeader: Model = {
         frame: { x: actionX - 14, y: -lift - 14, w: tap * 2 + s1 + 28, h: tap + 28 },
         dims: [
           { kind: 'h', id: 'action.tap', label: 'Tap area', token: 'touchTarget', x1: actionX, x2: actionX + tap, ya: -lift, yb: -lift, edge: -lift, side: 'above' },
-          { kind: 'v', id: 'action.circle', label: 'Circle', y1: 0, y2: circle, xa: actionX, xb: actionX, edge: actionX, side: 'start' },
+          { kind: 'v', id: 'action.circle', label: 'Circle', y1: 0, y2: circle, xa: actionX + lift, xb: actionX + lift, edge: actionX, side: 'start' },
           { kind: 'h', id: 'action.gap', label: 'Gap to text', token: 's2', x1: identW, x2: actionX, ya: circle, yb: circle, edge: circle + lift, side: 'below' },
         ],
       },

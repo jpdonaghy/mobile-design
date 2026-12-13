@@ -54,7 +54,6 @@ final Specimen specimen = Specimen(
     (id: 'clear', label: 'Clear'),
     (id: 'row', label: 'Row'),
     (id: 'applied-divider', label: 'Picks line'),
-    (id: 'divider', label: 'Divider'),
     (id: 'focus-ring', label: 'Focus ring'),
     (id: 'checkbox', label: 'Checkbox'),
     (id: 'check', label: 'Check'),

@@ -343,7 +343,6 @@ class _AuraMultiSelectSheetState<T> extends State<AuraMultiSelectSheet<T>> {
         if (items[i] is AuraMultiSelectOption<T>)
           ValueKey<T>((items[i] as AuraMultiSelectOption<T>).value): i + 1,
     };
-    final AuraMultiSelectOption<T>? lastApplied = view.applied.isEmpty ? null : view.applied.last;
     final AuraMultiSelectOption<T>? first = visible.isEmpty ? null : visible.first;
 
     final Widget body = SliverList.builder(
@@ -378,8 +377,6 @@ class _AuraMultiSelectSheetState<T> extends State<AuraMultiSelectSheet<T>> {
         final Widget row = MultiSelectRow<T>(
           option: option,
           selected: selected,
-          // The last row of each group draws no divider: the applied divider, or nothing, follows.
-          last: identical(option, lastApplied) || index == items.length,
           interactive: live,
           semanticLabel: multiSelectRowLabel(
             option,

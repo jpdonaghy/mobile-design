@@ -47,7 +47,7 @@ class AuraSheetHeader extends StatelessWidget {
   final String? badgeLabel;
   final AuraBadgeTone badgeTone;
 
-  /// A second action before Close.
+  /// A second action before Close, usually an [AuraSheetHeaderAction].
   final Widget? action;
 
   /// The step controller of a sheet that changes step in place.
@@ -152,14 +152,61 @@ class AuraSheetHeader extends StatelessWidget {
 /// Close's circle: `s8` + `s1` (sheet-header.md, Sizes / Dimensions: Close).
 double _closeSide(AuraSpacing s) => s.s8 + s.s1;
 
+/// The second button of a sheet's head: the glyph alone in the place of a circle the size of
+/// Close's, with no fill and no edge, level with Close (sheet-header.md, Sizes / Dimensions).
+/// Null [onPressed] keeps it visible, with a quiet glyph.
+class AuraSheetHeaderAction extends StatelessWidget {
+  const AuraSheetHeaderAction({
+    super.key,
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+  }) : assert(semanticLabel != '', 'the action needs a spoken label');
+
+  final AuraIconName icon;
+  final String semanticLabel;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) =>
+      _HeadButton(icon: icon, semanticLabel: semanticLabel, onTap: onPressed, fill: null);
+}
+
 /// Close: a round icon-only button on `surfaces.surface2`, with no border, in a tap area of at
-/// least 48 (sheet-header.md, Sizes / Dimensions; States). No button kind draws this look, so it
-/// stands on the pressable, with the press, haptic and ring an icon-only button has.
+/// least 48 (sheet-header.md, Sizes / Dimensions; States).
 class _Close extends StatelessWidget {
   const _Close({required this.semanticLabel, required this.onClose, required this.autofocus});
 
   final String semanticLabel;
   final VoidCallback? onClose;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => _HeadButton(
+    icon: AuraIconName.close,
+    semanticLabel: semanticLabel,
+    onTap: onClose,
+    fill: context.aura.colors.surfaces.surface2,
+    autofocus: autofocus,
+  );
+}
+
+/// The round icon-only button both head buttons are. No button kind draws this look, so it
+/// stands on the pressable, with the press, haptic and ring an icon-only button has. Unavailable
+/// keeps the fill; only the glyph goes quiet.
+class _HeadButton extends StatelessWidget {
+  const _HeadButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onTap,
+    required this.fill,
+    this.autofocus = false,
+  });
+
+  final AuraIconName icon;
+  final String semanticLabel;
+  final VoidCallback? onTap;
+  final Color? fill;
   final bool autofocus;
 
   @override
@@ -170,12 +217,11 @@ class _Close extends StatelessWidget {
     final bool reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final double side = _closeSide(aura.spacing);
     final BorderRadius round = BorderRadius.circular(aura.radii.pill);
-    // Unavailable keeps the fill; only the glyph goes quiet.
-    final Color ink = onClose == null ? colors.ink.quaternary : colors.ink.primary;
+    final Color ink = onTap == null ? colors.ink.quaternary : colors.ink.primary;
 
     return AuraPressable(
-      onTap: onClose,
-      disabled: onClose == null,
+      onTap: onTap,
+      disabled: onTap == null,
       autofocus: autofocus,
       treatment: AuraPressTreatment.compress,
       borderRadius: round,
@@ -187,7 +233,7 @@ class _Close extends StatelessWidget {
       // The pressable's node carries the label, so the glyph is not read.
       child: ExcludeSemantics(
         child: DecoratedBox(
-          decoration: BoxDecoration(color: colors.surfaces.surface2, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
           child: SizedBox.square(
             dimension: side,
             child: Center(
@@ -196,7 +242,7 @@ class _Close extends StatelessWidget {
                 duration: reduceMotion ? Duration.zero : motion.durBase,
                 curve: motion.standard,
                 builder: (BuildContext context, Color? shown, Widget? _) =>
-                    AuraIcon(name: AuraIconName.close, size: aura.spacing.s5, color: shown),
+                    AuraIcon(name: icon, size: aura.spacing.s5, color: shown),
               ),
             ),
           ),

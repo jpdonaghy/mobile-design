@@ -4,15 +4,11 @@ import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
 import '../focus_and_keyboard/focus_and_keyboard.dart';
-import '../divider/divider.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
 import '../selection_mark/selection_mark.dart';
 import '../text_button/text_button.dart';
 import 'multi_select_option.dart';
-
-/// The row's bottom hairline (multi-select-sheet.md, Sizes / Dimensions: Row divider).
-const double _dividerWidth = 1;
 
 /// One option: a checkbox, its text, an optional trailing value; the whole row toggles it.
 class MultiSelectRow<T> extends StatelessWidget {
@@ -20,7 +16,6 @@ class MultiSelectRow<T> extends StatelessWidget {
     super.key,
     required this.option,
     required this.selected,
-    required this.last,
     required this.interactive,
     required this.semanticLabel,
     required this.onToggle,
@@ -28,9 +23,6 @@ class MultiSelectRow<T> extends StatelessWidget {
 
   final AuraMultiSelectOption<T> option;
   final bool selected;
-
-  /// The last row in view draws its divider transparent.
-  final bool last;
 
   /// False while the sheet commits: the row is inert and out of the focus order.
   final bool interactive;
@@ -171,7 +163,7 @@ class MultiSelectRow<T> extends StatelessWidget {
         // Full-width rows: the ring stands round the row's box (focus-and-keyboard.md, Rows).
         focusBuilder: (BuildContext context, bool focusVisible, Widget child) =>
             AuraRowFocus(visible: focusVisible, child: child),
-        child: _RowBox(last: last, child: content),
+        child: _RowBox(child: content),
       ),
     );
   }
@@ -179,38 +171,20 @@ class MultiSelectRow<T> extends StatelessWidget {
 
 String? _text(String? s) => s == null || s.trim().isEmpty ? null : s;
 
-/// The row: at least `rowH` tall, content centred, and the bottom hairline. It has no fill of its
-/// own, picked or not.
+/// The row: at least `rowH` tall, content centred. It has no fill and no line of its own, picked
+/// or not (multi-select-sheet.md, Sizes / Dimensions: Row divider).
 class _RowBox extends StatelessWidget {
-  const _RowBox({required this.last, required this.child});
+  const _RowBox({required this.child});
 
-  final bool last;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final aura = context.aura;
     return AuraPart.around(
       id: 'row',
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: aura.spacing.rowH),
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: <Widget>[
-            Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: child),
-            if (!last)
-              PositionedDirectional(
-                start: 0,
-                end: 0,
-                bottom: 0,
-                height: _dividerWidth,
-                child: AuraPart(
-                  id: 'divider',
-                  child: const AuraDivider(y: 0),
-                ),
-              ),
-          ],
-        ),
+        constraints: BoxConstraints(minHeight: context.aura.spacing.rowH),
+        child: Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: child),
       ),
     );
   }

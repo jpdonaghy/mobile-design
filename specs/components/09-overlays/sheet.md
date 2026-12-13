@@ -185,6 +185,7 @@ In `material: glass` ([glass](../../foundations/glass.md)). Everything above sti
 - **The top edge fade and the footer's line.** As above, over the pane.
 - **Detents, the drag, content that fits, the keyboard.** As above. The pane follows the sheet's box. While a fitted sheet grows, the pane starts at the rising edge and its rim travels with it.
 - **Shadow.** The pane casts the primitive's soft shadow above its top edge. The "no shadow" in the Anatomy is the flat form's.
+- **Close.** The header's Close keeps its solid circle on the pane, as on a flat sheet (decision `sheet-close-glass`).
 - **Two layers.** Both are panes, and each reads the page.
 - **Stands in.** Glass is drawn only where the page is declared behind the sheet, transparency is on and more contrast is not asked for. Otherwise the sheet is drawn as above, with its full scrim.
 - Estimated: every number here. No reference picture has been measured for the sheet.
