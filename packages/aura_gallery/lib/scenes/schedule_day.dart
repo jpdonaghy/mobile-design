@@ -75,16 +75,18 @@ class ScheduleDaySheet extends StatelessWidget {
 void _none() {}
 
 /// What a shift's card leads with: the work, then its times and how long it is. A timecard's
-/// day leads with the same.
+/// day leads with the same; one with no out time says when it began, and has no hours yet.
 class ShiftSummary extends StatelessWidget {
   const ShiftSummary({super.key, required this.from, required this.to});
 
-  /// The hours of the day it starts and ends at.
-  final int from, to;
+  /// The hours of the day it starts and ends at. No [to]: it was never clocked out of.
+  final int from;
+  final int? to;
 
   @override
   Widget build(BuildContext context) {
     final AuraThemeData aura = context.aura;
+    final int? to = this.to;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: aura.spacing.s1,
@@ -93,12 +95,18 @@ class ShiftSummary extends StatelessWidget {
         Row(
           children: <Widget>[
             Expanded(
-              child: Text(Persona.span(from, to), style: aura.typography.body(color: aura.colors.ink.secondary)),
+              child: Text(
+                to == null ? 'In ${Persona.clock(from)}' : Persona.span(from, to),
+                style: aura.typography.body(color: aura.colors.ink.secondary),
+              ),
             ),
-            Text(
-              '${Persona.hours(to - from)} hours',
-              style: aura.typography.bodyStrong(color: aura.colors.ink.primary),
-            ),
+            if (to == null)
+              Text('No hours yet', style: aura.typography.body(color: aura.colors.ink.secondary))
+            else
+              Text(
+                '${Persona.hours(to - from)} hours',
+                style: aura.typography.bodyStrong(color: aura.colors.ink.primary),
+              ),
           ],
         ),
       ],

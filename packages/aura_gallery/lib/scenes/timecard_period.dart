@@ -6,11 +6,11 @@ import '../src/scene.dart';
 
 /// The Timecard feature's main screen: one pay period, to read. The periods are a rail pinned
 /// under the top bar, with a way to all of them; under it the period's hours with a way to
-/// review them, the choice of days, then the period's days as the timecard holds them. One of
-/// them, yesterday, is missing its out time, and today is still on the clock.
+/// review them, the choice of worked days or exceptions, then those days as the timecard holds
+/// them. One of them, yesterday, is missing its out punch, and today is still on the clock.
 ///
-/// Shown plain, the rail and the control answer: another period, or only some of its days, and
-/// what is under them follows.
+/// Shown plain, the rail and the control answer: another period, or its exceptions, and what
+/// is under them follows.
 final Scene scene = Scene(
   id: 'timecard-period',
   name: 'Timecard, a pay period',
@@ -26,8 +26,9 @@ final Scene scene = Scene(
   builder: (BuildContext context) => const _Chosen(),
 );
 
-/// Which of a period's days the page shows.
-enum TimecardDays { all, worked, exceptions }
+/// Which of a period's days the page shows: those with time on them, or those with something
+/// wrong. A day with no time is in neither.
+enum TimecardDays { worked, exceptions }
 
 /// The page with its two choices held, so the scene's live places have something to change.
 class _Chosen extends StatefulWidget {
@@ -39,7 +40,7 @@ class _Chosen extends StatefulWidget {
 
 class _ChosenState extends State<_Chosen> {
   int _period = 0;
-  TimecardDays _show = TimecardDays.all;
+  TimecardDays _show = TimecardDays.worked;
 
   @override
   Widget build(BuildContext context) => TimecardPeriodPage(
@@ -67,7 +68,7 @@ AuraSemanticValue _time(String shown, String spoken) => AuraSemanticValue(
 /// The whole screen. A day's sheet draws it again under itself, as a picture with no places of
 /// its own ([slotted] false), so it is public.
 ///
-/// By itself it is a picture: the current period, all its days, and nothing answers. Whoever
+/// By itself it is a picture: the current period, its worked days, and nothing answers. Whoever
 /// holds the choices hands them in ([period], [show]) and hears of a tap, and then the rail,
 /// the control and what is under them follow. The scene holds them itself.
 class TimecardPeriodPage extends StatelessWidget {
@@ -75,7 +76,7 @@ class TimecardPeriodPage extends StatelessWidget {
     super.key,
     this.slotted = true,
     this.period = 0,
-    this.show = TimecardDays.all,
+    this.show = TimecardDays.worked,
     this.onPeriod,
     this.onShow,
     this.onDay,
@@ -149,7 +150,7 @@ class TimecardPeriodPage extends StatelessWidget {
     final Widget filters = AuraSegmentedControl(
       semanticLabel: 'Show',
       segments: const <AuraSegmentedControlSegment>[
-        AuraSegmentedControlSegment(id: 'all', label: 'All'),
+        // Two, as on Schedule.
         AuraSegmentedControlSegment(id: 'worked', label: 'Worked'),
         AuraSegmentedControlSegment(id: 'exceptions', label: 'Exceptions'),
       ],
@@ -191,14 +192,12 @@ class TimecardPeriodPage extends StatelessWidget {
   }
 }
 
-/// A [period]'s days as the timecard holds them, all of them or those [show] asks for, the
-/// first of each month under its name. The days and their hours are the persona's. Nothing can
-/// be added or changed here: a day with no time opens nothing.
+/// A [period]'s days as the timecard holds them, those [show] asks for, the first of each month
+/// under its name. The days and their hours are the persona's.
 Widget _days(int period, TimecardDays show, ValueChanged<DateTime>? onDay) {
   final List<DateTime> shown = <DateTime>[
     for (final DateTime day in Persona.period(period))
       if (switch (show) {
-        TimecardDays.all => true,
         TimecardDays.worked => Persona.recordedOn(day) != null,
         TimecardDays.exceptions => day == Persona.missed,
       })
@@ -237,10 +236,10 @@ Widget _days(int period, TimecardDays show, ValueChanged<DateTime>? onDay) {
                 value: '—',
                 onTap: open(day),
               ),
-              // An in time and no out time.
+              // An in punch and no out punch.
               _ => AuraTimelineEntry(
                 title: 'Hours worked',
-                badge: const AuraBadge(label: 'Missing hours', tone: AuraBadgeTone.danger),
+                badge: const AuraBadge(label: 'Missing out punch', tone: AuraBadgeTone.danger),
                 value: '—',
                 onTap: open(day),
               ),

@@ -971,16 +971,12 @@
         "component": "sheet-header"
       },
       {
-        "id": "recorded",
-        "component": "section-header"
+        "id": "worked",
+        "component": "card"
       },
       {
-        "id": "out",
-        "component": "definition-row"
-      },
-      {
-        "id": "repair",
-        "component": "banner"
+        "id": "punches",
+        "component": "step-indicator"
       },
       {
         "id": "end",
@@ -991,8 +987,8 @@
         "component": "time-picker"
       },
       {
-        "id": "comment",
-        "component": "text-input"
+        "id": "repair",
+        "component": "banner"
       },
       {
         "id": "actions",
