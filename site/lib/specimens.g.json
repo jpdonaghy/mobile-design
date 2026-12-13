@@ -2883,6 +2883,51 @@
       }
     ]
   },
+  "sequence-rail": {
+    "layers": true,
+    "measures": true,
+    "states": [
+      {
+        "id": "hovered",
+        "label": "Hover"
+      },
+      {
+        "id": "pressed",
+        "label": "Pressed"
+      },
+      {
+        "id": "focused",
+        "label": "Focused"
+      }
+    ],
+    "variants": [
+      {
+        "caption": "Move from week to week.",
+        "id": "weeks",
+        "label": "Weeks"
+      },
+      {
+        "caption": "Each period with its hours, and a way to see them all.",
+        "id": "pay-periods",
+        "label": "Pay periods"
+      },
+      {
+        "caption": "It stays at the top and folds as the page scrolls.",
+        "id": "pinned",
+        "label": "Pinned"
+      },
+      {
+        "caption": "Just the name of each record.",
+        "id": "one-line",
+        "label": "One line"
+      },
+      {
+        "caption": "When every record fits, the row stays still.",
+        "id": "fits",
+        "label": "All in view"
+      }
+    ]
+  },
   "sheet": {
     "layers": true,
     "measures": true,

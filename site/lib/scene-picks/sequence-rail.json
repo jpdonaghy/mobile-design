@@ -1,0 +1,8 @@
+{
+  "scene": "schedule",
+  "slot": "weeks",
+  "scrolls": true,
+  "variants": {
+    "pinned": null
+  }
+}

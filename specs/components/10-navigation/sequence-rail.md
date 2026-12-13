@@ -4,7 +4,7 @@ kind: component
 family: navigation
 name: "AuraSequenceRail"
 summary: "A row of cards for moving through ordered records, such as pay periods or weeks."
-status: spec
+status: review
 size: L
 logic: true
 deps: [pressable, focus-and-keyboard, pinned-host, section-header]
@@ -138,11 +138,11 @@ No disabled, loading or icon states. A record that cannot be opened is left out 
 - **In view.** When the cells do not fit, the strip scrolls so the chosen cell's middle is at the window's middle, held at the ends: `offset = start + width / 2 - viewportWidth / 2`, clamped to the scroll extent. It does this on mount with no animation, and again when the choice, the items, the window, the text size or the direction changes. When the cells all fit, nothing scrolls and the first cell starts at the gutter.
 - **Controlled.** `selectedId` must match an item's id. A tap, Enter or Space on another cell calls `onSelected(id)` once. On the chosen cell it does nothing. The caller may decline; the old choice then stays. An item may be a prompt, such as "Choose date": the caller opens its picker and moves the choice once a date is in.
 - **Inline.** The strip scrolls freely with a drag or a wheel. A drag that ends over a cell is not a tap.
-- **Pinned.** The rail binds to its host through `AuraPinnedScope` and registers a stepper. A sideways drag or wheel on the strip steps the choice to the next or the previous item, with the host's thresholds: 30 px of travel or a flick over 400 px/s, and a 150 ms quiet gap between wheel steps. A step plays the selection haptic. Toward the start edge is the next item. With `pageSwipe` on the screen, the same swipe on the page steps the rail.
-- **Folding.** The host gives `p` from the page's offset and settles the page when a scroll stops part-way ([screen](../00-primitives/screen.md)). A new choice on a folded rail leaves it folded.
+- **Pinned.** The rail binds to its host through `AuraPinnedScope` and registers a stepper. The strip takes sideways drags and a sideways wheel only: a drag or a wheel up and down is the screen's, and scrolls the page. A sideways drag or wheel on the strip steps the choice to the next or the previous item, with the host's thresholds: 30 px of travel or a flick over 400 px/s, and a 150 ms quiet gap between wheel steps. A step plays the selection haptic. Toward the start edge is the next item. With `pageSwipe` on the screen, the same swipe on the page steps the rail.
+- **Folding.** The host gives `p` from the page's offset and settles the page when a scroll stops part-way ([screen](../00-primitives/screen.md)). Folding keeps the chosen cell's middle at the window's middle as the cells shrink. A new choice on a folded rail leaves it folded.
 - **Where.** At most one rail for each run of records a screen moves through. In a section, only when the section owns the whole run.
 - **In a section.** A section's heading is an `AuraSectionHeader` directly above an inline rail, with the action in the header. The rail declares a content inset of `s3`, so the header adds no gap of its own: header row 44, then the strip's 12, then the cells.
-- **Keys.** The rail is one Tab stop, on the chosen cell. Left and Right move the ring to the next cell the way they point (RTL flips). Home and End go to the first and the last. Enter or Space chooses the ringed cell. The strip scrolls to keep the ring in view.
+- **Keys.** The rail is one Tab stop, on the chosen cell. Left and Right move the ring to the next cell the way they point (RTL flips), and stop at the first and the last cell: they do not wrap. Home and End go to the first and the last. The choice changes only on Enter or Space, which choose the ringed cell. While a key moves the ring, the cell holding it is brought to the middle the same way as the chosen one.
 - **RTL.** The order, the gutters, the scroll and the actions' edge mirror. Earlier records are then on the right.
 - **Large text.** Cells grow with the text, the strip scrolls, and the chosen cell stays in view. A cell is never wider than the window less both gutters; past that its lines wrap.
 - Invalid input throws `ArgumentError`: no items, duplicate ids, a blank label, a blank `semanticLabel`, an unknown `selectedId`.
@@ -155,12 +155,12 @@ No disabled, loading or icon states. A record that cannot be opened is left out 
 | The host's settle | 180 ms | `motion.decelerate` |
 | Press wash release | 120 ms | easeOut |
 
-The chosen cell's fill, border and inks change at once. Reduced motion: the strip jumps to the chosen cell, and the host's settle is instant.
+The chosen cell's fill, border and inks change at once. Only a new choice or a moved ring glides: a change of window width, text size, direction or wording places the strip again at once. Taps still reach the cells during a glide. Reduced motion: the strip jumps to the chosen cell, and the host's settle is instant.
 
 ## Accessibility
 - The rail is a list named by `semanticLabel`. Each cell is one button: its kicker, its label, its amount, then its place from `positionLabelBuilder` ("Current period, Nov 27 – Dec 10, 64:00 hours, 3 of 4"), and `selected` on the chosen one. Child text is excluded.
 - `semanticsMode: adjustable` makes the rail one adjustable node instead: its value is the chosen cell's words, and increase and decrease step the choice.
-- Choosing announces the new cell. The folded actions row is out of focus and speech. A cell is spoken the same open or folded.
+- Choosing announces the new cell, and so does a step by drag, wheel or the adjustable action. The folded actions row is out of focus and speech. A cell is spoken the same open or folded.
 - Targets: an open cell is 50 to 94 tall and at least 48 wide. A folded cell takes taps over the strip's 58.
 - The choice is a filled cell with light words among plain ones, a change of light and dark that needs no hue, and `selected` when spoken.
 - Contrast: every line on its fill passes 4.5:1, the chosen cell's quieter lines included; the chosen fill on the page passes 3:1.
@@ -223,6 +223,8 @@ AuraScreen(
 Measured from the feature screens, at 2 px to the point: the cell's size, paddings, corner and border, the kicker's size, the gaps, the chosen cell in the middle of the window, the actions row. Decided by the owner on 2026-12-13, with the reference over the screens in the first three: the chosen cell filled with the action colour (`sequence-rail-chosen`), the label at medium (`sequence-rail-label-weight`), a third line for an amount (`sequence-rail-amount`), a folded cell of 42 (`sequence-rail-compact-height`), a line and a slight shadow under a folded rail (`sequence-rail-under-edge`). What is still an estimate or unsettled:
 
 - **Folded.** No screen shows the rail folded. What folds, the amount coming in beside the chosen label, and the strip's top padding going from 12 to 8 come from the [pinned-host](../00-primitives/pinned-host.md) contract. The strip's folded bottom padding of 8 and the inline amount sitting on the label's baseline are estimates.
+- **Folded widths.** Folded, the chosen cell is wider than it would be unchosen, by its amount beside the label, so a new choice widens one cell and narrows another. It follows from the pinned-host contract and is the one place a choice changes a width. The other ways are room kept in every folded cell, or no amount when folded. Not shown to the owner yet.
+- **A cell with no kicker.** Its label starts at the top, a line higher than its neighbours' labels. The other way is to keep the kicker's room empty so labels line up. Not shown to the owner yet.
 - **Amount.** Its size and place (12/16, 4 under the label) are the reference's. The reference draws it in a lighter ink; ours follows decision `text-inks`: one quiet ink.
 - **Quiet lines on the chosen cell.** 88% is the reference's figure. It is the only place that figure is used; it has no token of its own.
 - **Focus ring.** The reference draws the ring over the cell's border in the focus colour, which cannot be seen on a cell filled with the same colour, and the Tab stop is the chosen cell. The rail takes the canonical ring instead, clear of the cell. Not shown to the owner as a choice.

@@ -4,8 +4,8 @@
   "variants": {
     "success": { "scene": "timecard", "slot": "overlay" },
     "danger": { "scene": "timecard", "slot": "overlay" },
-    "warning": { "scene": "schedule", "slot": "overlay" },
-    "with-action": { "scene": "schedule", "slot": "overlay" },
+    "warning": { "scene": "shifts", "slot": "overlay" },
+    "with-action": { "scene": "shifts", "slot": "overlay" },
     "tappable": { "scene": "home", "slot": "overlay" }
   }
 }

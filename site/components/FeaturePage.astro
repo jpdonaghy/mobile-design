@@ -1,0 +1,77 @@
+---
+/**
+ * A feature's page: its name, its screens on phones in a row, and the components they are made
+ * of, each a link to its own page. A screen is a scene, drawn plain: nothing on it is lit, and
+ * one whose page scrolls can be scrolled by hand. Kept simple for now.
+ */
+import Demo from '../layouts/Demo.astro';
+import '../../chrome/styles/glass.css';
+import '../../chrome/styles/chrome.css';
+import '../styles/aura-tokens.css';
+import '../styles/feature.css';
+import { feature, madeOf, screensOf } from '../lib/features.ts';
+import { SCENE_SCREEN } from '../lib/scenes.ts';
+import { specHref, title } from '../lib/specs.ts';
+
+interface Props {
+  id: string;
+}
+
+const self = feature(Astro.props.id)!;
+const screens = screensOf(self);
+const parts = madeOf(self).flatMap((id) => {
+  const to = specHref(id);
+  return to ? [{ name: title(id), href: to }] : [];
+});
+---
+
+<Demo title={self.name} word="quiet">
+  <div class="ft">
+    <header class="ft__head">
+      <h1 class="ft__title">{self.name}</h1>
+      <p class="ft__lead">{self.summary}</p>
+      {
+        parts.length > 0 && (
+          <nav class="ft__made" aria-labelledby="ft-made">
+            <h2 class="ft__made-head" id="ft-made">
+              Made of
+            </h2>
+            <ul class="ft__parts">
+              {parts.map((part) => (
+                <li>
+                  <a class="ft__part" href={part.href}>
+                    {part.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+    </header>
+
+    <ul class="ft__screens">
+      {
+        screens.map((screen) => (
+          <li>
+            <article class="gc-tile glass glass--panel glass--layer ft-phone">
+              <div class="gc-tile__stage">
+                <div
+                  class="ft-phone__view"
+                  data-aura-view
+                  data-scene={screen.scene}
+                  data-mode="tile"
+                  data-screen={SCENE_SCREEN}
+                  data-scene-scroll={screen.scrolls ? '' : undefined}
+                />
+              </div>
+              <div class="gc-tile__text ft-phone__words">
+                <h2 class="gc-tile__label">{screen.label}</h2>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Demo>

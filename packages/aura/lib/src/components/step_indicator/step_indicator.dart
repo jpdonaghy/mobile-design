@@ -242,7 +242,8 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> {
     final _StepState state = _stateOf(i);
     final AuraSpacing s = aura.spacing;
     final bool quiet = state == _StepState.notStarted;
-    final String? words = quiet ? null : (step.status ?? _wordsOf(state));
+    // A step not started has no words of its state's; it shows its own when given some.
+    final String? words = quiet ? step.status : (step.status ?? _wordsOf(state));
     final Color wordsInk = state == _StepState.error ? aura.colors.negative.color : aura.colors.ink.secondary;
     final double node = s.s6;
     final double inset = _connectorInset(s);

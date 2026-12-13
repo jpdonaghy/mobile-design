@@ -3,7 +3,7 @@
   "slot": "search",
   "variants": {
     "floating": {
-      "scene": "schedule",
+      "scene": "shifts",
       "slot": "overlay"
     }
   }

@@ -1,0 +1,155 @@
+/*
+ * A feature's page (components/FeaturePage.astro): its name and what it is made of at the left,
+ * its screens on phones in a row at the right. A phone is drawn as a component's page draws one
+ * (styles/reel.css): the card is the phone's frame and its well the screen. The site's own
+ * page, so literal sizes are fine.
+ */
+
+.ft {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 40px 5vw;
+  align-items: start;
+  padding: calc(var(--chrome-masthead-h) + 28px) 6vw 20vh;
+}
+
+/* ------------------------------------------------------------------ name */
+
+.ft__head {
+  position: sticky;
+  top: calc(var(--chrome-masthead-h) + 28px);
+  display: grid;
+  gap: 28px;
+  padding-block-start: 6vh;
+}
+
+.ft__title {
+  margin: 0;
+  color: var(--chrome-ink);
+  font-size: clamp(52px, 6.4vw, 112px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-box: trim-both cap alphabetic;
+}
+
+.ft__lead {
+  max-inline-size: 28ch;
+  margin: 0;
+  color: var(--chrome-ink-2);
+  font: 400 var(--chrome-text-lg) / 1.4 var(--chrome-font);
+}
+
+/* ------------------------------------------------------------------ made of */
+
+.ft__made {
+  display: grid;
+  gap: 12px;
+  padding-block-start: 12px;
+}
+
+.ft__made-head {
+  margin: 0;
+  color: var(--chrome-ink-3);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+.ft__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-inline-size: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft__part {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  block-size: 30px;
+  padding: 0 12px;
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
+  color: var(--chrome-ink-2);
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  text-decoration: none;
+  transition:
+    background-color var(--chrome-dur-fast) var(--chrome-ease-out),
+    color var(--chrome-dur-fast) var(--chrome-ease-out);
+}
+
+.ft__part:hover {
+  background: color-mix(in srgb, var(--chrome-ink) 12%, transparent);
+  color: var(--chrome-ink);
+}
+
+.ft__part:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
+/* ------------------------------------------------------------------ phones */
+
+.ft__screens {
+  display: flex;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A phone: the screen is half as wide as it is tall, and the card's corner comes from its width. */
+.ft-phone {
+  /* As tall as the window allows below the masthead, card and name included. */
+  --ft-screen-w: clamp(240px, (100svh - var(--chrome-masthead-h) - 150px) / 2, 340px);
+  --chrome-card-r: calc((var(--ft-screen-w) + 2 * var(--chrome-card-gap)) * 0.14);
+  --chrome-card-well-r: calc(var(--chrome-card-r) - var(--chrome-card-gap));
+  --chrome-card-inset: calc(var(--chrome-card-r) / 2);
+  --chrome-card-well: var(--aura-surfaces-paper, var(--chrome-card-well));
+  grid-template-rows: calc(var(--ft-screen-w) * 2) auto;
+  inline-size: calc(var(--ft-screen-w) + 2 * var(--chrome-card-gap));
+}
+
+.ft-phone__view {
+  position: absolute;
+  inset: 0;
+}
+
+.ft-phone__words {
+  padding: 6px var(--chrome-card-inset) 10px;
+}
+
+.ft-phone__words > * {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft__part {
+    transition: none;
+  }
+}
+
+/* A window too narrow for the name beside two phones: the name above them. */
+@media (width < 1180px) {
+  .ft {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ft__head {
+    position: static;
+    padding-block-start: 0;
+  }
+
+  .ft__screens {
+    flex-wrap: wrap;
+  }
+}
+
+@media (width < 760px) {
+  .ft-phone {
+    --ft-screen-w: min(320px, 100vw - 12vw - 2 * var(--chrome-card-gap));
+  }
+}

@@ -379,6 +379,81 @@
         "component": "top-nav"
       },
       {
+        "id": "weeks",
+        "component": "sequence-rail"
+      },
+      {
+        "id": "filters",
+        "component": "filter-bar"
+      },
+      {
+        "id": "days",
+        "component": "timeline"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "schedule-day": {
+    "name": "Schedule, a day",
+    "slots": [
+      {
+        "id": "head",
+        "component": "sheet-header"
+      },
+      {
+        "id": "shift",
+        "component": "card"
+      },
+      {
+        "id": "times",
+        "component": "step-indicator"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "set-up-pay": {
+    "name": "Set up pay",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "steps",
+        "component": "step-indicator"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "next",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "shifts": {
+    "name": "Shifts",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
         "id": "week",
         "component": "week-picker"
       },
@@ -413,31 +488,6 @@
       {
         "id": "bottom",
         "component": "nav-pill"
-      },
-      {
-        "id": "overlay",
-        "component": null
-      }
-    ]
-  },
-  "set-up-pay": {
-    "name": "Set up pay",
-    "slots": [
-      {
-        "id": "page",
-        "component": "full-screen-modal"
-      },
-      {
-        "id": "steps",
-        "component": "step-indicator"
-      },
-      {
-        "id": "footer",
-        "component": "page-footer"
-      },
-      {
-        "id": "next",
-        "component": "button"
       },
       {
         "id": "overlay",

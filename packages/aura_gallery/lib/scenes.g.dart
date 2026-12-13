@@ -10,11 +10,13 @@ import 'scenes/preferences.dart' as c5;
 import 'scenes/request_time_off.dart' as c6;
 import 'scenes/savings.dart' as c7;
 import 'scenes/schedule.dart' as c8;
-import 'scenes/set_up_pay.dart' as c9;
-import 'scenes/team.dart' as c10;
-import 'scenes/time_home.dart' as c11;
-import 'scenes/time_off.dart' as c12;
-import 'scenes/timecard.dart' as c13;
+import 'scenes/schedule_day.dart' as c9;
+import 'scenes/set_up_pay.dart' as c10;
+import 'scenes/shifts.dart' as c11;
+import 'scenes/team.dart' as c12;
+import 'scenes/time_home.dart' as c13;
+import 'scenes/time_off.dart' as c14;
+import 'scenes/timecard.dart' as c15;
 
 /// Every scene the gallery can draw, in file order.
-final List<Scene> allScenes = <Scene>[c0.scene, c1.scene, c2.scene, c3.scene, c4.scene, c5.scene, c6.scene, c7.scene, c8.scene, c9.scene, c10.scene, c11.scene, c12.scene, c13.scene];
+final List<Scene> allScenes = <Scene>[c0.scene, c1.scene, c2.scene, c3.scene, c4.scene, c5.scene, c6.scene, c7.scene, c8.scene, c9.scene, c10.scene, c11.scene, c12.scene, c13.scene, c14.scene, c15.scene];

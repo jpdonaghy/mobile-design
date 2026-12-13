@@ -6,6 +6,7 @@
  * tag at a time: `groups` below. A page joins a group by carrying its tag.
  */
 import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/rank.ts';
+import { featureHref, features } from './features.ts';
 import { href } from './paths.ts';
 import { familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
 
@@ -92,4 +93,15 @@ const galleryItems: SearchItem[] = gallery
     tags: ['gallery'],
   }));
 
-export const items: SearchItem[] = [...specItems, ...galleryItems];
+// The features: each a card the shape of a phone's screen.
+const featureItems: SearchItem[] = features.map((f) => ({
+  name: f.name,
+  href: featureHref(f.id),
+  group: 'Features',
+  summary: f.summary,
+  terms: `${f.name} ${f.summary} feature`.toLowerCase(),
+  size: '1x2',
+  tags: ['feature'],
+}));
+
+export const items: SearchItem[] = [...specItems, ...featureItems, ...galleryItems];

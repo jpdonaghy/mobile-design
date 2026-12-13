@@ -3,237 +3,150 @@ import 'package:flutter/widgets.dart';
 
 import '../src/scene.dart';
 
-/// A person's work schedule for one chosen day of a week: the week strip, the day's hours, one
-/// card for each shift, what else is on that day, and the app's navigation.
+/// The Schedule feature's main screen: one person's shifts for a week. The weeks are a rail
+/// pinned under the top bar, which folds to one line as the page scrolls; under it the filters,
+/// then the days of the chosen week, and the app's navigation.
 final Scene scene = Scene(
   id: 'schedule',
   name: 'Schedule',
   slots: const <SceneSlotInfo>[
     (id: 'top', component: 'top-nav'),
-    (id: 'week', component: 'week-picker'),
-    (id: 'kicker', component: 'kicker'),
-    (id: 'heading', component: 'section-header'),
-    (id: 'shift', component: 'card'),
-    (id: 'lead', component: 'avatar'),
-    (id: 'role', component: 'badge'),
-    (id: 'also', component: 'section-header'),
-    (id: 'event', component: 'list-row'),
+    (id: 'weeks', component: 'sequence-rail'),
+    (id: 'filters', component: 'filter-bar'),
+    (id: 'days', component: 'timeline'),
     (id: 'bottom', component: 'nav-pill'),
   ],
-  builder: (BuildContext context) => const _Schedule(),
+  builder: (BuildContext context) => const SchedulePage(),
 );
 
 void _none() {}
 
 void _pick(String _) {}
 
-const Locale _en = Locale('en', 'US');
+void _week(int _) {}
 
-DateTime _d(int day) => DateTime(2026, 12, day);
+void _filter(String _) {}
 
-/// Wednesday 9 December 2026.
-final DateTime _today = _d(9);
-
-/// Thursday 10 December: the chosen day.
-final DateTime _chosen = _d(10);
-
-String _short(DateTime d) =>
-    AuraDateRangeFormat.compactVisible(d, d, locale: _en, includeYearWithinSameYear: false);
-
-String _full(DateTime d) =>
-    AuraDateRangeFormat.fullSpoken(d, d, rangeSeparator: 'to', locale: _en, isolateEndpoints: false);
-
-String _weekLabel(DateTime start) => AuraDateRangeFormat.compactVisible(
-  start,
-  AuraDateSelectionPolicy.shiftCalendarDate(start, DateTime.daysPerWeek - 1),
-  locale: _en,
-  includeYearWithinSameYear: false,
+AuraSemanticValue _time(String shown, String spoken) => AuraSemanticValue(
+  visibleText: shown,
+  spokenText: spoken,
+  direction: AuraSemanticValueDirection.isolated,
+  kind: AuraSemanticValueKind.temporal,
+  isolatedTextDirection: TextDirection.ltr,
 );
 
-class _Schedule extends StatelessWidget {
-  const _Schedule();
+/// The whole screen. `schedule_day.dart` draws it again under a day's sheet, as a picture with
+/// no places of its own ([slotted] false), so it is public.
+class SchedulePage extends StatelessWidget {
+  const SchedulePage({super.key, this.slotted = true});
+
+  /// Whether each component stands in its slot. False under another scene's sheet: that scene
+  /// lists its own slots, and this page is only what is behind them.
+  final bool slotted;
 
   @override
   Widget build(BuildContext context) {
-    final AuraThemeData aura = context.aura;
+    const Widget top = AuraTopNav(
+      title: 'Schedule',
+      initials: 'MA',
+      accountSemanticsLabel: 'Account',
+      onAccountTap: _none,
+      actions: <Widget>[
+        AuraButton.iconOnly(icon: AuraIconName.filter, semanticsLabel: 'Filters', onPressed: _none),
+      ],
+      searchSemanticsLabel: 'Search',
+      onSearchTap: _none,
+      todoSemanticsLabel: 'To-dos',
+      onTodoTap: _none,
+      assistantSemanticsLabel: 'Ask the assistant',
+      onAssistantTap: _none,
+    );
+    final Widget weeks = AuraSequenceRail<int>(
+      variant: AuraSequenceRailVariant.pinned,
+      items: const <AuraSequenceItem<int>>[
+        AuraSequenceItem<int>(id: -1, kicker: 'Last week', label: 'Nov 29 – Dec 5'),
+        AuraSequenceItem<int>(id: 0, kicker: 'This week', label: 'Dec 6 – 12'),
+        AuraSequenceItem<int>(id: 1, kicker: 'Next week', label: 'Dec 13 – 19'),
+        AuraSequenceItem<int>(id: 2, kicker: 'In 2 weeks', label: 'Dec 20 – 26'),
+      ],
+      selectedId: 0,
+      onSelected: _week,
+      semanticLabel: 'Weeks',
+      positionLabelBuilder: (int index, int count) => '${index + 1} of $count',
+    );
+    final Widget filters = AuraFilterBar<String>(
+      semanticLabel: 'Show',
+      options: const <AuraFilterOption<String>>[
+        AuraFilterOption<String>(value: 'all', label: 'All'),
+        // No counts: with them the three do not fit one line on a screen 360 wide, and the row wraps.
+        AuraFilterOption<String>(value: 'scheduled', label: 'Scheduled'),
+        AuraFilterOption<String>(value: 'free', label: 'Not scheduled'),
+      ],
+      selected: const <String>{'all'},
+      onToggle: _filter,
+    );
+    final Widget days = _days();
+    const Widget bottom = AuraNavPill(
+      destinations: <AuraNavDestination>[
+        AuraNavDestination(key: 'home', icon: AuraIconName.home, label: 'Home'),
+        AuraNavDestination(key: 'pay', icon: AuraIconName.pay, label: 'Pay'),
+        AuraNavDestination(key: 'savings', icon: AuraIconName.retire, label: 'Savings'),
+        AuraNavDestination(key: 'time', icon: AuraIconName.clock, label: 'Time'),
+        AuraNavDestination(key: 'team', icon: AuraIconName.team, label: 'Team'),
+      ],
+      active: 'time',
+      onSelect: _pick,
+      onConfigTap: _none,
+    );
     return ScenePage(
-      top: const SceneSlot(
-        id: 'top',
-        child: AuraTopNav(
-          title: 'Schedule',
-          initials: 'RM',
-          accountSemanticsLabel: 'Account',
-          onAccountTap: _none,
-          searchSemanticsLabel: 'Search',
-          onSearchTap: _none,
-          todoSemanticsLabel: 'To-dos',
-          onTodoTap: _none,
-          assistantSemanticsLabel: 'Ask the assistant',
-          onAssistantTap: _none,
-        ),
-      ),
+      top: slotted ? const SceneSlot(id: 'top', child: top) : top,
       page: AuraScreen(
+        pinned: slotted ? SceneSlot(id: 'weeks', child: weeks) : weeks,
         children: <Widget>[
-          SceneSlot(
-            id: 'week',
-            child: AuraWeekPicker(
-              mode: AuraDatePickerMode.single,
-              value: AuraDatePickerValue(start: _chosen),
-              onChanged: (AuraDatePickerValue _) {},
-              visibleWeek: _today,
-              onVisibleWeekChanged: (DateTime _) {},
-              weekdayLabels: const <String>['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-              weekLabelBuilder: _weekLabel,
-              dayLabel: _short,
-              dayAccessibilityLabel: _full,
-              selectionSummary: _short(_chosen),
-              previousWeekSemanticLabel: 'Previous week',
-              nextWeekSemanticLabel: 'Next week',
-              rangeCrossesBlackoutPrefix: 'Your dates cross',
-              unavailableSemanticLabel: 'Unavailable',
-              blackoutSemanticLabel: 'Closed',
-              selectedSemanticLabel: 'Selected',
-              rangeStartSemanticLabel: 'Start of range',
-              rangeEndSemanticLabel: 'End of range',
-              rangeSpanSemanticLabel: 'In range',
-              todaySemanticLabel: 'Today',
-              today: _today,
-            ),
-          ),
-          SceneSlot(
-            id: 'kicker',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: aura.spacing.s2,
-              children: <Widget>[
-                const AuraKicker(text: 'Planned for Thursday'),
-                Text('8 hours', style: aura.typography.title(color: aura.colors.ink.primary)),
-              ],
-            ),
-          ),
-          const SceneSlot(
-            id: 'heading',
-            child: AuraSectionHeader(label: 'Your shifts', level: AuraSectionHeaderLevel.h2),
-          ),
-          const SceneSlot(
-            id: 'shift',
-            child: _Shift(
-              place: 'Harbour Cafe',
-              times: '7:00 to 11:00',
-              lead: 'Priya Nair',
-              initials: 'PN',
-              role: 'Opening',
-              spotted: true,
-            ),
-          ),
-          const _Shift(
-            place: 'Market Street Store',
-            times: '12:30 to 16:30',
-            lead: 'Tom Alvarez',
-            initials: 'TA',
-            role: 'Cover',
-          ),
-          const SceneSlot(
-            id: 'also',
-            child: AuraSectionHeader(label: 'Also on Thursday', level: AuraSectionHeaderLevel.h2),
-          ),
-          _events().fullBleed(),
+          (slotted ? SceneSlot(id: 'filters', child: filters) : filters).fullBleed(),
+          (slotted ? SceneSlot(id: 'days', child: days) : days).fullBleed(),
         ],
       ),
-      bar: const SceneSlot(
-        id: 'bottom',
-        child: AuraNavPill(
-          destinations: <AuraNavDestination>[
-            AuraNavDestination(key: 'home', icon: AuraIconName.home, label: 'Home'),
-            AuraNavDestination(key: 'pay', icon: AuraIconName.pay, label: 'Pay'),
-            AuraNavDestination(key: 'savings', icon: AuraIconName.retire, label: 'Savings'),
-            AuraNavDestination(key: 'time', icon: AuraIconName.clock, label: 'Time'),
-            AuraNavDestination(key: 'team', icon: AuraIconName.team, label: 'Team'),
-          ],
-          active: 'time',
-          onSelect: _pick,
-          onConfigTap: _none,
-        ),
-      ),
+      bar: slotted ? const SceneSlot(id: 'bottom', child: bottom) : bottom,
     );
   }
 }
 
-/// One shift: where, when, and who leads it.
-class _Shift extends StatelessWidget {
-  const _Shift({
-    required this.place,
-    required this.times,
-    required this.lead,
-    required this.initials,
-    required this.role,
-    this.spotted = false,
-  });
+AuraTimelineEntry _off() => const AuraTimelineEntry(title: 'Not scheduled', quiet: true);
 
-  final String place, times, lead, initials, role;
+AuraTimelineEntry _shift(String range, String spokenRange, String hours, String spokenHours) => AuraTimelineEntry(
+  title: 'Delivery route',
+  semanticSubtitle: _time(range, spokenRange),
+  semanticValue: _time(hours, spokenHours),
+  onTap: _none,
+);
 
-  /// The first shift holds the scene's avatar and badge slots; the second is plain.
-  final bool spotted;
-
-  @override
-  Widget build(BuildContext context) {
-    final AuraThemeData aura = context.aura;
-    final Widget avatar = AuraAvatar(semanticLabel: null, initials: initials, size: 28);
-    final Widget badge = AuraBadge(label: role);
-    return AuraCard(
-      semanticLabel: '$place, $times, led by $lead',
-      onTap: _none,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: aura.spacing.s3,
-        children: <Widget>[
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: aura.spacing.s1,
-            children: <Widget>[
-              Text(place, style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
-              Text(times, style: aura.typography.body(color: aura.colors.ink.secondary)),
-            ],
-          ),
-          Row(
-            spacing: aura.spacing.s2,
-            children: <Widget>[
-              if (spotted) SceneSlot(id: 'lead', child: avatar) else avatar,
-              Flexible(
-                child: Text(
-                  'Led by $lead',
-                  style: aura.typography.bodySmall(color: aura.colors.ink.secondary),
-                ),
-              ),
-              if (spotted) SceneSlot(id: 'role', child: badge) else badge,
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// What else is on the day.
-Widget _events() => Column(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  children: const <Widget>[
-    SceneSlot(
-      id: 'event',
-      child: AuraListRow(
-        title: 'Team huddle',
-        subtitle: '11:15 to 11:30',
-        icon: AuraIconName.team,
-        showChevron: false,
-      ),
+/// Sunday 6 to Saturday 12 December 2026. Friday is today.
+Widget _days() => AuraTimeline(
+  days: <AuraTimelineDay>[
+    AuraTimelineDay(dow: 'Sun', date: 6, monthKicker: 'December 2026', entries: <AuraTimelineEntry>[_off()]),
+    AuraTimelineDay(dow: 'Mon', date: 7, entries: <AuraTimelineEntry>[_off()]),
+    AuraTimelineDay(
+      dow: 'Tue',
+      date: 8,
+      entries: <AuraTimelineEntry>[_shift('08:00 – 16:00', '8 to 16', '8:00', '8 hours')],
     ),
-    AuraListRow(
-      title: 'Food safety course',
-      subtitle: '16:45 to 17:30',
-      icon: AuraIconName.learning,
-      showChevron: false,
-      last: true,
+    AuraTimelineDay(
+      dow: 'Wed',
+      date: 9,
+      entries: <AuraTimelineEntry>[_shift('08:00 – 16:00', '8 to 16', '8:00', '8 hours')],
     ),
+    AuraTimelineDay(
+      dow: 'Thu',
+      date: 10,
+      entries: <AuraTimelineEntry>[_shift('07:00 – 17:00', '7 to 17', '10:00', '10 hours')],
+    ),
+    AuraTimelineDay(
+      dow: 'Fri',
+      date: 11,
+      time: AuraDateBlockTime.today,
+      entries: <AuraTimelineEntry>[_shift('09:00 – 16:00', '9 to 16', '7:00', '7 hours')],
+    ),
+    AuraTimelineDay(dow: 'Sat', date: 12, time: AuraDateBlockTime.future, entries: <AuraTimelineEntry>[_off()]),
   ],
 );

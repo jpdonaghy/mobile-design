@@ -41,7 +41,7 @@ A task with a few steps says where you are: "Step 3 of 5", the step's name, and 
 1. **Node** - a circle that shows the step's state.
 2. **Connector** - a line from a node to the next one.
 3. **Name** - the step's name.
-4. **Status words** - "Complete", "Current" or "Needs attention". A step not started has none.
+4. **Status words** - "Complete", "Current" or "Needs attention". A step not started has none of its state's, and shows its own `status` when it is given one, such as the time it is due.
 
 Part ids, back to front: `position-label`, `step-name`, `track`, `segment` (segments); `connector`, `node`, `name`, `status` (list). `segment`, `connector`, `node`, `name` and `status` repeat, once for each step.
 
@@ -85,7 +85,7 @@ A step is in one of four states. They come from `currentIndex` and each step's `
 |---|---|---|---|---|---|
 | Complete | `progress.stepComplete` (`coolNeutral.400` `#9AA1AD` / `coolNeutral.600` `#646A79`) | fill `brand.primary` (`#121524` / `#F0F2F6`), `check` in `brand.ink` (`#F0F2F6` / `#121524`) | solid, `brand.primary` | `ink.primary` | "Complete", `ink.secondary` |
 | Current | `brand.primary` | fill `surfaces.surface` (`#FFFFFF` / `#1F222D`), a 2 ring in `brand.primary` drawn inside, the dot in `brand.primary` | dashed, `hairlines.lineStrong` (`#C1C5D0` / `#494F60`), 4 on and 4 off | `ink.primary` | "Current", `ink.secondary` |
-| Not started | fill `surfaces.surface`, a 1 edge in `hairlines.lineStrong` drawn inside (decision `step-upcoming-segment`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none |
+| Not started | fill `surfaces.surface`, a 1 edge in `hairlines.lineStrong` drawn inside (decision `step-upcoming-segment`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none, or its own `status`, `ink.secondary` |
 | Error | `negative.color` (`#820500` / `#FFABA6`) | fill `negative.color`, `exclamation` in `surfaces.surface` | dashed, `hairlines.lineStrong`, 4 on and 4 off | `ink.primary` | "Needs attention", `negative.color` |
 
 It is not interactive: no hover, press, focus or disabled look. Back and Next are the screen's, in its footer.
@@ -129,7 +129,7 @@ None.
 |---|---|---|---|
 | `label` | String | required | The step's name |
 | `error` | bool | false | The step needs attention |
-| `status` | String? | null | Words in place of the state's own, in `list` |
+| `status` | String? | null | Words in place of the state's own, in `list`. The only words a step not started shows |
 
 ## Content guidelines
 - Write the place as "Step 2 of 5", then the step's name.

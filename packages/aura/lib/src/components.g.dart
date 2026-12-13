@@ -66,6 +66,7 @@ export 'components/select_menu/select_menu.dart';
 export 'components/select_panel/select_panel.dart';
 export 'components/selection_mark/selection_mark.dart';
 export 'components/selection_option/selection_option.dart';
+export 'components/sequence_rail/sequence_rail.dart';
 export 'components/sheet/sheet.dart';
 export 'components/sheet_actions/sheet_actions.dart';
 export 'components/sheet_header/sheet_header.dart';

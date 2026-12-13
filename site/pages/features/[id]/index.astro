@@ -1,0 +1,10 @@
+---
+import FeaturePage from '../../../components/FeaturePage.astro';
+import { featurePaths } from '../../../lib/features.ts';
+
+export function getStaticPaths() {
+  return featurePaths();
+}
+---
+
+<FeaturePage id={Astro.params.id!} />
