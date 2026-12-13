@@ -58,15 +58,20 @@ class _RequestTimeOffState extends State<_RequestTimeOff> {
           padding: EdgeInsetsDirectional.only(bottom: context.aura.spacing.grouped),
           child: const AuraRequiredLegend(label: 'Required'),
         ),
-        SceneSlot(
-          id: 'kind',
-          child: AuraField(
-            label: 'Kind of leave',
-            requiredLabel: 'Required',
-            child: AuraSelectField<String>(
-              placeholder: 'Choose a kind',
-              selectedOption: const AuraSelectOption<String>(value: 'vacation', label: 'Vacation'),
-              onPressed: _none,
+        // One field is `grouped` from the next, whatever stands in the slot: a field has no air of
+        // its own under its message line.
+        Padding(
+          padding: EdgeInsetsDirectional.only(bottom: context.aura.spacing.grouped),
+          child: SceneSlot(
+            id: 'kind',
+            child: AuraField(
+              label: 'Kind of leave',
+              requiredLabel: 'Required',
+              child: AuraSelectField<String>(
+                placeholder: 'Choose a kind',
+                selectedOption: const AuraSelectOption<String>(value: 'vacation', label: 'Vacation'),
+                onPressed: _none,
+              ),
             ),
           ),
         ),

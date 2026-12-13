@@ -554,6 +554,11 @@ const int _settleFrames = 2;
 /// Where a slot brought into view sits: its top this far down the visible scroll body.
 const double _inViewAt = 0.25;
 
+/// The room a lit slot keeps between its foot and the fold. A slot that ends nearer the fold than
+/// this is brought up as one below the fold is, so a field's message never stands against the bar
+/// at the screen's foot. It is the gap between a form's blocks at the widest density.
+const double _foldRoom = 20;
+
 /// A wheel still for this long has ended its turn.
 const Duration _wheelPause = Duration(milliseconds: 140);
 
@@ -674,8 +679,9 @@ class _SceneViewState extends State<SceneView> {
     return (MatrixUtils.transformRect(root.getTransformTo(view), lit.intersect(screen)), view.size);
   }
 
-  /// A slot below the fold, the lit one or the one the overlay stands against, starts in the
-  /// upper half of the scroll body, with no animation. Whether the page scrolled.
+  /// A slot below the fold or ending against it, the lit one or the one the overlay stands
+  /// against, starts in the upper half of the scroll body, with no animation. Whether the page
+  /// scrolled.
   bool _bringIntoView() {
     final bool anchored = _anchor != null;
     if (!anchored && _slot == Scene.overlay) return false;
@@ -688,7 +694,7 @@ class _SceneViewState extends State<SceneView> {
     final Rect rect = MatrixUtils.transformRect(box.getTransformTo(viewport), Offset.zero & box.size);
     // What of the body shows: the bar floating over the screen's foot covers the rest.
     final double fold = math.max(0, viewport.size.height - _link.foot);
-    if (rect.bottom <= fold) return false;
+    if (rect.bottom <= fold - _foldRoom) return false;
     final ScrollPosition position = scrollable.position;
     final double was = position.pixels;
     final double to = position.pixels + rect.top - fold * _inViewAt;
