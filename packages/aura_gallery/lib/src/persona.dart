@@ -8,6 +8,10 @@
 ///
 /// Weeks run Sunday to Saturday. A pay period is two of them: the current one is last week and
 /// this week, and the next is the two weeks after.
+///
+/// They have leave of five kinds left. They have asked for days off before, on days the other
+/// features do not show, and are about to ask for Monday 21 December, a day they are scheduled
+/// to work.
 library;
 
 import 'package:aura/aura.dart';
@@ -17,6 +21,12 @@ typedef Shift = ({int from, int to});
 
 /// What the timecard holds for a day: the hour they clocked in at, and out if they did.
 typedef Recorded = ({int from, int? to});
+
+/// A kind of leave and the whole hours left of it.
+typedef Leave = ({String name, int hours});
+
+/// A request for a day off: the day, the kind of leave, and whether it has been approved yet.
+typedef TimeOff = ({DateTime day, String kind, bool approved});
 
 const Shift _day = (from: 8, to: 16);
 const Shift _long = (from: 7, to: 17);
@@ -138,4 +148,47 @@ abstract final class Persona {
 
   /// A count of whole hours as a timecard writes it: `8:00`.
   static String hours(int count) => '$count:00';
+
+  /// `Dec 21`.
+  static String day(DateTime day) => '${_mon(day)} ${day.day}';
+
+  /// `Dec 21, 2026`.
+  static String dated(DateTime day) => '${_mon(day)} ${day.day}, ${day.year}';
+
+  // Time off.
+
+  /// The leave they have left today, the most first.
+  static const List<Leave> leave = <Leave>[
+    (name: 'Vacation', hours: 96),
+    (name: 'Jury duty', hours: 80),
+    (name: 'Sick', hours: 56),
+    (name: 'Bereavement', hours: 40),
+    (name: 'Volunteer service', hours: 16),
+  ];
+
+  /// The day they are about to ask for, and the kind of leave they ask for it as.
+  static final DateTime away = DateTime(2026, 12, 21);
+  static const String awayKind = 'Vacation';
+
+  /// The hours a full day off counts for: those of the shift it replaces.
+  static int get awayHours {
+    final Shift shift = shiftOn(away)!;
+    return shift.to - shift.from;
+  }
+
+  /// The days off they have asked for before, the earliest first. None is a day the schedule
+  /// or the timecard shows.
+  static final List<TimeOff> timeOff = <TimeOff>[
+    (day: DateTime(2026, 7, 3), kind: 'Vacation', approved: true),
+    (day: DateTime(2026, 10, 9), kind: 'Vacation', approved: true),
+    (day: DateTime(2026, 12, 31), kind: 'Vacation', approved: true),
+    (day: DateTime(2027, 3, 19), kind: 'Volunteer service', approved: true),
+  ];
+
+  /// How many months [day] is from today, in parts: -3 is three months back to the day.
+  static double monthsFrom(DateTime day) =>
+      (day.year - today.year) * 12 + (day.month - today.month) + (day.day - today.day) / 31;
+
+  /// The day [months] whole months from today.
+  static DateTime monthsOn(int months) => DateTime(today.year, today.month + months, today.day);
 }

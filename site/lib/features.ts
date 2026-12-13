@@ -60,11 +60,12 @@ export const features: Feature[] = [
   {
     id: 'time-off',
     name: 'Time off',
-    summary: 'What is left to take, and a request step by step.',
+    summary: 'What is left to take, what was asked for, and a request step by step.',
+    // The request plays from its first step to the request sent. Its last step by itself is the
+    // scene `time-off-confirm`, which the step list's own page stands in.
     screens: [
       { scene: 'time-off-balances', label: 'Balances' },
       { scene: 'time-off-request', label: 'A request' },
-      { scene: 'time-off-confirm', label: 'Confirm' },
     ],
   },
 ];

@@ -2,6 +2,6 @@
   "scene": "set-up-pay",
   "slot": "steps",
   "variants": {
-    "list-answers": { "scene": "time-off-request", "slot": "steps" }
+    "list-answers": { "scene": "time-off-confirm", "slot": "steps" }
   }
 }

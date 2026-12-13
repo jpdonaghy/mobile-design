@@ -71,5 +71,89 @@ class Scrim extends StatelessWidget {
   );
 }
 
+/// A sheet or a page drawn in place that comes and goes, for a scene that plays a flow: it
+/// slides by its own height on the clock and the curves the real one takes from its route
+/// (sheet.md and full-screen-modal.md, Motion). Gone, it is not in the tree. Under reduced
+/// motion it fades.
+class RaisedInPlace extends StatefulWidget {
+  /// A sheet: its scrim fades with it, and it comes and goes on one clock and one curve.
+  const RaisedInPlace.sheet({super.key, required this.shown, this.onGone, required this.child})
+    : scrim = const Scrim(AuraSheet.scrimOf),
+      page = false;
+
+  /// A page over the whole screen: no scrim, a slower arrival and a quick leave.
+  const RaisedInPlace.page({super.key, required this.shown, this.onGone, required this.child})
+    : scrim = null,
+      page = true;
+
+  final bool shown;
+
+  /// It has left and is out of the tree.
+  final VoidCallback? onGone;
+
+  final Widget? scrim;
+  final bool page;
+  final Widget child;
+
+  @override
+  State<RaisedInPlace> createState() => _RaisedInPlaceState();
+}
+
+class _RaisedInPlaceState extends State<RaisedInPlace> with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(vsync: this, value: widget.shown ? 1 : 0)
+    ..addStatusListener(_turned);
+
+  void _turned(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) widget.onGone?.call();
+  }
+
+  @override
+  void didUpdateWidget(RaisedInPlace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.shown == oldWidget.shown) return;
+    final AuraMotion motion = context.aura.motion;
+    _clock
+      ..duration = widget.page ? motion.durSlow : motion.durMedium
+      ..reverseDuration = motion.durMedium;
+    if (widget.shown) {
+      _clock.forward();
+    } else {
+      _clock.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraMotion motion = context.aura.motion;
+    final bool still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedBuilder(
+      animation: _clock,
+      child: widget.child,
+      builder: (BuildContext context, Widget? child) {
+        if (_clock.isDismissed) return const SizedBox.shrink();
+        // A sheet takes one curve both ways; a page leaves on another.
+        final bool leaving = _clock.status == AnimationStatus.reverse;
+        final double up = still
+            ? _clock.value
+            : (widget.page && leaving ? 1 - motion.accelerate.transform(1 - _clock.value) : motion.decelerate.transform(_clock.value));
+        final Widget? scrim = widget.scrim;
+        return Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (scrim != null) Opacity(opacity: up, child: scrim),
+            if (still) Opacity(opacity: up, child: child) else FractionalTranslation(translation: Offset(0, 1 - up), child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// A tap, press or close that does nothing, for a control that must look live.
 void noop() {}

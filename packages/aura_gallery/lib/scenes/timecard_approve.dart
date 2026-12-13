@@ -108,7 +108,7 @@ class _ChosenState extends State<_Chosen> {
           ),
         ),
       ),
-      _Raised(
+      RaisedInPlace.sheet(
         shown: _stage == _Stage.asking,
         child: TimecardApproveSheet(
           answers: Map<TimecardQuestion, bool>.of(_answers),
@@ -120,66 +120,6 @@ class _ChosenState extends State<_Chosen> {
       ),
     ],
   );
-}
-
-/// A sheet drawn in place that comes and goes: its scrim fades and it slides, on the clock and
-/// the curve a real sheet takes from its route. Gone, it is not in the tree. Under reduced
-/// motion it comes and goes at once.
-class _Raised extends StatefulWidget {
-  const _Raised({required this.shown, required this.child});
-
-  final bool shown;
-  final Widget child;
-
-  @override
-  State<_Raised> createState() => _RaisedState();
-}
-
-class _RaisedState extends State<_Raised> with SingleTickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(vsync: this, value: widget.shown ? 1 : 0);
-
-  @override
-  void didUpdateWidget(_Raised oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.shown == oldWidget.shown) return;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      _clock.value = widget.shown ? 1 : 0;
-      return;
-    }
-    _clock.duration = context.aura.motion.durMedium;
-    if (widget.shown) {
-      _clock.forward();
-    } else {
-      _clock.reverse();
-    }
-  }
-
-  @override
-  void dispose() {
-    _clock.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // The same curve both ways, as a sheet's own slide is.
-    final Curve curve = context.aura.motion.decelerate;
-    return AnimatedBuilder(
-      animation: _clock,
-      child: widget.child,
-      builder: (BuildContext context, Widget? child) {
-        if (_clock.isDismissed) return const SizedBox.shrink();
-        final double up = curve.transform(_clock.value);
-        return Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            Opacity(opacity: up, child: const Scrim(AuraSheet.scrimOf)),
-            FractionalTranslation(translation: Offset(0, 1 - up), child: child),
-          ],
-        );
-      },
-    );
-  }
 }
 
 void _none() {}

@@ -814,6 +814,10 @@
         "component": "range-picker"
       },
       {
+        "id": "requests",
+        "component": "timeline"
+      },
+      {
         "id": "bottom",
         "component": "nav-pill"
       },
@@ -872,12 +876,8 @@
         "component": "step-indicator"
       },
       {
-        "id": "duration",
+        "id": "from",
         "component": "field"
-      },
-      {
-        "id": "choices",
-        "component": "choice-group"
       },
       {
         "id": "footer",
@@ -886,6 +886,10 @@
       {
         "id": "continue",
         "component": "button"
+      },
+      {
+        "id": "start",
+        "component": "action-row"
       },
       {
         "id": "overlay",
