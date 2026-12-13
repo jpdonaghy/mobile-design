@@ -25,6 +25,7 @@ final Specimen specimen = Specimen(
     (id: 'thumb', label: 'Thumb'),
     (id: 'segment', label: 'Segment'),
     (id: 'label', label: 'Label'),
+    (id: 'focus-ring', label: 'Focus ring'),
   ],
   measures: <SpecimenMeasure>[
     const SpecimenMeasure.height(id: 'frame-height', label: 'Frame', part: 'frame'),

@@ -19,7 +19,10 @@ final Specimen specimen = Specimen(
     'tags-only': 'Tags alone, when they say enough.',
     'many-steps': 'Close steps thin out to fit.',
   },
-  states: const <SpecimenState>[(id: 'disabled', label: 'Disabled')],
+  states: const <SpecimenState>[
+    (id: 'focused', label: 'Focused'),
+    (id: 'disabled', label: 'Disabled'),
+  ],
   // Back to front: the header, the rail from the track up to the tags, then the readouts.
   parts: const <SpecimenPart>[
     (id: 'label', label: 'Label'),
@@ -34,6 +37,7 @@ final Specimen specimen = Specimen(
     (id: 'value-tag', label: 'Tag'),
     (id: 'caption', label: 'Caption'),
     (id: 'value', label: 'Value'),
+    (id: 'focus-ring', label: 'Focus ring'),
   ],
   measures: <SpecimenMeasure>[
     const SpecimenMeasure.height(

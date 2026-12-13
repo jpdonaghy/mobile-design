@@ -27,6 +27,7 @@ final Specimen specimen = Specimen(
     (id: 'cell', label: 'Cell'),
     (id: 'press-layer', label: 'Press wash'),
     (id: 'glyph', label: 'Star'),
+    (id: 'focus-ring', label: 'Focus ring'),
   ],
   measures: <SpecimenMeasure>[
     const SpecimenMeasure.height(id: 'row-height', label: 'Cell height', part: 'row'),

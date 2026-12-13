@@ -2346,6 +2346,10 @@
     "measures": true,
     "states": [
       {
+        "id": "focused",
+        "label": "Focused"
+      },
+      {
         "id": "disabled",
         "label": "Disabled"
       }

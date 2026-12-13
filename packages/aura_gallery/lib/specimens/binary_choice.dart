@@ -30,6 +30,7 @@ final Specimen specimen = Specimen(
     (id: 'selection-pill', label: 'Selection pill'),
     (id: 'segment', label: 'Segment'),
     (id: 'message-lane', label: 'Message'),
+    (id: 'focus-ring', label: 'Focus ring'),
   ],
   measures: <SpecimenMeasure>[
     const SpecimenMeasure.height(id: 'segment-height', label: 'Segment', part: 'segment'),
