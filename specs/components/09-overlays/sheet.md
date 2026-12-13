@@ -62,7 +62,7 @@ Fractions of the height available to the sheet's modal: the modal's own height w
 | `half` | 0.68 | Default opening height |
 | `full` | 0.93 | Maximum height; also the content-fit cap |
 
-**A rest never hides what is pinned.** Where the head, the pinned subject, what stands below the head and the footer together need more than a rest gives (a short screen, the keyboard up, large text), that rest is as tall as they need plus one row of body (`rowH`), and no taller than the `full` rest. Rests that come out equal are one rest. The drag, the snap and dismissal work from the rests as they come out.
+**A rest never hides what is pinned.** Where the grabber, the head, the pinned subject, what stands below the head and the footer with its line together need more than a rest gives (a short screen, the keyboard up, large text), that rest is as tall as they need plus one row of body (`rowH`, the body's own insets included), and no taller than the `full` rest. A rest they fit in stays where it is, however little it leaves the body. Rests that come out equal are one rest. The drag, the snap and dismissal work from the rests as they come out, and a sheet standing at a raised rest goes back to its detent when the parts fit again. Where the pinned parts alone are taller than `full`, the sheet stands at `full`, the body gets nothing and what passes the sheet's foot is cut there. A second layer rises the same way, up to `full`. A sheet that fits its content is not built to this yet.
 
 Snap points are exactly these three. Dragging is continuous between 0.46 and 0.93 and snaps on release.
 
