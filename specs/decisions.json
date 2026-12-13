@@ -1972,11 +1972,31 @@
     },
     {
       "id": "tabs-arrow-keys",
-      "status": "candidate",
+      "status": "open",
+      "batch": 20,
+      "topic": "Tabs",
       "components": [
         "tabs"
       ],
-      "question": "Arrow keys on tabs: our spec moves focus and waits for Enter or Space; the reference selects as the arrow moves, and wraps at the ends. Which?"
+      "question": "What do the arrow keys do on tabs?",
+      "options": [
+        {
+          "id": "focus",
+          "label": "Move the ring. Enter chooses",
+          "source": "Our spec, as built"
+        },
+        {
+          "id": "choose",
+          "label": "Choose as they move",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "choose",
+      "reason": "Radio rows and the segmented control already choose as the arrows move. Tabs would be the only one that waits.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     },
     {
       "id": "tabs-swipe",
@@ -3335,11 +3355,31 @@
     },
     {
       "id": "sheet-close-look",
-      "status": "candidate",
+      "status": "open",
+      "batch": 20,
+      "topic": "Sheet head",
       "components": [
         "sheet-header"
       ],
-      "question": "A sheet's Close button: a ghost circle with an edge (ours) or a filled circle, 44, on the muted surface (the reference)"
+      "question": "What does a sheet's Close button look like?",
+      "options": [
+        {
+          "id": "ghost",
+          "label": "A ring, 36 across",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "filled",
+          "label": "A filled circle, 44 across",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "filled",
+      "reason": "It is nearly as big as its tap area, and it reads as a button with no second line near the sheet's edge.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     },
     {
       "id": "sheet-top-radius",
@@ -3352,29 +3392,94 @@
     },
     {
       "id": "sheet-footer-padding",
-      "status": "candidate",
+      "status": "open",
+      "batch": 20,
+      "topic": "Sheet footer",
       "components": [
         "sheet"
       ],
-      "question": "A sheet footer's padding: 20 above and 12 below (ours) or 12 above and 24 below (the reference)"
+      "question": "How much room above and below a sheet's button?",
+      "options": [
+        {
+          "id": "tight-below",
+          "label": "20 above, 12 below",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "tight-above",
+          "label": "12 above, 24 below",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "tight-above",
+      "reason": "The line already sets the button apart. The room is better kept under it, where the screen ends.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     },
     {
       "id": "action-sheet-row",
-      "status": "candidate",
+      "status": "open",
+      "batch": 20,
+      "topic": "Action sheet",
       "components": [
         "action-sheet"
       ],
-      "question": "An action sheet's rows: our heights and inset lines, or 56 high with lines the width of the list (the reference)"
+      "question": "How are an action sheet's rows written?",
+      "options": [
+        {
+          "id": "regular",
+          "label": "Regular, with an 18 icon",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "medium",
+          "label": "Medium, with a quieter 20 icon",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "medium",
+      "reason": "Every other row you can press has a medium label: a list row, a menu row, a select row. This one would read the same.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     },
     {
       "id": "flush-sheet-foot",
-      "status": "candidate",
+      "status": "open",
+      "batch": 20,
+      "topic": "Sheet rows",
       "components": [
         "sheet",
         "action-sheet",
         "select-panel"
       ],
-      "question": "A sheet of rows with no footer, on a phone with no home bar: does the last row meet the sheet's bottom edge, or keep 12 under it (the old action sheet did)"
+      "question": "What stands under the last row of a sheet with no footer?",
+      "options": [
+        {
+          "id": "flush",
+          "label": "Nothing",
+          "source": "As built"
+        },
+        {
+          "id": "twelve",
+          "label": "12",
+          "source": "Ours, the action sheet before it became a sheet"
+        },
+        {
+          "id": "twenty-four",
+          "label": "24",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "twenty-four",
+      "reason": "A last row on the screen's edge looks cut and is hard to press. 24 is what the reference keeps under a button too.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     },
     {
       "id": "sheet-short-screen",

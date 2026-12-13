@@ -1,0 +1,86 @@
+---
+// One strip: the bottom of a sheet that holds only rows and has no footer, on a phone with no home bar.
+// The strip is 320 wide, at full size. Only the space under the last row changes.
+// `flush`: none. The last row's box meets the bottom edge of the screen.
+// `twelve`: 12 under the last row.
+// `twenty-four`: 24 under the last row.
+// On a phone with a home bar the bar's own space stands under the last row in all three.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = ['Download PDF', 'Share statement', 'Copy link'];
+---
+
+<div class="dr fsf" data-option={option.id} role="img" aria-label={`The bottom of a sheet of rows with no footer: ${option.label.toLowerCase()}`}>
+  <div class="fsf__phone">
+    <div class="fsf__sheet">
+      {rows.map((label) => (
+        <div class="fsf__row">
+          <span class="fsf__icon" />
+          {label}
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .fsf {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .fsf__phone {
+    inline-size: 320px;
+    block-size: 204px;
+    overflow: hidden;
+    /* The phone's own bottom corners, so the sheet's end reads as the screen's end. */
+    border-radius: 0 0 28px 28px;
+  }
+  .fsf__sheet {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    block-size: 100%;
+    background: var(--dr-surface);
+  }
+  .fsf[data-option='twelve'] .fsf__sheet {
+    padding-block-end: 12px;
+  }
+  .fsf[data-option='twenty-four'] .fsf__sheet {
+    padding-block-end: 24px;
+  }
+  .fsf__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    block-size: 56px;
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .fsf__row + .fsf__row::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 20px;
+    block-size: 1px;
+    background: var(--dr-line);
+  }
+  .fsf__icon {
+    box-sizing: border-box;
+    inline-size: 18px;
+    block-size: 18px;
+    border: 1.5px solid var(--dr-ink-1);
+    border-radius: 5px;
+  }
+</style>

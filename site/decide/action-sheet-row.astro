@@ -1,0 +1,85 @@
+---
+// One strip: an action sheet's three rows, the last one destructive. The strip is 320 wide, at full size.
+// Rows are 56 high and the lines stand 20 in from each side in both. Only what is in a row changes.
+// `regular`: the label at weight 400. An 18 icon in the second ink, 12 before the label. The icon starts on the line's start.
+// `medium`: the label at weight 500, as a list row's, a menu row's and a select row's are. A 20 icon in the third ink,
+// 14 before the label. The icon starts 4 inside the line's start.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { label: 'View details', danger: false },
+  { label: 'Add to calendar', danger: false },
+  { label: 'Withdraw request', danger: true },
+];
+---
+
+<div class="dr asr" data-option={option.id} role="img" aria-label={`Three rows of an action sheet: ${option.label.toLowerCase()}`}>
+  <div class="asr__sheet">
+    {rows.map(({ label, danger }) => (
+      <div class:list={['asr__row', { 'asr__row--danger': danger }]}>
+        <span class="asr__icon" />
+        {label}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .asr {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .asr__sheet {
+    inline-size: 320px;
+    background: var(--dr-surface);
+  }
+  .asr__row {
+    --icon: 18px;
+    --icon-ink: var(--dr-ink-2);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    block-size: 56px;
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    color: var(--dr-ink-1);
+  }
+  .asr[data-option='medium'] .asr__row {
+    --icon: 20px;
+    --icon-ink: var(--dr-ink-3);
+    gap: 14px;
+    padding-inline: 24px;
+    font-weight: 500;
+  }
+  .asr__row--danger,
+  .asr[data-option] .asr__row--danger {
+    --icon-ink: var(--dr-negative);
+    color: var(--dr-negative);
+  }
+  .asr__row + .asr__row::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 20px;
+    block-size: 1px;
+    background: var(--dr-line);
+  }
+  .asr__icon {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: var(--icon);
+    block-size: var(--icon);
+    border: 1.5px solid var(--icon-ink);
+    border-radius: 50%;
+  }
+</style>

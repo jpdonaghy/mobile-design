@@ -1,0 +1,141 @@
+---
+// One strip: the top of a sheet over a dimmed page, with its title and its Close button. The strip is
+// 320 wide, at full size. Only the Close button changes. Its tap area is 48 square in both.
+// `ghost`: a 36 circle with a 1 px edge and no fill; the cross is 18.
+// `filled`: a 44 circle on the muted surface with no edge; the cross is 20.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr scl" data-option={option.id} role="img" aria-label={`The top of a sheet with a Close button: ${option.label.toLowerCase()}`}>
+  <div class="scl__phone">
+    <div class="scl__page">
+      <span class="scl__bar" />
+      <span class="scl__bar scl__bar--short" />
+    </div>
+    <div class="scl__dim" />
+    <div class="scl__sheet">
+      <span class="scl__grab" />
+      <div class="scl__head">
+        <div class="scl__title">Shift details</div>
+        <div class="scl__tap"><div class="scl__close"><span /><span /></div></div>
+      </div>
+      <div class="scl__body">
+        <span class="scl__bar" />
+        <span class="scl__bar scl__bar--short" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .scl {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .scl__phone {
+    --dim: rgba(18, 21, 36, 0.48);
+    position: relative;
+    inline-size: 320px;
+    block-size: 196px;
+    overflow: hidden;
+    background: var(--dr-paper);
+  }
+  .scl__page {
+    display: grid;
+    gap: 10px;
+    padding: 12px 20px;
+  }
+  .scl__bar {
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--dr-neutral-soft);
+  }
+  .scl__bar--short {
+    inline-size: 55%;
+  }
+  .scl__dim {
+    position: absolute;
+    inset: 0;
+    background: var(--dim);
+  }
+  .scl__sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: 44px 0;
+    padding-block-start: 8px;
+    border-radius: 20px 20px 0 0;
+    background: var(--dr-surface);
+  }
+  .scl__grab {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: var(--dr-line-strong);
+  }
+  .scl__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .scl__title {
+    flex: 1;
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--dr-ink-1);
+  }
+  .scl__tap {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+  .scl__close {
+    --cross: 10.5px;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 36px;
+    block-size: 36px;
+    border: 1px solid var(--dr-line-strong);
+    border-radius: 50%;
+  }
+  .scl[data-option='filled'] .scl__close {
+    --cross: 11.7px;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 0;
+    background: var(--dr-surface2);
+  }
+  .scl__close span {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: calc(var(--cross) * 1.4142);
+    block-size: 1.5px;
+    translate: -50% -50%;
+    border-radius: 1px;
+    background: var(--dr-ink-1);
+    rotate: 45deg;
+  }
+  .scl__close span + span {
+    rotate: -45deg;
+  }
+  .scl__body {
+    display: grid;
+    gap: 10px;
+    padding: 12px 20px;
+  }
+</style>

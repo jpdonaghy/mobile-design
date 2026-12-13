@@ -1,0 +1,86 @@
+---
+// One strip: the bottom of a sheet on a phone with no home bar, holding the end of a list, the footer's
+// line and one button. The strip is 320 wide, at full size. Only the space above and below the button changes.
+// `tight-below`: 20 between the line and the button, 12 under the button.
+// `tight-above`: 12 between the line and the button, 24 under the button.
+// On a phone with a home bar the space under the button is the bar's own in both, so only the space above differs there.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = ['Kitchen', 'Deliveries', 'Office'];
+---
+
+<div class="dr sfp" data-option={option.id} role="img" aria-label={`The bottom of a sheet with one button: ${option.label.toLowerCase()}`}>
+  <div class="sfp__phone">
+    <div class="sfp__sheet">
+      <div class="sfp__list">
+        {rows.map((label) => <div class="sfp__row">{label}</div>)}
+      </div>
+      <div class="sfp__foot">
+        <div class="sfp__button">Save team</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sfp {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .sfp__phone {
+    inline-size: 320px;
+    block-size: 208px;
+    overflow: hidden;
+    /* The phone's own bottom corners, so the sheet's end reads as the screen's end. */
+    border-radius: 0 0 28px 28px;
+  }
+  .sfp__sheet {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    background: var(--dr-surface);
+  }
+  .sfp__list {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .sfp__row {
+    display: flex;
+    align-items: center;
+    flex: none;
+    block-size: 48px;
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .sfp__foot {
+    padding: 20px 20px 12px;
+    border-block-start: 1px solid var(--dr-line);
+  }
+  .sfp[data-option='tight-above'] .sfp__foot {
+    padding: 12px 20px 24px;
+  }
+  .sfp__button {
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    border-radius: 12px;
+    background: var(--dr-action);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-on-action);
+  }
+</style>
