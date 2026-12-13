@@ -1,0 +1,84 @@
+---
+// One strip: a step indicator on a page, 320 wide with 20 at the sides, at full size. "Step 3 of 5"
+// over the step's name (20/24, medium), then a track of five segments 6 tall and 4 apart: two
+// complete, the current one, and two not started, drawn as the reference has them. Only the size of
+// "Step 3 of 5" changes; it is medium and in the quiet ink in both.
+// `small`: the reference. 12 on a 16 line.
+// `kicker`: our style for a label over a title. 14 on a 20 line.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const states = ['done', 'done', 'now', 'next', 'next'];
+---
+
+<div class="dr sls" data-option={option.id} role="img" aria-label={`A step indicator, the words Step 3 of 5: ${option.label.toLowerCase()}`}>
+  <div class="sls__page">
+    <div class="sls__label">Step 3 of 5</div>
+    <div class="sls__name">Bank</div>
+    <div class="sls__track">
+      {states.map((s) => <span class="sls__seg" data-state={s} />)}
+    </div>
+  </div>
+</div>
+
+<style>
+  .sls {
+    --complete: var(--aura-ramp-cool-neutral-400, #9aa1ad);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  :root[data-theme='dark'] .sls {
+    --complete: var(--aura-ramp-cool-neutral-600, #646a79);
+  }
+  .sls__page {
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding: 24px 20px 28px;
+    border-radius: 20px;
+    background: var(--dr-paper);
+  }
+  /* The position label: 12 on 16, or 14 on 20. */
+  .sls__label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+  }
+  .sls[data-option='kicker'] .sls__label {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .sls__name {
+    margin-block-start: 2px;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .sls__track {
+    display: flex;
+    gap: 4px;
+    margin-block-start: 10px;
+  }
+  .sls__seg {
+    flex: 1;
+    block-size: 6px;
+    border-radius: 3px;
+  }
+  .sls__seg[data-state='done'] {
+    background: var(--complete);
+  }
+  .sls__seg[data-state='now'] {
+    background: var(--dr-action);
+  }
+  .sls__seg[data-state='next'] {
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+  }
+</style>

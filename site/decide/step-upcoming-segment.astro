@@ -1,0 +1,84 @@
+---
+// One strip: a step indicator on a page, 320 wide with 20 at the sides, at full size. "Step 3 of 5"
+// over the step's name, then a track of five segments 6 tall and 4 apart: two complete (the cool
+// neutral 400 step in light, 600 in dark), the current one in the first ink, and two not started.
+// Only the two segments not started change.
+// `outline`: the reference. The surface colour with a 1 edge in the strong line, drawn inside.
+// `tint`: our bars' tracks. The neutral tint, with no edge.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const states = ['done', 'done', 'now', 'next', 'next'];
+---
+
+<div class="dr sus" data-option={option.id} role="img" aria-label={`A step indicator, the steps not started: ${option.label.toLowerCase()}`}>
+  <div class="sus__page">
+    <div class="sus__label">Step 3 of 5</div>
+    <div class="sus__name">Bank</div>
+    <div class="sus__track">
+      {states.map((s) => <span class="sus__seg" data-state={s} />)}
+    </div>
+  </div>
+</div>
+
+<style>
+  .sus {
+    --complete: var(--aura-ramp-cool-neutral-400, #9aa1ad);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  :root[data-theme='dark'] .sus {
+    --complete: var(--aura-ramp-cool-neutral-600, #646a79);
+  }
+  .sus__page {
+    box-sizing: border-box;
+    inline-size: 320px;
+    padding: 24px 20px 28px;
+    border-radius: 20px;
+    background: var(--dr-paper);
+  }
+  .sus__label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--dr-ink-2);
+  }
+  .sus__name {
+    margin-block-start: 2px;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .sus__track {
+    display: flex;
+    gap: 4px;
+    margin-block-start: 10px;
+  }
+  .sus__seg {
+    flex: 1;
+    block-size: 6px;
+    border-radius: 3px;
+  }
+  .sus__seg[data-state='done'] {
+    background: var(--complete);
+  }
+  .sus__seg[data-state='now'] {
+    background: var(--dr-action);
+  }
+  /* Not started: the surface with an edge, or the neutral tint. */
+  .sus__seg[data-state='next'] {
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line-strong);
+  }
+  .sus[data-option='tint'] .sus__seg[data-state='next'] {
+    background: var(--dr-neutral-soft);
+    box-shadow: none;
+  }
+</style>

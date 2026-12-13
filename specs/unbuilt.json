@@ -59,7 +59,8 @@
       "specs/components/00-primitives/focus-and-keyboard.md"
     ],
     "AuraSelectMenu": [
-      "specs/README.md"
+      "specs/README.md",
+      "specs/components/00-primitives/focus-and-keyboard.md"
     ],
     "AuraSequenceRail": [
       "specs/components/00-primitives/focus-and-keyboard.md",
@@ -76,6 +77,9 @@
     ],
     "AuraSpotIllustrationWidget": [
       "specs/components/06-core/icon.md"
+    ],
+    "AuraStep": [
+      "specs/components/05-banners-and-alerts/step-indicator.md"
     ]
   }
 }

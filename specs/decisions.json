@@ -3494,6 +3494,14 @@
       "question": "On a screen under about 600 tall, a sheet's head and two stacked buttons did not fit its lowest rest. As built now, a rest that cannot hold them grows to hold them and one row of the list; a rest that can hold them stays, however little it leaves the list. Keep it; make every rest leave one row (a multi select sheet with search then opens a little taller); or let the footer scroll with the list"
     },
     {
+      "id": "step-name-weight",
+      "status": "candidate",
+      "components": [
+        "step-indicator"
+      ],
+      "question": "In the step indicator's list, the reference draws the names of complete, current and error steps bold (16 on 24) and the names of steps not started medium. Our type scale has no 16 on 24 bold, so the spec uses `label`, medium, for all of them. Keep medium, or add the bold style"
+    },
+    {
       "id": "sheet-header-action-look",
       "status": "decided",
       "batch": 21,
@@ -3848,6 +3856,62 @@
       ],
       "suggest": "flush",
       "reason": "Every row then has the same room above its words as below, and the head's line is the first row's top.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "step-upcoming-segment",
+      "status": "open",
+      "batch": 23,
+      "topic": "Step indicator",
+      "components": [
+        "step-indicator"
+      ],
+      "question": "How is a step not started drawn in the track?",
+      "options": [
+        {
+          "id": "outline",
+          "label": "Empty, with an edge",
+          "source": "The reference"
+        },
+        {
+          "id": "tint",
+          "label": "The neutral tint",
+          "source": "Our bars' tracks"
+        }
+      ],
+      "suggest": "outline",
+      "reason": "A step not started is then empty and the others are filled, so shape tells them apart as well as shade.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "step-label-size",
+      "status": "open",
+      "batch": 23,
+      "topic": "Step indicator",
+      "components": [
+        "step-indicator"
+      ],
+      "question": "How large is \"Step 3 of 5\" over the step's name?",
+      "options": [
+        {
+          "id": "small",
+          "label": "12 on a 16 line",
+          "source": "The reference"
+        },
+        {
+          "id": "kicker",
+          "label": "14 on a 20 line",
+          "source": "Our type scale"
+        }
+      ],
+      "suggest": "small",
+      "reason": "The step's name is the title. The count stays small over it, as the reference draws it.",
       "folds": [],
       "pick": null,
       "note": null,
