@@ -3358,7 +3358,7 @@
     },
     {
       "id": "sheet-close-look",
-      "status": "open",
+      "status": "decided",
       "batch": 20,
       "topic": "Sheet head",
       "components": [
@@ -3380,9 +3380,9 @@
       "suggest": "filled",
       "reason": "It is nearly as big as its tap area, and it reads as a button with no second line near the sheet's edge.",
       "folds": [],
-      "pick": null,
+      "pick": "filled",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "sheet-top-radius",
@@ -3395,7 +3395,7 @@
     },
     {
       "id": "sheet-footer-padding",
-      "status": "open",
+      "status": "decided",
       "batch": 20,
       "topic": "Sheet footer",
       "components": [
@@ -3417,13 +3417,13 @@
       "suggest": "tight-above",
       "reason": "The line already sets the button apart. The room is better kept under it, where the screen ends.",
       "folds": [],
-      "pick": null,
+      "pick": "tight-above",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "action-sheet-row",
-      "status": "open",
+      "status": "decided",
       "batch": 20,
       "topic": "Action sheet",
       "components": [
@@ -3445,13 +3445,13 @@
       "suggest": "medium",
       "reason": "Every other row you can press has a medium label: a list row, a menu row, a select row. This one would read the same.",
       "folds": [],
-      "pick": null,
+      "pick": "medium",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "flush-sheet-foot",
-      "status": "open",
+      "status": "decided",
       "batch": 20,
       "topic": "Sheet rows",
       "components": [
@@ -3480,9 +3480,9 @@
       "suggest": "twenty-four",
       "reason": "A last row on the screen's edge looks cut and is hard to press. 24 is what the reference keeps under a button too.",
       "folds": [],
-      "pick": null,
+      "pick": "twenty-four",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "sheet-short-screen",
