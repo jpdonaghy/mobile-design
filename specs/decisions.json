@@ -3551,6 +3551,32 @@
         "multi-select-sheet"
       ],
       "question": "A multi select row's line runs the sheet's full width (as built), while its spec says the line under Select all is inset as a row's line is. Full width for both, inset for both, or as built"
+    },
+    {
+      "id": "sheet-header-action-look",
+      "status": "candidate",
+      "components": [
+        "sheet-header"
+      ],
+      "question": "A sheet header's second action beside Close: Close is now a filled circle 44 across, and the action shown beside it is still a ring 36 across. Leave it to whoever puts it there (as built), or draw it as Close is drawn"
+    },
+    {
+      "id": "page-footer-padding",
+      "status": "candidate",
+      "components": [
+        "page-footer",
+        "full-screen-modal"
+      ],
+      "question": "Room above and below a page footer's button: 20 above and 12 below (its spec, as built), or 12 above and 24 below, as a sheet's footer now is (decision sheet-footer-padding). A full screen modal uses the page footer, so today it differs from a sheet"
+    },
+    {
+      "id": "sheet-close-glass",
+      "status": "candidate",
+      "components": [
+        "sheet-header",
+        "sheet"
+      ],
+      "question": "Close on a glass sheet: the same solid quiet disc as on a flat sheet (as built), or a glass form of its own"
     }
   ]
 }
