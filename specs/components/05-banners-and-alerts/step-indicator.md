@@ -155,9 +155,9 @@ AuraStepIndicator(
 [Progress bar](progress-bar.md), [Page indicator](../10-navigation/page-indicator.md), [Inline alert](inline-alert.md), [Banner](banner.md), [Timeline](../08-lists-and-data/timeline.md), [Page footer](../07-layout-and-containers/page-footer.md).
 
 ## Reconciliation notes
-- **Source.** Measured from the reference's progress page, which proposes this component in both layouts. Its sizes are the page's CSS.
-- **Complete segment.** The page mixes the brand colour at 38% over the surface, which sits on no ramp. Here it is the nearest ramp steps, the token `progress.stepComplete`.
-- **Quiet text.** The page draws the position label, the status words and a not started step's name in a weaker ink. Ours has one quiet ink for text, `ink.secondary`.
-- **Step names in the list.** The page draws them bold. The type scale has no 16/24 bold, so they are `label`. Queued as `step-name-weight`.
-- **API.** The page gives each step a state and also passes `currentIndex`. Here the states come from `currentIndex` and a step's `error`, so two current steps cannot be written.
-- **Glyph on the error node.** The page names an ink for words on the negative colour that the tokens do not have; `surfaces.surface` stands in and clears 4.5:1 in light and dark.
+- **Source.** Measured from the reference, which proposes this component in both layouts.
+- **Complete segment.** The reference mixes the brand colour at 38% over the surface, which sits on no ramp. Here it is the nearest ramp steps, the token `progress.stepComplete`.
+- **Quiet text.** The reference draws the position label, the status words and a not started step's name in a weaker ink. Ours has one quiet ink for text, `ink.secondary`.
+- **Step names in the list.** The reference draws them bold. The type scale has no 16/24 bold, so they are `label`. Queued as `step-name-weight`.
+- **API.** The reference gives each step a state and also passes `currentIndex`. Here the states come from `currentIndex` and a step's `error`, so two current steps cannot be written.
+- **Glyph on the error node.** The reference names an ink for words on the negative colour that the tokens do not have; `surfaces.surface` stands in and clears 4.5:1 in light and dark.
