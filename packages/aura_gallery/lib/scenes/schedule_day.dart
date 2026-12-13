@@ -15,44 +15,69 @@ final Scene scene = Scene(
     (id: 'shift', component: 'card'),
     (id: 'times', component: 'step-indicator'),
   ],
-  builder: (BuildContext context) => Stack(
+  builder: (BuildContext context) => const Stack(
     fit: StackFit.expand,
     children: <Widget>[
       // The week's page, as a picture: its places belong to the `schedule` scene.
-      const SchedulePage(slotted: false),
-      const Scrim(AuraSheet.scrimOf),
-      AuraSheet(
-        head: const SceneSlot(
-          id: 'head',
-          child: AuraSheetHeader(
-            title: 'Fri, Dec 11',
-            subtitle: 'Work shift',
-            badgeLabel: 'Scheduled',
-            closeSemanticLabel: 'Close',
-            onClose: _none,
-          ),
-        ),
-        // A sheet's body runs edge to edge, so the card keeps the screen's own gutters.
-        body: <Widget>[
-          Padding(
-            padding: EdgeInsetsDirectional.symmetric(horizontal: context.aura.spacing.padScreen),
-            child: const SceneSlot(id: 'shift', child: _Shift()),
-          ),
-        ],
-      ),
+      SchedulePage(slotted: false),
+      Scrim(AuraSheet.scrimOf),
+      ScheduleDaySheet(),
     ],
   ),
 );
+
+/// The day's sheet by itself, so that what opens it for real can show the same one ([slotted]
+/// false: it then stands in no scene's places).
+class ScheduleDaySheet extends StatelessWidget {
+  const ScheduleDaySheet({super.key, this.slotted = true});
+
+  final bool slotted;
+
+  @override
+  Widget build(BuildContext context) {
+    const Widget head = AuraSheetHeader(
+      title: 'Fri, Dec 11',
+      subtitle: 'Work shift',
+      badgeLabel: 'Scheduled',
+      closeSemanticLabel: 'Close',
+      onClose: _none,
+    );
+    final Widget shift = _Shift(slotted: slotted);
+    return AuraSheet(
+      head: slotted ? const SceneSlot(id: 'head', child: head) : head,
+      // A sheet's body runs edge to edge, so the card keeps the screen's own gutters.
+      body: <Widget>[
+        Padding(
+          padding: EdgeInsetsDirectional.symmetric(horizontal: context.aura.spacing.padScreen),
+          child: slotted ? SceneSlot(id: 'shift', child: shift) : shift,
+        ),
+      ],
+    );
+  }
+}
 
 void _none() {}
 
 /// The shift: what it is, its hours, and its three times as steps.
 class _Shift extends StatelessWidget {
-  const _Shift();
+  const _Shift({required this.slotted});
+
+  final bool slotted;
 
   @override
   Widget build(BuildContext context) {
     final AuraThemeData aura = context.aura;
+    const Widget times = AuraStepIndicator(
+      layout: AuraStepLayout.list,
+      semanticLabel: 'Shift times',
+      announce: false,
+      currentIndex: 1,
+      steps: <AuraStep>[
+        AuraStep(label: 'In', status: '09:00'),
+        AuraStep(label: 'Now', status: '09:02'),
+        AuraStep(label: 'Out', status: '16:00'),
+      ],
+    );
     return AuraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,20 +99,7 @@ class _Shift extends StatelessWidget {
             ],
           ),
           // In, now and out: the shift as three steps, with the one it has reached as current.
-          const SceneSlot(
-            id: 'times',
-            child: AuraStepIndicator(
-              layout: AuraStepLayout.list,
-              semanticLabel: 'Shift times',
-              announce: false,
-              currentIndex: 1,
-              steps: <AuraStep>[
-                AuraStep(label: 'In', status: '09:00'),
-                AuraStep(label: 'Now', status: '09:02'),
-                AuraStep(label: 'Out', status: '16:00'),
-              ],
-            ),
-          ),
+          slotted ? const SceneSlot(id: 'times', child: times) : times,
         ],
       ),
     );

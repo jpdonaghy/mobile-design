@@ -93,6 +93,105 @@
       }
     ]
   },
+  "clock-break": {
+    "name": "Clock, on break",
+    "slots": [
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "big",
+        "component": "big-value"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "punch",
+        "component": "list-row"
+      },
+      {
+        "id": "fab",
+        "component": "fab"
+      },
+      {
+        "id": "close",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "clock-off": {
+    "name": "Clock, off the clock",
+    "slots": [
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "big",
+        "component": "big-value"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "today",
+        "component": "list"
+      },
+      {
+        "id": "slide",
+        "component": "slide-confirm"
+      },
+      {
+        "id": "close",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "clock-on": {
+    "name": "Clock, on the clock",
+    "slots": [
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "big",
+        "component": "big-value"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "punch",
+        "component": "list-row"
+      },
+      {
+        "id": "fab",
+        "component": "fab"
+      },
+      {
+        "id": "close",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
   "fix-time": {
     "name": "Fix a missed time",
     "slots": [
@@ -384,7 +483,7 @@
       },
       {
         "id": "filters",
-        "component": "filter-bar"
+        "component": "segmented-control"
       },
       {
         "id": "days",
@@ -544,6 +643,55 @@
       }
     ]
   },
+  "time-dashboard": {
+    "name": "Time dashboard",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "links",
+        "component": "quick-links"
+      },
+      {
+        "id": "status",
+        "component": "badge"
+      },
+      {
+        "id": "big",
+        "component": "big-value"
+      },
+      {
+        "id": "view",
+        "component": "segmented-control"
+      },
+      {
+        "id": "punches",
+        "component": "step-indicator"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "periods",
+        "component": "sequence-rail"
+      },
+      {
+        "id": "fab",
+        "component": "fab"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
   "time-home": {
     "name": "Time home",
     "slots": [
@@ -634,6 +782,113 @@
       }
     ]
   },
+  "time-off-balances": {
+    "name": "Time off, balances",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "heading",
+        "component": "section-header"
+      },
+      {
+        "id": "as-of",
+        "component": "sequence-rail"
+      },
+      {
+        "id": "request",
+        "component": "action-row"
+      },
+      {
+        "id": "history-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "history",
+        "component": "range-picker"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "time-off-confirm": {
+    "name": "Time off, confirm",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "steps",
+        "component": "step-indicator"
+      },
+      {
+        "id": "summary",
+        "component": "card"
+      },
+      {
+        "id": "fact",
+        "component": "definition-row"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "another",
+        "component": "button"
+      },
+      {
+        "id": "submit",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "time-off-request": {
+    "name": "Time off, a request",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "steps",
+        "component": "step-indicator"
+      },
+      {
+        "id": "duration",
+        "component": "field"
+      },
+      {
+        "id": "choices",
+        "component": "choice-group"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "continue",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
   "timecard": {
     "name": "Timecard",
     "slots": [
@@ -676,6 +931,117 @@
       {
         "id": "bottom",
         "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "timecard-fix": {
+    "name": "Timecard, fixing a day",
+    "slots": [
+      {
+        "id": "head",
+        "component": "sheet-header"
+      },
+      {
+        "id": "recorded",
+        "component": "section-header"
+      },
+      {
+        "id": "out",
+        "component": "definition-row"
+      },
+      {
+        "id": "repair",
+        "component": "banner"
+      },
+      {
+        "id": "end",
+        "component": "field"
+      },
+      {
+        "id": "time",
+        "component": "time-picker"
+      },
+      {
+        "id": "comment",
+        "component": "text-input"
+      },
+      {
+        "id": "actions",
+        "component": "sheet-actions"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "timecard-period": {
+    "name": "Timecard, a pay period",
+    "slots": [
+      {
+        "id": "top",
+        "component": "top-nav"
+      },
+      {
+        "id": "periods",
+        "component": "sequence-rail"
+      },
+      {
+        "id": "hours",
+        "component": "action-row"
+      },
+      {
+        "id": "filters",
+        "component": "filter-bar"
+      },
+      {
+        "id": "days",
+        "component": "timeline"
+      },
+      {
+        "id": "bottom",
+        "component": "nav-pill"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
+  "timecard-summary": {
+    "name": "Timecard, period summary",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "total",
+        "component": "big-number"
+      },
+      {
+        "id": "codes-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "codes",
+        "component": "section-container"
+      },
+      {
+        "id": "hours",
+        "component": "list-row"
+      },
+      {
+        "id": "weeks-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "approved",
+        "component": "action-row"
       },
       {
         "id": "overlay",

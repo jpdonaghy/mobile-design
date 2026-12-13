@@ -9,6 +9,7 @@ import '../../theme/theme.dart';
 import '../icon/icon.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
+import '../section_header_scope/section_header_scope.dart';
 import 'stagger_timing.dart';
 
 export 'stagger_timing.dart' show AuraStaggerTiming;
@@ -83,6 +84,12 @@ class _AuraSwapState extends State<AuraSwap> {
     assert(key != null, 'AuraSwap needs a child with a key that changes with its content.');
     final Object? value = key is ValueKey ? key.value : key;
     final bool reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // The bodies share a stack, which hides where the swap stands in a page's column. A body that
+    // opens on a section header is told the swap's own slot, and keeps the space it has there.
+    final AuraSectionHeaderSlot? slot = auraSectionHeaderSlotOf(context);
+    final Widget body = slot == null
+        ? widget.child
+        : AuraSectionHeaderSlotScope(first: slot.first, above: slot.above, child: widget.child);
     return AnimatedSwitcher(
       duration: reduceMotion ? Duration.zero : context.aura.motion.durSlow,
       // Linear: each body's curve lives in its interval.
@@ -93,7 +100,7 @@ class _AuraSwapState extends State<AuraSwap> {
           _SwapBody(clock: clock, direction: _direction, child: child),
       layoutBuilder: _stackFromTop,
       // The same body over a new value is a new body, and animates.
-      child: RepaintBoundary(key: ValueKey<String>('$value@${widget.sortValue}'), child: widget.child),
+      child: RepaintBoundary(key: ValueKey<String>('$value@${widget.sortValue}'), child: body),
     );
   }
 

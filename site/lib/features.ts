@@ -27,12 +27,43 @@ export interface Feature {
 
 export const features: Feature[] = [
   {
+    id: 'clock',
+    name: 'Clock',
+    summary: 'Start a shift, take a break, and see the day so far.',
+    screens: [
+      { scene: 'time-dashboard', label: 'Today', scrolls: true },
+      { scene: 'clock-off', label: 'Off the clock' },
+      { scene: 'clock-on', label: 'On the clock' },
+      { scene: 'clock-break', label: 'On break' },
+    ],
+  },
+  {
+    id: 'timecard',
+    name: 'Timecard',
+    summary: 'A pay period day by day, and the days that need fixing.',
+    screens: [
+      { scene: 'timecard-period', label: 'A pay period', scrolls: true },
+      { scene: 'timecard-fix', label: 'Fixing a day' },
+      { scene: 'timecard-summary', label: 'The summary' },
+    ],
+  },
+  {
     id: 'schedule',
     name: 'Schedule',
     summary: 'A week of shifts, and one day up close.',
     screens: [
       { scene: 'schedule', label: 'The week', scrolls: true },
       { scene: 'schedule-day', label: 'A day' },
+    ],
+  },
+  {
+    id: 'time-off',
+    name: 'Time off',
+    summary: 'What is left to take, and a request step by step.',
+    screens: [
+      { scene: 'time-off-balances', label: 'Balances', scrolls: true },
+      { scene: 'time-off-request', label: 'A request' },
+      { scene: 'time-off-confirm', label: 'Confirm' },
     ],
   },
 ];

@@ -441,7 +441,11 @@ class _AuraScreenState extends State<AuraScreen>
       child: Stack(
         fit: StackFit.passthrough,
         children: <Widget>[
-          swipeArea(Opacity(opacity: _shown ? 1 : 0, alwaysIncludeSemantics: true, child: scroll)),
+          // Cut under the bar's top edge (screen.md, Pinned rail: Under the rail's top edge).
+          ClipRect(
+            clipper: _UnderBar(aura.spacing.s1),
+            child: swipeArea(Opacity(opacity: _shown ? 1 : 0, alwaysIncludeSemantics: true, child: scroll)),
+          ),
           PositionedDirectional(
             top: 0,
             start: 0,
@@ -493,4 +497,19 @@ class _Boundary extends StatelessWidget {
       SizedBox(height: after),
     ],
   );
+}
+
+/// The scroll area without its first [cut] points, which lie behind the pinned bar. Where the
+/// bar's top edge falls between two device pixels it covers only part of the row they share, and
+/// the page would show through.
+class _UnderBar extends CustomClipper<Rect> {
+  const _UnderBar(this.cut);
+
+  final double cut;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, cut, size.width, size.height);
+
+  @override
+  bool shouldReclip(_UnderBar oldClipper) => oldClipper.cut != cut;
 }

@@ -4,15 +4,16 @@ import 'package:flutter/widgets.dart';
 import '../src/scene.dart';
 
 /// The Schedule feature's main screen: one person's shifts for a week. The weeks are a rail
-/// pinned under the top bar, which folds to one line as the page scrolls; under it the filters,
-/// then the days of the chosen week, and the app's navigation.
+/// pinned under the top bar, which folds to one line as the page scrolls; under it the
+/// choice of scheduled days or the others, then the chosen week's scheduled days, and the app's
+/// navigation.
 final Scene scene = Scene(
   id: 'schedule',
   name: 'Schedule',
   slots: const <SceneSlotInfo>[
     (id: 'top', component: 'top-nav'),
     (id: 'weeks', component: 'sequence-rail'),
-    (id: 'filters', component: 'filter-bar'),
+    (id: 'filters', component: 'segmented-control'),
     (id: 'days', component: 'timeline'),
     (id: 'bottom', component: 'nav-pill'),
   ],
@@ -25,8 +26,6 @@ void _pick(String _) {}
 
 void _week(int _) {}
 
-void _filter(String _) {}
-
 AuraSemanticValue _time(String shown, String spoken) => AuraSemanticValue(
   visibleText: shown,
   spokenText: spoken,
@@ -37,12 +36,36 @@ AuraSemanticValue _time(String shown, String spoken) => AuraSemanticValue(
 
 /// The whole screen. `schedule_day.dart` draws it again under a day's sheet, as a picture with
 /// no places of its own ([slotted] false), so it is public.
+///
+/// As a scene it is a picture: this week, its scheduled days, and nothing answers. Whoever holds
+/// the choices can hand them in ([week], [scheduled]) and hear of a tap, and then the rail, the
+/// control and the days follow, each with its own motion.
 class SchedulePage extends StatelessWidget {
-  const SchedulePage({super.key, this.slotted = true});
+  const SchedulePage({
+    super.key,
+    this.slotted = true,
+    this.week = 0,
+    this.scheduled = true,
+    this.onWeek,
+    this.onScheduled,
+    this.onDay,
+  });
 
   /// Whether each component stands in its slot. False under another scene's sheet: that scene
   /// lists its own slots, and this page is only what is behind them.
   final bool slotted;
+
+  /// The chosen week, counted from this one: -1 to 2.
+  final int week;
+
+  /// Whether the days shown are the scheduled ones, or the others.
+  final bool scheduled;
+
+  final ValueChanged<int>? onWeek;
+  final ValueChanged<bool>? onScheduled;
+
+  /// A tap on a scheduled day, with its date.
+  final ValueChanged<int>? onDay;
 
   @override
   Widget build(BuildContext context) {
@@ -69,23 +92,23 @@ class SchedulePage extends StatelessWidget {
         AuraSequenceItem<int>(id: 1, kicker: 'Next week', label: 'Dec 13 – 19'),
         AuraSequenceItem<int>(id: 2, kicker: 'In 2 weeks', label: 'Dec 20 – 26'),
       ],
-      selectedId: 0,
-      onSelected: _week,
+      selectedId: week,
+      onSelected: onWeek ?? _week,
       semanticLabel: 'Weeks',
       positionLabelBuilder: (int index, int count) => '${index + 1} of $count',
     );
-    final Widget filters = AuraFilterBar<String>(
+    final ValueChanged<bool>? choose = onScheduled;
+    final Widget filters = AuraSegmentedControl(
       semanticLabel: 'Show',
-      options: const <AuraFilterOption<String>>[
-        AuraFilterOption<String>(value: 'all', label: 'All'),
-        // No counts: with them the three do not fit one line on a screen 360 wide, and the row wraps.
-        AuraFilterOption<String>(value: 'scheduled', label: 'Scheduled'),
-        AuraFilterOption<String>(value: 'free', label: 'Not scheduled'),
+      segments: const <AuraSegmentedControlSegment>[
+        // Two, as the owner asked. A third, All, cuts "Not scheduled" short on a screen 360 wide.
+        AuraSegmentedControlSegment(id: 'scheduled', label: 'Scheduled'),
+        AuraSegmentedControlSegment(id: 'free', label: 'Not scheduled'),
       ],
-      selected: const <String>{'all'},
-      onToggle: _filter,
+      value: scheduled ? 'scheduled' : 'free',
+      onChange: choose == null ? _pick : (String id) => choose(id == 'scheduled'),
     );
-    final Widget days = _days();
+    final Widget days = _days(week, scheduled: scheduled, onDay: onDay);
     const Widget bottom = AuraNavPill(
       destinations: <AuraNavDestination>[
         AuraNavDestination(key: 'home', icon: AuraIconName.home, label: 'Home'),
@@ -103,8 +126,15 @@ class SchedulePage extends StatelessWidget {
       page: AuraScreen(
         pinned: slotted ? SceneSlot(id: 'weeks', child: weeks) : weeks,
         children: <Widget>[
-          (slotted ? SceneSlot(id: 'filters', child: filters) : filters).fullBleed(),
-          (slotted ? SceneSlot(id: 'days', child: days) : days).fullBleed(),
+          slotted ? SceneSlot(id: 'filters', child: filters) : filters,
+          // Another week, or the other days, come in as a period does: the old ones go first.
+          AuraSwap(
+            sortValue: week * 2 + (scheduled ? 0 : 1),
+            child: KeyedSubtree(
+              key: ValueKey<String>('$week $scheduled'),
+              child: slotted ? SceneSlot(id: 'days', child: days) : days,
+            ),
+          ).fullBleed(),
         ],
       ),
       bar: slotted ? const SceneSlot(id: 'bottom', child: bottom) : bottom,
@@ -112,41 +142,94 @@ class SchedulePage extends StatelessWidget {
   }
 }
 
-AuraTimelineEntry _off() => const AuraTimelineEntry(title: 'Not scheduled', quiet: true);
+/// One day of a week: its weekday and date and, when a shift is scheduled, the hours it starts
+/// and ends at.
+class _Day {
+  const _Day(this.dow, this.date, [this.from, this.to]) : november = false;
+  const _Day.november(this.dow, this.date, [this.from, this.to]) : november = true;
 
-AuraTimelineEntry _shift(String range, String spokenRange, String hours, String spokenHours) => AuraTimelineEntry(
-  title: 'Delivery route',
-  semanticSubtitle: _time(range, spokenRange),
-  semanticValue: _time(hours, spokenHours),
-  onTap: _none,
-);
+  final String dow;
+  final int date;
+  final int? from;
+  final int? to;
+  final bool november;
 
-/// Sunday 6 to Saturday 12 December 2026. Friday is today.
-Widget _days() => AuraTimeline(
-  days: <AuraTimelineDay>[
-    AuraTimelineDay(dow: 'Sun', date: 6, monthKicker: 'December 2026', entries: <AuraTimelineEntry>[_off()]),
-    AuraTimelineDay(dow: 'Mon', date: 7, entries: <AuraTimelineEntry>[_off()]),
-    AuraTimelineDay(
-      dow: 'Tue',
-      date: 8,
-      entries: <AuraTimelineEntry>[_shift('08:00 – 16:00', '8 to 16', '8:00', '8 hours')],
-    ),
-    AuraTimelineDay(
-      dow: 'Wed',
-      date: 9,
-      entries: <AuraTimelineEntry>[_shift('08:00 – 16:00', '8 to 16', '8:00', '8 hours')],
-    ),
-    AuraTimelineDay(
-      dow: 'Thu',
-      date: 10,
-      entries: <AuraTimelineEntry>[_shift('07:00 – 17:00', '7 to 17', '10:00', '10 hours')],
-    ),
-    AuraTimelineDay(
-      dow: 'Fri',
-      date: 11,
-      time: AuraDateBlockTime.today,
-      entries: <AuraTimelineEntry>[_shift('09:00 – 16:00', '9 to 16', '7:00', '7 hours')],
-    ),
-    AuraTimelineDay(dow: 'Sat', date: 12, time: AuraDateBlockTime.future, entries: <AuraTimelineEntry>[_off()]),
+  /// Today is Friday 11 December 2026.
+  AuraDateBlockTime get time => november || date < 11
+      ? AuraDateBlockTime.past
+      : (date == 11 ? AuraDateBlockTime.today : AuraDateBlockTime.future);
+}
+
+/// Four weeks, Sunday to Saturday, from 29 November 2026.
+const Map<int, List<_Day>> _weeks = <int, List<_Day>>{
+  -1: <_Day>[
+    _Day.november('Sun', 29),
+    _Day.november('Mon', 30, 8, 16),
+    _Day('Tue', 1, 8, 16),
+    _Day('Wed', 2, 8, 16),
+    _Day('Thu', 3, 7, 17),
+    _Day('Fri', 4, 8, 15),
+    _Day('Sat', 5),
   ],
-);
+  0: <_Day>[
+    _Day('Sun', 6),
+    _Day('Mon', 7),
+    _Day('Tue', 8, 8, 16),
+    _Day('Wed', 9, 8, 16),
+    _Day('Thu', 10, 7, 17),
+    _Day('Fri', 11, 9, 16),
+    _Day('Sat', 12, 9, 13),
+  ],
+  1: <_Day>[
+    _Day('Sun', 13),
+    _Day('Mon', 14, 8, 16),
+    _Day('Tue', 15, 8, 16),
+    _Day('Wed', 16, 7, 17),
+    _Day('Thu', 17),
+    _Day('Fri', 18, 8, 16),
+    _Day('Sat', 19),
+  ],
+  2: <_Day>[
+    _Day('Sun', 20),
+    _Day('Mon', 21, 8, 16),
+    _Day('Tue', 22, 8, 16),
+    _Day('Wed', 23, 8, 14),
+    _Day('Thu', 24),
+    _Day('Fri', 25),
+    _Day('Sat', 26),
+  ],
+};
+
+String _clock(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+
+/// A [week]'s days, the [scheduled] ones or the others, the first of each month under its name.
+Widget _days(int week, {required bool scheduled, ValueChanged<int>? onDay}) {
+  final List<_Day> shown = <_Day>[
+    for (final _Day day in _weeks[week]!)
+      if ((day.from != null) == scheduled) day,
+  ];
+  return AuraTimeline(
+    days: <AuraTimelineDay>[
+      for (final (int i, _Day day) in shown.indexed)
+        AuraTimelineDay(
+          dow: day.dow,
+          date: day.date,
+          monthKicker: i == 0 || day.november != shown[i - 1].november
+              ? (day.november ? 'November 2026' : 'December 2026')
+              : null,
+          time: day.time,
+          entries: <AuraTimelineEntry>[
+            if (day.from case final int from)
+              AuraTimelineEntry(
+                title: 'Delivery route',
+                semanticSubtitle: _time('${_clock(from)} – ${_clock(day.to!)}', '$from to ${day.to}'),
+                semanticValue: _time('${day.to! - from}:00', '${day.to! - from} hours'),
+                onTap: onDay == null ? _none : () => onDay(day.date),
+              )
+            else
+              const AuraTimelineEntry(title: 'Not scheduled', quiet: true),
+          ],
+        ),
+    ],
+  );
+}

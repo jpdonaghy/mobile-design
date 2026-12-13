@@ -7,7 +7,7 @@ summary: "Four ways to animate change. Swap a body, reveal items, change steps o
 status: built
 size: L
 logic: true
-deps: [pressable, icon]
+deps: [pressable, icon, section-header-scope]
 ---
 # Motion primitives (AuraSwap, AuraStagger, AuraStepTransition, AuraRoute)
 
@@ -48,6 +48,7 @@ deps: [pressable, icon]
 - Props: `sortValue` (double?, a monotonic scalar that only has to *order* the swappable space; null while nothing to order, e.g. loading) and `child` (must carry a key that changes with the content).
 - Identity: the displayed child key is `"<child key value>@<sortValue>"`, so a same-keyed body over a new value is a distinct child and animates. The child is wrapped in a repaint boundary.
 - Direction: on update, if both old and new `sortValue` are non-null and differ: `direction = +1` if new > old (enters from the right) else `-1` (enters from the left), in either reading direction. Direction persists between swaps; the first build has none (0) and does not animate. Direction is **not mirrored for RTL** (a raw +x offset).
+- Place: the bodies share a stack, and a stack hides where the swap stands in a page's column. The swap reads its own slot (`section-header-scope`, Contract 2) and tells its body the same, so a body that opens on a section header keeps the space above it that it has standing in the column itself.
 
 ### Choreography
 Total duration `durSlow` 320 ms, one linear timeline `t` (0..1) per child; the in/out curves of the switcher are **linear** (the curve lives in the interval only):

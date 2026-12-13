@@ -93,9 +93,11 @@
 
 /* ------------------------------------------------------------------ phones */
 
+/* Two phones stand side by side; more than two wrap under them, the name staying beside. */
 .ft__screens {
-  display: flex;
-  gap: 32px;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 40px 32px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -144,7 +146,7 @@
   }
 
   .ft__screens {
-    flex-wrap: wrap;
+    grid-template-columns: repeat(auto-fill, minmax(260px, max-content));
   }
 }
 
