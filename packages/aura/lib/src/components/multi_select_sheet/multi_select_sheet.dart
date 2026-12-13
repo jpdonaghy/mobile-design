@@ -415,7 +415,16 @@ class _AuraMultiSelectSheetState<T> extends State<AuraMultiSelectSheet<T>> {
       ),
     );
 
-    final Widget sheet = AuraSheet(head: head, belowHead: belowHead, bodySliver: body, footer: footer);
+    // As tall as the list needs up to full, and kept there while a search or filter shortens it,
+    // so the search field stays put (multi-select-sheet.md, Sizes / Dimensions: Presentation).
+    final Widget sheet = AuraSheet(
+      fitContent: true,
+      keepFitHeight: true,
+      head: head,
+      belowHead: belowHead,
+      bodySliver: body,
+      footer: footer,
+    );
     // Back, Esc, the barrier and the pull all ask the route to pop; while committing, none may.
     return _route == null ? sheet : PopScope<Object?>(canPop: live, child: sheet);
   }
@@ -497,8 +506,10 @@ class _AuraMultiSelectSheetState<T> extends State<AuraMultiSelectSheet<T>> {
 /// Opens an [AuraMultiSelectSheet] and completes with the picked values in source order, or null
 /// when it is dismissed (multi-select-sheet.md, API).
 ///
-/// It opens at the half detent over a barrier named [barrierLabel]. [useRootNavigator] null takes
-/// the `AuraOverlayScope` above, and with none opens on the root navigator.
+/// It opens as tall as its list needs, up to the sheet's full height, over a barrier named
+/// [barrierLabel], and keeps that height while a search or filter shortens the list.
+/// [useRootNavigator] null takes the `AuraOverlayScope` above, and with none opens on the root
+/// navigator.
 Future<List<T>?> showAuraMultiSelect<T>(
   BuildContext context, {
   required String barrierLabel,

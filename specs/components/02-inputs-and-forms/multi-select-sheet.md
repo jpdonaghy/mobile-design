@@ -48,7 +48,7 @@ Discovery controls (search and filters) are shown only when `options.length > se
 ## Sizes / Dimensions
 | Part | Value |
 |---|---|
-| Presentation | Modal bottom sheet filling the screen width; initial detent `half` = 68% of height (detents: peek 46%, half 68%, full 93%). Open/close 220 ms (`durMedium`); no animation if reduced motion |
+| Presentation | Modal bottom sheet filling the screen width. It fits its content (decision `multi-select-open-height`): as tall as its head, its whole list and its footer need, and no taller than the sheet's full height, 93% of the screen. It has no detents and is not dragged between heights. It keeps the height it opened at while search or a filter shortens the list (`keepFitHeight`), so the search field stays where it is. Open/close 220 ms (`durMedium`); no animation if reduced motion |
 | Scrim | The page dim: `surfaces.scrim` at 48% in light, 62% in dark (`AuraSheet.scrimOf`; see [overlays](../../foundations/overlays.md)) |
 | Kicker | `kicker` 14/20 · 500, `ink.secondary` (`#26293D` / `#DCDFE9`), `s1` (4) above the title, as the sheet header draws it: it wraps |
 | Title | `sheetTitle` 24/28 · 700 (tracking -0.01em), `ink.primary` (`#121524` / `#F0F2F6`) |
@@ -110,7 +110,7 @@ Row and checkbox colors. A picked row has no fill and keeps its inks: the checkb
 - Selection returned in SOURCE order (not tap order), as `List<T>`; null if dismissed.
 - The commit button is always available (a selection of 0 is allowed); the label includes the draft count.
 - `onCommit` (optional async gate): returns `AuraMultiSelectCommitResult.success()` (closes with the selection) or `.failure(title:, message?:)` (stays open and shows the banner). `onCommittingChanged` reports begin/end of the async phase so the host can block external dismissal.
-- Dismissal (when not committing): Cancel, the close button, Esc key, barrier tap, or pulling the sheet below the peek detent (46%) all pop with null. The sheet rests at its lowest detent and leaves only when pulled `s9` (56) below it or flung down, as every sheet does.
+- Dismissal (when not committing): Cancel, the close button, Esc key, barrier tap, or pulling the sheet down all pop with null. It leaves only when pulled `s9` (56) below where it rests or flung down, as every sheet does; a shorter pull springs back.
 - Long lists render lazily inside the sheet's single scroller. The top body edge fades once scrolled; the footer's line cuts the list at the bottom.
 - Option values must be unique (asserted); list non-empty; `searchThreshold >= 0`. If `searchPlaceholder` is set, both search labels and `selectAllResultsLabelBuilder` are required.
 - RTL: logical start/end throughout; text scaling grows rows.

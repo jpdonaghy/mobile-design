@@ -420,6 +420,31 @@
       }
     ]
   },
+  "set-up-pay": {
+    "name": "Set up pay",
+    "slots": [
+      {
+        "id": "page",
+        "component": "full-screen-modal"
+      },
+      {
+        "id": "steps",
+        "component": "step-indicator"
+      },
+      {
+        "id": "footer",
+        "component": "page-footer"
+      },
+      {
+        "id": "next",
+        "component": "button"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
   "team": {
     "name": "Team",
     "slots": [

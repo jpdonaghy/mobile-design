@@ -7,7 +7,7 @@ summary: "Rows of options where people pick one, each with a circle that holds a
 status: built
 size: M
 logic: false
-deps: [icon, selection-mark]
+deps: [icon, selection-mark, focus-and-keyboard]
 ---
 # AuraChoicePicker
 
@@ -73,6 +73,9 @@ Type: label `body` 16/24 · 400, or `label` 16/24 · 500 when any option has `su
 ## Layout & behaviour
 - Full width; rows stack vertically; labels and `sub` wrap; trailing is one line.
 - Tap row: `onChange(option.id)`. If `allowEmptySelection` and the row is already selected: `onClearSelection()` instead (required then).
+- **Keys** (decision `choice-picker-arrows`). The rows are one Tab stop, as a [choice group](./choice-group.md)'s are: Tab lands on the chosen row, or on the first when none is chosen, and Tab again leaves the rows. Down and Right go to the next row, Up and Left to the one before, and both go round; Home and End go to the first and the last. A row the arrows land on is chosen at once (`onChange`). Enter and Space act as a tap on the focused row, so with `allowEmptySelection` they clear a chosen row. The keys are read by the shared group keys ([focus and keyboard](../00-primitives/focus-and-keyboard.md)), never by the picker itself.
+- Embedded content keeps its own Tab stops, in reading order with the rows' one. The arrow keys never enter it, and inside it they are its own.
+- Where `value` matches no option, the first row is the Tab stop. A key that lands on the row that has focus already does nothing.
 - The row trigger and any embedded content are separate hit targets and semantic nodes.
 - Embedded content shows whenever it is given, selected row or not.
 - The row changes at once. The circle moves as [AuraSelectionMark](../00-primitives/selection-mark.md)'s does: its edge over `durBase`, its dot growing in.
@@ -83,6 +86,7 @@ The row has none of its own. The circle's is the shared mark's. Pressed feedback
 ## Accessibility
 - Row trigger: button, selected, in mutually exclusive group, label joined as `label, sub, trailing` (omitting blanks), excludes child semantics.
 - Row height >= 48 (dense) or `rowH`.
+- One Tab stop; the arrow keys choose. Focus is shown on the row it is on.
 - Selected state is carried by the dot, the tinted fill and a heavier outline, not colour alone.
 
 ## API

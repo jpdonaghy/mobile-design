@@ -126,6 +126,7 @@ Widget _request({required bool busy}) => AuraFullScreenModal(
   title: 'Request time off',
   closeSemanticLabel: 'Close',
   busy: busy,
+  padTop: 0, // opens with rows that draw lines edge to edge
   body: _dates(days: '5'),
   footer: AuraPageFooter(
     child: AuraButton(label: 'Send request', full: true, loading: busy, onPressed: noop),
@@ -302,6 +303,7 @@ class _RequestFlowState extends State<_RequestFlow> {
     dirty: _dirty,
     busy: _busy,
     discard: _discard,
+    padTop: 0,
     body: <Widget>[
       ..._dates(
         days: _days(_total),

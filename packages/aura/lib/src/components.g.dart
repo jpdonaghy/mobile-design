@@ -73,6 +73,7 @@ export 'components/skeleton/skeleton.dart';
 export 'components/slide_confirm/slide_confirm.dart';
 export 'components/spinner/spinner.dart';
 export 'components/stat/stat.dart';
+export 'components/step_indicator/step_indicator.dart';
 export 'components/switch/switch.dart';
 export 'components/table/table.dart';
 export 'components/tabs/tabs.dart';

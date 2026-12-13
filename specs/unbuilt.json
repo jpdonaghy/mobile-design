@@ -77,9 +77,6 @@
     ],
     "AuraSpotIllustrationWidget": [
       "specs/components/06-core/icon.md"
-    ],
-    "AuraStep": [
-      "specs/components/05-banners-and-alerts/step-indicator.md"
     ]
   }
 }

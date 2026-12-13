@@ -326,6 +326,12 @@
         "black": { "light": "#FFFFFF", "dark": "#000000" }
       }
     },
+    "progress": {
+      "stepComplete": {
+        "cool": { "light": "#9AA1AD", "dark": "#646A79" },
+        "black": { "light": "#A3A3A3", "dark": "#525252" }
+      }
+    },
     "charts": {
       "emphasis": {
         "primary": {
@@ -714,6 +720,12 @@
       "onActive": {
         "cool": { "light": "coolNeutral.100", "dark": "coolNeutral.950" },
         "black": { "light": "white", "dark": "black" }
+      }
+    },
+    "progress": {
+      "stepComplete": {
+        "cool": { "light": "coolNeutral.400", "dark": "coolNeutral.600" },
+        "black": { "light": null, "dark": null }
       }
     },
     "charts": {

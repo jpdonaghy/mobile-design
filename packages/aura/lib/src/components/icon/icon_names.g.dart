@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import 'icon_glyph.dart';
 
-/// Every icon in the set: 152 names, one per row of the name tables in
+/// Every icon in the set: 153 names, one per row of the name tables in
 /// foundations/iconography.md. The set is closed.
 enum AuraIconName {
   // Navigation and direction
@@ -132,6 +132,8 @@ enum AuraIconName {
   alert,
   /// `warning_amber`; filled: `warning`.
   warning,
+  /// `priority_high`.
+  exclamation,
   /// `cancel_outlined`; filled: `cancel`.
   cancelCircle,
   /// `help_outline`; mirrors in right-to-left.
@@ -397,6 +399,7 @@ const Map<AuraIconName, AuraIconGlyph> auraIconGlyphs = <AuraIconName, AuraIconG
   AuraIconName.infoCircle: AuraFontGlyph(IconData(0xf128, fontFamily: 'MaterialIcons')),
   AuraIconName.alert: AuraFontGlyph(IconData(0xe238, fontFamily: 'MaterialIcons'), solid: IconData(0xe237, fontFamily: 'MaterialIcons')),
   AuraIconName.warning: AuraFontGlyph(IconData(0xe6cc, fontFamily: 'MaterialIcons'), solid: IconData(0xe6cb, fontFamily: 'MaterialIcons')),
+  AuraIconName.exclamation: AuraFontGlyph(IconData(0xe4ec, fontFamily: 'MaterialIcons')),
   AuraIconName.cancelCircle: AuraFontGlyph(IconData(0xef28, fontFamily: 'MaterialIcons'), solid: IconData(0xe139, fontFamily: 'MaterialIcons')),
   AuraIconName.help: AuraFontGlyph(IconData(0xe30b, fontFamily: 'MaterialIcons', matchTextDirection: true)),
   AuraIconName.questionMark: AuraFontGlyph(IconData(0xf0f7, fontFamily: 'MaterialIcons', matchTextDirection: true)),

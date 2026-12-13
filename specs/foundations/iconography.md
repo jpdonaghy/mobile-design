@@ -110,6 +110,7 @@ Groups below are editorial; the enum is flat. Intended-use notes: `chevron` poin
 | `infoCircle` | `info_outlined` |  |  |
 | `alert` | `error_outline` | `error` |  |
 | `warning` | `warning_amber` | `warning` |  |
+| `exclamation` | `priority_high` |  |  |
 | `cancelCircle` | `cancel_outlined` | `cancel` |  |
 | `help` | `help_outline` |  | yes |
 | `questionMark` | `help_outline_outlined` |  | yes |

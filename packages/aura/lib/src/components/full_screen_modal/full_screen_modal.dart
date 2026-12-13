@@ -92,7 +92,9 @@ class AuraFullScreenModal extends StatefulWidget {
   final Widget? footer;
 
   /// The space between the head's line and the first block; null is `spacing.s5` (20). A value
-  /// of its own, 0 included, wins.
+  /// of its own, 0 included, wins. A body that opens with rows that draw lines edge to edge
+  /// passes 0, so the first row starts at the line; any other opening (an alert, a legend, a
+  /// field, a paragraph) keeps the 20.
   final double? padTop;
 
   /// Closing would throw away what was entered.

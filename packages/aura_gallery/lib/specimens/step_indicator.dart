@@ -1,0 +1,177 @@
+import 'package:aura/aura.dart';
+import 'package:flutter/widgets.dart';
+
+import '../src/registry.dart';
+
+/// The width the indicator is given when it stands alone: it fills its parent.
+const double _room = 300;
+
+const List<AuraStep> _five = <AuraStep>[
+  AuraStep(label: 'Details'),
+  AuraStep(label: 'Tax'),
+  AuraStep(label: 'Bank'),
+  AuraStep(label: 'Documents'),
+  AuraStep(label: 'Review'),
+];
+
+const List<AuraStep> _fiveWithError = <AuraStep>[
+  AuraStep(label: 'Details'),
+  AuraStep(label: 'Tax', error: true),
+  AuraStep(label: 'Bank'),
+  AuraStep(label: 'Documents'),
+  AuraStep(label: 'Review'),
+];
+
+const List<AuraStep> _three = <AuraStep>[
+  AuraStep(label: 'Details'),
+  AuraStep(label: 'Bank'),
+  AuraStep(label: 'Review'),
+];
+
+const List<AuraStep> _seven = <AuraStep>[
+  AuraStep(label: 'Details'),
+  AuraStep(label: 'Tax'),
+  AuraStep(label: 'Bank'),
+  AuraStep(label: 'Address'),
+  AuraStep(label: 'Documents'),
+  AuraStep(label: 'Terms'),
+  AuraStep(label: 'Review'),
+];
+
+const List<AuraStep> _long = <AuraStep>[
+  AuraStep(label: 'Confirm who you are and where you live'),
+  AuraStep(label: 'Tell us how you are paid and taxed', error: true),
+  AuraStep(label: 'Add the bank account that receives your pay'),
+  AuraStep(label: 'Upload the documents we ask for'),
+  AuraStep(label: 'Review everything and send it'),
+];
+
+/// The indicator in both layouts. It is not interactive, so no state is held.
+final Specimen specimen = Specimen(
+  id: 'step-indicator',
+  variants: const <String>['step-three', 'error-earlier', 'first-and-last', 'list', 'list-long', 'live'],
+  labels: const <String, String>{
+    'step-three': 'Step three of five',
+    'error-earlier': 'A step needs attention',
+    'first-and-last': 'First and last',
+    'list': 'Every step',
+    'list-long': 'Long names',
+    'live': 'Step through',
+  },
+  captions: const <String, String>{
+    'step-three': 'The place, the step, then one segment for each step.',
+    'error-earlier': 'An earlier step needs the person again.',
+    'first-and-last': 'The first of three, and the last of seven.',
+    'list': 'Done, needs attention, current and not started, each in words.',
+    'list-long': 'Long names wrap, and the line grows with them.',
+    'live': 'Back and Next move the current step.',
+  },
+  parts: const <SpecimenPart>[
+    (id: 'position-label', label: 'Position label'),
+    (id: 'step-name', label: 'Step name'),
+    (id: 'track', label: 'Track'),
+    (id: 'segment', label: 'Segment'),
+    (id: 'connector', label: 'Connector'),
+    (id: 'node', label: 'Node'),
+    (id: 'name', label: 'Name'),
+    (id: 'status', label: 'Status words'),
+  ],
+  measures: const <SpecimenMeasure>[
+    SpecimenMeasure.height(id: 'segment-height', label: 'Segment', part: 'segment', token: 'spacing.s1 + spacing.s1 / 2'),
+    SpecimenMeasure.gap(
+      id: 'track-gap',
+      label: 'Name to track',
+      from: 'step-name',
+      to: 'track',
+      axis: Axis.vertical,
+      token: 'spacing.s2 + spacing.s1 / 2',
+      variants: <String>['step-three', 'error-earlier', 'first-and-last', 'live'],
+    ),
+    SpecimenMeasure.width(id: 'node-size', label: 'Node', part: 'node', token: 'spacing.s6', variants: <String>['list', 'list-long']),
+    SpecimenMeasure.width(
+      id: 'connector-width',
+      label: 'Connector',
+      part: 'connector',
+      token: 'spacing.s1 / 2',
+      variants: <String>['list', 'list-long'],
+    ),
+  ],
+  builder: (BuildContext context, SpecimenArgs args) {
+    final Widget child = switch (args.variant) {
+      'error-earlier' => const AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: 2, steps: _fiveWithError),
+      'first-and-last' => const _Pair(),
+      'list' => const AuraStepIndicator(
+        semanticLabel: 'Set-up steps',
+        layout: AuraStepLayout.list,
+        currentIndex: 2,
+        steps: _fiveWithError,
+      ),
+      'list-long' => const AuraStepIndicator(
+        semanticLabel: 'Set-up steps',
+        layout: AuraStepLayout.list,
+        currentIndex: 2,
+        steps: _long,
+      ),
+      'live' => const _Live(),
+      _ => const AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: 2, steps: _five),
+    };
+    return SizedBox(width: args.slot == null ? _room : null, child: child);
+  },
+);
+
+class _Pair extends StatelessWidget {
+  const _Pair();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      const AuraStepIndicator(semanticLabel: 'Account steps', currentIndex: 0, steps: _three),
+      SizedBox(height: context.aura.spacing.s6),
+      const AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: 6, steps: _seven),
+    ],
+  );
+}
+
+/// The indicator with Back and Next under it.
+class _Live extends StatefulWidget {
+  const _Live();
+
+  @override
+  State<_Live> createState() => _LiveState();
+}
+
+class _LiveState extends State<_Live> {
+  int _current = 1;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: _current, steps: _five),
+      SizedBox(height: context.aura.spacing.s6),
+      Row(
+        children: <Widget>[
+          Expanded(
+            child: AuraButton(
+              label: 'Back',
+              variant: AuraButtonVariant.ghost,
+              full: true,
+              onPressed: _current == 0 ? null : () => setState(() => _current--),
+            ),
+          ),
+          SizedBox(width: context.aura.spacing.s3),
+          Expanded(
+            child: AuraButton(
+              label: 'Next',
+              full: true,
+              onPressed: _current == _five.length - 1 ? null : () => setState(() => _current++),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}

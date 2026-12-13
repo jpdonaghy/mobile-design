@@ -58,7 +58,7 @@ class AuraChoiceOption<T> {
 /// The row changes at once; the circle's dot grows in and out, as every radio's does. Where
 /// [allowEmptySelection] is set, tapping the chosen row calls [onClearSelection] instead of
 /// [onChange].
-class AuraChoicePicker<T> extends StatelessWidget {
+class AuraChoicePicker<T> extends StatefulWidget {
   const AuraChoicePicker({
     super.key,
     required this.options,
@@ -89,33 +89,86 @@ class AuraChoicePicker<T> extends StatelessWidget {
   final bool choiceSetHasSupportingText;
 
   @override
+  State<AuraChoicePicker<T>> createState() => _AuraChoicePickerState<T>();
+}
+
+class _AuraChoicePickerState<T> extends State<AuraChoicePicker<T>> {
+  final List<FocusNode> _nodes = <FocusNode>[];
+
+  @override
+  void dispose() {
+    for (final FocusNode n in _nodes) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  void _syncNodes() {
+    while (_nodes.length < widget.options.length) {
+      _nodes.add(FocusNode(debugLabel: 'choice-picker row ${_nodes.length}'));
+    }
+    while (_nodes.length > widget.options.length) {
+      _nodes.removeLast().dispose();
+    }
+  }
+
+  void _tap(int i) {
+    if (widget.options[i].id == widget.value && widget.allowEmptySelection) {
+      widget.onClearSelection!();
+    } else {
+      widget.onChange(widget.options[i].id);
+    }
+  }
+
+  // The arrows choose as they move and go round at the ends; Home and End go to the ends.
+  void _move(int index, AuraGroupMove move) {
+    final int? next = auraGroupTarget(from: index, move: move, count: widget.options.length, wrap: true);
+    if (next != null) {
+      widget.onChange(widget.options[next].id);
+      _nodes[next].requestFocus();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final bool strongLabels = choiceSetHasSupportingText || options.any((o) => o.sub != null);
+    _syncNodes();
+    final List<AuraChoiceOption<T>> options = widget.options;
+    final bool dense = widget.dense;
+    final AuraChoicePickerVariant variant = widget.variant;
+    final T value = widget.value;
+    // Roving tab stop: the chosen row, else the first.
+    final int chosen = options.indexWhere((AuraChoiceOption<T> o) => o.id == value);
+    final int stop = chosen >= 0 ? chosen : 0;
+    final bool strongLabels = widget.choiceSetHasSupportingText || options.any((o) => o.sub != null);
     final bool rows = variant == AuraChoicePickerVariant.rows;
     final double gap = rows ? context.aura.spacing.s2 : 0;
-    return Column(
+    return FocusTraversalGroup(
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         for (int i = 0; i < options.length; i++) ...<Widget>[
           if (i > 0 && gap > 0) SizedBox(height: gap),
-          _Row<T>(
+          // A state the gallery holds shows on the Tab stop alone, never on every row.
+          AuraShownState.only(
+            context,
+            shown: i == stop,
+            child: _Row<T>(
             option: options[i],
             selected: options[i].id == value,
             last: i == options.length - 1,
             strongLabel: strongLabels,
             dense: dense,
             variant: variant,
-            onTap: () {
-              if (options[i].id == value && allowEmptySelection) {
-                onClearSelection!();
-              } else {
-                onChange(options[i].id);
-              }
-            },
+            focusNode: _nodes[i],
+            skipTraversal: i != stop,
+            onMove: (AuraGroupMove move) => _move(i, move),
+            onTap: () => _tap(i),
+          ),
           ),
         ],
       ],
+    ),
     );
   }
 }
@@ -129,6 +182,9 @@ class _Row<T> extends StatelessWidget {
     required this.dense,
     required this.variant,
     required this.onTap,
+    required this.focusNode,
+    required this.skipTraversal,
+    required this.onMove,
   });
 
   final AuraChoiceOption<T> option;
@@ -138,6 +194,9 @@ class _Row<T> extends StatelessWidget {
   final bool dense;
   final AuraChoicePickerVariant variant;
   final VoidCallback onTap;
+  final FocusNode focusNode;
+  final bool skipTraversal;
+  final ValueChanged<AuraGroupMove> onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -215,12 +274,8 @@ class _Row<T> extends StatelessWidget {
 
     final Widget pressable = AuraPressable(
       onTap: onTap,
-      // Its own ring, round the row's edge: a row here is a card or a cell, with no box inside it.
-      focusBuilder: (BuildContext context, bool focusVisible, Widget child) => AuraFocusRing(
-        visible: focusVisible,
-        borderRadius: corners ?? BorderRadius.zero,
-        child: child,
-      ),
+      // The row is one stop of a group the arrow keys move through; focus is taken below.
+      focusable: false,
       treatment: AuraPressTreatment.tint,
       borderRadius: corners,
       haptic: AuraPressHaptic.selection,
@@ -231,10 +286,24 @@ class _Row<T> extends StatelessWidget {
       child: Semantics(
         selected: selected,
         inMutuallyExclusiveGroup: true,
-        child: ExcludeSemantics(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: Align(alignment: AlignmentDirectional.centerStart, child: trigger),
+        child: AuraGroupKeys(
+          layout: AuraGroupLayout.column,
+          onMove: onMove,
+          child: AuraFocusable(
+            focusNode: focusNode,
+            skipTraversal: skipTraversal,
+            onActivate: onTap,
+            // Its own ring, round the row's edge: a row here is a card or a cell, with no box inside it.
+            builder: (BuildContext context, bool focusVisible) => AuraFocusRing(
+              visible: focusVisible,
+              borderRadius: corners ?? BorderRadius.zero,
+              child: ExcludeSemantics(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minHeight),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: trigger),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -170,6 +170,14 @@ Where a person is and where they can go: links, the keyboard focus ring, the act
 | `wayfinding.active` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Selected nav destination; an on switch track |
 | `wayfinding.onActive` | `coolNeutral.100` | `coolNeutral.950` | `white` | `black` | Thumb or glyph drawn on `active` |
 
+## Progress
+
+Marks of how far along something is that are neither the action colour nor a status.
+
+| Token | cool light | cool dark | black light | black dark | Use |
+|---|---|---|---|---|---|
+| `progress.stepComplete` | `coolNeutral.400` | `coolNeutral.600` | `#A3A3A3` | `#525252` | A complete step's segment in a step indicator: between the current step (`brand.primary`) and a step not started |
+
 ## Charts
 
 The chart colours are a palette of their own, not derived from the ramps. Grouped by the relationship the chart expresses. Every mark clears 3:1 against `charts.seam`. Single-series charts draw in `charts.emphasis.primary`; the brand itself stays out of charts. Chart data colors are identical in `cool` and `black`.

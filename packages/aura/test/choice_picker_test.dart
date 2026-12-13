@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'support/aura_tester.dart';
 
 const List<AuraChoiceOption<String?>> _plain = <AuraChoiceOption<String?>>[
@@ -163,6 +165,68 @@ void main() {
         ),
       );
       handle.dispose();
+    });
+  });
+
+  group('keys', () {
+    testWidgets('one Tab stop; the arrows choose and go round; embedded content keeps its own stop', (
+      WidgetTester tester,
+    ) async {
+      String? value = 'biweekly';
+      final List<String?> got = <String?>[];
+      final FocusNode inner = FocusNode();
+      addTearDown(inner.dispose);
+      final List<AuraChoiceOption<String?>> options = <AuraChoiceOption<String?>>[
+        const AuraChoiceOption(id: 'weekly', label: 'Weekly'),
+        const AuraChoiceOption(id: 'biweekly', label: 'Every two weeks'),
+        AuraChoiceOption(
+          id: 'monthly',
+          label: 'Monthly',
+          content: Focus(focusNode: inner, child: const Text('Pick a day')),
+        ),
+      ];
+      await pumpAuraParts(
+        tester,
+        tabPage(StatefulBuilder(
+          builder: (BuildContext context, StateSetter set) => _picker(
+            options,
+            value: value,
+            onChange: (String? id) {
+              got.add(id);
+              set(() => value = id);
+            },
+          ),
+        )),
+      );
+      FocusNode? primary() => FocusManager.instance.primaryFocus;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(primary()!.debugLabel, 'choice-picker row 1', reason: 'Tab lands on the chosen row');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(got, <String?>['monthly']);
+      expect(primary()!.debugLabel, 'choice-picker row 2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(got.last, 'weekly', reason: 'goes round at the end');
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pump();
+      expect(got.last, 'monthly');
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pump();
+      expect(got.last, 'weekly');
+      expect(primary()!.debugLabel, 'choice-picker row 0');
+      // Tab goes on to the row's embedded control, not to another row; the arrows never enter it.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(value, 'monthly');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(primary(), inner);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      expect(value, 'monthly', reason: 'the arrows are not the embedded control\'s to take');
     });
   });
 

@@ -8,10 +8,11 @@ import '../src/scene.dart';
 import '../src/stage.dart';
 
 /// The multi-select sheet on a box that stands for the screen, the scrim behind it: a long list
-/// with search and filters, a short one with some picked, search alone with the picks listed
-/// first, every row picked, nothing picked with its note, rows that cannot be changed, nothing
-/// matching, and a live one to open, pick and save. `data-state` of `committing` or `failed`
-/// presses the save button for you, against an answer that never comes or one that fails.
+/// with search and filters, standing as tall as a sheet goes; a short one, and so a short sheet;
+/// search alone with the picks listed first, every row picked, nothing picked with its note, rows
+/// that cannot be changed, nothing matching, the sheet keeping the height it opened at, and a
+/// live one to open, pick and save. `data-state` of `committing` or `failed` presses the save
+/// button for you, against an answer that never comes or one that fails.
 final Specimen specimen = Specimen(
   id: 'multi-select-sheet',
   variants: const <String>[
@@ -25,13 +26,13 @@ final Specimen specimen = Specimen(
     'live',
   ],
   captions: const <String, String>{
-    'search-and-filters': 'A long list, with search, filters and its picks on top.',
-    'short-list': 'A short list with some picked, so Select all shows a dash.',
+    'search-and-filters': 'A long list fills the sheet, with search, filters and its picks on top.',
+    'short-list': 'A short list makes a short sheet.',
     'search-only': 'Search alone, with the names already picked listed first.',
     'all-selected': 'With every row picked, Select all shows a check.',
     'nothing-picked': 'With nothing picked, a note says what Apply will do.',
     'locked': 'Some rows cannot be changed.',
-    'no-matches': 'What shows when nothing matches.',
+    'no-matches': 'When nothing matches, the sheet keeps its height.',
     'live': 'Open it, pick a few and save.',
   },
   states: const <SpecimenState>[(id: 'committing', label: 'Saving'), (id: 'failed', label: 'Not saved')],
@@ -439,34 +440,38 @@ AuraMultiSelectSheet<String> _filterDepartments({required _Gate gate}) => AuraMu
   onCommit: gate,
 );
 
-AuraMultiSelectSheet<String> _shareWith({required _Gate gate, required List<String> initial}) =>
-    AuraMultiSelectSheet<String>(
-      title: 'Share with teams',
-      subtitle: 'They see the December schedule.',
-      closeSemanticLabel: 'Close',
-      options: <AuraMultiSelectOption<String>>[
-        for (final (String name, String size) in _teams)
-          AuraMultiSelectOption<String>(
-            value: name,
-            label: name,
-            trailing: size.split(' ').first,
-            trailingLabel: 'people',
-          ),
-      ],
-      initialValues: initial,
-      selectedCountLabelBuilder: _selected,
-      commitLabelBuilder: (int n) => 'Share ($n)',
-      cancelLabel: 'Cancel',
-      selectAllLabel: 'Select all',
-      clearLabel: 'Clear',
-      selectedSemanticLabel: 'Selected',
-      notSelectedSemanticLabel: 'Not selected',
-      emptyResultsLabel: 'No matching teams',
-      onCommit: gate,
-    );
+AuraMultiSelectSheet<String> _shareWith({
+  required _Gate gate,
+  required List<String> initial,
+  List<(String, String)> teams = _teams,
+}) => AuraMultiSelectSheet<String>(
+  title: 'Share with teams',
+  subtitle: 'They see the December schedule.',
+  closeSemanticLabel: 'Close',
+  options: <AuraMultiSelectOption<String>>[
+    for (final (String name, String size) in teams)
+      AuraMultiSelectOption<String>(
+        value: name,
+        label: name,
+        trailing: size.split(' ').first,
+        trailingLabel: 'people',
+      ),
+  ],
+  initialValues: initial,
+  selectedCountLabelBuilder: _selected,
+  commitLabelBuilder: (int n) => 'Share ($n)',
+  cancelLabel: 'Cancel',
+  selectAllLabel: 'Select all',
+  clearLabel: 'Clear',
+  selectedSemanticLabel: 'Selected',
+  notSelectedSemanticLabel: 'Not selected',
+  emptyResultsLabel: 'No matching teams',
+  onCommit: gate,
+);
 
 AuraMultiSelectSheet<String> _sheet(String variant, _Gate gate) => switch (variant) {
-  'short-list' => _shareWith(gate: gate, initial: const <String>['Bakery', 'Stockroom']),
+  // Three teams: the sheet stands only as tall as they need.
+  'short-list' => _shareWith(gate: gate, initial: const <String>['Bakery'], teams: _teams.sublist(1, 4)),
   'all-selected' => _shareWith(
     gate: gate,
     initial: <String>[for (final (String name, String _) in _teams) name],

@@ -100,6 +100,7 @@ class SheetPane extends StatefulWidget {
     this.footer,
     this.initialDetent = AuraSheetDetent.half,
     this.fitContent = false,
+    this.keepFitHeight = false,
     this.flushBody = false,
     this.inset = 0,
     this.fixedFraction,
@@ -117,6 +118,11 @@ class SheetPane extends StatefulWidget {
   final Widget? footer;
   final AuraSheetDetent initialDetent;
   final bool fitContent;
+
+  /// Fitted, it never gets shorter while it is open (sheet.md, Layout & behaviour: A fitted sheet
+  /// that keeps its height).
+  final bool keepFitHeight;
+
   final bool flushBody;
 
   /// Padding round the frame; a change animates.
@@ -187,8 +193,6 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   double get pull => _pull;
 
   bool get _reduceMotion => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-  bool get _fits => widget.fitContent && widget.bodySliver == null;
 
   bool get _draggable => !widget.fitContent && widget.fixedFraction == null && !widget.forceFull;
 
@@ -459,9 +463,11 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   Widget _place(Widget frame, double available, double keyboard) {
     final aura = context.aura;
     final double fraction = _currentFraction(available);
-    Widget sized = _fits
+    Widget sized = widget.fitContent
         ? SheetFitBox(
             cap: sheetHeight(available, fraction) + keyboard,
+            keep: widget.keepFitHeight,
+            keyboard: keyboard,
             clock: _resize,
             curve: aura.motion.decelerate,
             reduceMotion: _reduceMotion,
@@ -512,10 +518,16 @@ class _Tick extends ChangeNotifier {
 /// travels with the falling edge and the footer stays on the bottom. A change that follows one in
 /// the frame before (a keyboard, a nested animation) is tracked directly; so is every change
 /// under reduced motion.
+///
+/// Keeping its height ([keep]), it never stands shorter than the tallest the frame has needed
+/// above the [keyboard], up to the cap as it is now; the frame is laid out at that height, the
+/// room above its footer (sheet.md, Layout & behaviour: A fitted sheet that keeps its height).
 class SheetFitBox extends SingleChildRenderObjectWidget {
   const SheetFitBox({
     super.key,
     required this.cap,
+    this.keep = false,
+    this.keyboard = 0,
     required this.clock,
     required this.curve,
     required this.reduceMotion,
@@ -525,6 +537,11 @@ class SheetFitBox extends SingleChildRenderObjectWidget {
   });
 
   final double cap;
+  final bool keep;
+
+  /// The part of the frame's height the keyboard takes, which a kept height does not hold.
+  final double keyboard;
+
   final AnimationController clock;
   final Curve curve;
   final bool reduceMotion;
@@ -538,6 +555,8 @@ class SheetFitBox extends SingleChildRenderObjectWidget {
   @override
   RenderSheetFitBox createRenderObject(BuildContext context) => RenderSheetFitBox(
     cap: cap,
+    keep: keep,
+    keyboard: keyboard,
     clock: clock,
     curve: curve,
     reduceMotion: reduceMotion,
@@ -549,6 +568,8 @@ class SheetFitBox extends SingleChildRenderObjectWidget {
   void updateRenderObject(BuildContext context, RenderSheetFitBox renderObject) {
     renderObject
       ..cap = cap
+      ..keep = keep
+      ..keyboard = keyboard
       ..clock = clock
       ..curve = curve
       ..reduceMotion = reduceMotion
@@ -572,6 +593,8 @@ int _frameNumber() {
 class RenderSheetFitBox extends RenderProxyBox {
   RenderSheetFitBox({
     required this._cap,
+    this._keep = false,
+    this._keyboard = 0,
     required this._clock,
     required this._curve,
     required this.reduceMotion,
@@ -586,6 +609,26 @@ class RenderSheetFitBox extends RenderProxyBox {
     _cap = value;
     markNeedsLayout();
   }
+
+  bool get keep => _keep;
+  bool _keep;
+  set keep(bool value) {
+    if (value == _keep) return;
+    _keep = value;
+    _kept = 0;
+    markNeedsLayout();
+  }
+
+  double get keyboard => _keyboard;
+  double _keyboard;
+  set keyboard(double value) {
+    if (value == _keyboard) return;
+    _keyboard = value;
+    markNeedsLayout();
+  }
+
+  /// The tallest the frame has needed above the keyboard, while it keeps its height.
+  double _kept = 0;
 
   AnimationController get clock => _clock;
   AnimationController _clock;
@@ -691,16 +734,22 @@ class RenderSheetFitBox extends RenderProxyBox {
     BoxConstraints given = BoxConstraints(minWidth: width, maxWidth: width, maxHeight: cap);
     child.layout(given, parentUsesSize: true);
     final double natural = child.size.height;
+    // Where it comes to rest: its content's height, or kept, the tallest that has been.
+    double target = natural;
+    if (_keep) {
+      _kept = math.max(_kept, natural - _keyboard);
+      target = math.max(natural, math.min(_kept + _keyboard, cap));
+    }
     final int frame = _frameNumber();
     if (_to == null) {
-      _from = _to = natural;
-    } else if (natural != _to) {
+      _from = _to = target;
+    } else if (target != _to) {
       if (reduceMotion || frame == _lastChange + 1) {
-        _from = _to = natural;
+        _from = _to = target;
         _startPending = false;
       } else {
         _from = _shown;
-        _to = natural;
+        _to = target;
         _start();
       }
       _lastChange = frame;
@@ -708,9 +757,11 @@ class RenderSheetFitBox extends RenderProxyBox {
       _from = _to;
     }
     final double shown = _shown;
-    // Shrinking: lay the frame out at the animated height, the spare room above the footer.
+    // Shrinking or kept: lay the frame out at the height shown, the spare room above the footer.
+    // Its width stays loose (the frame takes the most it is given) so it is never laid out on its
+    // own: a change inside it must reach this box to be measured again.
     if (shown > natural) {
-      given = BoxConstraints.tightFor(width: width, height: shown);
+      given = BoxConstraints(maxWidth: width, minHeight: shown, maxHeight: shown);
       child.layout(given, parentUsesSize: true);
     }
     size = constraints.constrain(Size(width, shown));

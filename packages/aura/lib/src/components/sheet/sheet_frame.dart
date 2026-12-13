@@ -46,9 +46,10 @@ class SheetPinnedScope extends InheritedWidget {
 /// nothing of detents, drags or routes. [AuraSheet] and the sheet stack size it and move it.
 /// Detented ([fitContent] false), it fills the height it is given and its body always scrolls,
 /// so any vertical drag reaches [controller]; under a [SheetPinnedScope] it rests instead (see
-/// there); where its pinned parts alone are taller than it may stand, the body gets nothing and
-/// what passes its foot is cut there. Fitting its content, it is as tall as its content up to the
-/// height it is given, and its body scrolls only when the content overflows.
+/// there). Fitting its content, it is as tall as its content up to the height it is given, blocks
+/// or one sliver, and its body scrolls only when the content overflows; a sliver is laid out only
+/// as far as that height, so a long list stays lazy. Either way, where its pinned parts alone are
+/// taller than it may stand, the body gets nothing and what passes its foot is cut there.
 class AuraSheetFrame extends StatelessWidget {
   const AuraSheetFrame({
     super.key,
@@ -156,15 +157,16 @@ class AuraSheetFrame extends StatelessWidget {
         ),
     ];
 
-    // A sliver cannot be measured to fit, so a fitted sheet with one stands at its cap.
-    final bool fills = !fitContent || bodySliver != null;
+    // Fitted, the body shrink-wraps: a viewport that does builds a lazy sliver only as far as the
+    // most it may stand, and stands at the smaller of that and its content (sheet.md, Sizes /
+    // Dimensions: Content-fit).
     final Widget scroller = AuraPart.around(
       id: 'body',
       builder: pass,
       child: _SheetBody(
         controller: controller,
         physics: fitContent ? null : const AlwaysScrollableScrollPhysics(),
-        shrinkWrap: !fills,
+        shrinkWrap: fitContent,
         padding: EdgeInsets.only(top: bodyInset, bottom: bodyBottom),
         blocks: body,
         sliver: bodySliver,
@@ -217,31 +219,14 @@ class AuraSheetFrame extends StatelessWidget {
     // Resting, pinned parts that take more than the rest gives leave the body one row (sheet.md,
     // Detents).
     final SheetPinned? report = fitContent ? null : SheetPinnedScope.maybeOf(context);
-    final Widget column = fills
-        ? _SheetColumn(
-            body: pinned.length,
-            rests: report != null,
-            row: spacing.rowH,
-            report: report,
-            children: <Widget>[...pinned, scroller, ?foot],
-          )
-        // Laid out taller than its content while it shrinks, the space goes between the content
-        // and the footer, so the footer stays on the bottom edge (sheet.md, Layout & behaviour).
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[...pinned, Flexible(child: scroller)],
-                ),
-              ),
-              ?foot,
-            ],
-          );
+    final Widget column = _SheetColumn(
+      body: pinned.length,
+      fits: fitContent,
+      rests: report != null,
+      row: spacing.rowH,
+      report: report,
+      children: <Widget>[...pinned, scroller, ?foot],
+    );
 
     final Radius corner = Radius.circular(aura.radii.lg);
     final Widget surface = AuraPart.around(
@@ -278,17 +263,21 @@ class AuraSheetFrame extends StatelessWidget {
   }
 }
 
-/// A frame that stands at a height it is given: its pinned parts at their own heights, top to
-/// bottom, and the body, child [body], in what they leave.
+/// A frame's column: its pinned parts at their own heights, top to bottom, and the body, child
+/// [body], in what they leave.
 ///
-/// Resting ([rests]), it is as tall as the least height it is given, unless its pinned parts
-/// take more than that; then as tall as they take plus [row], up to the most it is given. It
-/// tells [report] what they took. Not resting, it fills the most. Where the pinned parts alone
-/// are taller than it stands, the body gets nothing and what passes the foot is cut there, so it
-/// never overflows.
+/// Fitting ([fits]), it is as tall as the pinned parts and the body's own height, up to the most
+/// it is given; laid out taller than that (while it shrinks, or keeping its height), the room
+/// lies between the body and the footer, so the footer stays on the bottom edge (sheet.md,
+/// Layout & behaviour). Resting ([rests]), it is as tall as the least height it is given, unless
+/// its pinned parts take more than that; then as tall as they take plus [row], up to the most it
+/// is given. It tells [report] what they took. Otherwise it fills the most. Where the pinned parts
+/// alone are taller than it stands, the body gets nothing and what passes the foot is cut there,
+/// so it never overflows.
 class _SheetColumn extends MultiChildRenderObjectWidget {
   const _SheetColumn({
     required this.body,
+    required this.fits,
     required this.rests,
     required this.row,
     required this.report,
@@ -296,18 +285,20 @@ class _SheetColumn extends MultiChildRenderObjectWidget {
   });
 
   final int body;
+  final bool fits;
   final bool rests;
   final double row;
   final SheetPinned? report;
 
   @override
   _RenderSheetColumn createRenderObject(BuildContext context) =>
-      _RenderSheetColumn(body: body, rests: rests, row: row, report: report);
+      _RenderSheetColumn(body: body, fits: fits, rests: rests, row: row, report: report);
 
   @override
   void updateRenderObject(BuildContext context, _RenderSheetColumn renderObject) {
     renderObject
       ..body = body
+      ..fits = fits
       ..rests = rests
       ..row = row
       ..report = report;
@@ -320,13 +311,27 @@ class _RenderSheetColumn extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SheetColumnParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SheetColumnParentData> {
-  _RenderSheetColumn({required this._body, required this._rests, required this._row, required this._report});
+  _RenderSheetColumn({
+    required this._body,
+    required this._fits,
+    required this._rests,
+    required this._row,
+    required this._report,
+  });
 
   int get body => _body;
   int _body;
   set body(int value) {
     if (value == _body) return;
     _body = value;
+    markNeedsLayout();
+  }
+
+  bool get fits => _fits;
+  bool _fits;
+  set fits(bool value) {
+    if (value == _fits) return;
+    _fits = value;
     markNeedsLayout();
   }
 
@@ -366,7 +371,7 @@ class _RenderSheetColumn extends RenderBox
   @override
   void performLayout() {
     final BoxConstraints given = constraints;
-    assert(given.hasBoundedWidth && given.hasBoundedHeight, 'a sheet frame stands at a height it is given');
+    assert(given.hasBoundedWidth && (_fits || given.hasBoundedHeight), 'a sheet frame stands at a height it is given');
     final double width = given.maxWidth;
     // The pinned parts first, at their own heights, as a column lays out what does not flex.
     final BoxConstraints own = BoxConstraints.tightFor(width: width);
@@ -381,15 +386,30 @@ class _RenderSheetColumn extends RenderBox
       child.layout(own, parentUsesSize: true);
       pinned += child.size.height;
     }
-    final double height = !_rests
-        ? given.maxHeight
-        : given.constrainHeight(pinned > given.minHeight ? pinned + _row : 0);
-    _report
-      ?..height = pinned
-      ..row = _row;
-    scroller?.layout(BoxConstraints.tightFor(width: width, height: math.max(0, height - pinned)), parentUsesSize: true);
+    final double height;
+    if (_fits) {
+      // The body at its own height in what the pinned parts leave of the most.
+      scroller?.layout(
+        BoxConstraints(minWidth: width, maxWidth: width, maxHeight: math.max(0, given.maxHeight - pinned)),
+        parentUsesSize: true,
+      );
+      height = given.constrainHeight(pinned + (scroller?.size.height ?? 0));
+    } else {
+      height = !_rests ? given.maxHeight : given.constrainHeight(pinned > given.minHeight ? pinned + _row : 0);
+      _report
+        ?..height = pinned
+        ..row = _row;
+      scroller?.layout(
+        BoxConstraints.tightFor(width: width, height: math.max(0, height - pinned)),
+        parentUsesSize: true,
+      );
+    }
+    // What the column has over its parts lies above the footer.
+    final double spare = math.max(0, height - pinned - (scroller?.size.height ?? 0));
     double y = 0;
-    for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+    int at = 0;
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child), at++) {
+      if (at == _body + 1) y += spare;
       (child.parentData! as _SheetColumnParentData).offset = Offset(0, y);
       y += child.size.height;
     }

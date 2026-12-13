@@ -1082,6 +1082,7 @@ const plans = {
     'Priority and destructive': colorPB,
     Selection: colorPB,
     Wayfinding: colorPB,
+    Progress: colorPB,
     'Charts > Emphasis': colorPB,
     'Charts > Categorical': colorPB,
     'Charts > Sequential': colorPB,

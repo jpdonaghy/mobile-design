@@ -607,6 +607,9 @@
   --aura-wayfinding-on-active:
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-100)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-950)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-white)) var(--aura-if-theme-dark, var(--aura-ramp-black)));
+  --aura-progress-step-complete:
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-400)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-600)))
+    var(--aura-if-palette-black, var(--aura-if-theme-light, #A3A3A3) var(--aura-if-theme-dark, #525252));
   --aura-charts-emphasis-primary: var(--aura-if-theme-light, #6487E3) var(--aura-if-theme-dark, #A8BFFF);
   --aura-charts-emphasis-context: var(--aura-if-theme-light, #7D8597) var(--aura-if-theme-dark, #7E8596);
   --aura-charts-emphasis-empty: var(--aura-if-theme-light, #858B9E) var(--aura-if-theme-dark, #767D93);

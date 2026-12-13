@@ -291,6 +291,17 @@ class AuraWayfindingColors {
   final Color onActive;
 }
 
+/// The `progress` colours (color.md > Progress).
+@immutable
+class AuraProgressColors {
+  const AuraProgressColors({
+    required this.stepComplete,
+  });
+
+  /// A complete step's segment in a step indicator: between the current step (`brand.primary`) and a step not started
+  final Color stepComplete;
+}
+
 /// The `charts` colours (color.md > Charts > Emphasis).
 @immutable
 class AuraChartsColors {
@@ -638,6 +649,7 @@ class AuraPaletteColors {
     required this.priority,
     required this.selection,
     required this.wayfinding,
+    required this.progress,
     required this.charts,
     required this.contrast,
   });
@@ -665,6 +677,8 @@ class AuraPaletteColors {
   final AuraSelectionColors selection;
 
   final AuraWayfindingColors wayfinding;
+
+  final AuraProgressColors progress;
 
   final AuraChartsColors charts;
 
@@ -749,6 +763,9 @@ class AuraPaletteColors {
       focus: AuraRamp.coolNeutral950,
       active: AuraRamp.coolNeutral950,
       onActive: AuraRamp.coolNeutral100,
+    ),
+    progress: AuraProgressColors(
+      stepComplete: AuraRamp.coolNeutral400,
     ),
     charts: AuraChartsColors(
       emphasis: AuraChartsEmphasisColors(
@@ -861,6 +878,9 @@ class AuraPaletteColors {
       active: AuraRamp.coolNeutral100,
       onActive: AuraRamp.coolNeutral950,
     ),
+    progress: AuraProgressColors(
+      stepComplete: AuraRamp.coolNeutral600,
+    ),
     charts: AuraChartsColors(
       emphasis: AuraChartsEmphasisColors(
         primary: Color(0xFFA8BFFF),
@@ -972,6 +992,9 @@ class AuraPaletteColors {
       active: AuraRamp.black,
       onActive: AuraRamp.white,
     ),
+    progress: AuraProgressColors(
+      stepComplete: Color(0xFFA3A3A3),
+    ),
     charts: AuraChartsColors(
       emphasis: AuraChartsEmphasisColors(
         primary: Color(0xFF6487E3),
@@ -1082,6 +1105,9 @@ class AuraPaletteColors {
       focus: AuraRamp.white,
       active: AuraRamp.white,
       onActive: AuraRamp.black,
+    ),
+    progress: AuraProgressColors(
+      stepComplete: Color(0xFF525252),
     ),
     charts: AuraChartsColors(
       emphasis: AuraChartsEmphasisColors(
@@ -1341,6 +1367,8 @@ class AuraColors {
   AuraSelectionColors get selection => composed.selection;
 
   AuraWayfindingColors get wayfinding => composed.wayfinding;
+
+  AuraProgressColors get progress => composed.progress;
 
   AuraChartsColors get charts => composed.charts;
 

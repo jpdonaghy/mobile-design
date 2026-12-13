@@ -62,7 +62,7 @@ Fractions of the height available to the sheet's modal: the modal's own height w
 | `half` | 0.68 | Default opening height |
 | `full` | 0.93 | Maximum height; also the content-fit cap |
 
-**A rest never hides what is pinned.** Where the grabber, the head, the pinned subject, what stands below the head and the footer with its line together need more than a rest gives (a short screen, the keyboard up, large text), that rest is as tall as they need plus one row of body (`rowH`, the body's own insets included), and no taller than the `full` rest. A rest they fit in stays where it is, however little it leaves the body. Rests that come out equal are one rest. The drag, the snap and dismissal work from the rests as they come out, and a sheet standing at a raised rest goes back to its detent when the parts fit again. Where the pinned parts alone are taller than `full`, the sheet stands at `full`, the body gets nothing and what passes the sheet's foot is cut there. A second layer rises the same way, up to `full`. A sheet that fits its content is not built to this yet.
+**A rest never hides what is pinned.** Where the grabber, the head, the pinned subject, what stands below the head and the footer with its line together need more than a rest gives (a short screen, the keyboard up, large text), that rest is as tall as they need plus one row of body (`rowH`, the body's own insets included), and no taller than the `full` rest. A rest they fit in stays where it is, however little it leaves the body. Rests that come out equal are one rest. The drag, the snap and dismissal work from the rests as they come out, and a sheet standing at a raised rest goes back to its detent when the parts fit again. Where the pinned parts alone are taller than `full`, the sheet stands at `full`, the body gets nothing and what passes the sheet's foot is cut there. A second layer rises the same way, up to `full`. A sheet that fits its content stands at full when its pinned parts and body need more, as a raised rest does; where its pinned parts alone are taller, the body gets nothing and what passes its foot is cut there.
 
 Snap points are exactly these three. Dragging is continuous between 0.46 and 0.93 and snaps on release.
 
@@ -86,7 +86,7 @@ Snap points are exactly these three. Dragging is continuous between 0.46 and 0.9
 | Keyboard | bottom padding of the whole frame = keyboard inset, so the footer rides above the keyboard |
 | `inset` | uniform padding on all four sides of the frame (used by the stack); default 0 |
 
-Content-fit: maximum height = 0.93 × available height. Without `bodySliver` the sheet is as tall as its content up to that cap; with `bodySliver` it is always exactly the cap height.
+Content-fit: maximum height = 0.93 × available height. The sheet is as tall as its content up to that cap, whether the body is blocks or one `bodySliver` (decision `multi-select-open-height`). A `bodySliver` is laid out only as far as the cap, so a long list stays lazy: a list that needs more than the cap gives a sheet exactly as tall as the cap.
 
 ## States
 
@@ -106,6 +106,7 @@ Content-fit: maximum height = 0.93 × available height. Without `bodySliver` the
 - **Detented body physics:** always scrollable so any vertical drag can move the sheet. **Content-fit body physics:** platform physics; scrolls only if content overflows; short content does not bounce and a downward drag falls through to dismissal.
 - **Content-fit resizing.** When content height changes, the whole surface (head, body, footer) grows or shrinks as one over 240 ms (`motion.sheetResize`) with the `decelerate` curve; under reduced motion it changes at once. Growing reveals the taller frame beneath the rising top edge; shrinking lays the frame out at the animated height so everything travels with the descending edge. A clip of the top corners (radius `radius.lg`, inset by `inset`) is applied while revealing. Changes that arrive every frame (keyboard, nested animations) are tracked directly with no easing.
 - **Footer pinned to the bottom edge** while content-fit is animating (space is placed between content and footer).
+- **A fitted sheet that keeps its height** (`keepFitHeight`). It never gets shorter while it is open: it stays as tall as the tallest its content has needed, up to the cap as it is now. The room left over lies between the content and the footer. For a sheet whose list is searched or filtered, so the field being typed in stays where it is. Growing follows the resizing rule above. The height it keeps is the height above the keyboard: the keyboard lifts it, capped by the height it leaves, and when the keyboard goes it returns to that height.
 - **Dismissal:** barrier tap (if `isDismissible`), downward drag (if `enableDrag`), Back/Esc. Barrier and drag dismissal can be disabled independently. A sheet released more than `s9` (56) below its lowest rest, or flung down faster than 700 px/s, dismisses; otherwise it springs back. Every dismissal (Back, Esc, the barrier, a pull) asks the route to pop, so a guard in the content holds for all of them.
 - **Release after a drag:** a fling faster than 700 px/s moves the sheet one detent in its direction; a slower release settles on the nearest detent.
 - **Open placement:** root navigator by default; see [Overlays](../../foundations/overlays.md).
@@ -148,6 +149,7 @@ Reduced motion: route has no animation (instant), content-fit resize is instant,
 | `footer` | Widget? | null | Pinned actions, only when earned. |
 | `initialDetent` | AuraSheetDetent | `half` | Opening height when `fitContent` is false. |
 | `fitContent` | bool | false | Size to content up to the `full` cap. |
+| `keepFitHeight` | bool | false | With `fitContent`: never get shorter while open. |
 | `flushBody` | bool | false | Drop the body's `s3` top/bottom inset for rows that carry their own insets (e.g. action sheet rows). Other content in a flush sheet pads itself by `s3` vertically. |
 | `inset` | double? | null | Uniform inset around the frame; recedes a first sheet when a second layer is present. |
 | `AuraSheet.scrimOf(context)` | static, returns Color | none | The barrier's colour: the page dim, half of it under a sheet of glass. |
@@ -196,7 +198,7 @@ In `material: glass` ([glass](../../foundations/glass.md)). Everything above sti
 
 | Item | Rule |
 |---|---|
-| Layer data | `AuraSheetLayer`: `head`, `body`, `bodySliver`, `pinnedSubject`, `belowHead`, `footer`, `initialDetent` (half), `fitContent` (false), `onDispose`. Each layer chooses detent or content-fit independently. |
+| Layer data | `AuraSheetLayer`: `head`, `body`, `bodySliver`, `pinnedSubject`, `belowHead`, `footer`, `initialDetent` (half), `fitContent` (false), `onDispose`. Each layer chooses detent or content-fit independently. `keepFitHeight` is `AuraSheet`'s alone. |
 | Opening layer two | Primary layer gets `inset` = `s3` (12) on all sides, becomes non-interactive (no pointer, focus, semantics or body scroll) and keeps its draft state. A detented primary animates to the `full` detent over `durMedium` 220 ms, `decelerate`, and stays at `full` after the second layer closes. The second layer's body blocks start their stagger as it arrives. |
 | Layer two size (detented) | Fixed (not draggable): fraction = `0.93 - (s5 + s1/2) / viewportHeight`, i.e. its top edge sits 22 px (`s5` 20 + 2) below the full-detent top; clamped between 0.46 and 0.93. Layer two cannot be dragged or resized. A content-fit layer two follows the content-fit rule, capped at the second layer's fraction. |
 | Dismissal order | Layer two closes first for Back, barrier, and pull-down; then the route. |

@@ -4,7 +4,7 @@ kind: component
 family: banners-and-alerts
 name: "AuraStepIndicator"
 summary: "Shows where someone is in a task with steps: as a row of segments under the step's name, or as a list of every step."
-status: spec
+status: review
 size: M
 logic: true
 deps: [icon]
@@ -58,7 +58,7 @@ There are no sizes and no tones. The states below are the only colours.
 
 | Part | Value |
 |---|---|
-| Position label | `ink.secondary`, one line. Its size waits on decision `step-label-size`: `metadata` strong 12/16 · 500, or `kicker` 14/20 · 500 |
+| Position label | `kicker` 14/20 · 500 (decision `step-label-size`), `ink.secondary`; wraps |
 | Step name | `title` 20/24 · 500, `ink.primary`; `s1/2` (2) under the position label; wraps |
 | Track | `s2 + s1/2` (10) under the step name; as wide as the parent |
 | Segment | Equal widths; `s1 + s1/2` (6) tall; corners half its height (3); `s1` (4) between segments. Fixed: it does not follow density or text size |
@@ -79,13 +79,13 @@ There are no sizes and no tones. The states below are the only colours.
 | Status words | `bodySmall` 14/20 · 400; `s1/2` (2) under the name; wraps |
 
 ## States
-A step is in one of four states. They come from `currentIndex` and each step's `error`: steps before the current one are complete, the one at `currentIndex` is current, those after it are not started, and a step whose `error` is true shows the error look wherever it stands.
+A step is in one of four states. They come from `currentIndex` and each step's `error`: steps before the current one are complete, the one at `currentIndex` is current, those after it are not started, and a step whose `error` is true shows the error look wherever it stands. That holds for the current step too: its segment and its node take the error look, and the position label and the step name are still its own.
 
 | State | Segment | Node | Connector after it | Name | Status words |
 |---|---|---|---|---|---|
 | Complete | `progress.stepComplete` (`coolNeutral.400` `#9AA1AD` / `coolNeutral.600` `#646A79`) | fill `brand.primary` (`#121524` / `#F0F2F6`), `check` in `brand.ink` (`#F0F2F6` / `#121524`) | solid, `brand.primary` | `ink.primary` | "Complete", `ink.secondary` |
 | Current | `brand.primary` | fill `surfaces.surface` (`#FFFFFF` / `#1F222D`), a 2 ring in `brand.primary` drawn inside, the dot in `brand.primary` | dashed, `hairlines.lineStrong` (`#C1C5D0` / `#494F60`), 4 on and 4 off | `ink.primary` | "Current", `ink.secondary` |
-| Not started | Waits on decision `step-upcoming-segment`: fill `surfaces.surface` with a 1 edge in `hairlines.lineStrong` drawn inside, or fill `neutral.soft` (`#DCDFE9` / `#393D50`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none |
+| Not started | fill `surfaces.surface`, a 1 edge in `hairlines.lineStrong` drawn inside (decision `step-upcoming-segment`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none |
 | Error | `negative.color` (`#820500` / `#FFABA6`) | fill `negative.color`, `exclamation` in `surfaces.surface` | dashed, `hairlines.lineStrong`, 4 on and 4 off | `ink.primary` | "Needs attention", `negative.color` |
 
 It is not interactive: no hover, press, focus or disabled look. Back and Next are the screen's, in its footer.
@@ -96,7 +96,7 @@ It is not interactive: no hover, press, focus or disabled look. Back and Next ar
 - The position label comes from `progressLabelBuilder(current, total)`, counted from 1. The default is "Step 3 of 5".
 - Reading direction: step 1 is at the start, so at the right in right-to-left. In `list` the nodes and connectors stand at the start.
 - Text size: the words follow it and wrap. The track, the nodes and the connectors do not. In `list` a row grows with its words and its connector with it.
-- Fewer than 3 steps or more than 7 is an error in debug builds.
+- Fewer than 3 steps or more than 7 is an error in debug builds, as is a `currentIndex` that names no step. Both are checked when it is built, so a list of steps can be a constant.
 - A change of `currentIndex` is drawn at once.
 
 ## Motion
@@ -105,7 +105,7 @@ None.
 ## Accessibility
 - `segments`: the position label and the step name are one node, read first: "Step 3 of 5, Bank". The track is one more node named by `semanticLabel`, with each step under it.
 - `list`: a list named by `semanticLabel`.
-- Each step is one node: "Step 2 of 5, Tax, complete". The states are spoken as "complete", "current", "not started" and "needs attention". A row's visible words are not read a second time.
+- Each step is one node: "Step 2 of 5, Tax, complete". The states are spoken as "complete", "current", "not started" and "needs attention": the four label strings, in lower case. A step's own `status` changes the words shown and never the state spoken. A row's visible words are not read a second time.
 - When `currentIndex` changes and `announce` is true, the indicator announces the new position, "Step 3 of 5, Bank", in the ambient reading direction. A screen that moves focus to the step's title instead passes `announce: false`: one or the other, never both.
 - Colour is never the only signal: the position label carries the place, a node carries a check, a dot, a number or an exclamation mark, and the list adds words.
 - Pass localized strings.
@@ -156,10 +156,8 @@ AuraStepIndicator(
 
 ## Reconciliation notes
 - **Source.** Measured from the reference's progress page, which proposes this component in both layouts. Its sizes are the page's CSS.
-- **Not started segment** and **position label size**: on the Decide page (`step-upcoming-segment`, `step-label-size`).
-- **Complete segment.** The page mixes the brand colour at 38% over the surface, which sits on no ramp. Here it is the nearest ramp steps, a new token `progress.stepComplete`. To add to the colour foundation and the tokens before the build.
+- **Complete segment.** The page mixes the brand colour at 38% over the surface, which sits on no ramp. Here it is the nearest ramp steps, the token `progress.stepComplete`.
 - **Quiet text.** The page draws the position label, the status words and a not started step's name in a weaker ink. Ours has one quiet ink for text, `ink.secondary`.
 - **Step names in the list.** The page draws them bold. The type scale has no 16/24 bold, so they are `label`. Queued as `step-name-weight`.
-- **Exclamation glyph.** The icon set has no bare exclamation mark. To add to the iconography spec as `exclamation` before the build.
 - **API.** The page gives each step a state and also passes `currentIndex`. Here the states come from `currentIndex` and a step's `error`, so two current steps cannot be written.
 - **Glyph on the error node.** The page names an ink for words on the negative colour that the tokens do not have; `surfaces.surface` stands in and clears 4.5:1 in light and dark.

@@ -443,7 +443,7 @@ void main() {
       expect(parts.rectOf('body')!.top, below.bottom);
     });
 
-    testWidgets('content-fit: as tall as the content, capped at 93%; a sliver body stands at the cap', (
+    testWidgets('content-fit: as tall as the content, capped at 93%, blocks or a lazy list', (
       WidgetTester tester,
     ) async {
       AuraPartRegistry parts = await _pumpInPlace(tester, _fitted());
@@ -460,15 +460,83 @@ void main() {
       );
       expect(parts.rectOf('surface')!.height, closeTo(640 * 0.93, 0.01));
 
+      // A short lazy list stands as tall as the same rows as blocks.
+      parts = await _pumpInPlace(tester, AuraSheet(fitContent: true, head: _head(), body: _rows(2), footer: _actions()));
+      final double blocks = parts.rectOf('surface')!.height;
+      parts = await _pumpInPlace(
+        tester,
+        AuraSheet(fitContent: true, head: _head(), bodySliver: SliverList.list(children: _rows(2)), footer: _actions()),
+      );
+      expect(parts.rectOf('surface')!.height, blocks);
+      expect(blocks, lessThan(640 * 0.93));
+
+      // A long one stands at the cap and builds only the rows near the view.
+      final Set<int> built = <int>{};
       parts = await _pumpInPlace(
         tester,
         AuraSheet(
           fitContent: true,
           head: _head(),
-          bodySliver: SliverList.list(children: _rows(2)),
+          bodySliver: SliverList.builder(
+            itemCount: 600,
+            itemBuilder: (BuildContext context, int i) {
+              built.add(i);
+              return AuraDefinitionRow(term: 'Day ${i + 1}', value: '8 hours');
+            },
+          ),
+          footer: _actions(),
         ),
       );
       expect(parts.rectOf('surface')!.height, closeTo(640 * 0.93, 0.01));
+      expect(built.length, lessThan(20), reason: 'the rows in view and the cache past them, not 600');
+    });
+
+    testWidgets('keeping its height, a fitted sheet never gets shorter; the room lies above the footer', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<int> count = ValueNotifier<int>(5);
+      final ValueNotifier<double> keyboard = ValueNotifier<double>(0);
+      addTearDown(count.dispose);
+      addTearDown(keyboard.dispose);
+      final AuraPartRegistry parts = await _pumpInPlace(
+        tester,
+        ValueListenableBuilder<double>(
+          valueListenable: keyboard,
+          builder: (BuildContext context, double inset, Widget? _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(viewInsets: EdgeInsets.only(bottom: inset)),
+            child: ValueListenableBuilder<int>(
+              valueListenable: count,
+              builder: (BuildContext context, int n, Widget? _) => AuraSheet(
+                fitContent: true,
+                keepFitHeight: true,
+                head: _head(),
+                bodySliver: SliverList.list(children: _rows(n)),
+                footer: _actions(),
+              ),
+            ),
+          ),
+        ),
+      );
+      final Rect opened = parts.rectOf('surface')!;
+      count.value = 1;
+      await tester.pumpAndSettle();
+      expect(parts.rectOf('surface'), opened, reason: 'the top edge stays put');
+      expect(parts.rectOf('body')!.height, 56 + 24, reason: 'the body is its one row');
+      expect(parts.rectOf('footer')!.bottom, opened.bottom, reason: 'the footer stays on the bottom edge');
+      expect(parts.rectOf('footer-line')!.top - parts.rectOf('body')!.bottom, greaterThan(0));
+
+      // The keyboard lifts it, the cap of what it leaves; gone, the kept height is back.
+      keyboard.value = 300;
+      await tester.pumpAndSettle();
+      expect(parts.rectOf('surface')!.bottom, 640 - 300);
+      expect(parts.rectOf('surface')!.height, closeTo(340 * 0.93, 0.01));
+      keyboard.value = 0;
+      await tester.pumpAndSettle();
+      expect(parts.rectOf('surface'), opened);
+
+      count.value = 30;
+      await tester.pumpAndSettle();
+      expect(parts.rectOf('surface')!.height, closeTo(640 * 0.93, 0.01), reason: 'it still grows');
     });
 
     testWidgets('right to left: head and footer insets mirror', (WidgetTester tester) async {

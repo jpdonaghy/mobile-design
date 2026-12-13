@@ -42,6 +42,7 @@ AuraFullScreenModal _request({
   dirty: dirty,
   discard: discard,
   onClose: onClose,
+  padTop: 0,
   body: _requestBody(),
   footer: _send(busy: busy),
 );
@@ -233,6 +234,13 @@ void main() {
       AuraFullScreenModal(title: 'Reminders', closeSemanticLabel: 'Close', padTop: 16, body: _blocks()),
     );
     expect(tester.getRect(find.byKey(_first)).top - p['body'].top, 16);
+
+    // 0 puts a full bleed row's top on the head's line.
+    final AuraPartRegistry flush = await _pump(
+      tester,
+      AuraFullScreenModal(title: 'Reminders', closeSemanticLabel: 'Close', padTop: 0, body: _blocks()),
+    );
+    expect(tester.getRect(find.byKey(_first)).top - flush['body'].top, 0);
   });
 
   group('safe areas', () {

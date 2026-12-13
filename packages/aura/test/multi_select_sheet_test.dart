@@ -838,13 +838,63 @@ void main() {
       expect(find.text('Clear'), findsNothing);
     });
 
+    testWidgets('it opens as tall as its list, up to full; a search moves neither its top nor the field', (
+      WidgetTester tester,
+    ) async {
+      final BuildContext host = await _host(tester);
+      Rect surface() => tester.getRect(
+        find.descendant(of: find.byType(AuraSheetFrame), matching: find.byType(DecoratedBox)).first,
+      );
+      _open(host, _teams());
+      await tester.pumpAndSettle();
+      expect(surface().bottom, 800);
+      expect(surface().height, lessThan(800 * 0.93), reason: 'five teams stop short of full');
+      expect(
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent,
+        0,
+        reason: 'every row shows',
+      );
+      Navigator.of(host).pop();
+      await tester.pumpAndSettle();
+
+      showAuraMultiSelect<String>(
+        host,
+        barrierLabel: 'Close timecard selection',
+        title: 'Approve timecards',
+        closeSemanticLabel: 'Close',
+        options: _timecards(),
+        initialValues: const <String>['tc-0'],
+        selectedCountLabelBuilder: (int n) => '$n selected',
+        commitLabelBuilder: (int n) => 'Approve ($n)',
+        cancelLabel: 'Cancel',
+        selectAllLabel: 'Select all',
+        selectAllResultsLabelBuilder: (int n) => 'Select all $n results',
+        clearLabel: 'Clear',
+        selectedSemanticLabel: 'Selected',
+        notSelectedSemanticLabel: 'Not selected',
+        emptyResultsLabel: 'No matching timecards',
+        searchPlaceholder: 'Search by name',
+        searchSemanticLabel: 'Search timecards',
+        clearSearchSemanticLabel: 'Clear search',
+      );
+      await tester.pumpAndSettle();
+      final Rect opened = surface();
+      final Rect field = tester.getRect(find.byType(AuraSearchField));
+      expect(opened.height, closeTo(800 * 0.93, 0.01), reason: 'twelve timecards reach full');
+      await tester.enterText(find.byType(EditableText), 'an');
+      await tester.pumpAndSettle();
+      expect(find.text('Select all 3 results'), findsOneWidget);
+      expect(surface(), opened, reason: 'it keeps the height it opened at');
+      expect(tester.getRect(find.byType(AuraSearchField)), field);
+    });
+
     testWidgets('commit with no gate returns the selection in source order; Close and Cancel return null', (
       WidgetTester tester,
     ) async {
       final BuildContext host = await _host(tester);
       final Future<List<String>?> picked = _open(host, _teams());
       await tester.pumpAndSettle();
-      // Tapped out of source order; the rows below these lie under the footer at the half detent.
+      // Tapped out of source order.
       await tester.tap(find.text('Deli counter'));
       await tester.tap(find.text('Bakery'));
       await tester.pump();

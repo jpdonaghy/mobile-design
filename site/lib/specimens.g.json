@@ -1825,12 +1825,12 @@
     ],
     "variants": [
       {
-        "caption": "A long list, with search, filters and its picks on top.",
+        "caption": "A long list fills the sheet, with search, filters and its picks on top.",
         "id": "search-and-filters",
         "label": "Search and filters"
       },
       {
-        "caption": "A short list with some picked, so Select all shows a dash.",
+        "caption": "A short list makes a short sheet.",
         "id": "short-list",
         "label": "Short list"
       },
@@ -1855,7 +1855,7 @@
         "label": "Locked"
       },
       {
-        "caption": "What shows when nothing matches.",
+        "caption": "When nothing matches, the sheet keeps its height.",
         "id": "no-matches",
         "label": "No matches"
       },
@@ -3205,6 +3205,43 @@
         "caption": "Everything on the centre line.",
         "id": "centered",
         "label": "Centered"
+      }
+    ]
+  },
+  "step-indicator": {
+    "layers": true,
+    "measures": true,
+    "states": [],
+    "variants": [
+      {
+        "caption": "The place, the step, then one segment for each step.",
+        "id": "step-three",
+        "label": "Step three of five"
+      },
+      {
+        "caption": "An earlier step needs the person again.",
+        "id": "error-earlier",
+        "label": "A step needs attention"
+      },
+      {
+        "caption": "The first of three, and the last of seven.",
+        "id": "first-and-last",
+        "label": "First and last"
+      },
+      {
+        "caption": "Done, needs attention, current and not started, each in words.",
+        "id": "list",
+        "label": "Every step"
+      },
+      {
+        "caption": "Long names wrap, and the line grows with them.",
+        "id": "list-long",
+        "label": "Long names"
+      },
+      {
+        "caption": "Back and Next move the current step.",
+        "id": "live",
+        "label": "Step through"
       }
     ]
   },

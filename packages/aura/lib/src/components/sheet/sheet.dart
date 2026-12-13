@@ -18,9 +18,9 @@ export 'sheet_stack.dart'
 /// A pinned head, an optional pinned subject and narrator, one scrolling body and an optional
 /// footer of actions the person may take. Only the body scrolls. Detented, it rests at peek,
 /// half or full and follows the finger between them, the body moving the sheet before it
-/// scrolls; fitting its content, it is as tall as what it holds up to the full detent and grows
-/// and shrinks as one. Open it with [showAuraSheet]; drawn in place, it drags between its
-/// detents and dismisses nothing.
+/// scrolls; fitting its content, it is as tall as what it holds up to the full detent, a lazy list
+/// included, and grows and shrinks as one, or with [keepFitHeight] only grows. Open it with
+/// [showAuraSheet]; drawn in place, it drags between its detents and dismisses nothing.
 class AuraSheet extends StatelessWidget {
   const AuraSheet({
     super.key,
@@ -32,6 +32,7 @@ class AuraSheet extends StatelessWidget {
     this.footer,
     this.initialDetent = AuraSheetDetent.half,
     this.fitContent = false,
+    this.keepFitHeight = false,
     this.flushBody = false,
     this.inset,
   });
@@ -60,6 +61,11 @@ class AuraSheet extends StatelessWidget {
   /// Size to the content, up to the full detent.
   final bool fitContent;
 
+  /// With [fitContent]: never get shorter while open. It stays as tall as the tallest its content
+  /// has needed, up to the cap as it is now, the room left over between the content and the
+  /// footer; for a list that is searched or filtered, so the field being typed in stays put.
+  final bool keepFitHeight;
+
   /// Drops the body's `s3` top and bottom inset, for rows that carry their own (an action
   /// sheet's rows). Other content in a flush sheet pads itself by `s3` vertically. With no
   /// footer, `s6` (or the safe area) still stands under the last row.
@@ -85,6 +91,7 @@ class AuraSheet extends StatelessWidget {
       footer: footer,
       initialDetent: initialDetent,
       fitContent: fitContent,
+      keepFitHeight: keepFitHeight,
       flushBody: flushBody,
       inset: inset ?? 0,
       onDismiss: route != null && route.enableDrag ? () => sheetPopRoute(context, route) : null,

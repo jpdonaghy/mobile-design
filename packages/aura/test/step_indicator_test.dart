@@ -1,0 +1,122 @@
+import 'package:flutter/services.dart';
+
+import 'support/aura_tester.dart';
+
+const double _room = 300;
+
+const List<AuraStep> _steps = <AuraStep>[
+  AuraStep(label: 'Details'),
+  AuraStep(label: 'Tax', error: true),
+  AuraStep(label: 'Bank'),
+  AuraStep(label: 'Documents'),
+  AuraStep(label: 'Review'),
+];
+
+const List<AuraStep> _three = <AuraStep>[
+  AuraStep(label: 'Details'),
+  AuraStep(label: 'Bank'),
+  AuraStep(label: 'Review'),
+];
+
+const List<AuraStep> _long = <AuraStep>[
+  AuraStep(label: 'Confirm who you are and where you live'),
+  AuraStep(label: 'Tell us how you are paid and taxed'),
+  AuraStep(label: 'Add the bank account that receives your pay'),
+];
+
+Widget _seg(int at, [List<AuraStep> steps = _steps]) => SizedBox(
+  width: _room,
+  child: AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: at, steps: steps),
+);
+
+Widget _list(int at, [List<AuraStep> steps = _steps]) => SizedBox(
+  width: _room,
+  child: AuraStepIndicator(semanticLabel: 'Set-up steps', layout: AuraStepLayout.list, currentIndex: at, steps: steps),
+);
+
+void main() {
+  goldens('step_indicator', () {
+    return sheet(<List<Widget>>[
+      <Widget>[_seg(2), _seg(0, _three)],
+      <Widget>[_list(2), _list(2, _long)],
+    ]);
+  }, size: const Size(740, 640));
+
+  testWidgets('segments: 6 tall, 4 apart, the track 10 under the name; the node is 24, the connector 2', (tester) async {
+    final AuraPartRegistry parts = await pumpAuraParts(tester, _seg(2), textScale: 2);
+    final Rect seg = parts.rectOf('segment')!;
+    final Rect track = parts.rectOf('track')!;
+    expect(seg.height, 6);
+    // Five equal segments and four gaps of 4 fill the track.
+    expect(seg.width * 5 + 4 * 4, closeTo(track.width, 0.01));
+    expect(track.top - parts.rectOf('step-name')!.bottom, 10);
+    expect(parts.rectOf('step-name')!.top - parts.rectOf('position-label')!.bottom, 2);
+
+    final AuraPartRegistry list = await pumpAuraParts(tester, _list(2), textScale: 2);
+    final Rect node = list.rectOf('node')!;
+    final Rect line = list.rectOf('connector')!;
+    expect(node.size, const Size(24, 24));
+    expect(line.width, 2);
+    expect(line.top - node.bottom, 2);
+    // The next row's words start 2 under its node, so the node is 2 under the connector.
+    expect(tester.getTopLeft(find.text('Tax')).dy - 2 - line.bottom, 2);
+  });
+
+  testWidgets('step 1 starts at the right in right to left, in both layouts', (tester) async {
+    AuraPartRegistry parts = await pumpAuraParts(tester, _seg(2), direction: TextDirection.rtl);
+    expect(parts.rectOf('segment')!.right, parts.rectOf('track')!.right);
+    parts = await pumpAuraParts(tester, _list(2), direction: TextDirection.rtl);
+    expect(parts.rectOf('node')!.right, closeTo((sheetSize.width + _room) / 2, 0.01));
+  });
+
+  testWidgets('states come from the current step and each step error', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pumpAura(tester, _list(2));
+    expect(find.text('Complete'), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
+    expect(find.text('Current'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 1 of 5, Details, complete'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 2 of 5, Tax, needs attention'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 3 of 5, Bank, current'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 4 of 5, Documents, not started'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    handle.dispose();
+  });
+
+  testWidgets('segments semantics: the place and name, then a track with a node for each step', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pumpAura(tester, _seg(2));
+    expect(find.bySemanticsLabel('Step 3 of 5, Bank'), findsOneWidget);
+    expect(find.bySemanticsLabel('Set-up steps'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 3 of 5, Bank, current'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    handle.dispose();
+  });
+
+  testWidgets('a change of step announces the new position; announce false is silent', (tester) async {
+    final List<String> said = <String>[];
+    final TestDefaultBinaryMessenger messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (Object? message) async {
+      if (message is Map && message['type'] == 'announce') {
+        said.add((message['data'] as Map)['message'] as String);
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, null));
+
+    await pumpAura(tester, _seg(1));
+    await pumpAura(tester, _seg(2));
+    await tester.pump();
+    expect(said, <String>['Step 3 of 5, Bank']);
+
+    await pumpAura(
+      tester,
+      const SizedBox(
+        width: _room,
+        child: AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: 3, announce: false, steps: _steps),
+      ),
+    );
+    await tester.pump();
+    expect(said.length, 1);
+  });
+}
