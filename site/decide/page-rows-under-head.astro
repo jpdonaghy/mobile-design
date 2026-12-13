@@ -1,0 +1,125 @@
+---
+// One strip: the top of a full screen page, 320 wide, at full size: its head (the title and Close,
+// 12 above and below) over its line, and a form of three rows, each 56 tall with a line under it from
+// edge to edge. Only the room between the head's line and the first row changes.
+// `twenty`: 20 under the head's line, as on every page. The first row's words then have 36 above
+// them and 16 below.
+// `flush`: the first row starts at the head's line, so each row has 16 above its words and 16 below.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { label: 'Type', value: 'Vacation' },
+  { label: 'From', value: 'Mon 15 Dec' },
+  { label: 'To', value: 'Fri 19 Dec' },
+];
+---
+
+<div class="dr pru" data-option={option.id} role="img" aria-label={`Rows under the head of a full screen page: ${option.label.toLowerCase()}`}>
+  <div class="pru__phone">
+    <div class="pru__head">
+      <div class="pru__title">Request time off</div>
+      <div class="pru__close"><span></span><span></span></div>
+    </div>
+    <div class="pru__body">
+      {rows.map((r) => (
+        <div class="pru__row">
+          <span class="pru__label">{r.label}</span>
+          <span class="pru__value">{r.value}</span>
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" /></svg>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .pru {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .pru__phone {
+    inline-size: 320px;
+    block-size: 292px;
+    overflow: hidden;
+    /* The phone's own top corners, so the head reads as the screen's top. */
+    border-radius: 28px 28px 0 0;
+    background: var(--dr-paper);
+  }
+  .pru__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 20px 12px;
+    border-block-end: 1px solid var(--dr-line);
+  }
+  .pru__title {
+    flex: 1;
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--dr-ink-1);
+  }
+  .pru__close {
+    position: relative;
+    flex: none;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .pru__close span {
+    position: absolute;
+    inset-block-start: 21px;
+    inset-inline-start: 14px;
+    inline-size: 16px;
+    block-size: 2px;
+    border-radius: 1px;
+    background: var(--dr-ink-1);
+    transform: rotate(45deg);
+  }
+  .pru__close span + span {
+    transform: rotate(-45deg);
+  }
+  /* The room under the head's line: 20, or none. */
+  .pru__body {
+    padding-block-start: 20px;
+  }
+  .pru[data-option='flush'] .pru__body {
+    padding-block-start: 0;
+  }
+  .pru__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 56px;
+    padding-inline: 20px;
+    border-block-end: 1px solid var(--dr-line);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .pru__label {
+    flex: 1;
+    color: var(--dr-ink-2);
+  }
+  .pru__value {
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .pru__row svg {
+    flex: none;
+    fill: none;
+    stroke: var(--dr-ink-2);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

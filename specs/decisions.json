@@ -3494,23 +3494,6 @@
       "question": "On a screen under about 600 tall, a sheet's head and two stacked buttons did not fit its lowest rest. As built now, a rest that cannot hold them grows to hold them and one row of the list; a rest that can hold them stays, however little it leaves the list. Keep it; make every rest leave one row (a multi select sheet with search then opens a little taller); or let the footer scroll with the list"
     },
     {
-      "id": "choice-picker-arrows",
-      "status": "candidate",
-      "components": [
-        "choice-picker"
-      ],
-      "question": "The choice picker is a pick one set, yet each row is its own Tab stop and the arrow keys do nothing (as built; its spec is silent). Keep it, or make it one Tab stop the arrows move through, as the choice group is"
-    },
-    {
-      "id": "multi-select-open-height",
-      "status": "candidate",
-      "components": [
-        "multi-select-sheet",
-        "sheet"
-      ],
-      "question": "A multi select sheet with a subtitle, search, filters and two buttons opens at the half rest (68%). On a 720 tall screen it then shows Select all and one row, which ends on the footer's line, so nothing says the list goes on (seen once rows took 12 above and below and Select all followed the density: decisions `row-two-line-metrics`, `row-height-switch-menu`). Keep it, or open such a sheet at its full rest"
-    },
-    {
       "id": "sheet-header-action-look",
       "status": "decided",
       "batch": 21,
@@ -3784,6 +3767,91 @@
       "pick": "chosen",
       "note": null,
       "decided": "2026-12-13"
+    },
+    {
+      "id": "multi-select-open-height",
+      "status": "open",
+      "batch": 23,
+      "topic": "Multi select sheet",
+      "components": [
+        "multi-select-sheet",
+        "sheet"
+      ],
+      "question": "How tall does a multi select sheet open?",
+      "options": [
+        {
+          "id": "half",
+          "label": "At 68% of the screen",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "fit",
+          "label": "As tall as its list, up to full height",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "fit",
+      "reason": "At 68%, a sheet with search and filters shows one row on this phone, and nothing says the list goes on. The reference draws a sheet as tall as what is in it, up to 90% of the screen. Such a sheet has one height: a pull down closes it.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "choice-picker-arrows",
+      "status": "open",
+      "batch": 23,
+      "topic": "Choice picker",
+      "components": [
+        "choice-picker"
+      ],
+      "question": "What do Tab and the arrow keys do in a choice picker?",
+      "options": [
+        {
+          "id": "tab",
+          "label": "Tab goes to each row",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "arrows",
+          "label": "One Tab stop, and the arrows choose",
+          "source": "Our choice group's way"
+        }
+      ],
+      "suggest": "arrows",
+      "reason": "People pick one here, as in the choice group, so the keys then work the same in both.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "page-rows-under-head",
+      "status": "open",
+      "batch": 23,
+      "topic": "Full screen page",
+      "components": [
+        "full-screen-modal"
+      ],
+      "question": "Where do rows with lines start under a full screen page's head?",
+      "options": [
+        {
+          "id": "twenty",
+          "label": "20 under the line, as on every page",
+          "source": "Ours, as built"
+        },
+        {
+          "id": "flush",
+          "label": "At the line",
+          "source": "A sketch"
+        }
+      ],
+      "suggest": "flush",
+      "reason": "Every row then has the same room above its words as below, and the head's line is the first row's top.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     }
   ]
 }

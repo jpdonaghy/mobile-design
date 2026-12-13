@@ -1,0 +1,170 @@
+---
+// Three choice rows as cards, 320 wide, at full size; the first is chosen. They take the keyboard:
+// press a row or come to it with Tab, then use Tab and the arrow keys. Only what the keys do changes.
+// `tab`: ours as built. Each row is a Tab stop. Enter or Space chooses the row in the ring. The arrow
+// keys do nothing.
+// `arrows`: the choice group's way. The set is one Tab stop, on the chosen row. Down and Right choose
+// the next row and move the ring to it, Up and Left the one before, and they go round at the ends.
+// Home and End go to the first and the last.
+// A press chooses in both.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { title: 'Every week', sub: '52 pay days a year' },
+  { title: 'Every two weeks', sub: '26 pay days a year' },
+  { title: 'Every month', sub: '12 pay days a year' },
+];
+---
+
+<div class="dr cpa" data-cpa={option.id}>
+  <div class="cpa__set" role="radiogroup" aria-label={`Pay frequency: ${option.label.toLowerCase()}`}>
+    {
+      rows.map((r, i) => (
+        <div class="cpa__row" role="radio" aria-checked={i === 0 ? 'true' : 'false'} tabindex="0">
+          <span class="cpa__ring"><span class="cpa__dot" /></span>
+          <span class="cpa__text">
+            <span class="cpa__title">{r.title}</span>
+            <span class="cpa__sub">{r.sub}</span>
+          </span>
+        </div>
+      ))
+    }
+  </div>
+  <p class="cpa__hint">Press a row, then use Tab and the arrow keys.</p>
+</div>
+
+<script>
+  // The keys on a card's rows. A press chooses in both options.
+  let controller: AbortController | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    for (const root of document.querySelectorAll<HTMLElement>('[data-cpa]')) {
+      const rows = [...root.querySelectorAll<HTMLElement>('[role="radio"]')];
+      const arrows = root.dataset.cpa === 'arrows';
+      const choose = (row: HTMLElement) => {
+        rows.forEach((one) => one.setAttribute('aria-checked', one === row ? 'true' : 'false'));
+        // One Tab stop, on the chosen row, where the arrows move through the set.
+        if (arrows) rows.forEach((one) => (one.tabIndex = one === row ? 0 : -1));
+      };
+      choose(rows.find((row) => row.getAttribute('aria-checked') === 'true') ?? rows[0]!);
+      rows.forEach((row, i) => {
+        row.addEventListener('click', () => choose(row), { signal });
+        row.addEventListener(
+          'keydown',
+          (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              choose(row);
+              return;
+            }
+            if (!arrows) return;
+            const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
+            let next = i;
+            if (step !== 0) next = (i + step + rows.length) % rows.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = rows.length - 1;
+            else return;
+            event.preventDefault();
+            const to = rows[next];
+            if (next === i || !to) return;
+            choose(to);
+            to.focus();
+          },
+          { signal },
+        );
+      });
+    }
+  });
+  document.addEventListener('astro:before-swap', () => controller?.abort());
+</script>
+
+<style>
+  .cpa {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 12px;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .cpa__set {
+    box-sizing: border-box;
+    inline-size: 320px;
+    display: grid;
+    gap: 8px;
+  }
+  .cpa__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-block-size: 56px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow: inset 0 0 0 1px var(--dr-line);
+    cursor: pointer;
+    outline: none;
+  }
+  .cpa__row[aria-checked='true'] {
+    background: var(--dr-neutral-soft);
+    box-shadow: inset 0 0 0 2px var(--dr-ink-1);
+  }
+  /* The ring: 2 wide, 2 clear of the row, on the row's corners plus 2. */
+  .cpa__row:focus-visible {
+    outline: 2px solid var(--dr-focus);
+    outline-offset: 2px;
+  }
+  .cpa__ring {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    margin-block-start: 2px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px var(--dr-line-control);
+  }
+  .cpa__row[aria-checked='true'] .cpa__ring {
+    box-shadow: inset 0 0 0 2px var(--dr-action);
+  }
+  .cpa__dot {
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+  }
+  .cpa__row[aria-checked='true'] .cpa__dot {
+    background: var(--dr-action);
+  }
+  .cpa__text {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .cpa__title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .cpa__sub {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dr-ink-2);
+  }
+  .cpa__hint {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dr-ink-3);
+  }
+</style>
