@@ -942,6 +942,27 @@
       }
     ]
   },
+  "timecard-day": {
+    "name": "Timecard, a day",
+    "slots": [
+      {
+        "id": "head",
+        "component": "sheet-header"
+      },
+      {
+        "id": "worked",
+        "component": "card"
+      },
+      {
+        "id": "punches",
+        "component": "step-indicator"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
   "timecard-fix": {
     "name": "Timecard, fixing a day",
     "slots": [
@@ -1000,7 +1021,7 @@
       },
       {
         "id": "filters",
-        "component": "filter-bar"
+        "component": "segmented-control"
       },
       {
         "id": "days",

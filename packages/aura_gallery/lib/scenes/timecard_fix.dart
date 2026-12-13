@@ -1,13 +1,15 @@
 import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 
+import '../src/persona.dart';
 import '../src/scene.dart';
 import '../src/stage.dart';
 import 'timecard_period.dart' show TimecardPeriodPage;
 
 /// The Timecard feature, one day put right: the pay period's page with a sheet over it for
-/// Friday the 27th, which has an in time and no out time. The sheet shows what was recorded,
-/// says what needs repair, and asks for the out time, with the scheduled end offered.
+/// yesterday, which has an in time and no out time. The sheet shows what was recorded, says
+/// what needs repair, and asks for the out time, with the scheduled end offered. The day and
+/// its hours are the persona's.
 final Scene scene = Scene(
   id: 'timecard-fix',
   name: 'Timecard, fixing a day',
@@ -41,8 +43,8 @@ class TimecardFixSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Widget head = AuraSheetHeader(
-      title: 'Fri, Nov 27',
+    final Widget head = AuraSheetHeader(
+      title: Persona.title(Persona.missed),
       subtitle: 'Complete this workday',
       badgeLabel: 'Needs attention',
       badgeTone: AuraBadgeTone.warning,
@@ -54,7 +56,7 @@ class TimecardFixSheet extends StatelessWidget {
     );
     return AuraSheet(
       initialDetent: AuraSheetDetent.full,
-      head: slotted ? const SceneSlot(id: 'head', child: head) : head,
+      head: slotted ? SceneSlot(id: 'head', child: head) : head,
       body: <Widget>[_Day(slotted: slotted)],
       footer: slotted ? const SceneSlot(id: 'actions', child: actions) : actions,
     );
@@ -86,18 +88,20 @@ class _Day extends StatelessWidget {
       message: 'Add the out time. The in time stays as is.',
       tone: AuraBannerTone.warning,
     );
-    const Widget time = AuraTimePicker(
+    // Yesterday's shift: in as recorded, and the end it was scheduled to have.
+    final Shift shift = Persona.shiftOn(Persona.missed)!;
+    final Widget time = AuraTimePicker(
       use24HourFormat: false,
       onChanged: _timed,
       suggestions: <AuraTimeSuggestion>[
         AuraTimeSuggestion(
           source: 'Scheduled',
-          label: '3:30 PM',
-          time: AuraTimeOfDay(hour: 15, minute: 30),
+          label: Persona.clock(shift.to),
+          time: AuraTimeOfDay(hour: shift.to, minute: 0),
         ),
       ],
     );
-    const Widget end = AuraField(
+    final Widget end = AuraField(
       label: 'End work',
       requiredLabel: 'Required',
       containerless: true,
@@ -112,9 +116,9 @@ class _Day extends StatelessWidget {
       children: <Widget>[
         // A section header keeps the screen's gutter itself. This one opens the sheet's body.
         if (slotted) const SceneSlot(id: 'recorded', child: recorded) else recorded,
-        const AuraDefinitionRow(
+        AuraDefinitionRow(
           term: 'In',
-          value: '12:00 PM',
+          value: Persona.clock(shift.from),
           format: AuraDefinitionRowFormat.amount,
           valueDirection: AuraDefinitionRowDirection.isolated,
         ),
@@ -126,7 +130,7 @@ class _Day extends StatelessWidget {
         const AuraSectionHeader(label: 'Your correction'),
         gutter(
           slotted
-              ? const SceneSlot(
+              ? SceneSlot(
                   id: 'end',
                   child: AuraField(
                     label: 'End work',

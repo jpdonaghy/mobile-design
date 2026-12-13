@@ -4,6 +4,7 @@ import 'package:aura/aura.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../src/persona.dart';
 import '../src/scene.dart';
 import '../src/stage.dart';
 import 'schedule.dart' show SchedulePage;
@@ -40,8 +41,8 @@ class ScheduleDaySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Widget head = AuraSheetHeader(
-      title: 'Fri, Dec 11',
+    final Widget head = AuraSheetHeader(
+      title: Persona.title(Persona.today),
       subtitle: 'Work shift',
       badgeLabel: 'Scheduled',
       closeSemanticLabel: 'Close',
@@ -50,7 +51,7 @@ class ScheduleDaySheet extends StatelessWidget {
     final AuraThemeData aura = context.aura;
     final Widget shift = _Shift(slotted: slotted);
     return AuraSheet(
-      head: slotted ? const SceneSlot(id: 'head', child: head) : head,
+      head: slotted ? SceneSlot(id: 'head', child: head) : head,
       // As tall as the shift and its allocation, so both show.
       fitContent: true,
       // A sheet's body runs edge to edge, so the cards keep the screen's own gutters.
@@ -62,7 +63,7 @@ class ScheduleDaySheet extends StatelessWidget {
             spacing: aura.spacing.s3,
             children: <Widget>[
               slotted ? SceneSlot(id: 'shift', child: shift) : shift,
-              AuraCard(child: _Allocation(slotted: slotted)),
+              AuraCard(child: ShiftAllocation(slotted: slotted)),
             ],
           ),
         ),
@@ -73,16 +74,49 @@ class ScheduleDaySheet extends StatelessWidget {
 
 void _none() {}
 
-/// Where the shift's hours are charged: a name and its value to the line, under their title.
-class _Allocation extends StatelessWidget {
-  const _Allocation({required this.slotted});
+/// What a shift's card leads with: the work, then its times and how long it is. A timecard's
+/// day leads with the same.
+class ShiftSummary extends StatelessWidget {
+  const ShiftSummary({super.key, required this.from, required this.to});
+
+  /// The hours of the day it starts and ends at.
+  final int from, to;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraThemeData aura = context.aura;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: aura.spacing.s1,
+      children: <Widget>[
+        Text(Persona.work, style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(Persona.span(from, to), style: aura.typography.body(color: aura.colors.ink.secondary)),
+            ),
+            Text(
+              '${Persona.hours(to - from)} hours',
+              style: aura.typography.bodyStrong(color: aura.colors.ink.primary),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Where a shift's hours are charged: a name and its value to the line, under their title. A
+/// timecard's day shows the same ([slotted] false there: the place is this scene's).
+class ShiftAllocation extends StatelessWidget {
+  const ShiftAllocation({super.key, this.slotted = false});
 
   final bool slotted;
 
   @override
   Widget build(BuildContext context) {
     final AuraThemeData aura = context.aura;
-    const Widget location = AuraDefinitionRow(term: 'Location', value: 'North depot', contained: true);
+    const Widget location = AuraDefinitionRow(term: 'Location', value: Persona.location, contained: true);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -92,7 +126,12 @@ class _Allocation extends StatelessWidget {
         // padding is the room there, so the row gives that much back.
         _Foot(
           by: aura.spacing.s3,
-          child: const AuraDefinitionRow(term: 'Department', value: 'Delivery', contained: true, last: true),
+          child: const AuraDefinitionRow(
+            term: 'Department',
+            value: Persona.department,
+            contained: true,
+            last: true,
+          ),
         ),
       ],
     );
@@ -108,17 +147,18 @@ class _Shift extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuraThemeData aura = context.aura;
-    const Widget times = AuraStepIndicator(
+    final Shift shift = Persona.shiftOn(Persona.today)!;
+    final Widget times = AuraStepIndicator(
       layout: AuraStepLayout.list,
       semanticLabel: 'Shift times',
       announce: false,
       currentIndex: 1,
       steps: <AuraStep>[
-        AuraStep(label: 'In', status: '9:00 AM'),
-        AuraStep(label: 'Now', status: '9:02 AM'),
-        AuraStep(label: 'Meal 30m', status: '12:00 – 12:30 PM'),
-        AuraStep(label: 'Break 15m', status: '2:30 – 2:45 PM'),
-        AuraStep(label: 'Out', status: '4:00 PM'),
+        AuraStep(label: 'In', status: Persona.clock(shift.from)),
+        const AuraStep(label: 'Now', status: Persona.now),
+        const AuraStep(label: Persona.meal, status: Persona.mealTimes),
+        const AuraStep(label: Persona.rest, status: Persona.restTimes),
+        AuraStep(label: 'Out', status: Persona.clock(shift.to)),
       ],
     );
     return AuraCard(
@@ -126,24 +166,10 @@ class _Shift extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: aura.spacing.s3,
         children: <Widget>[
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: aura.spacing.s1,
-            children: <Widget>[
-              Text('Delivery route', style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text('9:00 AM – 4:00 PM', style: aura.typography.body(color: aura.colors.ink.secondary)),
-                  ),
-                  Text('7:00 hours', style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
-                ],
-              ),
-            ],
-          ),
+          ShiftSummary(from: shift.from, to: shift.to),
           // The day as steps, with the one it has reached as current: in, now, the meal, the
           // break and out.
-          slotted ? const SceneSlot(id: 'times', child: times) : times,
+          slotted ? SceneSlot(id: 'times', child: times) : times,
         ],
       ),
     );

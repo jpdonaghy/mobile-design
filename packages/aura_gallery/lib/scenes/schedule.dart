@@ -1,6 +1,7 @@
 import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 
+import '../src/persona.dart';
 import '../src/scene.dart';
 
 /// The Schedule feature's main screen: one person's shifts for a week. The weeks are a rail
@@ -95,7 +96,7 @@ class SchedulePage extends StatelessWidget {
   Widget build(BuildContext context) {
     const Widget top = AuraTopNav(
       title: 'Schedule',
-      initials: 'MA',
+      initials: Persona.initials,
       accountSemanticsLabel: 'Account',
       onAccountTap: _none,
       // The page's own tool: the mark alone (decision `top-bar-page-tool`).
@@ -111,11 +112,14 @@ class SchedulePage extends StatelessWidget {
     );
     final Widget weeks = AuraSequenceRail<int>(
       variant: AuraSequenceRailVariant.pinned,
-      items: const <AuraSequenceItem<int>>[
-        AuraSequenceItem<int>(id: -1, kicker: 'Last week', label: 'Nov 29 – Dec 5'),
-        AuraSequenceItem<int>(id: 0, kicker: 'This week', label: 'Dec 6 – 12'),
-        AuraSequenceItem<int>(id: 1, kicker: 'Next week', label: 'Dec 13 – 19'),
-        AuraSequenceItem<int>(id: 2, kicker: 'In 2 weeks', label: 'Dec 20 – 26'),
+      items: <AuraSequenceItem<int>>[
+        for (final (int n, String name) in const <(int, String)>[
+          (-1, 'Last week'),
+          (0, 'This week'),
+          (1, 'Next week'),
+          (2, 'In 2 weeks'),
+        ])
+          AuraSequenceItem<int>(id: n, kicker: name, label: Persona.range(Persona.week(n))),
       ],
       selectedId: week,
       onSelected: onWeek ?? _week,
@@ -167,93 +171,31 @@ class SchedulePage extends StatelessWidget {
   }
 }
 
-/// One day of a week: its weekday and date and, when a shift is scheduled, the hours it starts
-/// and ends at.
-class _Day {
-  const _Day(this.dow, this.date, [this.from, this.to]) : november = false;
-  const _Day.november(this.dow, this.date, [this.from, this.to]) : november = true;
-
-  final String dow;
-  final int date;
-  final int? from;
-  final int? to;
-  final bool november;
-
-  /// Today is Friday 11 December 2026.
-  AuraDateBlockTime get time => november || date < 11
-      ? AuraDateBlockTime.past
-      : (date == 11 ? AuraDateBlockTime.today : AuraDateBlockTime.future);
-}
-
-/// Four weeks, Sunday to Saturday, from 29 November 2026.
-const Map<int, List<_Day>> _weeks = <int, List<_Day>>{
-  -1: <_Day>[
-    _Day.november('Sun', 29),
-    _Day.november('Mon', 30, 8, 16),
-    _Day('Tue', 1, 8, 16),
-    _Day('Wed', 2, 8, 16),
-    _Day('Thu', 3, 7, 17),
-    _Day('Fri', 4, 8, 15),
-    _Day('Sat', 5),
-  ],
-  0: <_Day>[
-    _Day('Sun', 6),
-    _Day('Mon', 7),
-    _Day('Tue', 8, 8, 16),
-    _Day('Wed', 9, 8, 16),
-    _Day('Thu', 10, 7, 17),
-    _Day('Fri', 11, 9, 16),
-    _Day('Sat', 12, 9, 13),
-  ],
-  1: <_Day>[
-    _Day('Sun', 13),
-    _Day('Mon', 14, 8, 16),
-    _Day('Tue', 15, 8, 16),
-    _Day('Wed', 16, 7, 17),
-    _Day('Thu', 17),
-    _Day('Fri', 18, 8, 16),
-    _Day('Sat', 19),
-  ],
-  2: <_Day>[
-    _Day('Sun', 20),
-    _Day('Mon', 21, 8, 16),
-    _Day('Tue', 22, 8, 16),
-    _Day('Wed', 23, 8, 14),
-    _Day('Thu', 24),
-    _Day('Fri', 25),
-    _Day('Sat', 26),
-  ],
-};
-
-/// An hour of the day as a clock with two halves shows it: `8:00 AM`, `12:00 PM`.
-String _clock(int hour) => '${hour % 12 == 0 ? 12 : hour % 12}:00 ${hour < 12 ? 'AM' : 'PM'}';
-
-/// The same hour, said: `8 AM`.
-String _said(int hour) => '${hour % 12 == 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}';
-
 /// A [week]'s days, the [scheduled] ones or the others, the first of each month under its name.
+/// The days and their shifts are the persona's.
 Widget _days(int week, {required bool scheduled, ValueChanged<int>? onDay}) {
-  final List<_Day> shown = <_Day>[
-    for (final _Day day in _weeks[week]!)
-      if ((day.from != null) == scheduled) day,
+  final List<DateTime> shown = <DateTime>[
+    for (final DateTime day in Persona.week(week))
+      if ((Persona.shiftOn(day) != null) == scheduled) day,
   ];
   return AuraTimeline(
     days: <AuraTimelineDay>[
-      for (final (int i, _Day day) in shown.indexed)
+      for (final (int i, DateTime day) in shown.indexed)
         AuraTimelineDay(
-          dow: day.dow,
-          date: day.date,
-          monthKicker: i == 0 || day.november != shown[i - 1].november
-              ? (day.november ? 'November 2026' : 'December 2026')
-              : null,
-          time: day.time,
+          dow: Persona.dow(day),
+          date: day.day,
+          monthKicker: i == 0 || day.month != shown[i - 1].month ? Persona.month(day) : null,
+          time: Persona.timeOf(day),
           entries: <AuraTimelineEntry>[
-            if (day.from case final int from)
+            if (Persona.shiftOn(day) case final Shift shift)
               AuraTimelineEntry(
-                title: 'Delivery route',
-                semanticSubtitle: _time('${_clock(from)} – ${_clock(day.to!)}', '${_said(from)} to ${_said(day.to!)}'),
-                semanticValue: _time('${day.to! - from}:00', '${day.to! - from} hours'),
-                onTap: onDay == null ? _none : () => onDay(day.date),
+                title: Persona.work,
+                semanticSubtitle: _time(
+                  Persona.span(shift.from, shift.to),
+                  '${Persona.said(shift.from)} to ${Persona.said(shift.to)}',
+                ),
+                semanticValue: _time(Persona.hours(shift.to - shift.from), '${shift.to - shift.from} hours'),
+                onTap: onDay == null ? _none : () => onDay(day.day),
               )
             else
               const AuraTimelineEntry(title: 'Not scheduled', quiet: true),
