@@ -49,6 +49,12 @@ and `scripts/field.ts` take the place of `SearchPalette.astro` and `scripts/sear
 - Results keep the collection's order and are not put in `rank()` order: the best match is
   brought to the middle of the window and takes the ring.
 - `SearchItem` gains an optional `size`: `'1x1' | '2x1' | '1x2' | '2x2'`.
+- `SearchItem` gains optional `tags`, and `SearchField` takes `groups`: one `SearchGroup`
+  (`tag`, `label`, `icon`, `placeholder`, `emptyText`) for each round button at the end of
+  the search box. A chosen group narrows the field to the items that carry its tag, and
+  what is typed is looked for among those; pressing it again, or shutting the field, lets
+  it go. With no `groups` there are no buttons. The buttons stand beside the box, and under
+  it in a window narrower than 68em.
 - All four arrow keys are used inside the open field, as the brief allows inside search.
 
 **In the room's parts.**
@@ -144,7 +150,7 @@ For the search field, on `:root` and safe to override:
 | --- | --- | --- |
 | `--chrome-field-rows` | 4; 3 under 50em of height; 2 under 36em | rows of cells |
 | `--chrome-field-gap` | 12px | between cards, and at the ends of the track |
-| `--chrome-field-top`, `--chrome-field-bottom` | under the search box; 48px | where the field starts and stops |
+| `--chrome-field-top`, `--chrome-field-bottom` | under the search box, or under the group buttons where they stand under it; 48px | where the field starts and stops |
 | `--chrome-field-cell` | 183px at 1440 by 900 | the side of a cell: what fits the rows, within limits |
 | `--chrome-field-veil-a` | 52% | how much the page is washed out behind the field |
 
@@ -261,7 +267,8 @@ while it wears a lens, which is while it is on or near the screen.
 it is for. The kit leaves it empty; the gallery puts the render in it (the slot, or a script).
 
 Added by the search field: `data-search-field` on its dialog, `data-field-bar`, `-input`,
-`-close`, `-view`, `-track`, `-empty` and `-status` on its parts, `data-tile` and
+`-close`, `-groups`, `-view`, `-track`, `-empty` and `-status` on its parts,
+`data-field-group` on a group's button, holding its tag, `data-tile` and
 `data-tile-label` on a card. Written while it runs: `data-search-open` on a trigger that has
 become the search box, `data-leaving` on a card on its way out, `data-state` on the dialog.
 

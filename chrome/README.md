@@ -37,7 +37,7 @@ only to the components it renders (`?theme=dark` sets those).
 | `/room/index.html` | the room of one test component, the probe, which reports what the page tells it; under it the colophon |
 | `/parts/index.html` | the kit's parts one by one: pager, loupe, spec list, callout, the tile and its kept option, kicker, colophon; and one choice still open, labels over content as flat chips or lensed capsules |
 | `/lab/index.html` | eight variations of the material side by side |
-| `/field/index.html` | the search field: press `/`, type, walk it with the arrow keys, pull it along |
+| `/field/index.html` | the search field: press `/`, type, narrow it to a group with the round buttons, walk it with the arrow keys, pull it along |
 | `/logo/index.html` | logo studies: the fan of dots in six forms, the same name in eight treatments, and the earlier round set in type |
 
 The button at the bottom left opens the sandbox's controls (`?config=1` does too). They

@@ -3,11 +3,15 @@ import '../styles/glass.css';
 import '../styles/chrome.css';
 import BentoTile from './BentoTile.astro';
 import Kbd from './Kbd.astro';
-import type { SearchItem } from '../scripts/rank.ts';
+import type { SearchGroup, SearchItem } from '../scripts/rank.ts';
 
 interface Props {
   /** Everything in the collection, in the order it should drift past. Nothing is fetched. */
   items: SearchItem[];
+  /** What the field can be narrowed to: a round button each, at the end of the search box. None, and there are no buttons. */
+  groups?: SearchGroup[];
+  /** The buttons' name as a set, for assistive technology. */
+  groupsLabel?: string;
   /** The dialog's name, for assistive technology. */
   label?: string;
   placeholder?: string;
@@ -24,9 +28,11 @@ interface Props {
 
 const {
   items,
+  groups = [],
+  groupsLabel = 'Show only',
   label = 'Search',
-  placeholder = 'Search components',
-  listLabel = 'Components',
+  placeholder = 'Search',
+  listLabel = 'Results',
   closeLabel = 'close search',
   emptyText = 'Nothing matches “{q}”.',
   countOne = '1 result',
@@ -63,6 +69,20 @@ const json = JSON.stringify(items).replace(/</g, '\\u003c');
       <Kbd flat>esc</Kbd>
     </button>
   </div>
+  {
+    groups.length > 0 && (
+      <div class="gc-field__groups" role="group" aria-label={groupsLabel} data-field-groups>
+        {groups.map((group) => (
+          <button class="gc-field__group glass glass--panel" type="button" aria-pressed="false" data-field-group={group.tag} data-placeholder={group.placeholder} data-empty-text={group.emptyText}>
+            <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d={group.icon} />
+            </svg>
+            <span class="gc-field__group-name">{group.label}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
   <div class="gc-field__view" data-field-view>
     <div class="gc-field__track" id="gc-field-list" role="listbox" aria-label={listLabel} data-field-track>
       {

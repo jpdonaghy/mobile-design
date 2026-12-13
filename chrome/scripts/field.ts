@@ -5,6 +5,10 @@
  * cards that no longer match drop away and the rest close up round the best match, down
  * to none. Clearing the query brings them back.
  *
+ * The round buttons at the end of the search box narrow the field to one group: the cards
+ * that carry its tag. What is typed is then looked for among those. Pressing the chosen
+ * one again, or shutting the field, lets the group go.
+ *
  * The cards are in the page already (SearchField.astro) and never change order. This
  * script only says which are in, where the track sits, and moves things from where they
  * were to where they are. Nothing runs per frame while it is left alone: the drift is one
@@ -19,7 +23,7 @@
 import { navigate } from 'astro:transitions/client';
 import { holdLens, releaseLens } from './lens.ts';
 import { glassValues, HOLD, makeGhost, onScreen, SWAP, transitionRunning } from './morph.ts';
-import { rank, segments, type Match, type SearchItem, type Span } from './rank.ts';
+import { rank, segments, tagged, type Match, type SearchItem, type Span } from './rank.ts';
 
 /** Drift, in pixels a second. */
 const DRIFT = 14;
@@ -69,6 +73,9 @@ interface Field {
   track: HTMLElement;
   empty: HTMLElement;
   status: HTMLElement;
+  /** The group buttons, if there are any, and what the search box says with none chosen. */
+  groups: HTMLElement[];
+  placeholder: string;
   cards: HTMLElement[];
   items: SearchItem[];
   index: Map<SearchItem, number>;
@@ -83,6 +90,8 @@ let lead: { watcher: IntersectionObserver; abort: AbortController } | undefined;
 let started = false;
 let state: 'closed' | 'open' | 'closing' = 'closed';
 let query = '';
+/** The tag of the group the field is narrowed to, or nothing. */
+let group = '';
 let active = -1;
 let drift: Animation | undefined;
 let moving: Animation[] = [];
@@ -410,10 +419,13 @@ function setActive(f: Field, next: number): void {
  * sits, and one move from the old picture to the new one.
  */
 function apply(f: Field, move: boolean): void {
-  const matches = query ? found(query, f.items) : undefined;
+  // A group with nothing typed is everything in it, closed up as results are.
+  const pool = group ? tagged(f.items, group) : f.items;
+  const matches = query ? found(query, pool) : group ? rank('', pool) : undefined;
   const keep = new Map<number, readonly Span[]>();
   for (const match of matches ?? []) keep.set(f.index.get(match.item) ?? -1, match.spans);
-  const best = matches?.find((match) => match.item.href)?.item ?? matches?.[0]?.item;
+  // The best match is of what was typed: with nothing typed there is none.
+  const best = query ? (matches?.find((match) => match.item.href)?.item ?? matches?.[0]?.item) : undefined;
   const frame = f.view.getBoundingClientRect();
   const seen = (box: DOMRect | undefined): boolean => box !== undefined && box.right > frame.left - box.width && box.left < frame.right + box.width;
   move &&= !calm();
@@ -529,9 +541,13 @@ function apply(f: Field, move: boolean): void {
   const x = trackX(f) + shift;
   f.track.style.setProperty('--chrome-field-x', `${x}px`);
 
-  // The whole collection goes round, if a round is long enough for it not to show.
-  if (!matches) {
-    const period = f.track.scrollWidth - (parseFloat(getComputedStyle(f.track).paddingInlineStart) || 0);
+  // With nothing typed the cards go round, if a round is long enough for it not to show:
+  // the whole collection, or a group with that many in it.
+  if (!query) {
+    // With a group, cards on their way out still hang from the track where they stood, far
+    // along it, and would be counted in how far it scrolls: its own width leaves them out.
+    const length = matches ? f.track.offsetWidth : f.track.scrollWidth;
+    const period = length - (parseFloat(getComputedStyle(f.track).paddingInlineStart) || 0);
     if (period >= frame.width * LOOP) {
       loop = { period, origin: laid.left + shift - x, middle, mids: f.cards.map((card) => card.offsetLeft + card.offsetWidth / 2), turns: f.cards.map(() => 0) };
       // The cards read this one, so it is only written when it has changed.
@@ -543,7 +559,8 @@ function apply(f: Field, move: boolean): void {
   setActive(f, matches && best ? (f.index.get(best) ?? -1) : -1);
   const count = matches ? matches.length : f.cards.length;
   f.empty.hidden = count > 0;
-  f.empty.textContent = count ? '' : (f.dialog.dataset.emptyText ?? '').replace('{q}', query);
+  const nothing = query ? (f.dialog.dataset.emptyText ?? '').replace('{q}', query) : (f.groups.find((button) => button.dataset.fieldGroup === group)?.dataset.emptyText ?? '');
+  f.empty.textContent = count ? '' : nothing;
   f.status.textContent = count ? (count === 1 ? (f.dialog.dataset.countOne ?? '') : (f.dialog.dataset.countMany ?? '').replace('{n}', String(count))) : f.empty.textContent;
 
   if (!move) {
@@ -634,7 +651,21 @@ function apply(f: Field, move: boolean): void {
   }
   // The words wait for the last cards to go.
   if (!f.empty.hidden) animate(f.empty, [{ opacity: 0, translate: `0 ${f.empty.offsetHeight * RISE}px` }, { opacity: 1, translate: '0 0' }], { ...timing, delay: duration / 2 });
-  if (!matches) resume = setTimeout(() => startDrift(f), duration);
+  if (!query) resume = setTimeout(() => startDrift(f), duration);
+}
+
+/** Narrow the field to the group with this tag, or to none, and say so on the buttons and in the search box. */
+function setGroup(f: Field, tag: string): void {
+  group = tag;
+  let chosen: HTMLElement | undefined;
+  for (const button of f.groups) {
+    const on = tag !== '' && button.dataset.fieldGroup === tag;
+    button.setAttribute('aria-pressed', String(on));
+    if (on) chosen = button;
+  }
+  const says = chosen?.dataset.placeholder ?? f.placeholder;
+  f.input.placeholder = says;
+  f.input.setAttribute('aria-label', says);
 }
 
 // ------------------------------------------------------------ open and shut
@@ -772,7 +803,33 @@ function morphBar(f: Field, source: HTMLElement, opening: boolean, duration: num
     opening ? run(f.bar, [closed, opened], { ...timing, easing }) : run(f.bar, [{ ...opened, easing: 'linear' }, { ...opened, offset: HOLD, easing }, closed], timing),
     run(face0, opening ? [{ opacity: 1 }, { opacity: 0, offset: SWAP }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], timing),
     ...[...f.bar.children].filter((part) => part !== face0).map((part) => run(part, face, timing)),
+    ...fanGroups(f, small, opening, { ...timing, easing }),
   ];
+}
+
+/**
+ * The group buttons come out of the search box as it opens and go back into it as it
+ * shuts: each between the nearest point of the box and its own place, on the box's clock.
+ * `box` is where the search box starts from, or ends up. They move whole, and fade as they
+ * pass under it, so they are never read through its glass.
+ */
+function fanGroups(f: Field, box: DOMRect, opening: boolean, timing: KeyframeAnimationOptions): Animation[] {
+  const cap = box.height / 2;
+  return f.groups.map((button) => {
+    const at = button.getBoundingClientRect();
+    const [x, y] = [at.left + at.width / 2, at.top + at.height / 2];
+    const dx = Math.min(box.right - cap, Math.max(box.left + cap, x)) - x;
+    const dy = box.top + cap - y;
+    const tucked = { translate: `${dx}px ${dy}px`, opacity: 0 };
+    const out = { translate: '0px 0px', opacity: 1 };
+    const keyframes = opening ? [tucked, { opacity: 0, offset: 0.2 }, { opacity: 1, offset: 0.8 }, out] : [out, { opacity: 0, offset: 0.4 }, tucked];
+    try {
+      return button.animate(keyframes, timing);
+    } catch {
+      // An easing the engine can't parse: keep the motion, lose the curve.
+      return button.animate(keyframes, { ...timing, easing: 'ease-out' });
+    }
+  });
 }
 
 /** A trigger the search box now sits over has become it, like the one it opened from. */
@@ -800,6 +857,7 @@ export function openField(source?: HTMLElement | null): void {
 
   f.input.value = '';
   query = '';
+  setGroup(f, '');
   clearTimeout(typing);
   typing = 0;
   f.dialog.showModal();
@@ -837,6 +895,7 @@ export function openField(source?: HTMLElement | null): void {
   } else {
     coverTriggers(f);
     animate(f.bar, [{ opacity: 0 }, { opacity: 1 }], { ...timing, duration: duration / 2 });
+    moving.push(...fanGroups(f, f.bar.getBoundingClientRect(), true, timing));
   }
   clearTimeout(resume);
   resume = setTimeout(() => startDrift(f), duration);
@@ -895,6 +954,7 @@ export function closeField(): void {
     morphBar(f, to, false, duration);
   } else {
     animate(f.bar, [{ opacity: 1 }, { opacity: 0 }], timing);
+    moving.push(...fanGroups(f, f.bar.getBoundingClientRect(), false, timing));
   }
   shut = setTimeout(() => finishClose(true), duration);
 }
@@ -944,6 +1004,7 @@ function mount(): void {
     return;
   }
   const cards = [...track.querySelectorAll<HTMLElement>('[data-tile]')];
+  const groups = [...dialog.querySelectorAll<HTMLElement>('[data-field-group]')];
   const abort = new AbortController();
   const { signal } = abort;
   // Whenever a card enters or leaves the window, the ones far out of sight are sent round.
@@ -953,7 +1014,7 @@ function mount(): void {
     },
     { root: dialog },
   );
-  const f: Field = { dialog, bar, input, view, track, empty, status, cards, items, index: new Map(items.map((item, n) => [item, n])), abort, watcher };
+  const f: Field = { dialog, bar, input, view, track, empty, status, groups, placeholder: input.placeholder, cards, items, index: new Map(items.map((item, n) => [item, n])), abort, watcher };
   for (const card of cards) watcher.observe(card);
   field = f;
 
@@ -979,6 +1040,8 @@ function mount(): void {
     'keydown',
     (event) => {
       if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      // On a group's button, Enter presses the button.
+      if (event.key === 'Enter' && event.target instanceof Element && event.target.closest('[data-field-group]')) return;
       // Enter and the arrows act on the cards for what is typed, so those are found first.
       if (event.key === 'Enter' || event.key.startsWith('Arrow')) settle(f);
       if (event.key === 'Enter' && active >= 0) {
@@ -1031,6 +1094,24 @@ function mount(): void {
   );
   // A press on the field leaves the caret where it is, so that typing carries on after it.
   view.addEventListener('mousedown', (event) => event.preventDefault(), { signal });
+  // So does a press on a group's button. It narrows the field to its group, or lets the
+  // group go if it was the one chosen; what is typed is looked for again, there.
+  for (const button of groups) {
+    button.addEventListener('mousedown', (event) => event.preventDefault(), { signal });
+    button.addEventListener(
+      'click',
+      () => {
+        if (state !== 'open') return;
+        clearTimeout(typing);
+        typing = 0;
+        query = input.value.trim();
+        const tag = button.dataset.fieldGroup ?? '';
+        setGroup(f, tag === group ? '' : tag);
+        apply(f, true);
+      },
+      { signal },
+    );
+  }
   // A press that travels sideways takes hold of the field; let go, it coasts.
   view.addEventListener(
     'pointerdown',

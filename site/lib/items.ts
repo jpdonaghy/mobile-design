@@ -1,8 +1,11 @@
 /**
  * What search finds: every spec, then the gallery's own pages. A host passes its own list to
  * SearchField; this is the gallery's.
+ *
+ * Every item carries a tag for the kind of page it is, and search can be narrowed to one
+ * tag at a time: `groups` below. A page joins a group by carrying its tag.
  */
-import type { SearchItem, TileSize } from '../../chrome/scripts/rank.ts';
+import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/rank.ts';
 import { href } from './paths.ts';
 import { familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
 
@@ -19,6 +22,40 @@ function sizeOf(s: Spec): TileSize {
 
 const groupOf = (s: Spec): string => (s.kind === 'foundation' ? 'Foundations' : s.kind === 'primitive' ? 'Primitives' : familyOf(s));
 
+/** A spec's tag is its kind. A primitive is a component: it has a page like any other. */
+const tagOf = (s: Spec): string => (s.kind === 'foundation' ? 'foundation' : 'component');
+
+/**
+ * The groups search can be narrowed to, in the order of their buttons. The gallery's own
+ * pages are in none of them: they are found when nothing is chosen.
+ */
+export const groups: SearchGroup[] = [
+  {
+    tag: 'foundation',
+    label: 'Foundations',
+    // Sheets, one on another.
+    icon: 'M8 2.25 13.75 5.5 8 8.75 2.25 5.5zM2.25 8.25 8 11.5l5.75-3.25M2.25 11 8 14.25 13.75 11',
+    placeholder: 'Search foundations',
+    emptyText: 'No foundations yet.',
+  },
+  {
+    tag: 'component',
+    label: 'Components',
+    // Parts of different shapes, in a set.
+    icon: 'M2.75 2.75h4v4h-4zM11.25 2.75a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.75 9.25h4v4h-4zM9.25 9.25h4v4h-4z',
+    placeholder: 'Search components',
+    emptyText: 'No components yet.',
+  },
+  {
+    tag: 'feature',
+    label: 'Features',
+    // A phone's screen.
+    icon: 'M5.5 1.75h5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-9.5a1.5 1.5 0 0 1 1.5-1.5zM7 11.75h2',
+    placeholder: 'Search features',
+    emptyText: 'No features yet.',
+  },
+];
+
 const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
   name: title(s.id),
   href: specHref(s.id),
@@ -26,6 +63,7 @@ const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
   summary: s.summary,
   terms: [title(s.id), s.name, s.summary, familyOf(s), ...s.deps].join(' ').toLowerCase(),
   size: sizeOf(s),
+  tags: [tagOf(s)],
 }));
 
 // The gallery's own pages. Decide only once its page exists.
@@ -51,6 +89,7 @@ const galleryItems: SearchItem[] = gallery
     summary,
     terms: `${name} ${summary} gallery`.toLowerCase(),
     size: '1x1',
+    tags: ['gallery'],
   }));
 
 export const items: SearchItem[] = [...specItems, ...galleryItems];

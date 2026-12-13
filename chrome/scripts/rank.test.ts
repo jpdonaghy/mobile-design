@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rank, segments, type SearchItem } from './rank.ts';
+import { rank, segments, tagged, type SearchItem } from './rank.ts';
 
 function item(name: string, more: Partial<SearchItem> = {}): SearchItem {
   return { name, href: `/${name}/index.html`, group: 'Atoms', summary: '', terms: name.toLowerCase(), ...more };
@@ -138,4 +138,13 @@ test('150 items rank in well under 2 ms', () => {
   const p95 = times[Math.floor(times.length * 0.95)] as number;
   assert.ok(median < 0.5, `median ${median.toFixed(3)} ms`);
   assert.ok(p95 < 2, `p95 ${p95.toFixed(3)} ms`);
+});
+
+test('a group is the items filed under its tag, and the same list each time', () => {
+  const items = [item('Color', { tags: ['foundation'] }), item('Button', { tags: ['component'] }), item('Banner', { tags: ['component'] }), item('Board')];
+  const group = tagged(items, 'component');
+  assert.deepEqual(names('', group), ['Banner', 'Button']);
+  assert.deepEqual(names('b', group), ['Banner', 'Button']);
+  assert.deepEqual(names('b', tagged(items, 'feature')), []);
+  assert.equal(tagged(items, 'component'), group);
 });

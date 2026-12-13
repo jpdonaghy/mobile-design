@@ -16,6 +16,21 @@ export interface SearchItem {
   terms: string;
   /** The shape of its card in the search field, in cells: wide things wide, tall things tall. Default 1x1. */
   size?: TileSize;
+  /** What the page is filed under, e.g. "component". A group in search is one tag. */
+  tags?: readonly string[];
+}
+
+/** A group search can be narrowed to: every item that carries its tag. */
+export interface SearchGroup {
+  tag: string;
+  /** "Components": the button's name. */
+  label: string;
+  /** Path data for a line icon in a box of 16. */
+  icon: string;
+  /** What the search box says while the group is chosen. */
+  placeholder: string;
+  /** What is said while the group has nothing in it. */
+  emptyText: string;
 }
 
 /** Columns by rows. */
@@ -71,6 +86,20 @@ function prepare(items: readonly SearchItem[]): Prepared[] {
     });
   memo.set(items, prepared);
   return prepared;
+}
+
+const filed = new WeakMap<readonly SearchItem[], Map<string, SearchItem[]>>();
+
+/**
+ * The items filed under `tag`, in their own order. The same list each time it is asked
+ * for, so the work `rank` does once per list is done once per group.
+ */
+export function tagged(items: readonly SearchItem[], tag: string): SearchItem[] {
+  let byTag = filed.get(items);
+  if (!byTag) filed.set(items, (byTag = new Map()));
+  let list = byTag.get(tag);
+  if (!list) byTag.set(tag, (list = items.filter((item) => item.tags?.includes(tag))));
+  return list;
 }
 
 /**

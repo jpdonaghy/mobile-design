@@ -9,7 +9,7 @@ import '../styles/head-logo.css';
 import '../styles/aura-tokens.css';
 import Masthead from '../../chrome/components/Masthead.astro';
 import SearchField from '../../chrome/components/SearchField.astro';
-import { items } from '../lib/items.ts';
+import { groups, items } from '../lib/items.ts';
 import { LETTER, RINGS } from '../lib/palette.ts';
 import { fan, LOGO, RAMPS, STEPS } from '../lib/logo-fan.ts';
 import { pickedDots, pickedDotsCss, pickedDotValues } from '../lib/dot-pick.ts';
@@ -153,7 +153,7 @@ const backdrop = word === 'full' ? undefined : backdropOf(Astro.url.pathname);
     <main class="demo-main" data-demo-word={word} data-demo-hue={hue} data-demo-backdrop={backdrop} data-head-name={name}>
       <slot />
     </main>
-    <SearchField items={items} />
+    <SearchField items={items} groups={groups} />
     <aside class="demo-config" aria-label="Sandbox" transition:persist="demo-controls">
       <button class="demo-config__toggle" type="button" data-demo-config aria-expanded="false" aria-controls="demo-controls" aria-label="Sandbox controls">
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">

@@ -438,7 +438,7 @@
 .gc-field__bar {
   --glass-radius: calc(var(--chrome-search-h) / 2);
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset-block-start: var(--chrome-masthead-pad);
   inset-inline: 0;
   box-sizing: border-box;
@@ -494,6 +494,90 @@
 .gc-field__close:focus-visible {
   outline: var(--chrome-focus-w) solid var(--chrome-accent);
   outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+/* The groups the field can be narrowed to: round glass buttons at the end of the search
+   box, each as tall as the box and one small step from the next. The box stays where it
+   is. They are the box's glass, so the row reads as one thing. */
+.gc-field__groups {
+  position: absolute;
+  /* Over the cards, and under the box they come out of. */
+  z-index: 1;
+  inset-block-start: var(--chrome-masthead-pad);
+  inset-inline-start: calc(50% + min(var(--chrome-search-w), 100% - 2 * var(--chrome-masthead-inset)) / 2 + var(--chrome-space-2));
+  display: flex;
+  gap: var(--chrome-space-2);
+}
+
+.gc-field__group {
+  --glass-radius: calc(var(--chrome-search-h) / 2);
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--chrome-search-h);
+  block-size: var(--chrome-search-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+}
+
+/* The size of the box's own magnifier. */
+.gc-field__group > .gc-icon {
+  --chrome-icon: var(--chrome-space-5);
+}
+
+/* Chosen: the glass takes the accent, and so does its glyph. It holds while the pointer is on it. */
+.gc-field .gc-field__group[aria-pressed='true'] {
+  --glass-tint: var(--chrome-accent);
+  --glass-tint-a: 18%;
+  --glass-rim: color-mix(in srgb, var(--chrome-accent) 80%, transparent);
+  color: var(--chrome-accent);
+}
+
+/* A group's name, under its button while the pointer or the keys are on it. Out of sight
+   otherwise, and still the button's name. On a solid ground: it lies over the cards. */
+.gc-field__group-name {
+  position: absolute;
+  inset-block-start: calc(100% + var(--chrome-space-2));
+  left: 50%;
+  translate: -50% 0;
+  padding: var(--chrome-space-1) var(--chrome-space-2);
+  border-radius: var(--chrome-radius-sm);
+  background: var(--chrome-card-well);
+  box-shadow: inset 0 0 0 var(--glass-hairline) var(--chrome-line);
+  color: var(--chrome-ink);
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--chrome-dur-base) var(--chrome-ease-out);
+}
+
+.gc-field__group:focus-visible .gc-field__group-name {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .gc-field__group:hover .gc-field__group-name {
+    opacity: 1;
+  }
+}
+
+/* A window too narrow for them to stand beside the box and clear of the header's own
+   controls: they stand under it, and the cards start that much lower. */
+@media (max-width: 68em) {
+  .gc-field__groups {
+    inset-block-start: calc(var(--chrome-masthead-pad) + var(--chrome-search-h) + var(--chrome-space-2));
+    inset-inline: 0;
+    justify-content: center;
+  }
+
+  :root:has(.gc-field__groups) {
+    --chrome-field-top: calc(var(--chrome-masthead-pad) + 2 * var(--chrome-search-h) + var(--chrome-space-2) + var(--chrome-space-6));
+  }
 }
 
 /* Read out, not seen. */
