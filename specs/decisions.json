@@ -3916,6 +3916,161 @@
       "pick": "kicker",
       "note": null,
       "decided": "2026-12-13"
+    },
+    {
+      "id": "sequence-rail-chosen",
+      "status": "open",
+      "batch": 24,
+      "topic": "Sequence rail",
+      "components": [
+        "sequence-rail"
+      ],
+      "question": "How is the chosen cell drawn?",
+      "options": [
+        {
+          "id": "blue",
+          "label": "A blue tint and a blue line",
+          "source": "The feature screens"
+        },
+        {
+          "id": "neutral",
+          "label": "The neutral tint and a dark line",
+          "source": "Our chosen rows"
+        },
+        {
+          "id": "solid",
+          "label": "Filled dark, light words",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "blue",
+      "reason": "The screens draw it this way. Blue is the colour of our links, so the rail reads as a place you are in, and the dark line stays for answers you pick.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "sequence-rail-label-weight",
+      "status": "open",
+      "batch": 24,
+      "topic": "Sequence rail",
+      "components": [
+        "sequence-rail"
+      ],
+      "question": "How heavy are the dates in a cell?",
+      "options": [
+        {
+          "id": "bold",
+          "label": "Bold",
+          "source": "The feature screens"
+        },
+        {
+          "id": "medium",
+          "label": "Medium",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "bold",
+      "reason": "The dates are what people read first, and the screens draw them bold in every cell. Bold at 16 would be a new text style for us.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "sequence-rail-compact-height",
+      "status": "open",
+      "batch": 24,
+      "topic": "Sequence rail",
+      "components": [
+        "sequence-rail"
+      ],
+      "question": "How tall is a cell once the pinned rail has folded?",
+      "options": [
+        {
+          "id": "fifty",
+          "label": "50, with 12 above and below",
+          "source": "An estimate"
+        },
+        {
+          "id": "forty-two",
+          "label": "42, with 8",
+          "source": "An estimate"
+        },
+        {
+          "id": "thirty-four",
+          "label": "34, with 4",
+          "source": "An estimate"
+        }
+      ],
+      "suggest": "forty-two",
+      "reason": "No screen shows the rail folded. At 42 the rail gives back 40 of its 98 and a cell still reads as a card.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "sequence-rail-amount",
+      "status": "open",
+      "batch": 24,
+      "topic": "Sequence rail",
+      "components": [
+        "sequence-rail"
+      ],
+      "question": "Does a cell have a third line for an amount?",
+      "options": [
+        {
+          "id": "none",
+          "label": "Two lines",
+          "source": "The feature screens"
+        },
+        {
+          "id": "amount",
+          "label": "A third line, small",
+          "source": "The reference"
+        }
+      ],
+      "suggest": "none",
+      "reason": "No screen draws one. It can be added when a page needs it.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "sequence-rail-under-edge",
+      "status": "open",
+      "batch": 24,
+      "topic": "Sequence rail",
+      "components": [
+        "sequence-rail"
+      ],
+      "question": "What marks the folded rail's bottom edge once the page is under it?",
+      "options": [
+        {
+          "id": "line-shadow",
+          "label": "A line and a slight shadow",
+          "source": "Our top bar"
+        },
+        {
+          "id": "line",
+          "label": "A line",
+          "source": "An estimate"
+        },
+        {
+          "id": "none",
+          "label": "Nothing",
+          "source": "An estimate"
+        }
+      ],
+      "suggest": "line-shadow",
+      "reason": "The top bar ends the same way, so the two read as one band over the page. No screen shows it.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
     }
   ]
 }

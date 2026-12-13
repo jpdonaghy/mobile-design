@@ -1,0 +1,19 @@
+---
+// One rail of weeks on a page 360 wide, "This week" chosen. Only the chosen cell changes.
+// `blue`: the feature screens. A blue tint, a blue line 1 wide, a slight shadow, and the upper line in full ink.
+// `neutral`: our chosen rows. The neutral tint and a dark line 2 wide, painted inside.
+// `solid`: the reference. Filled with the action colour, words in its ink.
+// Press a cell to move the choice.
+import './render.css';
+import Rail from './sequence-rail/Rail.astro';
+import { weeks } from './sequence-rail/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const look = option.id === 'neutral' ? 'neutral' : option.id === 'solid' ? 'solid' : 'blue';
+---
+
+<div class="dr sr-well" role="group" aria-label={`A sequence rail, the chosen cell: ${option.label.toLowerCase()}`}>
+  <Rail cells={weeks} chosen={2} look={look} />
+</div>

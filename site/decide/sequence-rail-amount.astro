@@ -1,0 +1,18 @@
+---
+// One rail of pay periods on a page 360 wide, the current one chosen, with its action under it.
+// `none`: the feature screens. Two lines a cell, 74 tall.
+// `amount`: the reference has an optional third line. Drawn here at 12 on 16 in the quiet ink, 4
+// under the dates; a cell is then 94 tall. A period with no amount yet keeps the room.
+// Press a cell to move the choice.
+import './render.css';
+import Rail from './sequence-rail/Rail.astro';
+import { periods } from './sequence-rail/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr sr-well" role="group" aria-label={`A sequence rail: ${option.label.toLowerCase()}`}>
+  <Rail cells={periods} chosen={2} amounts={option.id === 'amount'} action="All periods" />
+</div>

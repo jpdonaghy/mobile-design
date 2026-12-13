@@ -214,6 +214,7 @@ Not included: charts beyond the progress bar and ring, and conversational (assis
 | [AuraNavPill](components/10-navigation/nav-pill.md) | The floating bar at the bottom of the app that switches between one to five workspaces. |
 | [AuraQuickLinks](components/10-navigation/quick-links.md) | A row of shortcuts to other places, under a screen's hero. |
 | [AuraPageIndicator](components/10-navigation/page-indicator.md) | A row of dots that shows the current page and lets people jump to any page. |
+| [AuraSequenceRail](components/10-navigation/sequence-rail.md) | A row of cards for moving through ordered records, such as pay periods or weeks. |
 | [AuraTabs](components/10-navigation/tabs.md) | A row of section names over the content they switch, with a line under the chosen one. |
 | [AuraTopNav](components/10-navigation/top-nav.md) | The bar at the top of each main page: account picture, title and tools. |
 

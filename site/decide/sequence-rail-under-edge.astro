@@ -1,0 +1,19 @@
+---
+// One rail of pay periods, folded, with the page's first row part of the way under it. Only the
+// rail's bottom edge changes. No screen shows this; all three are ours.
+// `line-shadow`: a line 1 wide and the slight shadow, as the top bar ends.
+// `line`: the line alone.
+// `none`: nothing. The rows are cut where the rail's ground ends.
+import './render.css';
+import Rail from './sequence-rail/Rail.astro';
+import { periods } from './sequence-rail/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const edge = option.id === 'line' ? 'line' : option.id === 'none' ? 'none' : 'line-shadow';
+---
+
+<div class="dr sr-well" role="group" aria-label={`A folded sequence rail over the page, its bottom edge: ${option.label.toLowerCase()}`}>
+  <Rail cells={periods} chosen={2} folded={8} edge={edge} rows="passing" />
+</div>

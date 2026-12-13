@@ -1,0 +1,18 @@
+---
+// One rail of weeks on a page 360 wide, "This week" chosen. Only the weight of the dates changes,
+// in every cell, so choosing a cell changes no width in either.
+// `bold`: the feature screens. 16 on 24, bold.
+// `medium`: the reference, and our label style. 16 on 24, medium.
+// Press a cell to move the choice.
+import './render.css';
+import Rail from './sequence-rail/Rail.astro';
+import { weeks } from './sequence-rail/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr sr-well" role="group" aria-label={`A sequence rail, the dates: ${option.label.toLowerCase()}`}>
+  <Rail cells={weeks} chosen={2} weight={option.id === 'medium' ? 'medium' : 'bold'} />
+</div>

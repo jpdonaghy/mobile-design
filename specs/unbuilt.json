@@ -62,11 +62,22 @@
       "specs/README.md",
       "specs/components/00-primitives/focus-and-keyboard.md"
     ],
+    "AuraSequenceItem": [
+      "specs/components/10-navigation/sequence-rail.md"
+    ],
     "AuraSequenceRail": [
+      "specs/README.md",
       "specs/components/00-primitives/focus-and-keyboard.md",
       "specs/components/00-primitives/pinned-host.md",
       "specs/components/00-primitives/screen.md",
+      "specs/components/10-navigation/sequence-rail.md",
       "specs/foundations/composition-and-containment.md"
+    ],
+    "AuraSequenceRailVariant": [
+      "specs/components/10-navigation/sequence-rail.md"
+    ],
+    "AuraSequenceSemantics": [
+      "specs/components/10-navigation/sequence-rail.md"
     ],
     "AuraSlimMarquee": [
       "specs/foundations/composition-and-containment.md"

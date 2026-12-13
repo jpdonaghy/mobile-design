@@ -1,0 +1,121 @@
+---
+// One sequence rail on a page 360 wide, for the Sequence rail cards. The cells are as the feature
+// screens draw them: 74 tall, a 14/20 line over a 16/24 one, 16 at the sides and 12 above and
+// below, 8 apart, corners of 14, the chosen cell in the middle of the window. The options differ
+// in a few things only. Press a cell to move the choice.
+import './rail.css';
+import type { Cell } from './data.ts';
+
+interface Props {
+  cells: Cell[];
+  chosen?: number;
+  /** The chosen cell: a blue tint and line, our neutral tint and dark line, or filled dark. */
+  look?: 'blue' | 'neutral' | 'solid';
+  /** The weight of the lower line. */
+  weight?: 'bold' | 'medium';
+  /** Folded: no upper line, and this much above and below the lower one. */
+  folded?: 12 | 8 | 4;
+  /** The words of an action on a row of its own under the cells. */
+  action?: string;
+  /** A third line in each cell that has an amount. */
+  amounts?: boolean;
+  /** What marks the rail's bottom edge. */
+  edge?: 'none' | 'line' | 'line-shadow';
+  /** Rows of the page under the rail; `passing` starts them under it. */
+  rows?: 'below' | 'passing';
+}
+
+const { cells, chosen = 1, look = 'blue', weight = 'bold', folded, action, amounts = false, edge = 'none', rows } = Astro.props;
+const days = [
+  ['Fri', '27', 'Regular hours', '7:00'],
+  ['Sat', '28', 'No time recorded', ''],
+  ['Sun', '29', 'No time recorded', ''],
+];
+---
+
+<div class="sr" data-sr data-look={look} data-weight={weight} data-folded={folded} data-edge={edge} data-rows={rows}>
+  <div class="sr__page">
+    <div class="sr__band">
+      <div class="sr__strip" data-sr-strip>
+        {
+          cells.map((cell, i) => (
+            <button class="sr__cell" type="button" data-sr-cell aria-pressed={i === chosen ? 'true' : 'false'}>
+              <span class="sr__kicker">{cell.kicker}</span>
+              <span class="sr__label">{cell.label}</span>
+              {amounts && cell.amount && <span class="sr__amount">{cell.amount}</span>}
+            </button>
+          ))
+        }
+      </div>
+      {
+        action && (
+          <div class="sr__actions">
+            <span class="sr__action">{action}</span>
+          </div>
+        )
+      }
+    </div>
+    {
+      rows && (
+        <div class="sr__rows" aria-hidden="true">
+          {days.map(([day, date, title, value]) => (
+            <div class="sr__row">
+              <span class="sr__date">
+                <span>{day}</span>
+                <b>{date}</b>
+              </span>
+              <span class="sr__title" data-quiet={value ? undefined : ''}>
+                {title}
+              </span>
+              <span class="sr__value">{value}</span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</div>
+
+<script>
+  // The chosen cell stands in the middle of the window, held at the ends. Press a cell: the
+  // choice moves and the strip follows. Placed on load and again once the face is in.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let controller: AbortController | undefined;
+
+  function centre(root: HTMLElement, glide: boolean) {
+    const strip = root.querySelector<HTMLElement>('[data-sr-strip]');
+    const on = root.querySelector<HTMLElement>('[data-sr-cell][aria-pressed="true"]');
+    if (!strip || !on) return;
+    const window = strip.getBoundingClientRect();
+    const cell = on.getBoundingClientRect();
+    const by = cell.left + cell.width / 2 - (window.left + window.width / 2);
+    strip.scrollTo({ left: strip.scrollLeft + by, behavior: glide && !reduce.matches ? 'smooth' : 'instant' });
+  }
+
+  function centreAll() {
+    document.querySelectorAll<HTMLElement>('[data-sr]').forEach((root) => centre(root, false));
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    centreAll();
+    document.fonts?.ready.then(centreAll);
+    window.addEventListener('resize', centreAll, { signal });
+    for (const root of document.querySelectorAll<HTMLElement>('[data-sr]')) {
+      const cells = [...root.querySelectorAll<HTMLElement>('[data-sr-cell]')];
+      for (const cell of cells) {
+        cell.addEventListener(
+          'click',
+          () => {
+            cells.forEach((other) => other.setAttribute('aria-pressed', String(other === cell)));
+            centre(root, true);
+          },
+          { signal },
+        );
+      }
+    }
+  });
+  document.addEventListener('astro:before-swap', () => controller?.abort());
+</script>
