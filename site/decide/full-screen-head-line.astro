@@ -1,0 +1,130 @@
+---
+// One strip: the top of a full screen page, 320 wide, at full size: its head (the title and Close,
+// 12 above and below) and the start of a form under it. Only the head's foot changes.
+// `none`: nothing under the head; the form starts right under it.
+// `line`: a 1 px quiet line under the head, from edge to edge, and 20 between the line and the form.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+---
+
+<div class="dr fsh" data-option={option.id} role="img" aria-label={`The top of a full screen page: ${option.label.toLowerCase()}`}>
+  <div class="fsh__phone">
+    <div class="fsh__head">
+      <div class="fsh__title">Request time off</div>
+      <div class="fsh__tap"><div class="fsh__close"><span /><span /></div></div>
+    </div>
+    <div class="fsh__body">
+      <div class="fsh__legend"><b>*</b> Required</div>
+      <div class="fsh__label">Kind of leave<b>*</b></div>
+      <div class="fsh__box">Vacation</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .fsh {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .fsh__phone {
+    inline-size: 320px;
+    block-size: 216px;
+    overflow: hidden;
+    /* The phone's own top corners, so the head reads as the screen's top. */
+    border-radius: 28px 28px 0 0;
+    background: var(--dr-paper);
+  }
+  .fsh__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 20px 12px;
+    border-block-end: 1px solid transparent;
+  }
+  .fsh[data-option='line'] .fsh__head {
+    border-block-end-color: var(--dr-line);
+  }
+  .fsh__title {
+    flex: 1;
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--dr-ink-1);
+  }
+  .fsh__tap {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+  .fsh__close {
+    --cross: 11.7px;
+    position: relative;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    background: var(--dr-surface2);
+  }
+  .fsh__close span {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: calc(var(--cross) * 1.4142);
+    block-size: 1.5px;
+    translate: -50% -50%;
+    border-radius: 1px;
+    background: var(--dr-ink-1);
+    rotate: 45deg;
+  }
+  .fsh__close span + span {
+    rotate: -45deg;
+  }
+  .fsh__body {
+    padding-inline: 20px;
+  }
+  .fsh[data-option='line'] .fsh__body {
+    padding-block-start: 20px;
+  }
+  .fsh__legend {
+    margin-block-end: 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--dr-ink-2);
+  }
+  .fsh__label {
+    margin-block-end: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .fsh__legend b,
+  .fsh__label b {
+    margin-inline: 2px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dr-negative);
+  }
+  .fsh__box {
+    display: flex;
+    align-items: center;
+    block-size: 48px;
+    padding-inline: 16px;
+    border: 1px solid var(--dr-line-control);
+    border-radius: 14px;
+    background: var(--dr-surface);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+</style>

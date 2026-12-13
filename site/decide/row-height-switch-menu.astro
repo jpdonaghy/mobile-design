@@ -1,0 +1,113 @@
+---
+// One strip, 320 wide, at full size, at the usual density: a list row 56 tall (a title, a value and
+// an arrow) and two switch rows under it, with a line under each row so its height shows. Only the
+// switch rows' height changes.
+// `fixed`: the switch rows are 48 tall, as at every density.
+// `density`: the switch rows are 56 tall, as the list row is; they would be 48 and 64 at the
+// other two densities.
+// The same holds for a row in a select menu and for Select all in a multi select list.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const switches = [
+  { label: 'Shift reminders', on: true },
+  { label: 'Weekly summary', on: false },
+];
+---
+
+<div class="dr rhs" data-option={option.id} role="img" aria-label={`A list row and two switch rows: ${option.label.toLowerCase()}`}>
+  <div class="rhs__sheet">
+    <div class="rhs__row rhs__row--list">
+      <span class="rhs__label">Language</span>
+      <span class="rhs__value">English</span>
+      <svg class="rhs__arrow" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M10.5 7l6 6-6 6" /></svg>
+    </div>
+    {switches.map(({ label, on }) => (
+      <div class="rhs__row rhs__row--switch">
+        <span class="rhs__label">{label}</span>
+        <span class="rhs__track" data-on={on ? '' : undefined}><span /></span>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .rhs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .rhs__sheet {
+    inline-size: 320px;
+    background: var(--dr-surface);
+  }
+  .rhs__row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 56px;
+    padding-inline: 20px;
+    border-block-end: 1px solid var(--dr-line);
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-1);
+  }
+  .rhs__row--switch {
+    block-size: 48px;
+  }
+  .rhs[data-option='density'] .rhs__row--switch {
+    block-size: 56px;
+  }
+  .rhs__label {
+    flex: 1;
+  }
+  .rhs__value {
+    font-weight: 500;
+  }
+  .rhs__arrow {
+    flex: none;
+    margin-inline-end: -6px;
+    fill: none;
+    stroke: var(--dr-ink-4);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The switch: a track 42 by 25 and a thumb 19 across, 3 from the track's edge. */
+  .rhs__track {
+    box-sizing: border-box;
+    position: relative;
+    flex: none;
+    inline-size: 42px;
+    block-size: 25px;
+    border: 1px solid var(--dr-line-control);
+    border-radius: 13px;
+    background: var(--dr-surface2);
+  }
+  .rhs__track span {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: 19px;
+    block-size: 19px;
+    border-radius: 50%;
+    background: var(--dr-surface);
+    box-shadow: 0 0 0 1px var(--dr-line-control);
+  }
+  .rhs__track[data-on] {
+    border-color: var(--dr-action);
+    background: var(--dr-action);
+  }
+  .rhs__track[data-on] span {
+    inset-inline-start: auto;
+    inset-inline-end: 2px;
+    background: var(--dr-on-action);
+    box-shadow: none;
+  }
+</style>

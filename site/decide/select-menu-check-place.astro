@@ -1,0 +1,111 @@
+---
+// One strip: a small menu open under its field, 280 wide, at full size, with three long values, the
+// second chosen. Rows are 48 tall with 16 at each side; the check is 20, at the row's end, 8 from
+// the label. Only where an unchosen label is cut changes.
+// `chosen`: only the chosen row makes room for the check, so its label is cut 28 sooner than the
+// others.
+// `every`: every row keeps the check's place, so all three labels are cut at the same place.
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const rows = [
+  { label: 'Soonest shift first, then by name', on: false },
+  { label: 'Latest shift first, then by name', on: true },
+  { label: 'Most hours first, then by name', on: false },
+];
+---
+
+<div class="dr smc" data-option={option.id} role="img" aria-label={`A menu of long values: ${option.label.toLowerCase()}`}>
+  <div class="smc__col">
+    <div class="smc__field">
+      <span>Latest shift first, then by name</span>
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5.5 12.5l4.5-4.5 4.5 4.5" /></svg>
+    </div>
+    <div class="smc__menu">
+      {rows.map(({ label, on }) => (
+        <div class="smc__row" data-on={on ? '' : undefined}>
+          <span class="smc__label">{label}</span>
+          <svg class="smc__check" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8.2" /></svg>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .smc {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .smc__col {
+    display: grid;
+    /* One column that never grows past the 280, so a long label is cut. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    inline-size: 280px;
+  }
+  .smc__field {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 48px;
+    padding-inline: 16px;
+    border: 1px solid var(--dr-focus);
+    border-radius: 14px;
+    background: var(--dr-surface);
+  }
+  .smc__field span,
+  .smc__label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .smc__field svg,
+  .smc__check {
+    flex: none;
+    fill: none;
+    stroke: var(--dr-ink-1);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .smc__menu {
+    box-sizing: border-box;
+    padding-block: 6px;
+    border: 1px solid var(--dr-line);
+    border-radius: 14px;
+    background: var(--dr-surface);
+    box-shadow: 0 8px 24px rgba(15, 18, 26, 0.12);
+  }
+  .smc__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 48px;
+    padding-inline: 16px;
+  }
+  .smc__row[data-on] {
+    background: var(--dr-surface2);
+  }
+  /* The check: drawn on the chosen row only. Its place is kept on every row, or on that row alone. */
+  .smc__row:not([data-on]) .smc__check {
+    display: none;
+  }
+  .smc[data-option='every'] .smc__row:not([data-on]) .smc__check {
+    display: block;
+    visibility: hidden;
+  }
+</style>

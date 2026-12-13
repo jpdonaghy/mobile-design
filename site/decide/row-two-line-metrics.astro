@@ -1,0 +1,149 @@
+---
+// One strip, 320 wide, at full size: two list rows (a title, a second line and an arrow, with a
+// line between them), then a gap, then two checkbox rows (a label and a second line). The first
+// line is 16/24 and the second 14/20 in both kinds. Only the room round the two lines changes.
+// `each`: list rows have 12 above and below and 1 between the lines (69 tall); checkbox rows have
+// 8 above and below and 2 between (62 tall).
+// `loose`: 12 above and below and 1 between, in both kinds (69 tall).
+// `tight`: 8 above and below and 2 between, in both kinds (62 tall).
+import './render.css';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const list = [
+  { title: 'Day shift', sub: '8:00 AM to 4:30 PM' },
+  { title: 'Stock count', sub: '12:30 PM to 4:30 PM' },
+];
+const picks = [
+  { title: 'Shift reminders', sub: 'A nudge before each shift starts.', on: true },
+  { title: 'Weekly summary', sub: 'Your hours, every Monday.', on: false },
+];
+---
+
+<div class="dr rtl" data-option={option.id} role="img" aria-label={`Rows with two lines: ${option.label.toLowerCase()}`}>
+  <div class="rtl__sheet">
+    {list.map(({ title, sub }) => (
+      <div class="rtl__row rtl__row--list">
+        <div class="rtl__text">
+          <span class="rtl__title">{title}</span>
+          <span class="rtl__sub">{sub}</span>
+        </div>
+        <svg class="rtl__arrow" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M10.5 7l6 6-6 6" /></svg>
+      </div>
+    ))}
+    <div class="rtl__gap" />
+    {picks.map(({ title, sub, on }) => (
+      <div class="rtl__row rtl__row--pick">
+        <span class="rtl__box" data-on={on ? '' : undefined}>
+          {on && (
+            <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M6.5 11.3l3 3 6-6.6" /></svg>
+          )}
+        </span>
+        <div class="rtl__text">
+          <span class="rtl__title">{title}</span>
+          <span class="rtl__sub">{sub}</span>
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .rtl {
+    --list-pad: 12px;
+    --list-gap: 1px;
+    --pick-pad: 8px;
+    --pick-gap: 2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0;
+    background: var(--dr-canvas);
+    overflow: hidden;
+  }
+  .rtl[data-option='loose'] {
+    --pick-pad: 12px;
+    --pick-gap: 1px;
+  }
+  .rtl[data-option='tight'] {
+    --list-pad: 8px;
+    --list-gap: 2px;
+  }
+  .rtl__sheet {
+    inline-size: 320px;
+    background: var(--dr-surface);
+  }
+  .rtl__row {
+    display: flex;
+    gap: 12px;
+    padding-inline: 20px;
+  }
+  .rtl__row--list {
+    --pad: var(--list-pad);
+    --gap: var(--list-gap);
+    align-items: center;
+    border-block-end: 1px solid var(--dr-line);
+  }
+  .rtl__row--pick {
+    --pad: var(--pick-pad);
+    --gap: var(--pick-gap);
+    align-items: flex-start;
+  }
+  .rtl__text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-inline-size: 0;
+    gap: var(--gap);
+    padding-block: var(--pad);
+  }
+  .rtl__title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .rtl__sub {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dr-ink-2);
+  }
+  .rtl__arrow {
+    flex: none;
+    margin-inline-end: -6px;
+    fill: none;
+    stroke: var(--dr-ink-4);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rtl__gap {
+    block-size: 20px;
+    background: var(--dr-canvas);
+  }
+  /* The box stands at the top, level with the first line: 1 down from where the lines start. */
+  .rtl__box {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    margin-block-start: calc(var(--pad) + 1px);
+    border: 2px solid var(--dr-line-control);
+    border-radius: 6px;
+  }
+  .rtl__box[data-on] {
+    border-color: var(--dr-action);
+    background: var(--dr-action);
+  }
+  .rtl__box svg {
+    margin: -2px;
+    fill: none;
+    stroke: var(--dr-on-action);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
