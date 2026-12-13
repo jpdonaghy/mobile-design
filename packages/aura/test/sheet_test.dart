@@ -211,6 +211,7 @@ Future<BuildContext> _host(
   bool reduceMotion = false,
   EdgeInsets padding = EdgeInsets.zero,
   EdgeInsets viewInsets = EdgeInsets.zero,
+  AuraPartRegistry? parts,
 }) async {
   late BuildContext host;
   await tester.runAsync(loadAuraFonts);
@@ -219,6 +220,19 @@ Future<BuildContext> _host(
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final AuraThemeData theme = AuraThemeData.compose();
+  final Widget page = AuraOverlayScope.local(
+    Navigator(
+      // A new navigator each time, so its first page is built again.
+      key: UniqueKey(),
+      onGenerateRoute: (RouteSettings s) => PageRouteBuilder<void>(
+        settings: s,
+        pageBuilder: (BuildContext c, Animation<double> a, Animation<double> b) {
+          host = c;
+          return const SizedBox.expand();
+        },
+      ),
+    ),
+  );
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(size: size, disableAnimations: reduceMotion, padding: padding, viewInsets: viewInsets),
@@ -228,19 +242,7 @@ Future<BuildContext> _host(
           data: theme,
           child: DefaultTextStyle(
             style: theme.typography.body.copyWith(color: theme.colors.ink.primary),
-            child: AuraOverlayScope.local(
-              Navigator(
-                // A new navigator each time, so its first page is built again.
-                key: UniqueKey(),
-                onGenerateRoute: (RouteSettings s) => PageRouteBuilder<void>(
-                  settings: s,
-                  pageBuilder: (BuildContext c, Animation<double> a, Animation<double> b) {
-                    host = c;
-                    return const SizedBox.expand();
-                  },
-                ),
-              ),
-            ),
+            child: parts == null ? page : AuraPartScope(registry: parts, child: page),
           ),
         ),
       ),
@@ -704,6 +706,29 @@ void main() {
           await tester.pumpAndSettle();
         }
       }
+    });
+
+    testWidgets('on a short screen peek rises to hold the head, the footer and one row; a pull still closes it', (
+      WidgetTester tester,
+    ) async {
+      final AuraPartRegistry parts = AuraPartRegistry();
+      addTearDown(parts.dispose);
+      final BuildContext host = await _host(tester, size: const Size(300, 520), parts: parts);
+      showAuraSheet<void>(host, barrierLabel: 'Close details', builder: (_) => _detented(AuraSheetDetent.peek));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'nothing overflows');
+      final Rect surface = parts.rectOf('surface')!;
+      final Rect footer = parts.rectOf('footer')!;
+      final Rect actions = tester.getRect(find.byType(AuraSheetActions));
+      expect(surface.height, greaterThan(520 * AuraSheetDetent.peek.fraction), reason: 'peek is raised');
+      expect(parts.rectOf('body')!.height, closeTo(AuraSpacing.of(auraDefaultDensity).rowH, 0.01), reason: 'one row');
+      expect(footer.bottom, 520, reason: 'the footer is on screen');
+      expect(actions.top - footer.top, 20, reason: 'the footer is whole');
+      expect(footer.bottom - actions.bottom, 12);
+
+      await tester.timedDrag(find.text('Family visit'), const Offset(0, 120), const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(AuraSheet), findsNothing, reason: 'pulled 56 below the raised rest');
     });
 
     testWidgets('a guard in the content keeps the sheet on Back, barrier and pull', (WidgetTester tester) async {

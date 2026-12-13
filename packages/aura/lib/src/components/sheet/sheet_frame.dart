@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -12,14 +14,41 @@ import 'sheet_glass.dart';
 /// The footer's line (sheet.md, Sizes / Dimensions: Footer line).
 const double _footerLineWidth = 1;
 
+/// What a resting frame's pinned parts (grabber, head, pinned subject, below head, footer) took
+/// at its last layout, inside its inset, and the body's least height once they raise it. The
+/// pane that rests the frame reads it to raise its rests (sheet.md, Detents: A rest never hides
+/// what is pinned).
+class SheetPinned {
+  double height = 0;
+  double row = 0;
+}
+
+/// Rests the detented frame below (sheet.md, Detents: A rest never hides what is pinned): it
+/// stands at the least height it is given, unless its pinned parts take more than that gives;
+/// then as tall as they take plus one row of body, up to the most it is given. It reports what
+/// they take to [pinned].
+class SheetPinnedScope extends InheritedWidget {
+  const SheetPinnedScope({super.key, required this.pinned, required super.child});
+
+  final SheetPinned pinned;
+
+  static SheetPinned? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SheetPinnedScope>()?.pinned;
+
+  @override
+  bool updateShouldNotify(SheetPinnedScope oldWidget) => pinned != oldWidget.pinned;
+}
+
 /// The structure of a sheet: its surface, grabber, pinned head, optional pinned subject and
 /// narrator, one scrolling body and an optional pinned footer (sheet.md, Anatomy; AuraSheetFrame).
 ///
 /// It owns the chrome, the pinned regions, keyboard avoidance and the one-scroller rule; it knows
 /// nothing of detents, drags or routes. [AuraSheet] and the sheet stack size it and move it.
 /// Detented ([fitContent] false), it fills the height it is given and its body always scrolls,
-/// so any vertical drag reaches [controller]. Fitting its content, it is as tall as its content
-/// up to the height it is given, and its body scrolls only when the content overflows.
+/// so any vertical drag reaches [controller]; under a [SheetPinnedScope] it rests instead (see
+/// there); where its pinned parts alone are taller than it may stand, the body gets nothing and
+/// what passes its foot is cut there. Fitting its content, it is as tall as its content up to the
+/// height it is given, and its body scrolls only when the content overflows.
 class AuraSheetFrame extends StatelessWidget {
   const AuraSheetFrame({
     super.key,
@@ -177,10 +206,16 @@ class AuraSheetFrame extends StatelessWidget {
             ),
           );
 
+    // Resting, pinned parts that take more than the rest gives leave the body one row (sheet.md,
+    // Detents).
+    final SheetPinned? report = fitContent ? null : SheetPinnedScope.maybeOf(context);
     final Widget column = fills
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[...pinned, Expanded(child: scroller), ?foot],
+        ? _SheetColumn(
+            body: pinned.length,
+            rests: report != null,
+            row: spacing.rowH,
+            report: report,
+            children: <Widget>[...pinned, scroller, ?foot],
           )
         // Laid out taller than its content while it shrinks, the space goes between the content
         // and the footer, so the footer stays on the bottom edge (sheet.md, Layout & behaviour).
@@ -232,6 +267,159 @@ class AuraSheetFrame extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A frame that stands at a height it is given: its pinned parts at their own heights, top to
+/// bottom, and the body, child [body], in what they leave.
+///
+/// Resting ([rests]), it is as tall as the least height it is given, unless its pinned parts
+/// take more than that; then as tall as they take plus [row], up to the most it is given. It
+/// tells [report] what they took. Not resting, it fills the most. Where the pinned parts alone
+/// are taller than it stands, the body gets nothing and what passes the foot is cut there, so it
+/// never overflows.
+class _SheetColumn extends MultiChildRenderObjectWidget {
+  const _SheetColumn({
+    required this.body,
+    required this.rests,
+    required this.row,
+    required this.report,
+    required super.children,
+  });
+
+  final int body;
+  final bool rests;
+  final double row;
+  final SheetPinned? report;
+
+  @override
+  _RenderSheetColumn createRenderObject(BuildContext context) =>
+      _RenderSheetColumn(body: body, rests: rests, row: row, report: report);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSheetColumn renderObject) {
+    renderObject
+      ..body = body
+      ..rests = rests
+      ..row = row
+      ..report = report;
+  }
+}
+
+class _SheetColumnParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderSheetColumn extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SheetColumnParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SheetColumnParentData> {
+  _RenderSheetColumn({required this._body, required this._rests, required this._row, required this._report});
+
+  int get body => _body;
+  int _body;
+  set body(int value) {
+    if (value == _body) return;
+    _body = value;
+    markNeedsLayout();
+  }
+
+  bool get rests => _rests;
+  bool _rests;
+  set rests(bool value) {
+    if (value == _rests) return;
+    _rests = value;
+    markNeedsLayout();
+  }
+
+  double get row => _row;
+  double _row;
+  set row(double value) {
+    if (value == _row) return;
+    _row = value;
+    markNeedsLayout();
+  }
+
+  SheetPinned? get report => _report;
+  SheetPinned? _report;
+  set report(SheetPinned? value) {
+    if (identical(value, _report)) return;
+    _report = value;
+    markNeedsLayout();
+  }
+
+  /// The pinned parts run past the foot.
+  bool _cut = false;
+  final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SheetColumnParentData) child.parentData = _SheetColumnParentData();
+  }
+
+  @override
+  void performLayout() {
+    final BoxConstraints given = constraints;
+    assert(given.hasBoundedWidth && given.hasBoundedHeight, 'a sheet frame stands at a height it is given');
+    final double width = given.maxWidth;
+    // The pinned parts first, at their own heights, as a column lays out what does not flex.
+    final BoxConstraints own = BoxConstraints.tightFor(width: width);
+    RenderBox? scroller;
+    double pinned = 0;
+    int index = 0;
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child), index++) {
+      if (index == _body) {
+        scroller = child;
+        continue;
+      }
+      child.layout(own, parentUsesSize: true);
+      pinned += child.size.height;
+    }
+    final double height = !_rests
+        ? given.maxHeight
+        : given.constrainHeight(pinned > given.minHeight ? pinned + _row : 0);
+    _report
+      ?..height = pinned
+      ..row = _row;
+    scroller?.layout(BoxConstraints.tightFor(width: width, height: math.max(0, height - pinned)), parentUsesSize: true);
+    double y = 0;
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+      (child.parentData! as _SheetColumnParentData).offset = Offset(0, y);
+      y += child.size.height;
+    }
+    size = given.constrain(Size(width, height));
+    _cut = y > size.height + precisionErrorTolerance;
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) => _cut ? Offset.zero & size : null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_cut) {
+      _clip.layer = null;
+      defaultPaint(context, offset);
+      return;
+    }
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      defaultPaint,
+      oldLayer: _clip.layer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
   }
 }
 

@@ -147,7 +147,11 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   late final SheetScrollController _scroll = SheetScrollController(this, debugLabel: 'AuraSheet body');
   final _Tick _geometry = _Tick();
 
-  /// The height as a share of the available height (detented panes only).
+  /// What the frame's pinned parts took at its last layout.
+  final SheetPinned _pinned = SheetPinned();
+
+  /// The height as a share of the available height (detented panes only): where it was put. It
+  /// stands higher where the pinned parts need it (see [_raise]).
   late double _extent = widget.initialDetent.fraction;
 
   /// How far the sheet has been drawn below its lowest rest, in logical pixels.
@@ -174,7 +178,10 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   AuraMotion _motion = const AuraMotion();
 
   /// The height a detented pane has right now, for tests.
-  double get extent => _currentFraction(_available);
+  double get extent {
+    final double put = _currentFraction(_available);
+    return widget.fitContent ? put : _raise(put);
+  }
 
   /// How far it is pulled down, for tests.
   double get pull => _pull;
@@ -187,10 +194,31 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
 
   bool get _canPull => widget.onDismiss != null && !_leaving;
 
+  /// The height it is put at: the detent, the fixed height, or a fitted pane's cap.
   double _currentFraction(double available) {
     final double Function(double)? fixed = widget.fixedFraction;
     if (widget.fitContent) return fixed?.call(available) ?? AuraSheetDetent.full.fraction;
     return fixed?.call(available) ?? _extent;
+  }
+
+  /// Where a pane put at [fraction] stands, as its frame was last laid out: higher where its
+  /// pinned parts and inset take more than that gives (sheet.md, Detents: A rest never hides what
+  /// is pinned).
+  double _raise(double fraction) =>
+      sheetRaised(fraction, pinned: _pinned.height + 2 * _inset, row: _pinned.row, available: _available);
+
+  /// Where [_extent] stands.
+  double get _standing => _raise(_extent);
+
+  /// The detent a rest stands for: of those that come out at [extent], the highest, so the pane
+  /// moves least when its pinned parts stop raising it (the keyboard closes); [extent] itself
+  /// when it stands for none.
+  double _detentAt(double extent) {
+    double at = extent;
+    for (final AuraSheetDetent detent in AuraSheetDetent.values) {
+      if ((_raise(detent.fraction) - extent).abs() < _restTolerance) at = detent.fraction;
+    }
+    return at;
   }
 
   @override
@@ -250,14 +278,16 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   // -------------------------------------------------------------------------------------------
   // Motion
 
+  /// Moves to [extent] and [pull]; with no [extent] it stays where it was put.
   void _animateTo({double? extent, double pull = 0}) {
-    _fromExtent = _extent;
+    // From where it stands, as long as it moves: what was put lower and raised keeps its detent.
+    _fromExtent = extent == null ? _extent : _standing;
     _toExtent = extent ?? _extent;
     _fromPull = _pull;
     _toPull = pull;
     if (_reduceMotion) {
       _settle.stop();
-      _extent = _toExtent;
+      _extent = _detentAt(_toExtent);
       _pull = _toPull;
       _geometry.tick();
       return;
@@ -270,7 +300,7 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   void _onSettle() {
     final double t = _motion.decelerate.transform(_settle.value);
     // Exactly at rest when it lands, so a rest compares equal.
-    _extent = t == 1 ? _toExtent : _fromExtent + (_toExtent - _fromExtent) * t;
+    _extent = t == 1 ? _detentAt(_toExtent) : _fromExtent + (_toExtent - _fromExtent) * t;
     _pull = t == 1 ? _toPull : _fromPull + (_toPull - _fromPull) * t;
     _geometry.tick();
   }
@@ -293,8 +323,10 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
   double dragUpdate(double delta, {required bool bodyAtTop}) {
     if (_leaving || !widget.interactive) return _leaving ? 0 : delta;
     final double available = _available;
-    final double peek = AuraSheetDetent.peek.fraction, full = AuraSheetDetent.full.fraction;
-    double left = delta, extent = _extent, pull = _pull;
+    // The lowest rest as it comes out; it is where the sheet stops sinking and starts to pull.
+    final double lowest = _rests.first, full = AuraSheetDetent.full.fraction;
+    final double standing = _standing;
+    double left = delta, extent = standing, pull = _pull;
     if (left < 0) {
       // Up: give back any pull, then rise toward full; the rest scrolls the body.
       final double back = math.min(pull, -left);
@@ -306,9 +338,9 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
         left += rise * available;
       }
     } else if (left > 0 && bodyAtTop) {
-      // Down with nothing above in the body: sink toward peek, then pull below it.
-      if (_draggable && available > 0 && extent > peek) {
-        final double sink = math.min(extent - peek, left / available);
+      // Down with nothing above in the body: sink toward the lowest rest, then pull below it.
+      if (_draggable && available > 0 && extent > lowest) {
+        final double sink = math.min(extent - lowest, left / available);
         extent -= sink;
         left -= sink * available;
       }
@@ -317,22 +349,24 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
         left = 0;
       }
     }
-    if (extent != _extent || pull != _pull) {
-      _extent = extent;
+    // Where it was put is kept until it moves, so a raised rest still knows its detent.
+    final bool moved = extent != standing;
+    if (moved || pull != _pull) {
+      if (moved) _extent = extent;
       _pull = pull;
       _geometry.tick();
     }
     return left.abs() < 1e-9 ? 0 : left;
   }
 
-  List<double> get _rests => _draggable
-      ? <double>[for (final AuraSheetDetent d in AuraSheetDetent.values) d.fraction]
-      : <double>[_currentFraction(_available)];
+  /// The heights it may rest at, lowest first, as they come out (sheet.md, Detents).
+  List<double> get _rests => _draggable ? sheetRests(_raise) : <double>[extent];
 
   bool get _atRest {
     if (_pull != 0) return false;
     if (!_draggable) return true;
-    return _rests.any((double r) => (r - _extent).abs() < 1e-6);
+    final double standing = _standing;
+    return _rests.any((double r) => (r - standing).abs() < _restTolerance);
   }
 
   @override
@@ -341,7 +375,7 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
     if (_atRest) return false;
     final double? to = settleSheet(
       rests: _rests,
-      extent: _draggable ? _extent : _rests.first,
+      extent: _draggable ? _standing : _rests.first,
       pull: _pull,
       velocity: velocity,
       canLeave: _canPull,
@@ -350,7 +384,9 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
     if (to == null) {
       _leave();
     } else {
-      _animateTo(extent: _draggable ? to : _extent);
+      // Back at the raised rest it stood at, it keeps the detent it was put at.
+      final bool keep = !_draggable || ((to - _standing).abs() < _restTolerance && _extent < to);
+      _animateTo(extent: keep ? null : to);
     }
     return true;
   }
@@ -373,17 +409,20 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
     _motion = aura.motion;
     _resize.duration = _motion.sheetResize;
 
-    Widget frame = AuraSheetFrame(
-      head: widget.head,
-      body: widget.body,
-      bodySliver: widget.bodySliver,
-      pinnedSubject: widget.pinnedSubject,
-      belowHead: widget.belowHead,
-      footer: widget.footer,
-      controller: _scroll,
-      fitContent: widget.fitContent,
-      flushBody: widget.flushBody,
-      inset: _inset,
+    Widget frame = SheetPinnedScope(
+      pinned: _pinned,
+      child: AuraSheetFrame(
+        head: widget.head,
+        body: widget.body,
+        bodySliver: widget.bodySliver,
+        pinnedSubject: widget.pinnedSubject,
+        belowHead: widget.belowHead,
+        footer: widget.footer,
+        controller: _scroll,
+        fitContent: widget.fitContent,
+        flushBody: widget.flushBody,
+        inset: _inset,
+      ),
     );
     // The head and footer move the sheet directly; so does a body too short to scroll.
     frame = GestureDetector(
@@ -430,7 +469,14 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
             inset: _inset,
             child: frame,
           )
-        : SizedBox(height: sheetHeight(available, fraction) + keyboard, child: frame);
+        // Put at its rest, it stands taller, up to full, where its pinned parts need it.
+        : ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: sheetHeight(available, fraction) + keyboard,
+              maxHeight: sheetHeight(available, math.max(fraction, AuraSheetDetent.full.fraction)) + keyboard,
+            ),
+            child: frame,
+          );
     // Always the same wrappers, so a drag's detector is never rebuilt under the finger.
     sized = Transform.translate(
       offset: Offset(0, _pull),
@@ -447,6 +493,9 @@ class SheetPaneState extends State<SheetPane> with TickerProviderStateMixin impl
     return Align(alignment: Alignment.bottomCenter, child: sized);
   }
 }
+
+/// Two shares this close are the same rest.
+const double _restTolerance = 1e-6;
 
 class _Tick extends ChangeNotifier {
   void tick() => notifyListeners();

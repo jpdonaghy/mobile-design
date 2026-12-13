@@ -30,6 +30,27 @@ const double sheetFlingVelocity = 700;
 /// Two heights this close, as shares, are the same rest.
 const double _same = 1e-6;
 
+/// Where a sheet put at [fraction] of [available] stands (sheet.md, Detents: A rest never hides
+/// what is pinned). Where its [pinned] parts, in logical pixels, take more than that gives, it is
+/// as tall as they take plus one [row] of body, and no taller than full; otherwise where it was
+/// put.
+double sheetRaised(double fraction, {required double pinned, required double row, required double available}) {
+  if (available <= 0 || pinned <= sheetHeight(available, fraction)) return fraction;
+  return math.max(fraction, math.min(AuraSheetDetent.full.fraction, (pinned + row) / available));
+}
+
+/// The rests of a detented sheet as they come out, lowest first: each detent as [raise] leaves it
+/// (see [sheetRaised]); rests that come out equal are one (sheet.md, Detents).
+List<double> sheetRests(double Function(double fraction) raise) {
+  final List<double> raised = <double>[for (final AuraSheetDetent d in AuraSheetDetent.values) raise(d.fraction)]
+    ..sort();
+  final List<double> rests = <double>[];
+  for (final double rest in raised) {
+    if (rests.isEmpty || rest > rests.last + _same) rests.add(rest);
+  }
+  return rests;
+}
+
 /// How far a sheet must be pulled below its lowest rest to go when let go slowly: `s9`, the
 /// stack's pull-to-close travel (sheet.md, AuraSheetStack: Pull to close).
 double sheetDismissDistance(AuraSpacing spacing) => spacing.s9;
