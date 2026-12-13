@@ -2,8 +2,8 @@
 /**
  * A feature's page: its name, its screens on phones in a row, and the components they are made
  * of, each a link to its own page. A screen is a scene, drawn plain and in glass: nothing on it
- * is lit, one whose page scrolls can be scrolled by hand, and the few controls a scene keeps
- * live answer (a week, a filter). Kept simple for now.
+ * is lit, every one scrolls by hand where there is more of it, and the few controls a scene
+ * keeps live answer (a week, a filter). Kept simple for now.
  */
 import Demo from '../layouts/Demo.astro';
 import '../../chrome/styles/glass.css';
@@ -64,7 +64,7 @@ const parts = madeOf(self).flatMap((id) => {
                   data-mode="tile"
                   data-screen={SCENE_SCREEN}
                   data-material="glass"
-                  data-scene-scroll={screen.scrolls ? '' : undefined}
+                  data-scene-scroll
                 />
               </div>
               <div class="gc-tile__text ft-phone__words">

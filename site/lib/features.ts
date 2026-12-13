@@ -1,7 +1,8 @@
 /**
  * Features: a part of an app someone uses from start to end, such as a schedule or a timecard,
  * made of the system's components. A feature's page shows its screens on phones, each one a
- * scene (packages/aura_gallery/lib/scenes/), and names the components they are made of.
+ * scene (packages/aura_gallery/lib/scenes/) that scrolls by hand, and names the components they
+ * are made of.
  *
  * A feature is one entry here. Its page is pages/features/[id], and search finds it under the
  * tag `feature` (lib/items.ts).
@@ -14,8 +15,6 @@ export interface FeatureScreen {
   scene: string;
   /** What the screen is, in a word or two, under its phone. */
   label: string;
-  /** The screen's page scrolls by hand in its phone. */
-  scrolls?: boolean;
 }
 
 export interface Feature {
@@ -31,7 +30,7 @@ export const features: Feature[] = [
     name: 'Clock',
     summary: 'Start a shift, take a break, and see the day so far.',
     screens: [
-      { scene: 'time-dashboard', label: 'Today', scrolls: true },
+      { scene: 'time-dashboard', label: 'Today' },
       { scene: 'clock-off', label: 'Off the clock' },
       { scene: 'clock-on', label: 'On the clock' },
       { scene: 'clock-break', label: 'On break' },
@@ -42,9 +41,9 @@ export const features: Feature[] = [
     name: 'Timecard',
     summary: 'A pay period day by day, one day up close, and a missing punch put right.',
     screens: [
-      { scene: 'timecard-period', label: 'A pay period', scrolls: true },
-      { scene: 'timecard-day', label: 'A day', scrolls: true },
-      { scene: 'timecard-fix', label: 'A missing punch', scrolls: true },
+      { scene: 'timecard-period', label: 'A pay period' },
+      { scene: 'timecard-day', label: 'A day' },
+      { scene: 'timecard-fix', label: 'A missing punch' },
       { scene: 'timecard-summary', label: 'The summary' },
     ],
   },
@@ -53,8 +52,8 @@ export const features: Feature[] = [
     name: 'Schedule',
     summary: 'A week of shifts, and one day up close.',
     screens: [
-      { scene: 'schedule', label: 'The week', scrolls: true },
-      { scene: 'schedule-day', label: 'A day', scrolls: true },
+      { scene: 'schedule', label: 'The week' },
+      { scene: 'schedule-day', label: 'A day' },
     ],
   },
   {
@@ -62,9 +61,9 @@ export const features: Feature[] = [
     name: 'Time off',
     summary: 'What is left to take, and a request step by step.',
     screens: [
-      { scene: 'time-off-balances', label: 'Balances', scrolls: true },
-      { scene: 'time-off-request', label: 'A request', scrolls: true },
-      { scene: 'time-off-confirm', label: 'Confirm', scrolls: true },
+      { scene: 'time-off-balances', label: 'Balances' },
+      { scene: 'time-off-request', label: 'A request' },
+      { scene: 'time-off-confirm', label: 'Confirm' },
     ],
   },
 ];

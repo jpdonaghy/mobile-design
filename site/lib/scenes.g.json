@@ -979,18 +979,6 @@
         "component": "step-indicator"
       },
       {
-        "id": "end",
-        "component": "field"
-      },
-      {
-        "id": "time",
-        "component": "time-picker"
-      },
-      {
-        "id": "repair",
-        "component": "banner"
-      },
-      {
         "id": "actions",
         "component": "sheet-actions"
       },
