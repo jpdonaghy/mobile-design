@@ -114,13 +114,14 @@ void main() {
     expect(p['indicator'].left, p['row'].left);
   });
 
-  testWidgets('supporting text: 2 gap, circle 2 down', (WidgetTester tester) async {
+  testWidgets('supporting text: 1 gap, circle 2 down, 12 padding', (WidgetTester tester) async {
     final AuraPartRegistry p = await _pump(
       tester,
       AuraChoiceGroup<String>(options: _long, value: 'text', onChanged: _noop),
     );
-    expect(p['supporting-text'].top - p['label'].bottom, 2);
+    expect(p['supporting-text'].top - p['label'].bottom, 1);
     expect(p['indicator'].top - p['label'].top, 2);
+    expect(p['row'].height, 69, reason: '12 + 24 + 1 + 20 + 12');
   });
 
   testWidgets('right to left: the circle at the start, on the right', (WidgetTester tester) async {

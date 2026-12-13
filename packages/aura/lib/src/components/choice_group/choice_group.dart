@@ -10,9 +10,8 @@ import '../pressable/pressable.dart';
 import '../selection_mark/selection_mark.dart';
 import '../selection_option/selection_option.dart';
 
-/// The gap under the label, and the radio's drop when supporting text shows (choice-group.md:
-/// `s1/2`).
-const double _supportGap = 2;
+/// The indicator's drop when supporting text shows (choice-group.md, Sizes / Dimensions: `s1/2`).
+const double _indicatorDrop = 2;
 
 /// A list of three to six answers where exactly one is picked (choice-group.md).
 ///
@@ -211,7 +210,7 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
           child: Text(option.label, style: aura.typography.label(color: labelInk)),
         ),
         if (hasSupport) ...<Widget>[
-          const SizedBox(height: _supportGap),
+          SizedBox(height: spacing.listRowLineGap),
           AuraPart(
             id: 'supporting-text',
             child: Text(support, style: aura.typography.bodySmall(color: colors.ink.secondary)),
@@ -224,7 +223,7 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
       crossAxisAlignment: hasSupport ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: <Widget>[
         Padding(
-          padding: EdgeInsetsDirectional.only(top: hasSupport ? _supportGap : 0),
+          padding: EdgeInsetsDirectional.only(top: hasSupport ? _indicatorDrop : 0),
           child: AuraSelectionMark.radio(selected: selected, enabled: enabled, error: error),
         ),
         SizedBox(width: spacing.s3),
@@ -270,7 +269,7 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsetsDirectional.symmetric(
                         horizontal: contained ? 0 : spacing.padScreen,
-                        vertical: spacing.s2,
+                        vertical: spacing.s3,
                       ),
                       child: content,
                     ),

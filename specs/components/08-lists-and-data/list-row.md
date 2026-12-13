@@ -78,7 +78,7 @@ Defaults: comfortable density.
 | Chevron | icon `chevron` 26 (no token), centred on the row and adds nothing to its height, `ink.quaternary` (light `#54565A` / dark `#9AA1AD`) |
 | Hairline | 1 px, `hairlines.line` (light `#DCDFE9` / dark `#393D50`), full width, no inset. It sits below the row's surface, so rows repeat every row height plus 1; the press wash does not cover it |
 | End value to line under it | 1 (`listRowLineGap`) |
-| Subtitle gap | 1 (`listRowLineGap`) below title |
+| Subtitle gap | 1 (`listRowLineGap`) below title. With the 12 above and below, this is the one figure for every row with two lines (decision `row-two-line-metrics`) |
 | `badge` gap | `s2` (8) below subtitle/title |
 | `meta` gap | `s1` (4) below the last line above |
 | `titleBadge` | Wrap, `s2` (8) horizontal gap after title; wrapped chip drops under the title with `s1` (4) run gap; vertically centered |

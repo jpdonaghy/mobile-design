@@ -58,14 +58,14 @@ Option row:
 |---|---|
 | Row min height | `rowH` (comfortable 56; compact 48; spacious 64) |
 | Row box | inset `padScreen - s1` from each side of the panel (comfortable 16; compact 12; spacious 20), so its fill reaches `s1` (4) past the title's column |
-| Padding | horizontal `s3` (12) inside the row box, so the label starts `padScreen + s2` from the panel's edge (comfortable 28); vertical `s2` (8) |
-| Fill, chosen | `surfaces.surface2` (`#F0F2F6` / `#26293D`) over the row box, radius `radius.md - 6` (soft 8; sharp 0; pill 8) |
+| Padding | horizontal `s3` (12) inside the row box, so the label starts `padScreen + s2` from the panel's edge (comfortable 28); vertical `s3` (12), as every row with two lines has (decision `row-two-line-metrics`) |
+| Fill, chosen | `surfaces.surface2` (`#F0F2F6` / `#26293D`) over the row box, with the row box's corners (`AuraRowFocus.boxCornerOf`: soft 8; sharp 0; pill 8; decision `row-box-pill-corners`) |
 | Focus ring | the ring round the row's box (see [Rows](../00-primitives/focus-and-keyboard.md#rows)): the row box, the one the chosen fill has |
 | Check | `check` at 20 (`s5`), `ink.primary` (disabled `ink.quaternary`, `#54565A` / `#9AA1AD`), at the row's end, `s3` (12) after the text or the trailing column. Only on the chosen row; its place is kept on every row, so choosing moves nothing |
 | Check alignment | vertically centered for title-only rows; for rows with more lines, top-aligned and centred on the label's first line: 2 down at 100% text size, and further down as the text grows |
 | Label | `label` 16/24 · 500, `ink.primary` (disabled `ink.quaternary`) |
-| Description and each supporting line | `bodySmall` 14/20 · 400, `ink.secondary`; each preceded by a `s1/2` (2) gap. Description first, then supportingLines (blank entries skipped) |
-| Trailing column | `s3` (12) from the text column; right-aligned; capped at half the row's content width so large text cannot crowd out the label; value in `label` 16/24 · 500 (`ink.primary`/disabled `ink.quaternary`), trailingLabel below in `bodySmall` 14/20 `ink.secondary` |
+| Description and each supporting line | `bodySmall` 14/20 · 400, `ink.secondary`; each 1 (`listRowLineGap`) under the line before it (decision `row-two-line-metrics`). Description first, then supportingLines (blank entries skipped) |
+| Trailing column | `s3` (12) from the text column; right-aligned; capped at half the row's content width so large text cannot crowd out the label; value in `label` 16/24 · 500 (`ink.primary`/disabled `ink.quaternary`), trailingLabel 1 (`listRowLineGap`) below it in `bodySmall` 14/20 `ink.secondary` |
 | Press | tint wash (ink @ 6%) on the row box, with its corners |
 | Section header | kicker `label`-class: 14/20 · 500, `ink.secondary` (`#26293D` / `#DCDFE9`), NOT uppercased, with `s4` (16) space above |
 | Empty message | `body` 16/24 · 400, `ink.secondary` (`#26293D` / `#DCDFE9`), centered, padding `padScreen` all sides |

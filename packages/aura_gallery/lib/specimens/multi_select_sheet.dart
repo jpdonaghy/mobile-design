@@ -106,7 +106,7 @@ final Specimen specimen = Specimen(
       id: 'select-all-height',
       label: 'Select all row',
       part: 'select-all',
-      token: 'affordance.standardTapTarget',
+      token: 'spacing.rowH',
     ),
     const SpecimenMeasure.inset(
       id: 'select-all-side',

@@ -59,11 +59,13 @@ const fullScreenModal: Model = {
       },
     });
 
-    // The header: 12 over and under its row. With a subtitle or status the row is the title's 28,
+    // The header: 12 over and under its row, and a 1 line on its bottom edge, edge to edge, inside
+    // its height. With a subtitle or status the row is the title's 28,
     // 4, and the supporting line's 24, and Close is lifted so its circle's top meets the title's.
     const rowY = s3;
     const rowH = 28 + 4 + 24;
     const headH = s3 + rowH + s3;
+    const headLine: Bit = { x: 0, y: headH - 1, w: W, h: 1, r: 0, paint: { kind: 'box', fill: v('hairlines-line') } };
     const title = 'Direct deposit';
     const titleW = env.text(title, 24, 700, -0.24);
     const titleY = rowY;
@@ -88,12 +90,13 @@ const fullScreenModal: Model = {
     const circleX = tapX + 2;
     const circleY = tapY + 2;
 
-    // The body: from under the header to the footer. A note padded 12 over and under and 20 at
-    // the sides, then three full-bleed facts of 56, each with its hairline over its foot.
+    // The body: from under the header to the footer, 20 under the header's line. A note with 12
+    // under it and 20 at the sides, then three full-bleed facts of 56, each with its hairline over its foot.
     const footY = H - 88;
     const bodyY = headH;
     const bodyH = footY - bodyY;
-    const alertY = bodyY + s3;
+    const bodyTop = 20;
+    const alertY = bodyY + bodyTop;
     const rowsY = alertY + 18 + s3;
     const facts: Array<[string, string]> = [
       ['Main account', 'Ending 4821'],
@@ -159,6 +162,7 @@ const fullScreenModal: Model = {
       { kind: 'v', id: 'header.top', label: 'Top padding', token: 's3', y1: 0, y2: rowY, xa: 0, xb: pad, edge: 0, side: 'start' },
       { kind: 'v', id: 'header.bottom', label: 'Bottom padding', token: 's6 + s1', y1: rowY + rowH, y2: headH, xa: pad, xb: 0, edge: 0, side: 'start' },
       { kind: 'v', id: 'header.height', label: 'Height', y1: 0, y2: headH, xa: W, xb: W, edge: W, side: 'end' },
+      { kind: 'v', id: 'header.line', label: 'Line', token: 'hairlines.line', y1: headH - 1, y2: headH, xa: W, xb: W, edge: W, side: 'end', level: 1 },
     ];
 
     const closeDims: Dim[] = [
@@ -205,7 +209,7 @@ const fullScreenModal: Model = {
         h: headH,
         r: 0,
         anchor: { x: W, y: headH - 12 },
-        paint: none,
+        paint: { kind: 'group', bits: [headLine] },
         context: ['page', 'title', 'subtitle', 'status-badge', 'close'],
         frame: band(0, headH),
         dims: headDims,
@@ -309,6 +313,7 @@ const fullScreenModal: Model = {
         // Its top, where its blocks are: the rest of it is empty and runs on below.
         frame: { x: -10, y: bodyY - 14, w: W + 20, h: rowsEnd - bodyY + 64 },
         dims: [
+          { kind: 'v', id: 'body.top', label: 'Top padding', token: 's5', y1: bodyY, y2: bodyY + bodyTop, xa: 0, xb: pad, edge: 0, side: 'start' },
           { kind: 'h', id: 'body.gutter', label: 'Side padding', token: 'padScreen', x1: 0, x2: pad, ya: alertY, yb: alertY, edge: alertY, side: 'above' },
           { kind: 'h', id: 'body.bleed', label: 'Row width', token: 'full', x1: 0, x2: W, ya: rowsEnd, yb: rowsEnd, edge: rowsEnd, side: 'below' },
         ],

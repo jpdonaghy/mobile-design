@@ -49,9 +49,9 @@ None.
 | Panel place | Under the enclosure, 6 (`s1` × 1.5) below it. When the room under it, down to the screen's safe bottom (the keyboard counts), is less than the panel is tall, it opens above: 6 above the Field's label row, so the label stays in sight. When neither side has room it opens on the side with more, and its rows scroll |
 | Panel | Fill `surfaces.surface` (light `#FFFFFF` / dark `#1F222D`), a 1 px edge in `hairlines.line` (`#DCDFE9` / `#393D50`) painted inside (`hairlines.lineControl` when the person asks for more contrast, as the action menu's panel), radius `radius.md` (soft 14; sharp 6; pill 14 at most: a list is never a stadium), the shadow the action menu's panel has |
 | Panel padding | 6 (`s1` × 1.5) above the first row and below the last; none at the sides |
-| Row | At least 48 tall (`standardTapTarget`), with `s2` (8) above and below the label, so at larger text it grows with it; full panel width, `s4` (16) of padding at the start and the end, so a label stands under the field's value |
+| Row | At least `rowH` tall (comfortable 56; compact 48; spacious 64), as the other rows are (decision `row-height-switch-menu`), with `s2` (8) above and below the label, so at larger text it grows with it; full panel width, `s4` (16) of padding at the start and the end, so a label stands under the field's value |
 | Label | `label` 16/24 · 500, `ink.primary` (`#121524` / `#F0F2F6`). One line, ellipsis. The chosen value keeps this weight |
-| Check | `check` at 20 (`s5`), `ink.primary`, at the row's end, centred on its height; at least `s2` (8) from the label. Only on the chosen value |
+| Check | `check` at 20 (`s5`), `ink.primary`, at the row's end, centred on its height; at least `s2` (8) from the label. Only on the chosen value, and only that row makes room for it: the other labels run to the row's padding (decision `select-menu-check-place`) |
 | Disabled value | Label in `ink.quaternary` (`#54565A` / `#9AA1AD`), and the check too when it is the chosen value; no press, no focus |
 
 ## States
@@ -62,7 +62,7 @@ None.
 | Row pressed | `ink.primary` @ 6% wash on the row's box, with its corners. In at once, out over `durFast` (120 ms), `easeOut`. Selection haptic on touch-down |
 | Row hover | Pointer only: the pressable's tint at `affordance.hoverMix` (4%) |
 | Row focused | Keyboard only: the ring round the row's box (see [Rows](../00-primitives/focus-and-keyboard.md#rows)), the row's own box, the one the chosen fill has |
-| Chosen value | Fill `surfaces.surface2` (`#F0F2F6` / `#26293D`) over the row's height, inset `s3` (12) from each side of the panel so it reaches `s1` (4) past the label and the check, radius `radius.md - 6` (soft 8; sharp 0; pill 8: the panel's corner less its padding). And the check at its end. With keyboard focus too, the fill and the ring are both drawn and the check stays |
+| Chosen value | Fill `surfaces.surface2` (`#F0F2F6` / `#26293D`) over the row's height, inset `s3` (12) from each side of the panel so it reaches `s1` (4) past the label and the check, with the row box's corners (`AuraRowFocus.boxCornerOf`: soft 8; sharp 0; pill 8), which are also the panel's corner less its padding. And the check at its end. With keyboard focus too, the fill and the ring are both drawn and the check stays |
 
 ## Layout & behaviour
 - `showAuraSelectMenu` is called from the select field's `onPressed`, with the field's context. The menu finds the Field's enclosure through `AuraFieldScope.enclosureLink` and hangs from it. It follows the enclosure if the sheet moves.
@@ -71,7 +71,7 @@ None.
 - When it closes, keyboard focus goes back to the field.
 - The sheet behind is not dimmed and does not move.
 - At most eight values (asserted), and at least two. Values unique.
-- The panel never scrolls: eight rows of 48 and its padding are 396 tall at most at the default text size. At larger text sizes rows grow with their label and the panel with them; if it would pass the screen's safe area it stops there and its rows scroll.
+- The panel never scrolls: eight rows of `rowH` and its padding are 460 tall at most at the default text size and the usual density (396 compact, 524 spacious). At larger text sizes rows grow with their label and the panel with them; if it would pass the screen's safe area it stops there and its rows scroll.
 - RTL: labels at the logical start, the check at the logical end.
 - The caller keeps the value and sets the field's `expanded` while the menu is open.
 
@@ -83,7 +83,7 @@ The panel fades in and grows from 96% of its size (a constant of this component)
 - The panel is a list named by `semanticLabel` (the field's label). Each row is one node: its label, selected on the chosen value, enabled or not.
 - The catcher is not announced. Esc and Back close the menu.
 - Keys: the menu opens with focus on the chosen value, or on the first enabled value when none is chosen. Up and Down move through the enabled values and stop at the ends. Home and End go to the first and the last. Enter and Space pick. Tab closes the menu without a pick.
-- Every row is at least 48 tall.
+- Every row is at least 48 tall, at every density.
 
 ## API
 `showAuraSelectMenu<T extends Object>(...)` completes with the picked value, or null when nothing changed:

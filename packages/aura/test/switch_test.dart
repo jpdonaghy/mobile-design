@@ -68,7 +68,7 @@ void main() {
           const AuraSwitch(label: 'Show holidays', value: true, onChanged: _noop),
           density: density,
         );
-        expect(p['row'].height, 48);
+        expect(p['row'].height, spacing.rowH);
         expect(p['switch'].size, const Size(42, 25));
         expect(p['thumb'].size, const Size.square(19));
         expect(p['label'].left - p['row'].left, spacing.padScreen);
@@ -90,7 +90,7 @@ void main() {
     expect(off['thumb'].left - off['switch'].left, 2);
   });
 
-  testWidgets('supporting text: top aligned, 2 gap, switch 2 down', (WidgetTester tester) async {
+  testWidgets('supporting text: top aligned, 1 gap, switch 2 down', (WidgetTester tester) async {
     final AuraPartRegistry p = await _pump(
       tester,
       const AuraSwitch(
@@ -100,9 +100,10 @@ void main() {
         onChanged: _noop,
       ),
     );
-    expect(p['supporting-text'].top - p['label'].bottom, 2);
+    expect(p['supporting-text'].top - p['label'].bottom, 1);
     expect(p['switch'].top - p['label'].top, 2);
-    expect(p['label'].top - p['row'].top, 8, reason: 'vertical padding s2');
+    expect(p['label'].top - p['row'].top, 12, reason: 'vertical padding s3');
+    expect(p['row'].height, 69, reason: '12 + 24 + 1 + 20 + 12');
   });
 
   testWidgets('right to left: the switch at the start of the screen, thumb toward the end', (
@@ -128,7 +129,7 @@ void main() {
       ),
       textScale: 2,
     );
-    expect(p['row'].height, greaterThan(48));
+    expect(p['row'].height, greaterThan(56));
     expect(p['switch'].size, const Size(42, 25));
     expect(tester.takeException(), isNull);
   });

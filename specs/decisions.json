@@ -3502,6 +3502,15 @@
       "question": "The choice picker is a pick one set, yet each row is its own Tab stop and the arrow keys do nothing (as built; its spec is silent). Keep it, or make it one Tab stop the arrows move through, as the choice group is"
     },
     {
+      "id": "multi-select-open-height",
+      "status": "candidate",
+      "components": [
+        "multi-select-sheet",
+        "sheet"
+      ],
+      "question": "A multi select sheet with a subtitle, search, filters and two buttons opens at the half rest (68%). On a 720 tall screen it then shows Select all and one row, which ends on the footer's line, so nothing says the list goes on (seen once rows took 12 above and below and Select all followed the density: decisions `row-two-line-metrics`, `row-height-switch-menu`). Keep it, or open such a sheet at its full rest"
+    },
+    {
       "id": "sheet-header-action-look",
       "status": "decided",
       "batch": 21,

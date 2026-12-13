@@ -259,8 +259,8 @@ class _SelectMenuPanelState<T extends Object> extends State<SelectMenuPanel<T>> 
   }
 }
 
-/// One value: at least 48 tall and the panel's full width, `s4` at each side, its label at the
-/// start and the check at the end of the chosen one (select-menu.md, Sizes / Dimensions: Row,
+/// One value: at least `rowH` tall and the panel's full width, `s4` at each side, its label at
+/// the start and the check at the end of the chosen one (select-menu.md, Sizes / Dimensions: Row,
 /// Label, Check; States).
 class SelectMenuRow extends StatelessWidget {
   const SelectMenuRow({
@@ -288,21 +288,17 @@ class SelectMenuRow extends StatelessWidget {
     final bool enabled = option.enabled;
     final Color ink = enabled ? colors.ink.primary : colors.ink.quaternary;
     final VoidCallback? action = enabled ? onActivate : null;
-    // The fill stops `s3` short of the panel's sides; its corner is the panel's less the panel's
-    // own padding, so it sits concentric with it (select-menu.md, States: Chosen value).
+    // The fill stops `s3` short of the panel's sides. Its corner is a row box's, which is also
+    // the panel's less the panel's own padding, so it sits concentric with it (select-menu.md,
+    // States: Chosen value).
     final double fillInset = spacing.s3;
-    final double fillRadius = math.max(
-      0,
-      math.min(aura.radii.md, _mostCorner) - (spacing.s1 + spacing.s1 / 2),
-    );
-
-    final BorderRadius boxCorners = BorderRadius.circular(fillRadius);
+    final BorderRadius boxCorners = BorderRadius.circular(AuraRowFocus.boxCornerOf(aura));
     final EdgeInsetsDirectional box = EdgeInsetsDirectional.symmetric(horizontal: fillInset);
 
-    // The label and the check centre on the row; with large text the row grows with its label,
-    // `s2` clear above and below it.
+    // The label and the check centre on a row `rowH` tall, as the other rows are; with large
+    // text the row grows with its label, `s2` clear above and below it.
     final Widget content = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: aura.affordance.standardTapTarget),
+      constraints: BoxConstraints(minHeight: spacing.rowH),
       child: Padding(
         padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.s4 - fillInset, vertical: spacing.s2),
         child: Row(
@@ -363,7 +359,7 @@ class SelectMenuRow extends StatelessWidget {
               contentColor: ink,
               borderRadius: boxCorners,
               washInset: box,
-              // The row is the panel's full width and at least 48 tall.
+              // The row is the panel's full width and at least `rowH` (48 or more) tall.
               enforceMinTapTarget: false,
               child: Padding(
                 padding: box,

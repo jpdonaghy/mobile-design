@@ -47,7 +47,7 @@ None. Row anatomy, dimensions and states are those of `AuraCheckbox` with these 
 ## Sizes / Dimensions
 | Part | Value |
 |---|---|
-| Row | min height `rowH` (56 / 48 / 64), padding horizontal `padScreen` (20 / 16 / 24), vertical `s2` (8); indicator 22 (radius.xs 6, border 2), gap `s3` 12 |
+| Row | min height `rowH` (56 / 48 / 64), padding horizontal `padScreen` (20 / 16 / 24), vertical `s3` (12); supporting text 1 (`listRowLineGap`) under the label (decision `row-two-line-metrics`); indicator 22 (radius.xs 6, border 2), gap `s3` 12 |
 | Max-reached message padding | start/end `padScreen`, top `s1` (4), bottom 0 |
 | Max-reached message type | `bodySmall` 14/20 · 400, `ink.secondary` (`#26293D` / `#DCDFE9`) |
 

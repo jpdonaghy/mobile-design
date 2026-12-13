@@ -68,6 +68,33 @@ void main() {
     expect(await _pixel(tester, Offset(box.right + 2, y)), const Color(0xFF121524));
   });
 
+  // focus-and-keyboard.md, Rows: the box is `padScreen - s2` in from each side, its corners
+  // `radius.md - 6`, never under 0 and never over 8; the ring stands 2 clear of it.
+  testWidgets('a row box has corners of 8 at the soft and the round scale, 0 at the sharp one', (
+    WidgetTester tester,
+  ) async {
+    for (final (AuraRadiusScale scale, double corner) in <(AuraRadiusScale, double)>[
+      (AuraRadiusScale.soft, 8),
+      (AuraRadiusScale.sharp, 0),
+      (AuraRadiusScale.pill, 8),
+    ]) {
+      await pumpAura(
+        tester,
+        const AuraShownState(focused: true, child: SizedBox(width: 320, child: _Row(contained: false))),
+        radius: scale,
+      );
+      // The box is 320 less 12 at each side, by 56: the ring's edges are its own, past that.
+      expect(
+        tester.renderObject(find.descendant(of: find.byType(AuraFocusRing), matching: find.byType(CustomPaint))),
+        paints..drrect(
+          outer: RRect.fromRectAndRadius(const Rect.fromLTRB(-4, -4, 300, 60), Radius.circular(corner + 4)),
+          inner: RRect.fromRectAndRadius(const Rect.fromLTRB(-2, -2, 298, 58), Radius.circular(corner + 2)),
+        ),
+        reason: scale.name,
+      );
+    }
+  });
+
   // The contract is behaviour as much as paint: a ring for keyboard focus only, and one
   // activation per key press.
   testWidgets('keyboard focus rings and a pointer does not; Enter and Space activate once', (

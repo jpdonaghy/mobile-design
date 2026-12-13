@@ -391,17 +391,19 @@ void main() {
         expect(row.right - trailing.right, spacing.padScreen, reason: 'row end padding');
         expect(parts['trailing-column'].left - text.right, 12, reason: 'text to trailing s3');
         expect(trailing.height, 24, reason: 'title 20/24');
-        expect(trailingLabel.top - trailing.bottom, 2, reason: 'trailing label s1/2 below');
+        expect(trailingLabel.top - trailing.bottom, 1, reason: 'trailing label listRowLineGap below');
         expect(parts['trailing-column'].center.dy, closeTo(row.center.dy, 0.5), reason: 'trailing centred');
         expect(label.height, 24, reason: 'label 16/24');
-        expect(description.top - label.bottom, 2, reason: 'description s1/2 below');
-        expect(text.top - row.top, spacing.s2, reason: 'row top padding s2');
-        expect(row.bottom - text.bottom, spacing.s2, reason: 'row bottom padding s2');
+        expect(description.top - label.bottom, 1, reason: 'description listRowLineGap below');
+        expect(text.top - row.top, 12, reason: 'row top padding s3');
+        expect(row.bottom - text.bottom, 12, reason: 'row bottom padding s3');
+        // A label, a description and a value with its label: 12 + 24 + 1 + 20 + 12, past every rowH.
+        expect(_rowOf(tester, 'Grace Okafor').height, 69, reason: 'two line row with a value');
 
-        // Select all: 48 tall, its checkbox in the rows' column, its label on the rows' label line.
+        // Select all: rowH tall, its checkbox in the rows' column, its label on the rows' label line.
         final Rect all = parts['select-all'], allBox = parts['select-all-checkbox'];
         final Rect allLabel = parts['select-all-label'], count = parts['count'], clear = parts['clear'];
-        expect(all.height, 48, reason: 'Select all row standardTapTarget');
+        expect(all.height, spacing.rowH, reason: 'Select all row rowH, as the rows');
         expect(all.width, row.width, reason: 'Select all row spans the body');
         expect(allBox.left, check.left, reason: "in the rows' checkbox column");
         expect(allLabel.left, label.left, reason: "label starts where the rows' labels start");
@@ -842,13 +844,14 @@ void main() {
       final BuildContext host = await _host(tester);
       final Future<List<String>?> picked = _open(host, _teams());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Night crew'));
+      // Tapped out of source order; the rows below these lie under the footer at the half detent.
+      await tester.tap(find.text('Deli counter'));
       await tester.tap(find.text('Bakery'));
       await tester.pump();
       expect(find.text('Share (3)'), findsOneWidget);
       await tester.tap(find.text('Share (3)'));
       await tester.pumpAndSettle();
-      expect(await picked, <String>['Bakery', 'Stockroom', 'Night crew']);
+      expect(await picked, <String>['Bakery', 'Deli counter', 'Stockroom']);
 
       final Future<List<String>?> closed = _open(host, _teams());
       await tester.pumpAndSettle();

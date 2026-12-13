@@ -25,19 +25,19 @@ const checkbox: Model = {
     const checked = state === 'checked';
     const W = 360;
     const padX = 20;
-    const padY = 8;
+    const padY = 12;
     const box = 22;
     const gapX = 12;
     const labelText = 'Notify my manager';
     const supportText = 'They get a short note when you submit.';
     const labelW = env.text(labelText, 16, 500);
     const supportW = env.text(supportText, 14, 400);
-    const H = padY + 24 + 2 + 20 + padY;
+    const H = padY + 24 + 1 + 20 + padY;
     const bx = padX;
     const by = padY + 2;
     const tx = bx + box + gapX;
     const labelY = padY;
-    const supportY = labelY + 24 + 2;
+    const supportY = labelY + 24 + 1;
     const glyph = 12;
     const gx = bx + (box - glyph) / 2;
     const gy = by + (box - glyph) / 2;
@@ -87,7 +87,7 @@ const checkbox: Model = {
           { kind: 'h', id: 'row.width', label: 'Width', x1: 0, x2: W, ya: 0, yb: 0, edge: 0, side: 'above' },
           { kind: 'v', id: 'row.height', label: 'Height', token: 'at least rowH', y1: 0, y2: H, xa: 0, xb: 0, edge: 0, side: 'start' },
           { kind: 'h', id: 'row.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: padX, ya: H, yb: H, edge: H, side: 'below' },
-          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's2', y1: 0, y2: padY, xa: W, xb: W, edge: W, side: 'end' },
+          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's3', y1: 0, y2: padY, xa: W, xb: W, edge: W, side: 'end' },
         ],
       },
       {
@@ -161,7 +161,7 @@ const checkbox: Model = {
         frame: words,
         dims: [
           { kind: 'v', id: 'supporting-text.line', label: 'Line height', token: 'bodySmall 14/20', y1: supportY, y2: supportY + 20, xa: tx + supportW, xb: tx + supportW, edge: tx + supportW, side: 'end' },
-          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 's1 / 2', y1: labelY + 24, y2: supportY, xa: tx, xb: tx, edge: tx, side: 'start' },
+          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 'listRowLineGap', y1: labelY + 24, y2: supportY, xa: tx, xb: tx, edge: tx, side: 'start' },
         ],
       },
     ];

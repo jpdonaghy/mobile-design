@@ -150,8 +150,8 @@ const selectPanel: Model = {
 
     // The rows. Across: the row's box, 16 in from each side, 12 of padding inside it, the text
     // column and, where a row has a value, 12 and the end column, then 12 and the check's place,
-    // 20, which every row keeps. Down: 8 over and under the content, at least the row's 56; the
-    // lines 2 apart. A row with lines under its label or a note under its value sits at the top,
+    // 20, which every row keeps. Down: 12 over and under the content, at least the row's 56; the
+    // lines 1 apart. A row with lines under its label or a note under its value sits at the top,
     // and its check 2 down, on the label's line; a label alone is centred.
     const boxX = pad - 4;
     const textX = boxX + 12;
@@ -163,15 +163,15 @@ const selectPanel: Model = {
     const rows = OPTIONS.map((o) => {
       const lines = (o.description ? 1 : 0) + (o.more ? 1 : 0);
       const top = lines > 0 || !!o.note;
-      const textH = 24 + lines * 22;
+      const textH = 24 + lines * 21;
       // The value's style sets its figures in tabular widths: each as wide as the face's 4.
       const valueW = o.value ? env.text(o.value.replace(/[0-9]/g, '4'), 16, 500) : 0;
       const noteW = o.note ? env.text(o.note, 14, 400) : 0;
       const endW = Math.max(valueW, noteW);
-      const endH = (o.value ? 24 : 0) + (o.note ? 20 : 0);
+      const endH = (o.value ? 24 : 0) + (o.note ? 21 : 0);
       const contentH = Math.max(textH, endH);
-      const h = Math.max(56, 8 + contentH + 8);
-      const cy = y + (top ? 8 : (h - contentH) / 2);
+      const h = Math.max(56, 12 + contentH + 12);
+      const cy = y + (top ? 12 : (h - contentH) / 2);
       const row = {
         o,
         y,
@@ -194,17 +194,17 @@ const selectPanel: Model = {
     const listEnd = y;
     const one = rows[0]!;
     const others = rows.slice(1);
-    const descY = one.cy + 24 + 2;
-    const moreY = descY + 20 + 2;
-    const noteY = one.cy + 24;
+    const descY = one.cy + 24 + 1;
+    const moreY = descY + 20 + 1;
+    const noteY = one.cy + 25;
     const rowEnd = one.y + one.h;
 
     /** The check, 20 in the row's end column, 2 down on the label's line; only the chosen row has it. */
     const checkBit = (r: (typeof rows)[number]): Bit => ({ x: checkX, y: r.cy + 2, w: 20, h: 20, r: 0, paint: { kind: 'icon', d: CHECK, view: 24, stroke: 2, color: v('ink-primary') } });
     const labelBit = (r: (typeof rows)[number]) => text(textX, r.cy, r.o.label, 16, 24, 500, v('ink-primary'), { w: r.labelW });
-    const descBit = (r: (typeof rows)[number]) => text(textX, r.cy + 26, r.o.description!, 14, 20, 400, v('ink-secondary'), { w: r.descW });
+    const descBit = (r: (typeof rows)[number]) => text(textX, r.cy + 25, r.o.description!, 14, 20, 400, v('ink-secondary'), { w: r.descW });
     const valueBit = (r: (typeof rows)[number]) => text(endRight - r.valueW, r.cy, r.o.value!, 16, 24, 500, v('ink-primary'), { w: r.valueW, tabular: true });
-    const noteBit = (r: (typeof rows)[number]) => text(endRight - r.noteW, r.cy + 24, r.o.note!, 14, 20, 400, v('ink-secondary'), { w: r.noteW });
+    const noteBit = (r: (typeof rows)[number]) => text(endRight - r.noteW, r.cy + 25, r.o.note!, 14, 20, 400, v('ink-secondary'), { w: r.noteW });
 
     /** The top row's own shape, as a piece with the others staying on their plane. */
     const own = (bits: Bit[]): Paint => (empty ? none : { kind: 'group', each: true, bits });
@@ -412,7 +412,7 @@ const selectPanel: Model = {
         frame: band(rowsY - 14, listEnd + 14),
         dims: [
           { kind: 'v', id: 'option-row.height', label: 'Row height', token: 'rowH', y1: rows[3]!.y, y2: rows[3]!.y + rows[3]!.h, xa: W, xb: W, edge: W, side: 'end' },
-          { kind: 'v', id: 'option-row.top', label: 'Top padding', token: 's2', y1: rows[1]!.y, y2: rows[1]!.cy, xa: 0, xb: textX, edge: 0, side: 'start' },
+          { kind: 'v', id: 'option-row.top', label: 'Top padding', token: 's3', y1: rows[1]!.y, y2: rows[1]!.cy, xa: 0, xb: textX, edge: 0, side: 'start' },
           { kind: 'h', id: 'option-row.side', label: 'Side padding', token: 'padScreen - s1', x1: 0, x2: boxX, ya: rowsY, yb: one.cy + 2, edge: rowsY, side: 'above' },
         ],
       },
@@ -514,8 +514,8 @@ const selectPanel: Model = {
         context: ['fill', 'label', 'description', 'supporting-line', 'trailing', 'trailing-label'],
         frame: { x: textX - 44, y: one.y - 30, w: W - textX + 54, h: one.h + 44 },
         dims: [
-          { kind: 'v', id: 'text-column.top', label: 'Top padding', token: 's2', y1: one.y, y2: one.cy, xa: textX, xb: textX, edge: textX, side: 'start' },
-          { kind: 'v', id: 'text-column.bottom', label: 'Bottom padding', token: 's2', y1: one.cy + one.textH, y2: rowEnd, xa: textX, xb: textX, edge: textX, side: 'start' },
+          { kind: 'v', id: 'text-column.top', label: 'Top padding', token: 's3', y1: one.y, y2: one.cy, xa: textX, xb: textX, edge: textX, side: 'start' },
+          { kind: 'v', id: 'text-column.bottom', label: 'Bottom padding', token: 's3', y1: one.cy + one.textH, y2: rowEnd, xa: textX, xb: textX, edge: textX, side: 'start' },
           { kind: 'h', id: 'text-column.gap', label: 'Gap', token: 's3', x1: textX + one.textW, x2: one.endX, ya: one.cy, yb: one.cy, edge: one.y, side: 'above' },
         ],
       },
@@ -536,7 +536,7 @@ const selectPanel: Model = {
         frame: { x: textX - 40, y: one.y - 10, w: one.labelW + 90, h: 24 + 8 + 22 },
         dims: [
           { kind: 'v', id: 'label.line', label: 'Line height', token: 'label 16/24', y1: one.cy, y2: one.cy + 24, xa: textX + one.labelW, xb: textX + one.labelW, edge: textX + one.labelW, side: 'end' },
-          { kind: 'v', id: 'label.top', label: 'Top padding', token: 's2', y1: one.y, y2: one.cy, xa: textX, xb: textX, edge: textX, side: 'start' },
+          { kind: 'v', id: 'label.top', label: 'Top padding', token: 's3', y1: one.y, y2: one.cy, xa: textX, xb: textX, edge: textX, side: 'start' },
         ],
       },
       {
@@ -555,7 +555,7 @@ const selectPanel: Model = {
         context: ['fill', 'label', 'supporting-line'],
         frame: { x: textX - 40, y: one.y - 4, w: words + 90, h: one.h + 8 },
         dims: [
-          { kind: 'v', id: 'description.gap', label: 'Gap', token: 's1/2', y1: one.cy + 24, y2: descY, xa: textX + one.labelW, xb: textX + one.descW, edge: textX + words, side: 'end' },
+          { kind: 'v', id: 'description.gap', label: 'Gap', token: 'listRowLineGap', y1: one.cy + 24, y2: descY, xa: textX + one.labelW, xb: textX + one.descW, edge: textX + words, side: 'end' },
           { kind: 'v', id: 'description.line', label: 'Line height', token: 'bodySmall 14/20', y1: descY, y2: descY + 20, xa: textX, xb: textX, edge: textX, side: 'start' },
         ],
       },
@@ -573,9 +573,9 @@ const selectPanel: Model = {
         context: ['fill', 'label', 'description'],
         frame: { x: textX - 40, y: one.y - 4, w: words + 90, h: one.h + 8 },
         dims: [
-          { kind: 'v', id: 'supporting-line.gap', label: 'Gap', token: 's1/2', y1: descY + 20, y2: moreY, xa: textX + one.descW, xb: textX + one.moreW, edge: textX + words, side: 'end' },
+          { kind: 'v', id: 'supporting-line.gap', label: 'Gap', token: 'listRowLineGap', y1: descY + 20, y2: moreY, xa: textX + one.descW, xb: textX + one.moreW, edge: textX + words, side: 'end' },
           { kind: 'v', id: 'supporting-line.line', label: 'Line height', token: 'bodySmall 14/20', y1: moreY, y2: moreY + 20, xa: textX, xb: textX, edge: textX, side: 'start' },
-          { kind: 'v', id: 'supporting-line.bottom', label: 'Bottom padding', token: 's2', y1: moreY + 20, y2: rowEnd, xa: textX + one.moreW, xb: textX + one.moreW, edge: textX + words, side: 'end' },
+          { kind: 'v', id: 'supporting-line.bottom', label: 'Bottom padding', token: 's3', y1: moreY + 20, y2: rowEnd, xa: textX + one.moreW, xb: textX + one.moreW, edge: textX + words, side: 'end' },
         ],
       },
       {
@@ -595,7 +595,7 @@ const selectPanel: Model = {
         dims: [
           { kind: 'h', id: 'trailing-column.gap', label: 'Gap', token: 's3', x1: one.endX - 12, x2: one.endX, ya: one.cy, yb: one.cy, edge: one.cy, side: 'above' },
           { kind: 'h', id: 'trailing-column.side', label: 'Gap to check', token: 's3', x1: endRight, x2: checkX, ya: one.cy + one.endH, yb: one.cy + one.endH, edge: one.cy + one.endH, side: 'below' },
-          { kind: 'v', id: 'trailing-column.top', label: 'Top padding', token: 's2', y1: one.y, y2: one.cy, xa: endRight, xb: endRight, edge: W, side: 'end' },
+          { kind: 'v', id: 'trailing-column.top', label: 'Top padding', token: 's3', y1: one.y, y2: one.cy, xa: endRight, xb: endRight, edge: W, side: 'end' },
         ],
       },
       {

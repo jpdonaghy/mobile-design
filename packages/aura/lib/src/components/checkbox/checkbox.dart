@@ -7,9 +7,8 @@ import '../part/part.dart';
 import '../pressable/pressable.dart';
 import '../selection_mark/selection_mark.dart';
 
-/// The gap under the label, and the indicator's drop when supporting text shows
-/// (checkbox.md, Sizes / Dimensions: `s1/2`).
-const double _supportGap = 2;
+/// The indicator's drop when supporting text shows (checkbox.md, Sizes / Dimensions: `s1/2`).
+const double _indicatorDrop = 2;
 
 /// One checkbox row with a wrapping label; the whole row toggles it (checkbox.md).
 ///
@@ -62,7 +61,7 @@ class AuraCheckbox extends StatelessWidget {
       children: <Widget>[
         AuraPart(id: 'label', child: Text(label, style: aura.typography.label(color: labelInk))),
         if (hasSupport) ...<Widget>[
-          const SizedBox(height: _supportGap),
+          SizedBox(height: spacing.listRowLineGap),
           AuraPart(
             id: 'supporting-text',
             child: Text(support, style: aura.typography.bodySmall(color: colors.ink.secondary)),
@@ -75,7 +74,7 @@ class AuraCheckbox extends StatelessWidget {
       crossAxisAlignment: hasSupport ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: <Widget>[
         Padding(
-          padding: EdgeInsetsDirectional.only(top: hasSupport ? _supportGap : 0),
+          padding: EdgeInsetsDirectional.only(top: hasSupport ? _indicatorDrop : 0),
           child: AuraSelectionMark.box(
             value: checked ? AuraSelectionMarkValue.on : AuraSelectionMarkValue.off,
             enabled: enabled,
@@ -110,7 +109,7 @@ class AuraCheckbox extends StatelessWidget {
           child: Padding(
             padding: EdgeInsetsDirectional.symmetric(
               horizontal: contained ? 0 : spacing.padScreen,
-              vertical: spacing.s2,
+              vertical: spacing.s3,
             ),
             child: row,
           ),

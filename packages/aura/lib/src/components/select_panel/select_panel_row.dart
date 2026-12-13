@@ -10,9 +10,6 @@ import '../pressable/pressable.dart';
 import 'select_panel.dart' show AuraSelectOption;
 import 'select_panel_logic.dart';
 
-/// The chosen fill's radius is `radius.md` less this (select-panel.md, Sizes / Dimensions: Fill, chosen).
-const double _fillRadiusCut = 6;
-
 /// The trailing column takes at most this share of the row's content width, so at large text the
 /// label keeps room to wrap. The spec gives no cap.
 const double _trailingShare = 0.5;
@@ -94,8 +91,9 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
             id: 'label',
             child: Text(option.label, style: labelStyle),
           ),
+          // Each further line sits `listRowLineGap` under the one before it.
           for (int i = 0; i < support.length; i++) ...<Widget>[
-            SizedBox(height: spacing.s1 / 2),
+            SizedBox(height: spacing.listRowLineGap),
             AuraPart(
               id: i == 0 && _has(option.description) ? 'description' : 'supporting-line',
               child: Text(support[i], style: supportStyle),
@@ -118,6 +116,7 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
                     id: 'trailing',
                     child: Text(option.trailing!, style: labelStyle, textAlign: TextAlign.end),
                   ),
+                if (_has(option.trailing) && _has(option.trailingLabel)) SizedBox(height: spacing.listRowLineGap),
                 if (_has(option.trailingLabel))
                   AuraPart(
                     id: 'trailing-label',
@@ -127,8 +126,9 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
             ),
           );
 
+    // `s3` above and below, as every row with two lines has; a one line row is `rowH` tall.
     final Widget content = Padding(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.s3, vertical: spacing.s2),
+      padding: EdgeInsetsDirectional.all(spacing.s3),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) => Row(
           crossAxisAlignment: top ? CrossAxisAlignment.start : CrossAxisAlignment.center,
@@ -150,7 +150,7 @@ class SelectPanelRow<T extends Object> extends StatelessWidget {
 
     // The row's box, the one the chosen fill has: the fill, the press wash and the focus ring all
     // stand on it (select-panel.md, Sizes / Dimensions: Row box, Fill, Focus ring).
-    final BorderRadius boxCorners = BorderRadius.circular(math.max(0, aura.radii.md - _fillRadiusCut));
+    final BorderRadius boxCorners = BorderRadius.circular(AuraRowFocus.boxCornerOf(aura));
     final double boxSide = spacing.padScreen - spacing.s1;
 
     final EdgeInsetsDirectional box = EdgeInsetsDirectional.symmetric(horizontal: boxSide);

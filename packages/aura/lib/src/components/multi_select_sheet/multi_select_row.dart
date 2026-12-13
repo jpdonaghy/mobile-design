@@ -38,7 +38,10 @@ class MultiSelectRow<T> extends StatelessWidget {
     final bool enabled = option.enabled;
     final bool live = enabled && interactive;
     final VoidCallback? toggle = live ? onToggle : null;
-    final double hair = spacing.s1 / 2;
+    // Each line under another sits this far below it (Sizes / Dimensions, decision
+    // `row-two-line-metrics`); the checkbox's drop beside a first line is a separate figure.
+    final double lineGap = spacing.listRowLineGap;
+    final double drop = spacing.s1 / 2;
 
     // A picked row keeps its inks and has no fill: the checkbox says it.
     final Color ink = enabled ? colors.ink.primary : colors.ink.quaternary;
@@ -65,14 +68,14 @@ class MultiSelectRow<T> extends StatelessWidget {
             child: Text(option.label, style: aura.typography.label(color: ink)),
           ),
           if (description != null) ...<Widget>[
-            SizedBox(height: hair),
+            SizedBox(height: lineGap),
             AuraPart(
               id: 'description',
               child: Text(description, style: small),
             ),
           ],
           for (final String line in lines) ...<Widget>[
-            SizedBox(height: hair),
+            SizedBox(height: lineGap),
             AuraPart(
               id: 'supporting-line',
               child: Text(line, style: small),
@@ -88,7 +91,7 @@ class MultiSelectRow<T> extends StatelessWidget {
       crossAxisAlignment: more ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: <Widget>[
         Padding(
-          padding: EdgeInsetsDirectional.only(top: more ? hair : 0),
+          padding: EdgeInsetsDirectional.only(top: more ? drop : 0),
           child: AuraSelectionMark.box(
             value: selected ? AuraSelectionMarkValue.on : AuraSelectionMarkValue.off,
             enabled: enabled,
@@ -102,7 +105,7 @@ class MultiSelectRow<T> extends StatelessWidget {
     );
 
     final Widget content = Padding(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen, vertical: spacing.s2),
+      padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen, vertical: spacing.s3),
       child: Row(
         children: <Widget>[
           Expanded(child: lead),
@@ -125,7 +128,7 @@ class MultiSelectRow<T> extends StatelessWidget {
                     ),
                   ),
                   if (trailingLabel != null) ...<Widget>[
-                    SizedBox(height: hair),
+                    SizedBox(height: lineGap),
                     AuraPart(
                       id: 'trailing-label',
                       child: Text(

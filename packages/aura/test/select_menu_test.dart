@@ -267,7 +267,7 @@ void main() {
             ],
           ]),
           brightness: brightness,
-          size: const Size(1424, 540),
+          size: const Size(1424, 588),
         );
         Finder inMenu(String key, String label) =>
             find.descendant(of: find.byKey(ValueKey<String>(key)), matching: find.text(label));
@@ -309,10 +309,10 @@ void main() {
       expect(rows.first.top - panel.top, 6);
       expect(panel.bottom - rows.last.bottom, 6);
       for (final Rect row in rows) {
-        expect(row.height, 48);
+        expect(row.height, 56, reason: 'rowH');
         expect(row.width, panel.width);
       }
-      expect(panel.height, 6 + 4 * 48 + 6);
+      expect(panel.height, 6 + 4 * 56 + 6);
     });
 
     testWidgets('a label 16 in from the start, the check 20 and 16 in from the end, 8 or more apart', (
@@ -346,14 +346,14 @@ void main() {
       expect(fill.height, row.height);
     });
 
-    testWidgets('eight values fit with no scrolling: 396 tall', (WidgetTester tester) async {
+    testWidgets('eight values fit with no scrolling: 460 tall', (WidgetTester tester) async {
       await pumpAura(
         tester,
         _Screen(results: <String?>[], options: _eight),
         size: const Size(480, 640),
       );
       await _open(tester);
-      expect(tester.getSize(_part('panel')).height, 396);
+      expect(tester.getSize(_part('panel')).height, 460);
     });
 
     testWidgets('opens above, 6 over the label row, when the room under the box is short', (

@@ -26,10 +26,10 @@ const choiceGroup: Model = {
     const selected = state === 'selected' || state === 'focused';
     const W = 360;
     const padX = 20;
-    const padY = 8;
+    const padY = 12;
     const ring = 22;
     const gapX = 12;
-    const rowH = 62;
+    const rowH = 69;
     /** The row's box for the focus ring: padScreen - s2 in from each side, corners md - 6. */
     const boxX = padX - 8;
     const boxR = Math.max(0, env.radius('md') - 6);
@@ -42,7 +42,7 @@ const choiceGroup: Model = {
     const by = padY + 2;
     const tx = bx + ring + gapX;
     const labelY = padY;
-    const supportY = labelY + 24 + 2;
+    const supportY = labelY + 24 + 1;
     const dot = 12;
     const border = selected
       ? v('brand-primary')
@@ -115,7 +115,7 @@ const choiceGroup: Model = {
           { kind: 'h', id: 'row.width', label: 'Width', x1: 0, x2: W, ya: 0, yb: 0, edge: 0, side: 'above' },
           { kind: 'v', id: 'row.height', label: 'Height', token: 'rowH + supporting text', y1: 0, y2: rowH, xa: 0, xb: 0, edge: 0, side: 'start' },
           { kind: 'h', id: 'row.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: padX, ya: rowH, yb: rowH, edge: rowH, side: 'below' },
-          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's2', y1: 0, y2: padY, xa: W, xb: W, edge: W, side: 'end' },
+          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's3', y1: 0, y2: padY, xa: W, xb: W, edge: W, side: 'end' },
         ],
       },
       {
@@ -208,7 +208,7 @@ const choiceGroup: Model = {
         frame: words,
         dims: [
           { kind: 'v', id: 'supporting-text.line', label: 'Line height', token: 'bodySmall 14/20', y1: supportY, y2: supportY + 20, xa: tx + supportW, xb: tx + supportW, edge: tx + supportW, side: 'end' },
-          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 's1 / 2', y1: labelY + 24, y2: supportY, xa: tx, xb: tx, edge: tx, side: 'start' },
+          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 'listRowLineGap', y1: labelY + 24, y2: supportY, xa: tx, xb: tx, edge: tx, side: 'start' },
         ],
       },
     ];

@@ -50,14 +50,14 @@ Layout: `[label column (flex 1)] [12 gap] [switch]`.
 ## Sizes / Dimensions
 | Part | Value |
 |---|---|
-| Row min height | `standardTapTarget` 48 (whole row is the hit area) |
-| Row padding | horizontal `padScreen` (comfortable 20; compact 16; spacious 24); vertical `s2` (8) |
+| Row min height | `rowH` (comfortable 56; compact 48; spacious 64), as the other rows are (decision `row-height-switch-menu`); the whole row is the hit area |
+| Row padding | horizontal `padScreen` (comfortable 20; compact 16; spacious 24); `s3` (12) above and below the words. The switch is centred on the row and keeps no room of its own above or below, so a one line row is `rowH` at every density (the 25 track with 12 each side would make 49 at compact) |
 | Gap label column to switch | `s3` (12) |
 | Switch track (outer) | `switchTrackWidth` 42 × `switchTrackHeight` 25, fully rounded (`radius.pill` 999) |
 | Track outline | `s1/4` = 1, drawn as a ring with the fill inside it |
 | Inner track inset | `switchInset − 1` = 1 (so thumb sits 2 from outer edge) |
 | Thumb | `switchThumb` 19 circle (`radius.pill`); travel = 42 − 2·2 − 19 = 19 |
-| Supporting text gap | `s1/2` = 2 under label |
+| Supporting text gap | 1 (`listRowLineGap`) under label (decision `row-two-line-metrics`) |
 | Switch top offset with supporting text | `s1/2` = 2 |
 | Vertical alignment | single-line label: switch and label centered; with supporting text: both top aligned |
 | Loading spinner (thumb) | [`AuraSpinner`](../00-primitives/spinner.md); stroke `s1/2` = 2, thumb padding `s1` (4) so diameter 11 |

@@ -72,6 +72,25 @@ final Specimen specimen = Specimen(
       edge: MeasureEdge.start,
       token: 'spacing.padScreen - spacing.s1',
     ),
+    const SpecimenMeasure.inset(
+      id: 'top-padding',
+      label: 'Padding',
+      part: 'text-column',
+      within: 'option-row',
+      edge: MeasureEdge.top,
+      token: 'spacing.s3',
+      // Where the first row has a second line.
+      variants: <String>['rich'],
+    ),
+    const SpecimenMeasure.gap(
+      id: 'line-gap',
+      label: 'Line gap',
+      from: 'label',
+      to: 'description',
+      axis: Axis.vertical,
+      token: 'spacing.listRowLineGap',
+      variants: <String>['rich'],
+    ),
     const SpecimenMeasure.width(id: 'check-size', label: 'Check', part: 'check', token: 'spacing.s5'),
     const SpecimenMeasure.gap(
       id: 'end-gap',

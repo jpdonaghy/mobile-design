@@ -142,7 +142,8 @@ Widget _deposit({required bool busy}) => AuraFullScreenModal(
   body: <Widget>[
     Builder(
       builder: (BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: context.aura.spacing.s3),
+        // The page keeps 20 above its first block; the note keeps only its own room below.
+        padding: EdgeInsets.only(bottom: context.aura.spacing.s3),
         child: const AuraInlineAlert(message: 'Changes take one pay period to apply.'),
       ),
     ),

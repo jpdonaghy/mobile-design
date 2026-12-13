@@ -49,11 +49,11 @@ Layout: `[indicator] [12 gap] [text column (flex 1)]`.
 | Part | Value |
 |---|---|
 | Row min height | `rowH` (comfortable 56; compact 48; spacious 64) |
-| Row padding | horizontal `padScreen` (20 / 16 / 24; 0 if `contained`); vertical `s2` (8) |
+| Row padding | horizontal `padScreen` (20 / 16 / 24; 0 if `contained`); vertical `s3` (12) |
 | Indicator | `s5 + s1/2` = 22 × 22, border `s1/2` = 2, radius `radius.xs` (6) |
 | Check glyph | `check` icon, size `s3` (12), colour `brand.ink` |
 | Gap indicator to text | `s3` (12) |
-| Supporting text gap | `s1/2` = 2 under label |
+| Supporting text gap | 1 (`listRowLineGap`) under label (decision `row-two-line-metrics`) |
 | Indicator top offset with supporting text | `s1/2` = 2; single-line rows centre the indicator vertically, rows with supporting text top-align |
 | Bottom hairline | 1 px `hairlines.line` (`#DCDFE9` / `#393D50`); never on a standalone `AuraCheckbox` |
 

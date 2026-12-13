@@ -20,6 +20,9 @@ import '../sheet_header/sheet_header.dart';
 
 part 'full_screen_modal_route.dart';
 
+/// The line under the head (full-screen-modal.md, Sizes: header container, 1 px).
+const double _headLineWidth = 1;
+
 /// The question asked before a dirty page closes (full-screen-modal.md, API). Always shown as a
 /// destructive confirm dialog whose confirming answer leaves.
 @immutable
@@ -44,8 +47,8 @@ class AuraFullScreenModalDiscard {
   final String cancelLabel;
 }
 
-/// A page over the whole screen with the sheet header, one scrolling body and an optional footer
-/// pinned at the bottom (full-screen-modal.md).
+/// A page over the whole screen with the sheet header over a line, one scrolling body and an
+/// optional footer pinned at the bottom (full-screen-modal.md).
 ///
 /// Open it with [pushAuraFullScreenModal]. Close, Esc, Back and the back gesture take one path:
 /// with [dirty] and a [discard] question they ask first, and while [busy] they do nothing. Pass
@@ -88,7 +91,8 @@ class AuraFullScreenModal extends StatefulWidget {
   /// safe area.
   final Widget? footer;
 
-  /// The space above the first block; null is none.
+  /// The space between the head's line and the first block; null is `spacing.s5` (20). A value
+  /// of its own, 0 included, wins.
   final double? padTop;
 
   /// Closing would throw away what was entered.
@@ -188,8 +192,20 @@ class _AuraFullScreenModalState extends State<AuraFullScreenModal> {
     // Focus starts on Close when the page opens as a route; drawn in place it takes none.
     final bool opened = ModalRoute.of(context) != null;
 
+    // A line on the head's bottom edge, edge to edge, painted inside it so the head keeps its
+    // height. It stays whether or not the body is scrolled.
     final Widget header = AuraPart.around(
       id: 'header',
+      builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
+        decoration: drawn
+            ? BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: aura.colors.hairlines.line, width: _headLineWidth),
+                ),
+              )
+            : const BoxDecoration(),
+        child: child,
+      ),
       child: Padding(
         padding: EdgeInsetsDirectional.only(
           start: spacing.padScreen,
@@ -219,7 +235,7 @@ class _AuraFullScreenModalState extends State<AuraFullScreenModal> {
         removeBottom: true,
         child: AuraScreen(
           gap: 0,
-          padTop: widget.padTop ?? 0,
+          padTop: widget.padTop ?? spacing.s5,
           padBottom: spacing.s8 + (footer == null ? safe.bottom : 0),
           children: widget.body,
         ),

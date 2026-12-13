@@ -334,24 +334,24 @@ void main() {
         expect(parts.rectOf('indicator'), isNull);
       });
 
-      testWidgets('${density.name}: a row with support and a trailing column', (WidgetTester tester) async {
-        final AuraPartRegistry parts = await _pump(
-          tester,
-          _panel(<AuraSelectOption<String>>[_rich[2]], value: 'personal'),
-          density: density,
-        );
+      testWidgets('${density.name}: rows of two lines and more', (WidgetTester tester) async {
+        // A label and a description: 12 + 24 + 1 + 20 + 12, whatever the density.
+        AuraPartRegistry parts = await _pump(tester, _panel(<AuraSelectOption<String>>[_rich[3]]), density: density);
+        expect(parts['option-row'].height, 69, reason: 's3, label, listRowLineGap, description, s3');
+
+        parts = await _pump(tester, _panel(<AuraSelectOption<String>>[_rich[2]], value: 'personal'), density: density);
         final Rect row = parts['option-row'], check = parts['check'], label = parts['label'];
         final Rect text = parts['text-column'], trailing = parts['trailing-column'];
-        expect(text.top - row.top, 8, reason: 'vertical padding s2');
-        expect(row.bottom - text.bottom, 8, reason: 'vertical padding s2');
-        expect(check.top - label.top, 2, reason: 'on the first line: s1/2');
+        expect(text.top - row.top, 12, reason: 'vertical padding s3');
+        expect(row.bottom - text.bottom, 12, reason: 'vertical padding s3');
+        expect(check.top - label.top, 2, reason: 'centred on the first line');
         expect(trailing.top, text.top, reason: 'top-aligned');
         expect(trailing.left - text.right, 12, reason: 's3');
         expect(check.left - trailing.right, 12, reason: 's3');
-        expect(parts['description'].top - label.bottom, 2, reason: 's1/2');
-        expect(parts['supporting-line'].top - parts['description'].bottom, 2, reason: 's1/2');
+        expect(parts['description'].top - label.bottom, 1, reason: 'listRowLineGap');
+        expect(parts['supporting-line'].top - parts['description'].bottom, 1, reason: 'listRowLineGap');
         expect(parts['trailing'].right, trailing.right, reason: 'end-aligned');
-        expect(parts['trailing-label'].top, parts['trailing'].bottom);
+        expect(parts['trailing-label'].top - parts['trailing'].bottom, 1, reason: 'listRowLineGap');
       });
 
       testWidgets('${density.name}: choosing a row moves nothing', (WidgetTester tester) async {
@@ -433,7 +433,7 @@ void main() {
     final AuraPartRegistry parts = await _pump(tester, _panel(_rich, value: 'vacation', width: 360), textScale: 2);
     expect(tester.takeException(), isNull);
     final Rect row = parts['option-row'], text = parts['text-column'], trailing = parts['trailing-column'];
-    expect(row.height, text.height + 16, reason: 'the row grows with its text');
+    expect(row.height, text.height + 24, reason: 'the row grows with its text, s3 above and below');
     expect(trailing.right, lessThanOrEqualTo(row.right - 28));
     expect(trailing.left - text.right, greaterThanOrEqualTo(12));
     // The check stays on the first line as it grows: (48 - 20) / 2.

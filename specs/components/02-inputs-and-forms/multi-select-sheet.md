@@ -58,7 +58,7 @@ Discovery controls (search and filters) are shown only when `options.length > se
 | Search to chips gap | `s3` (12) |
 | Failure banner to discovery gap | `s3` (12) |
 | Filter chips | `AuraChip`, in a wrapping flow, 8 (`s2`) apart in a row. Rows of pills are `s3` (12) apart: the chips' 44 tall tap areas touch, so the run spacing is 0 (decision `chip-row-gap`). Active = `filters[index]` selected; keyboard focus draws the canonical ring (pill, outside, 2 px gap, paint only) |
-| Select all row | First in the scrolling body. Min height 48 (`standardTapTarget`), horizontal padding `padScreen` (20), a 1 px `hairlines.line` on its bottom edge, inside the 48, across the padded width (decision `multi-select-select-all`). It is the one line in the list besides the applied divider |
+| Select all row | First in the scrolling body. Min height `rowH` (comfortable 56; compact 48; spacious 64), as the rows under it (decision `row-height-switch-menu`), horizontal padding `padScreen` (20), a 1 px `hairlines.line` on its bottom edge, inside the row, across the padded width (decision `multi-select-select-all`). It is the one line in the list besides the applied divider |
 | Select all checkbox | The rows' checkbox (22 x 22), at the same distance from the start as theirs, so it stands in their column. Off, a dash, or a check (see States). The dash is 10 x 2 (`s2 + s1/2` by `s1/2`), centred, `selection.onIndicator` on a `selection.indicator` box |
 | Select all label | `label` 16/24 · 500, `ink.primary`; `s3` (12) after the checkbox, so it starts where the rows' labels start. One line, ellipsis |
 | Count | `metadata` strong 12/16 · 500 with proportional figures (it is a phrase: tabular figures would widen its space), `ink.secondary` (`#26293D` / `#DCDFE9`); `s2` (8) after the label, centred on the row. One line |
@@ -66,14 +66,14 @@ Discovery controls (search and filters) are shown only when `options.length > se
 | Clear | Drawn as an `AuraTextButton`, `brand` emphasis, with keyboard focus added; at the logical end, centred on the row; at least `s2` (8) from the count, which gives way first (ellipsis). Keyboard focus draws the canonical ring (`radius.sm` + 2, outside, 2 px gap, paint only) |
 | Applied divider | 1 px `hairlines.lineStrong` (`#C1C5D0` / `#494F60`) across the padded width, `s2` (8) above and below it, between the applied rows and the rest |
 | Row min height | `rowH` (comfortable 56; compact 48; spacious 64) |
-| Row padding | horizontal `padScreen` (20), vertical `s2` (8) |
+| Row padding | horizontal `padScreen` (20), vertical `s3` (12) (decision `row-two-line-metrics`) |
 | Row divider | none. A row carries no line: its checkbox marks it (decision `multi-select-row-line`) |
 | Checkbox | [AuraSelectionMark](../00-primitives/selection-mark.md)`.box`: 22 x 22 (`s5 + s1/2`), radius `radius.xs` (soft 6; sharp 2), border 2; check glyph 12 (`s3`) |
 | Checkbox place | Centred on the label when it is alone; at the top, dropped by `s1/2` (2), when description or supporting lines follow |
 | Checkbox to text gap | `s3` (12) |
 | Row label | `label` 16/24 · 500 |
-| Description and supporting lines | `bodySmall` 14/20 · 400; each after a 2 (`s1/2`) gap; description first |
-| Trailing | `title` 20/24 · 500, in the label's colour for each state (single line, end-aligned) with optional trailingLabel below in `bodySmall` 14/20 after a 2 gap; 12 (`s3`) from the text column; column is vertically centered with the row |
+| Description and supporting lines | `bodySmall` 14/20 · 400; each 1 (`listRowLineGap`) under the line before it; description first |
+| Trailing | `title` 20/24 · 500, in the label's colour for each state (single line, end-aligned) with optional trailingLabel below in `bodySmall` 14/20, 1 (`listRowLineGap`) under it; 12 (`s3`) from the text column; column is vertically centered with the row |
 | Empty results | `AuraBanner`, neutral tone, no icon, title = `emptyResultsLabel`, horizontal padding `padScreen` |
 | Hint | `bodySmall` 14/20 · 400, `ink.secondary`; in the footer above the commit button, `s2` (8) between them. Only while the draft is empty and `emptySelectionHint` is given |
 | Commit button | `AuraButton`, primary, `full`, label from `commitLabelBuilder(draftCount)`; keyboard focus draws the canonical ring (`radius.md` + 2, outside, 2 px gap, paint only; no padding is added or animated) |

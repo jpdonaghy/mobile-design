@@ -27,14 +27,14 @@ const switchRow: Model = {
     const on = state === 'on' || state === 'loading';
     const W = 328;
     const padX = 20;
-    const padY = 8;
+    const padY = 12;
     const labelText = 'Payday alerts';
     const supportText = 'A note the morning you are paid.';
     const labelW = env.text(labelText, 16, 400);
     const supportW = env.text(supportText, 14, 400);
     const labelY = padY;
-    const supportY = labelY + 24 + 2;
-    const H = padY + 24 + 2 + 20 + padY;
+    const supportY = labelY + 24 + 1;
+    const H = padY + 24 + 1 + 20 + padY;
     const trackW = 42;
     const trackH = 25;
     const tx = W - padX - trackW;
@@ -62,9 +62,9 @@ const switchRow: Model = {
         context: ['label', 'supporting-text', 'track-outline', 'track-fill', 'thumb'],
         dims: [
           { kind: 'h', id: 'row.width', label: 'Width', x1: 0, x2: W, ya: 0, yb: 0, edge: 0, side: 'above' },
-          { kind: 'v', id: 'row.height', label: 'Height', token: 'at least 48', y1: 0, y2: H, xa: 0, xb: 0, edge: 0, side: 'start' },
+          { kind: 'v', id: 'row.height', label: 'Height', token: 'at least rowH', y1: 0, y2: H, xa: 0, xb: 0, edge: 0, side: 'start' },
           { kind: 'h', id: 'row.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: padX, ya: H, yb: labelY + 24, edge: H, side: 'below' },
-          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's2', y1: 0, y2: padY, xa: W, xb: tx + trackW, edge: W, side: 'end' },
+          { kind: 'v', id: 'row.padTop', label: 'Top padding', token: 's3', y1: 0, y2: padY, xa: W, xb: tx + trackW, edge: W, side: 'end' },
         ],
       },
       {
@@ -100,7 +100,7 @@ const switchRow: Model = {
         context: ['label'],
         dims: [
           { kind: 'v', id: 'supporting-text.line', label: 'Line height', token: 'bodySmall 14/20', y1: supportY, y2: supportY + 20, xa: padX, xb: padX, edge: padX, side: 'start' },
-          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 's1 / 2', y1: labelY + 24, y2: supportY, xa: padX + labelW, xb: padX + supportW, edge: padX + supportW, side: 'end' },
+          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 'listRowLineGap', y1: labelY + 24, y2: supportY, xa: padX + labelW, xb: padX + supportW, edge: padX + supportW, side: 'end' },
           { kind: 'h', id: 'supporting-text.inset', label: 'Inset', token: 'padScreen', x1: 0, x2: padX, ya: supportY + 20, yb: supportY + 20, edge: supportY + 20, side: 'below' },
         ],
       },

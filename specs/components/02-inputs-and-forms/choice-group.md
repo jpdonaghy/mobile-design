@@ -49,7 +49,7 @@ Layout per row: `[radio] [12 gap] [text column]`.
 Same row as [AuraCheckbox](./checkbox.md) except the indicator, which is [AuraSelectionMark](../00-primitives/selection-mark.md)`.radio`:
 | Part | Value |
 |---|---|
-| Row | min height `rowH` (56 / 48 / 64); padding horizontal `padScreen` (20 / 16 / 24, or 0 when `contained`), vertical `s2` (8); gap `s3` 12 |
+| Row | min height `rowH` (56 / 48 / 64); padding horizontal `padScreen` (20 / 16 / 24, or 0 when `contained`), vertical `s3` (12); gap `s3` 12; supporting text 1 (`listRowLineGap`) under the label (decision `row-two-line-metrics`) |
 | Radio | 22 × 22 circle (`radius.pill`), border `s1/2` = 2 |
 | Radio dot | `s3` = 12 circle when selected, 0 when not (decision `radio-dot`) |
 | Hairline | 1 px `hairlines.line` (`#DCDFE9` / `#393D50`) below every row except the last |

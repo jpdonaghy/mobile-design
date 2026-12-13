@@ -3,11 +3,17 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/aura_theme.dart';
+import '../../theme/aura_theme_data.dart';
 import 'focus_and_keyboard.dart';
 
 /// The row's box has the corners of `radius.md` less this (focus-and-keyboard.md, Rows: The
 /// row's box).
 const double _boxCornerCut = 6;
+
+/// The row's box is never rounder than this, whatever the radius scale: on the round scale,
+/// where buttons and fields are fully round, a row is not (focus-and-keyboard.md, Rows: The
+/// row's box, "never over 8"; decision `row-box-pill-corners`).
+const double _mostBoxCorner = 8;
 
 /// The focus look of a row (focus-and-keyboard.md, Rows): the canonical ring round the row's box.
 ///
@@ -51,8 +57,14 @@ class AuraRowFocus extends StatelessWidget {
   /// [contained] gives; a negative side lies outside the row.
   final EdgeInsetsDirectional? box;
 
-  /// The box's corners; the ring's are these plus its gap. Null: `radius.md - 6`, never under 0.
+  /// The box's corners; the ring's are these plus its gap. Null: [boxCornerOf].
   final BorderRadiusGeometry? borderRadius;
+
+  /// The corner of a row's box: `radius.md - 6`, never under 0 and never over 8 (soft 8, sharp
+  /// 0, round 8). Whatever draws on the box itself (a chosen fill, a press wash) takes it from
+  /// here, so the ring and the box agree.
+  static double boxCornerOf(AuraThemeData aura) =>
+      math.min(_mostBoxCorner, math.max(0, aura.radii.md - _boxCornerCut));
 
   @override
   Widget build(BuildContext context) {
@@ -78,8 +90,7 @@ class AuraRowFocus extends StatelessWidget {
             child: ExcludeSemantics(
               child: AuraFocusRing(
                 visible: visible,
-                borderRadius:
-                    borderRadius ?? BorderRadius.circular(math.max(0, aura.radii.md - _boxCornerCut)),
+                borderRadius: borderRadius ?? BorderRadius.circular(boxCornerOf(aura)),
                 child: const SizedBox.expand(),
               ),
             ),

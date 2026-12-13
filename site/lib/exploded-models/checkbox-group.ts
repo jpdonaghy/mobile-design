@@ -45,7 +45,7 @@ const checkboxGroup: Model = {
     const box = 22;
     const gapX = 12;
     const rowH = 56;
-    const textRowH = 8 + 24 + 2 + 20 + 8;
+    const textRowH = 12 + 24 + 1 + 20 + 12;
     const line = 1;
     const bx = padX;
     const tx = bx + box + gapX;
@@ -62,14 +62,14 @@ const checkboxGroup: Model = {
     });
     const rowsH = y;
     const withNote = (i: number) => f.text && i < 2;
-    const labelY = (i: number) => tops[i]! + (withNote(i) ? 8 : 16);
-    const boxY = (i: number) => tops[i]! + (withNote(i) ? 10 : 17);
+    const labelY = (i: number) => tops[i]! + (withNote(i) ? 12 : 16);
+    const boxY = (i: number) => tops[i]! + (withNote(i) ? 14 : 17);
     const hairY = (i: number) => tops[i]! + hs[i]!;
     const labelWs = REASONS.map((t) => env.text(t, 16, 500));
     const labelMax = Math.max(...labelWs);
 
     // The supporting lines stand where they do in the 'with text' state, in every state.
-    const notesAt = [34, textRowH + line + 34];
+    const notesAt = [37, textRowH + line + 37];
     const noteWs = NOTES.slice(0, 2).map((t) => env.text(t!, 14, 400));
     const noteMax = Math.max(...noteWs);
     const messageY = 227 + 4;
@@ -169,6 +169,7 @@ const checkboxGroup: Model = {
           { kind: 'v', id: 'rows.height', label: 'Height', y1: 0, y2: rowsH, xa: W, xb: W, edge: W, side: 'end' },
           { kind: 'v', id: 'rows.row', label: 'Row height', token: 'rowH', y1: 0, y2: hs[0]!, xa: 0, xb: 0, edge: 0, side: 'start' },
           { kind: 'h', id: 'rows.pad', label: 'Side padding', token: 'padScreen', x1: 0, x2: padX, ya: rowsH, yb: rowsH, edge: rowsH, side: 'below' },
+          ...(f.text ? [{ kind: 'v' as const, id: 'rows.padTop', label: 'Top padding', token: 's3', y1: 0, y2: 12, xa: W, xb: W, edge: W, side: 'end' as const }] : []),
         ],
       },
       {
@@ -238,6 +239,7 @@ const checkboxGroup: Model = {
         frame: { x: 0, y: 0, w: tx + noteMax + 24, h: textRowH },
         dims: [
           { kind: 'v', id: 'supporting-text.line', label: 'Line height', token: 'bodySmall 14/20', y1: notesAt[0]!, y2: notesAt[0]! + 20, xa: tx + noteWs[0]!, xb: tx + noteWs[0]!, edge: tx + noteWs[0]!, side: 'end' },
+          { kind: 'v', id: 'supporting-text.gap', label: 'Gap', token: 'listRowLineGap', y1: labelY(0) + 24, y2: notesAt[0]!, xa: tx, xb: tx, edge: tx, side: 'start' },
         ],
       },
       {

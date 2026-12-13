@@ -59,12 +59,7 @@ final Specimen specimen = Specimen(
       // The chosen row is the first one only where the menu is drawn in place.
       variants: _held,
     ),
-    const SpecimenMeasure.height(
-      id: 'row-height',
-      label: 'Row height',
-      part: 'row',
-      token: 'affordance.standardTapTarget',
-    ),
+    const SpecimenMeasure.height(id: 'row-height', label: 'Row height', part: 'row', token: 'spacing.rowH'),
     const SpecimenMeasure.inset(
       id: 'side-padding',
       label: 'Side padding',
@@ -114,8 +109,9 @@ const double _mostCorner = 14;
 /// The width the field is shown at, as a field in a sheet on a phone.
 const double _width = 320;
 
-/// The live box: the field at the top, with room under it for its menu.
-const double _liveHeight = 300;
+/// The live box: the field at the top, with room under it for its menu of four rows at every
+/// density (the field, 6, and four rows of `rowH` with 6 above and below: 352 when spacious).
+const double _liveHeight = 360;
 
 enum _Sort { soonest, latest, mostHours, fewestHours, nameUp, nameDown, newest, oldest, nearest }
 

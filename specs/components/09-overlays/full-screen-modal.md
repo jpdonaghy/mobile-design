@@ -32,8 +32,8 @@ A page that slides up over the whole screen, navigation bar included. It has the
 
 ## Anatomy
 1. **Page**: opaque full-screen, fill `surfaces.paper`.
-2. **Header**: `AuraSheetHeader` (title, optional subtitle, optional badge; circular Close at the end edge).
-3. **Body**: one vertically scrolling column of blocks. A whole part; what the caller puts in it keeps its own part names.
+2. **Header**: `AuraSheetHeader` (title, optional subtitle, optional badge; circular Close at the end edge), over a 1 px line on its bottom edge.
+3. **Body**: one vertically scrolling column of blocks, the first 20 under the head's line. A block keeps no air of its own above it when it comes first. A whole part; what the caller puts in it keeps its own part names.
 4. **Footer** (optional): pinned below the body, an [AuraPageFooter](../07-layout-and-containers/page-footer.md). A whole part; what the caller puts in it keeps its own part names.
 
 Part ids, back to front: `page`, `header`, `title`, `subtitle`, `status-badge`, `close`, `body`, `footer`.
@@ -43,9 +43,9 @@ Part ids, back to front: `page`, `header`, `title`, `subtitle`, `status-badge`, 
 | Part | Value |
 |---|---|
 | Page fill | `surfaces.paper` (light `#F8F9FB` / dark `#13151D`) |
-| Header container | top safe area respected; start/end `padScreen` (comfortable 20; compact 16; spacious 24); top `s3` (12); bottom `s3` (12) |
+| Header container | top safe area respected; start/end `padScreen` (comfortable 20; compact 16; spacious 24); top `s3` (12); bottom `s3` (12). A 1 px `hairlines.line` (`#DCDFE9` / `#393D50`) on its bottom edge, from edge to edge, painted inside it so it adds no height (decision `full-screen-head-line`) |
 | Header content | per [AuraSheetHeader](sheet-header.md): title `sheetTitle` 24/28 · 700; subtitle `body` 16/24 `ink.secondary`; optional badge (dot, `sm`); Close, a filled 44 circle. No kicker, action or required label |
-| Body | single scroller (`AuraScreen`), gap between blocks 0 (blocks space themselves), top padding `padTop` (default 0), bottom padding `s8` (40) |
+| Body | single scroller (`AuraScreen`), gap between blocks 0 (blocks space themselves), top padding `padTop` (default `s5`, 20, under the head's line), bottom padding `s8` (40) |
 | Body horizontal gutter | each block is padded start/end `padScreen` unless it is a full-bleed block |
 | Safe area | top edge handled by the header; with no footer the body's bottom safe area applies; with a footer the body drops it and the footer owns it |
 | Footer | placed as given, full width, below the body, not scrolled |
@@ -96,7 +96,7 @@ Reduced motion: no slide; the page fades in over `durReveal` 160 ms (first 160/3
 | `closeSemanticLabel` | String | required, non-empty | Spoken label of Close. |
 | `body` | List<Widget> | required | Body blocks in one scroller. |
 | `footer` | Widget? | null | Pinned below the body, usually a page footer. |
-| `padTop` | double? | null (0) | Space above the first body block. |
+| `padTop` | double? | null (`s5`, 20) | Space between the head's line and the first body block. |
 | `dirty` | bool | false | Closing would discard input. |
 | `discard` | AuraFullScreenModalDiscard? | null | Question asked before closing while dirty. |
 | `busy` | bool | false | Something in flight: no closing. |

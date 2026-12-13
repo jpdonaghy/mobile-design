@@ -55,7 +55,7 @@ AuraFullScreenModal _deposit() => AuraFullScreenModal(
   body: <Widget>[
     Builder(
       builder: (BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: context.aura.spacing.s3),
+        padding: EdgeInsets.only(bottom: context.aura.spacing.s3),
         child: const AuraInlineAlert(message: 'Changes take one pay period to apply.'),
       ),
     ),
@@ -211,10 +211,10 @@ void main() {
         expect(footer.top, body.bottom);
         expect(footer.bottom, page.bottom);
         expect(footer.width, page.width);
-        // Blocks: none above the first, no gap between, a gutter unless full bleed.
+        // Blocks: the first 20 under the head's line, no gap between, a gutter unless full bleed.
         final Rect first = tester.getRect(find.byKey(_first)), second = tester.getRect(find.byKey(_second));
         final Rect wide = tester.getRect(find.byKey(_wide));
-        expect(first.top, body.top);
+        expect(first.top - header.bottom, 20);
         expect(second.top, first.bottom);
         expect(first.left - body.left, spacing.padScreen);
         expect(body.right - first.right, spacing.padScreen);

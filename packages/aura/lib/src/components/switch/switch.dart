@@ -8,9 +8,8 @@ import '../pressable/pressable.dart';
 import 'switch_glass.dart';
 import 'switch_track.dart';
 
-/// The gap under the label before the supporting text, and the switch's drop beside it
-/// (switch.md, Sizes / Dimensions: `s1/2`).
-const double _supportGap = 2;
+/// The indicator's drop when supporting text shows (switch.md, Sizes / Dimensions: `s1/2`).
+const double _indicatorDrop = 2;
 
 /// How the label is set (switch.md, Variants).
 enum AuraSwitchLabelRole {
@@ -89,7 +88,7 @@ class AuraSwitch extends StatelessWidget {
           child: Text(label, style: role(color: enabled ? colors.ink.primary : colors.ink.quaternary)),
         ),
         if (hasSupport) ...<Widget>[
-          SizedBox(height: _supportGap),
+          SizedBox(height: spacing.listRowLineGap),
           AuraPart(
             id: 'supporting-text',
             child: Text(support, style: aura.typography.bodySmall(color: colors.ink.secondary)),
@@ -105,7 +104,7 @@ class AuraSwitch extends StatelessWidget {
         View.of(context).platformDispatcher.accessibilityFeatures.disableAnimations;
     final bool lens = enabled && !still && AuraGlass.of(context).lenses;
     final Widget track = Padding(
-      padding: EdgeInsetsDirectional.only(top: hasSupport ? _supportGap : 0),
+      padding: EdgeInsetsDirectional.only(top: hasSupport ? spacing.s3 + _indicatorDrop : 0),
       child: lens
           ? SwitchGlassTrack(value: value, onChanged: change)
           : SwitchTrack(value: value, look: look, loading: loading),
@@ -114,7 +113,13 @@ class AuraSwitch extends StatelessWidget {
     final Widget row = Row(
       crossAxisAlignment: hasSupport ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: <Widget>[
-        Expanded(child: labelColumn),
+        // The 12 above and below is room for the words only (switch.md, Sizes / Dimensions).
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: spacing.s3),
+            child: labelColumn,
+          ),
+        ),
         SizedBox(width: spacing.s3),
         track,
       ],
@@ -141,10 +146,7 @@ class AuraSwitch extends StatelessWidget {
           focusBuilder: (BuildContext context, bool focusVisible, Widget child) =>
               AuraRowFocus(visible: focusVisible, child: _RowBox(child: child)),
           child: Padding(
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: spacing.padScreen,
-              vertical: spacing.s2,
-            ),
+            padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen),
             child: row,
           ),
         ),
@@ -153,7 +155,7 @@ class AuraSwitch extends StatelessWidget {
   }
 }
 
-/// The row's height: at least the tap target tall, content centred.
+/// The row's height: at least `rowH` tall, content centred.
 class _RowBox extends StatelessWidget {
   const _RowBox({required this.child});
 
@@ -162,7 +164,7 @@ class _RowBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: context.aura.affordance.standardTapTarget),
+      constraints: BoxConstraints(minHeight: context.aura.spacing.rowH),
       child: Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: child),
     );
   }

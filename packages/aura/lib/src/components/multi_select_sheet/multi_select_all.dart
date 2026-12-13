@@ -55,14 +55,15 @@ class MultiSelectAllRow extends StatelessWidget {
     final Color quiet = off ? colors.ink.quaternary : colors.ink.secondary;
     final BorderRadius corners = BorderRadius.circular(aura.radii.sm);
     final double box = AuraSelectionMark.sideOf(aura);
-    final double height = aura.affordance.standardTapTarget;
+    // As tall as the rows under it (decision `row-height-switch-menu`).
+    final double height = spacing.rowH;
 
     final Widget target = LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         // The label keeps its width while it can; the count gives way first.
         final double labelMax = math.max(0, constraints.maxWidth - box - spacing.s3 - spacing.s2);
-        // Padded as Clear's text is: the tap floor makes the target the whole row tall, and
-        // the ring round the padded box stays inside the row, level with Clear's.
+        // Padded as Clear's text is: the tap floor makes the target at least 48 tall, centred
+        // on the row, and the ring round the padded box stays inside the row, level with Clear's.
         final Widget content = Padding(
           padding: EdgeInsets.symmetric(vertical: spacing.s1),
           child: Row(
