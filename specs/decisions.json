@@ -3778,7 +3778,7 @@
     },
     {
       "id": "multi-select-open-height",
-      "status": "open",
+      "status": "decided",
       "batch": 23,
       "topic": "Multi select sheet",
       "components": [
@@ -3801,13 +3801,13 @@
       "suggest": "fit",
       "reason": "At 68%, a sheet with search and filters shows one row on this phone, and nothing says the list goes on. The reference draws a sheet as tall as what is in it, up to 90% of the screen. Such a sheet has one height: a pull down closes it.",
       "folds": [],
-      "pick": null,
+      "pick": "fit",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "choice-picker-arrows",
-      "status": "open",
+      "status": "decided",
       "batch": 23,
       "topic": "Choice picker",
       "components": [
@@ -3829,13 +3829,13 @@
       "suggest": "arrows",
       "reason": "People pick one here, as in the choice group, so the keys then work the same in both.",
       "folds": [],
-      "pick": null,
+      "pick": "arrows",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "page-rows-under-head",
-      "status": "open",
+      "status": "decided",
       "batch": 23,
       "topic": "Full screen page",
       "components": [
@@ -3857,13 +3857,13 @@
       "suggest": "flush",
       "reason": "Every row then has the same room above its words as below, and the head's line is the first row's top.",
       "folds": [],
-      "pick": null,
+      "pick": "flush",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "step-upcoming-segment",
-      "status": "open",
+      "status": "decided",
       "batch": 23,
       "topic": "Step indicator",
       "components": [
@@ -3885,13 +3885,13 @@
       "suggest": "outline",
       "reason": "A step not started is then empty and the others are filled, so shape tells them apart as well as shade.",
       "folds": [],
-      "pick": null,
+      "pick": "outline",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "step-label-size",
-      "status": "open",
+      "status": "decided",
       "batch": 23,
       "topic": "Step indicator",
       "components": [
@@ -3913,9 +3913,9 @@
       "suggest": "small",
       "reason": "The step's name is the title. The count stays small over it, as the reference draws it.",
       "folds": [],
-      "pick": null,
+      "pick": "kicker",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     }
   ]
 }
