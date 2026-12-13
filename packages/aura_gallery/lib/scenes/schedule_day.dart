@@ -9,8 +9,8 @@ import '../src/stage.dart';
 import 'schedule.dart' show SchedulePage;
 
 /// The Schedule feature, one day opened: the week's page with a sheet over it for Friday's
-/// shift, in its segments. The work comes first, with its hours, when it starts and ends, and
-/// where its hours are charged; then the meal and the break.
+/// shift: its hours, and its day as steps from in to out with the meal and the break on the
+/// way; under it, in a card of their own, where its hours are charged.
 final Scene scene = Scene(
   id: 'schedule-day',
   name: 'Schedule, a day',
@@ -51,7 +51,7 @@ class ScheduleDaySheet extends StatelessWidget {
     final Widget shift = _Shift(slotted: slotted);
     return AuraSheet(
       head: slotted ? const SceneSlot(id: 'head', child: head) : head,
-      // As tall as the shift's segments, so the last of them shows.
+      // As tall as the shift and its allocation, so both show.
       fitContent: true,
       // A sheet's body runs edge to edge, so the cards keep the screen's own gutters.
       body: <Widget>[
@@ -62,8 +62,7 @@ class ScheduleDaySheet extends StatelessWidget {
             spacing: aura.spacing.s3,
             children: <Widget>[
               slotted ? SceneSlot(id: 'shift', child: shift) : shift,
-              const AuraCard(child: _Segment(name: 'Meal', times: '12:00 PM – 12:30 PM', hours: '0:30')),
-              const AuraCard(child: _Segment(name: 'Break', times: '2:30 PM – 2:45 PM', hours: '0:15')),
+              AuraCard(child: _Allocation(slotted: slotted)),
             ],
           ),
         ),
@@ -72,38 +71,35 @@ class ScheduleDaySheet extends StatelessWidget {
   }
 }
 
-/// What every segment of a shift leads with: its name, then its times and how long it is.
-class _Segment extends StatelessWidget {
-  const _Segment({required this.name, required this.times, required this.hours});
+void _none() {}
 
-  final String name;
-  final String times;
-  final String hours;
+/// Where the shift's hours are charged: a name and its value to the line, under their title.
+class _Allocation extends StatelessWidget {
+  const _Allocation({required this.slotted});
+
+  final bool slotted;
 
   @override
   Widget build(BuildContext context) {
     final AuraThemeData aura = context.aura;
+    const Widget location = AuraDefinitionRow(term: 'Location', value: 'North depot', contained: true);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: aura.spacing.s1,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(name, style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(times, style: aura.typography.body(color: aura.colors.ink.secondary)),
-            ),
-            Text('$hours hours', style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
-          ],
+        Text('Labor allocation', style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
+        slotted ? const SceneSlot(id: 'location', child: location) : location,
+        // The last row keeps room under its words for a line it does not draw. The card's own
+        // padding is the room there, so the row gives that much back.
+        _Foot(
+          by: aura.spacing.s3,
+          child: const AuraDefinitionRow(term: 'Department', value: 'Delivery', contained: true, last: true),
         ),
       ],
     );
   }
 }
 
-void _none() {}
-
-/// The work: what it is, its hours, its three times as steps, and where the hours are charged.
+/// The shift: what it is, its hours, and its day as steps, the meal and the break among them.
 class _Shift extends StatelessWidget {
   const _Shift({required this.slotted});
 
@@ -120,32 +116,34 @@ class _Shift extends StatelessWidget {
       steps: <AuraStep>[
         AuraStep(label: 'In', status: '9:00 AM'),
         AuraStep(label: 'Now', status: '9:02 AM'),
+        AuraStep(label: 'Meal 30m', status: '12:00 – 12:30 PM'),
+        AuraStep(label: 'Break 15m', status: '2:30 – 2:45 PM'),
         AuraStep(label: 'Out', status: '4:00 PM'),
       ],
     );
-    const Widget location = AuraDefinitionRow(term: 'Location', value: 'North depot', contained: true);
     return AuraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: aura.spacing.s3,
         children: <Widget>[
-          const _Segment(name: 'Delivery route', times: '9:00 AM – 4:00 PM', hours: '7:00'),
-          // In, now and out: the shift as three steps, with the one it has reached as current.
-          slotted ? const SceneSlot(id: 'times', child: times) : times,
-          // Where the work's hours are charged, a name and its value to the line.
           Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: aura.spacing.s1,
             children: <Widget>[
-              const AuraKicker(text: 'Labor allocation'),
-              slotted ? const SceneSlot(id: 'location', child: location) : location,
-              // The last row keeps room under its words for a line it does not draw. The card's
-              // own padding is the room there, so the row gives that much back.
-              _Foot(
-                by: aura.spacing.s3,
-                child: const AuraDefinitionRow(term: 'Department', value: 'Delivery', contained: true, last: true),
+              Text('Delivery route', style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text('9:00 AM – 4:00 PM', style: aura.typography.body(color: aura.colors.ink.secondary)),
+                  ),
+                  Text('7:00 hours', style: aura.typography.bodyStrong(color: aura.colors.ink.primary)),
+                ],
               ),
             ],
           ),
+          // The day as steps, with the one it has reached as current: in, now, the meal, the
+          // break and out.
+          slotted ? const SceneSlot(id: 'times', child: times) : times,
         ],
       ),
     );
