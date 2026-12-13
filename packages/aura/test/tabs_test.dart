@@ -435,42 +435,52 @@ void main() {
 
     String? focused(WidgetTester tester) => FocusManager.instance.primaryFocus?.debugLabel?.split(' ').last;
 
-    testWidgets('Tab enters on the chosen section; arrows move focus without choosing', (tester) async {
+    testWidgets('arrows, Home and End choose the tab they land on and go round', (tester) async {
       final List<String> asked = await focusIn(tester);
-      expect(focused(tester), 'documents');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
-      expect(focused(tester), 'team');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await tester.pumpAndSettle();
-      expect(focused(tester), 'activity');
-      expect(asked, isEmpty, reason: 'focus never chooses');
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(asked, <String>['activity']);
-    });
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
 
-    testWidgets('Home and End go to the ends and the arrows stop there', (tester) async {
-      await focusIn(tester);
-      await tester.sendKeyEvent(LogicalKeyboardKey.end);
-      await tester.pumpAndSettle();
+      expect(focused(tester), 'documents');
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(focused(tester), 'team');
+      expect(asked, <String>['team']);
+      // The caller declined (the value is still documents): focus stays on the tab asked for
+      // and the keys go on from there.
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(focused(tester), 'billing');
+      await press(LogicalKeyboardKey.end);
       expect(focused(tester), 'settings');
       expect(_position(tester).pixels, _position(tester).maxScrollExtent, reason: 'focus reveals the tab');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
-      expect(focused(tester), 'settings', reason: 'no wrap');
-      await tester.sendKeyEvent(LogicalKeyboardKey.home);
-      await tester.pumpAndSettle();
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(focused(tester), 'overview', reason: 'past the last goes round');
+      await press(LogicalKeyboardKey.arrowLeft);
+      expect(focused(tester), 'settings');
+      await press(LogicalKeyboardKey.home);
       expect(focused(tester), 'overview');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      expect(focused(tester), 'overview');
+      expect(asked, <String>['team', 'billing', 'settings', 'overview', 'settings', 'overview']);
+
+      // A key that lands on the chosen tab calls nothing.
+      asked.clear();
+      await press(LogicalKeyboardKey.arrowRight);
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(focused(tester), 'documents');
+      expect(asked, <String>['activity'], reason: 'documents is the chosen tab');
+
+      // Up and Down are the page's: they reach its own key handling and choose nothing.
+      asked.clear();
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(asked, isEmpty);
+      expect(focused(tester), isNot(anyOf('documents', 'activity', 'team')));
     });
 
-    testWidgets('right to left: Left moves to the next section', (tester) async {
-      await focusIn(tester, direction: TextDirection.rtl);
+    testWidgets('right to left: Left chooses the next section', (tester) async {
+      final List<String> asked = await focusIn(tester, direction: TextDirection.rtl);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
       expect(focused(tester), 'team');
+      expect(asked, <String>['team']);
     });
 
     testWidgets('the group is one tab stop: Tab leaves it', (tester) async {

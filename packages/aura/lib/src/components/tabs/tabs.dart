@@ -178,8 +178,9 @@ class _AuraTabsState extends State<AuraTabs> {
     }
   }
 
-  // Left and Right move focus in visual order, Home and End to the ends; none of them selects,
-  // and none leaves the group (focus-and-keyboard.md, Arrow keys inside groups).
+  // Left and Right (in visual order), Home and End move focus to a tab and choose it; a step
+  // past an end goes round (focus-and-keyboard.md, Arrow keys inside groups). Up and Down stay
+  // the page's.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final String? focused = _focusedId;
@@ -190,9 +191,18 @@ class _AuraTabsState extends State<AuraTabs> {
       direction: Directionality.of(context),
     );
     if (move == null) return KeyEventResult.ignored;
-    // It stops at the ends, and the key is still the tabs'.
-    final int? target = auraGroupTarget(from: _indexOf(focused), move: move, count: widget.items.length);
-    if (target != null) _nodeFor(widget.items[target].id).requestFocus();
+    final int? target = auraGroupTarget(
+      from: _indexOf(focused),
+      move: move,
+      count: widget.items.length,
+      wrap: true,
+    );
+    if (target != null) {
+      final String id = widget.items[target].id;
+      _nodeFor(id).requestFocus();
+      // Through the path a tap uses: the chosen tab asks for nothing.
+      _activate(id);
+    }
     return KeyEventResult.handled;
   }
 

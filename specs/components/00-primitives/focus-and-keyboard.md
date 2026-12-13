@@ -111,7 +111,7 @@ A group the arrow keys move through is one Tab stop, and Tab leaves it. One func
 | `AuraBinaryChoice` | The key toward the start chooses the first answer, the key toward the end the second. Enter or Space clears the answer, as a tap on it does | Stops | The first and the second answer |
 | `AuraRating` | One star more or less | Stops | None and all of them |
 | `AuraRangePicker` | Moves the handle that has focus one stop. Each handle is a Tab stop | Stops. A handle does not pass the other | The ends of that handle's reach |
-| `AuraTabs` | Left and Right (swapped in right-to-left) move focus only; Enter or Space chooses; the focused tab scrolls to the centre (decision `tabs-arrow-keys` is on the Decide page) | Stops | The first and the last tab |
+| `AuraTabs` | Left and Right (swapped in right-to-left) choose the next tab and move focus to it; the tab scrolls to the centre. Up and Down are the page's (decision `tabs-arrow-keys`) | Goes round | The first and the last tab |
 | `AuraDatePicker`, `AuraWeekPicker` | Move focus to the neighbouring day cell (mounting the neighbouring month or week if needed); focus is then scrolled into view | See their specs | See their specs |
 | `AuraCheckboxGroup`, `AuraMultiSelectSheet`, `AuraActionSheet`, `AuraActionMenu`, `AuraChoicePicker`, list rows | None. Each row is its own Tab stop; Enter or Space works it | | |
 

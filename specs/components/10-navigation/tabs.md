@@ -98,7 +98,7 @@ Derived geometry (per tab; measured with the current locale, text direction, tex
 | With a count | The badge after the label, the same chosen or not |
 | Hovered (mouse only) | A faint wash from the shared pressable, the press wash's shape; touch never shows it, and a press replaces it |
 | Pressed | 6% `ink.primary` wash above the bar: from the tab's top to the bar's top, radius 10 on all four corners; instant in, 120 ms `easeOut` out; selection-tick haptic on touch-down; no scale |
-| Focused (keyboard only) | 2 px `selection.outline` border, radius 10, inside the tab from its top to the bar's top (transparent otherwise, layout unchanged); focus does not choose |
+| Focused (keyboard only) | 2 px `selection.outline` border, radius 10, inside the tab from its top to the bar's top (transparent otherwise, layout unchanged). An arrow key chooses the tab it moves the ring to |
 | Overflowing | Content scrolls; each outer gutter fades by remaining scroll distance |
 | All fit | No fade, no scrolling |
 No disabled, loading or icon states.
@@ -109,7 +109,7 @@ No disabled, loading or icon states.
 - Controlled: `value` must match an item ID on every build. The widget never repairs it; invalid input throws `ArgumentError` (fewer than 2 items, blank or duplicate IDs, blank labels, a negative count, blank `semanticLabel`, unknown `value`).
 - Activation (tap, Enter, Space, accessibility tap) of a different ID calls `onChange(id)` once. Activating the selected ID does nothing. The caller may decline; the old value then stays.
 - A drag that ends over a tab is not a tap.
-- Keyboard: Left/Right move focus to the adjacent tab in visual direction (RTL flips), clamped at ends, no wrap, revealing it without choosing it. Home/End focus first/last. Only one tab is a tab stop (the focused tab, else the chosen tab), so Tab enters and leaves the group.
+- Keyboard: Left and Right choose the adjacent tab, the way they point (RTL flips), and go round at the ends: focus moves to that tab and `onChange(id)` is called once, as for a tap. Home and End choose the first and the last. A key that lands on the chosen tab calls nothing. Up and Down are left to the page. Only one tab is a tab stop (the focused tab, else the chosen tab), so Tab enters and leaves the group. Where the caller declines a change, focus stays on the tab asked for and the keys go on from there (decision `tabs-arrow-keys`). See [Arrow keys inside groups](../00-primitives/focus-and-keyboard.md#arrow-keys-inside-groups).
 - Reveal: on mount (no animation), and on any change of value, items, labels, counts, viewport, locale, text scale, direction or reduced-motion flag, scroll so the chosen tab's centre sits at the viewport centre: `offset = start + width/2 - readingWidth/2`, clamped to the scroll extent. Focus movement and screen-reader focus reveal the focused tab the same way. A user scroll cancels any pending reveal; manual scroll never auto-selects.
 - Fade: viewport spans the full width. `startFade = clamp(offset / gutter, 0, 1)`, `endFade = clamp((maxOffset - offset) / gutter, 0, 1)`. A horizontal alpha mask runs across the logical start and end gutters: alpha at the outer edge = `1 - startFade` (start) and `1 - endFade` (end), rising linearly to 1 at the gutter's inner edge; the middle is fully opaque. Applies to content (labels, counts, bar, focus), not the rail background/hairline. No chevrons.
 - Full-bleed: the rail owns the gutters; the parent adds no horizontal padding. RTL: scroll axis and gutters mirror.
@@ -167,7 +167,6 @@ AuraTabs(
 ```
 
 ## Reconciliation notes
-- Arrow keys: ours move focus and wait for Enter or Space; the reference chooses as they move and wraps at the ends. Decision `tabs-arrow-keys`.
 - Swipe: the reference says panes swipe from one to the next; ours has no swipe. Decision `tabs-swipe`.
 - Icon: the reference allows one with no size or colour; ours has words only. Decision `tabs-icon`.
 
