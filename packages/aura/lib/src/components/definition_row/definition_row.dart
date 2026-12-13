@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/theme.dart';
 import '../icon/icon.dart';
 import '../focus_and_keyboard/focus_and_keyboard.dart';
+import '../divider/divider.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
 import '../section_header_scope/section_header_scope.dart';
@@ -157,7 +158,7 @@ class AuraDefinitionRow extends StatelessWidget implements AuraTopInsetMarker {
       height: _hairlineWidth,
       child: AuraPart(
         id: 'hairline',
-        child: ColoredBox(color: aura.colors.hairlines.line),
+        child: const AuraDivider(y: 0),
       ),
     );
     final Widget row = Stack(children: <Widget>[content, if (!last) line]);

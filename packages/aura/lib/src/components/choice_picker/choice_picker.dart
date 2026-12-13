@@ -215,11 +215,10 @@ class _Row<T> extends StatelessWidget {
 
     final Widget pressable = AuraPressable(
       onTap: onTap,
-      // Its own ring: it fades in over the base duration.
+      // Its own ring, round the row's edge: a row here is a card or a cell, with no box inside it.
       focusBuilder: (BuildContext context, bool focusVisible, Widget child) => AuraFocusRing(
         visible: focusVisible,
         borderRadius: corners ?? BorderRadius.zero,
-        fade: aura.motion.durBase,
         child: child,
       ),
       treatment: AuraPressTreatment.tint,

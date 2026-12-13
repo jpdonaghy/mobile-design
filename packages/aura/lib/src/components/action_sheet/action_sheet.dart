@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
+import '../divider/divider.dart';
 import '../part/part.dart';
 import '../pressable/shown_state.dart';
 import '../sheet/sheet.dart';
@@ -37,10 +38,7 @@ class AuraActionSheet<T> extends StatelessWidget {
               padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen),
               child: AuraPart(
                 id: 'divider',
-                child: ColoredBox(
-                  color: aura.colors.hairlines.line,
-                  child: const SizedBox(height: _hairline),
-                ),
+                child: const AuraDivider(y: 0),
               ),
             ),
           AuraShownState.only(
@@ -63,9 +61,6 @@ class AuraActionSheet<T> extends StatelessWidget {
     );
   }
 }
-
-/// The divider's thickness (action-sheet.md, The sheet: Row dividers, 1 px).
-const double _hairline = 1;
 
 /// Opens a sheet of actions and completes with the picked item's `id`, or null when the person
 /// closes it: Close, a tap on the barrier, the drag down, Esc or Back (action-sheet.md, Layout &

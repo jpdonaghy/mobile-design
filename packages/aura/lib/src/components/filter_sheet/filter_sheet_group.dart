@@ -7,13 +7,11 @@ import '../../theme/theme.dart';
 import '../checkbox/checkbox.dart';
 import '../field/field.dart';
 import '../filter_bar/filter_bar.dart' show AuraFilterOption;
+import '../divider/divider.dart';
 import '../part/part.dart';
 import '../select_field/select_field.dart';
 import '../select_menu/select_menu.dart';
 import '../select_panel/select_panel.dart' show AuraSelectOption;
-
-/// The line under every row but a group's last (filter-sheet.md, Sizes / Dimensions: Rows).
-const double _lineWidth = 1;
 
 /// A group's box, named for the gallery; it draws nothing of its own.
 Widget _group(Widget child) => AuraPart.around(id: 'group', child: child);
@@ -57,10 +55,7 @@ class FilterSheetOptionsGroup<T> extends StatelessWidget {
         rows.add(
           AuraPart(
             id: 'divider',
-            child: SizedBox(
-              height: _lineWidth,
-              child: ColoredBox(color: aura.colors.hairlines.line),
-            ),
+            child: const AuraDivider(y: 0),
           ),
         );
       }

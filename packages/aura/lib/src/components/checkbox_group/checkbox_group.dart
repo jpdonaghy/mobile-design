@@ -3,12 +3,10 @@ import 'package:flutter/widgets.dart';
 import '../../theme/theme.dart';
 import '../checkbox/checkbox.dart';
 import '../field/field.dart';
+import '../divider/divider.dart';
 import '../part/part.dart';
 import '../pressable/shown_state.dart';
 import '../selection_option/selection_option.dart';
-
-/// The hairline under every row but the last (checkbox-group.md, Variants).
-const double _hairline = 1;
 
 /// Two to six checkboxes where people pick several, up to [maxSelections]
 /// (checkbox-group.md).
@@ -96,10 +94,7 @@ class AuraCheckboxGroup<T extends Object> extends StatelessWidget {
         rows.add(
           AuraPart(
             id: 'hairline',
-            child: SizedBox(
-              height: _hairline,
-              child: ColoredBox(color: aura.colors.hairlines.line),
-            ),
+            child: const AuraDivider(y: 0),
           ),
         );
       }

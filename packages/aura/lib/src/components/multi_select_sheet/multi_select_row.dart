@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
 import '../focus_and_keyboard/focus_and_keyboard.dart';
+import '../divider/divider.dart';
 import '../part/part.dart';
 import '../pressable/pressable.dart';
 import '../selection_mark/selection_mark.dart';
@@ -189,8 +190,6 @@ class _RowBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final aura = context.aura;
-    final colors = aura.colors;
-
     return AuraPart.around(
       id: 'row',
       child: ConstrainedBox(
@@ -207,7 +206,7 @@ class _RowBox extends StatelessWidget {
                 height: _dividerWidth,
                 child: AuraPart(
                   id: 'divider',
-                  child: ColoredBox(color: colors.hairlines.line),
+                  child: const AuraDivider(y: 0),
                 ),
               ),
           ],
