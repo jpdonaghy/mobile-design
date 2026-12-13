@@ -1,0 +1,30 @@
+---
+// Our list of steps. `formAt` names the step whose words the default slot is drawn under.
+interface Step {
+  name: string;
+  words?: string;
+  state: 'done' | 'now' | 'next';
+}
+interface Props {
+  steps: Step[];
+  label: string;
+  formAt?: number;
+}
+const { steps, label, formAt } = Astro.props;
+---
+
+<ol class="st" aria-label={label}>
+  {
+    steps.map((step, i) => (
+      <li class="st__row" data-state={step.state}>
+        <span class="st__node" aria-hidden="true">{step.state === 'next' ? i + 1 : ''}</span>
+        <span class="st__line" aria-hidden="true" />
+        <div class="st__words">
+          <div class="st__name">{step.name}</div>
+          {step.words && <div class="st__status">{step.words}</div>}
+          {formAt === i && <slot />}
+        </div>
+      </li>
+    ))
+  }
+</ol>

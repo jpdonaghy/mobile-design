@@ -121,7 +121,8 @@ class _Day extends StatelessWidget {
         if (slotted) const SceneSlot(id: 'out', child: out) else out,
         SizedBox(height: aura.spacing.s4),
         // The sheet body banner draws no gutter of its own here, so it is given the screen's.
-        gutter(slotted ? const SceneSlot(id: 'repair', child: repair) : repair),
+        // The banner's sheet body form brings its own gutters.
+        slotted ? const SceneSlot(id: 'repair', child: repair) : repair,
         const AuraSectionHeader(label: 'Your correction'),
         gutter(
           slotted

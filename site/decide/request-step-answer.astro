@@ -1,0 +1,122 @@
+---
+// A request for time off at its third step, on a page 320 wide with 20 at the sides, at full size.
+// Two steps are answered, one is open and two are to come. The open step's own answers are left
+// out of both: they are the next card's.
+// `under`: the scenes as built. Our list of steps: a check in a 24 node, the answer under the
+// step's name. A row is 48 tall and 16 from the next.
+// `end`: the feature screens, measured from them to about a point. A 6 dot on a line 1 wide, the
+// name in the regular weight, the answer at the end of the row with an arrow after it. The open
+// step is a 12 ring with a dot. A step to come is a 5 ring. A row is 48 tall.
+import './render.css';
+import './steps/steps.css';
+import StepList from './steps/StepList.astro';
+import { request } from './steps/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const label = `A request's steps: ${option.label.toLowerCase()}`;
+---
+
+<div class="dr st-well">
+  <div class="st-page">
+    {
+      option.id === 'under' ? (
+        <StepList steps={[...request]} label={label} />
+      ) : (
+        <ol class="ra" aria-label={label}>
+          {request.map((step) => (
+            <li class="ra__row" data-state={step.state}>
+              <span class="ra__dot" aria-hidden="true" />
+              <div class="ra__words">
+                <div class="ra__name">{step.name}</div>
+                {step.state === 'now' && <div class="ra__help">{step.words}</div>}
+              </div>
+              {step.state === 'done' && <span class="ra__answer">{step.words}</span>}
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .ra {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ra::before {
+    content: '';
+    position: absolute;
+    inset-block: 24px;
+    inset-inline-start: 5.5px;
+    inline-size: 1px;
+    background: var(--dr-line-strong);
+  }
+  .ra__row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    column-gap: 14px;
+    align-items: start;
+    min-block-size: 48px;
+    box-sizing: border-box;
+    padding-block: 12px;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--dr-ink-2);
+  }
+  .ra__dot {
+    justify-self: center;
+    box-sizing: border-box;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-block-start: 9px;
+    border-radius: 50%;
+    background: var(--dr-ink-1);
+  }
+  .ra__row[data-state='now'] .ra__dot {
+    inline-size: 12px;
+    block-size: 12px;
+    margin-block-start: 6px;
+    border: 1.5px solid var(--dr-ink-1);
+    background: radial-gradient(circle, var(--dr-ink-1) 0 3px, var(--dr-paper) 3.5px);
+  }
+  .ra__row[data-state='next'] .ra__dot {
+    inline-size: 5px;
+    block-size: 5px;
+    margin-block-start: 9.5px;
+    border: 1px solid var(--dr-line-control);
+    background: var(--dr-paper);
+  }
+  .ra__row[data-state='now'] .ra__name {
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .ra__help {
+    margin-block-start: 4px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .ra__answer {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    color: var(--dr-ink-1);
+  }
+  .ra__answer::after {
+    content: '';
+    inline-size: 6px;
+    block-size: 6px;
+    border-block-start: 1.5px solid var(--dr-ink-2);
+    border-inline-end: 1.5px solid var(--dr-ink-2);
+    transform: rotate(45deg);
+  }
+  :global([dir='rtl']) .ra__answer::after {
+    transform: rotate(-135deg);
+  }
+</style>

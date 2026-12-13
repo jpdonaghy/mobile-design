@@ -1,0 +1,154 @@
+/*
+ * Our list of steps, as its spec has it: a 24 node, 12, then the words. The name is 16 on 24,
+ * medium; the words under it are 14 on 20, 2 below. Rows are 16 apart. The line between two
+ * nodes is 2 wide and stops 2 short of each.
+ */
+.st {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.st__node {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--dr-surface);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--dr-ink-2);
+}
+.st__row[data-state='done'] .st__node {
+  background: var(--dr-action);
+}
+.st__row[data-state='done'] .st__node::after {
+  content: '';
+  inline-size: 9px;
+  block-size: 5px;
+  border-inline-start: 2px solid var(--dr-on-action);
+  border-block-end: 2px solid var(--dr-on-action);
+  transform: translateY(-1px) rotate(-45deg);
+}
+.st__row[data-state='now'] .st__node {
+  box-shadow: inset 0 0 0 2px var(--dr-action);
+}
+.st__row[data-state='now'] .st__node::after {
+  content: '';
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--dr-action);
+}
+.st__row[data-state='next'] .st__node {
+  box-shadow: inset 0 0 0 2px var(--dr-line-strong);
+}
+.st__line {
+  position: absolute;
+  inset-block: 26px -14px;
+  inset-inline-start: 11px;
+  inline-size: 2px;
+  border-radius: 1px;
+  background: var(--dr-line-strong);
+}
+.st__row[data-state='done'] .st__line {
+  background: var(--dr-action);
+}
+.st__row[data-state='now'] .st__line {
+  background: repeating-linear-gradient(to bottom, var(--dr-line-strong) 0 4px, transparent 4px 8px);
+}
+.st__row:last-child .st__line {
+  display: none;
+}
+.st__words {
+  padding-block-start: 2px;
+}
+.st__name {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--dr-ink-1);
+}
+.st__row[data-state='next'] .st__name {
+  color: var(--dr-ink-2);
+}
+.st__status {
+  margin-block-start: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dr-ink-2);
+}
+
+/* A page for a card: 320 wide, 20 at the sides. */
+.st-well {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 0;
+  background: var(--dr-canvas);
+  overflow: hidden;
+}
+.st-page {
+  box-sizing: border-box;
+  inline-size: 320px;
+  padding: 24px 20px;
+  border-radius: 20px;
+  background: var(--dr-paper);
+}
+
+/* A question's answers: a small label, then a box of three choices, the first one taken. */
+.st-form {
+  margin-block-start: 12px;
+}
+.st-form__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dr-ink-1);
+}
+.st-form__label b {
+  font-weight: 500;
+  color: var(--dr-negative);
+}
+.st-form__box {
+  margin-block-start: 8px;
+  padding-inline: 16px;
+  border: 1px solid var(--dr-line-control);
+  border-radius: 12px;
+  background: var(--dr-surface);
+}
+.st-form__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  block-size: 48px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--dr-ink-1);
+}
+.st-form__choice + .st-form__choice {
+  border-block-start: 1px solid var(--dr-line);
+}
+.st-form__choice::before {
+  content: '';
+  box-sizing: border-box;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 2px solid var(--dr-line-control);
+  border-radius: 50%;
+}
+.st-form__choice[data-on]::before {
+  border-color: var(--dr-action);
+  background: radial-gradient(circle, var(--dr-action) 0 5px, transparent 5.5px);
+}

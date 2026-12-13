@@ -1,4 +1,7 @@
 {
   "scene": "home",
-  "slot": "banner"
+  "slot": "banner",
+  "variants": {
+    "sheet-note": { "scene": "timecard-fix", "slot": "repair" }
+  }
 }

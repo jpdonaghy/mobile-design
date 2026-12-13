@@ -4071,6 +4071,231 @@
       "pick": "line-shadow",
       "note": null,
       "decided": "2026-12-13"
+    },
+    {
+      "id": "punch-list-form",
+      "status": "open",
+      "batch": 25,
+      "topic": "A day's punches",
+      "components": [
+        "step-indicator"
+      ],
+      "question": "How is a day's list of punches drawn?",
+      "options": [
+        {
+          "id": "steps",
+          "label": "Our list of steps, the time under each name",
+          "source": "The scenes, as shown today"
+        },
+        {
+          "id": "dots",
+          "label": "Dots on a line, the time at the end of the row",
+          "source": "The feature screens"
+        }
+      ],
+      "suggest": "dots",
+      "reason": "A day's punches are times, and our list of steps is for a task with steps, so a meal reads as step 3. The screens' list takes 144 where ours takes 240, which keeps the pay periods on the first screen. It is a new piece to build.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "request-step-answer",
+      "status": "open",
+      "batch": 25,
+      "topic": "A request's steps",
+      "components": [
+        "step-indicator"
+      ],
+      "question": "How does an answered step show its answer?",
+      "options": [
+        {
+          "id": "under",
+          "label": "Under its name, beside a check",
+          "source": "The scenes, as shown today"
+        },
+        {
+          "id": "end",
+          "label": "At the end of its row, with an arrow",
+          "source": "The feature screens"
+        }
+      ],
+      "suggest": "end",
+      "reason": "An answered step can then be opened again from its own row. Our list of steps cannot be pressed, so this is a new form of it. The two are the same height.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "request-step-form",
+      "status": "open",
+      "batch": 25,
+      "topic": "A request's steps",
+      "components": [
+        "step-indicator"
+      ],
+      "question": "Where do the open step's answers go?",
+      "options": [
+        {
+          "id": "after",
+          "label": "Under the whole list",
+          "source": "The scenes, as shown today"
+        },
+        {
+          "id": "inside",
+          "label": "Under the open step",
+          "source": "The feature screens"
+        }
+      ],
+      "suggest": "inside",
+      "reason": "The question and its answers stay together. Under the list, the two steps still to come stand between them.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "top-bar-page-tool",
+      "status": "open",
+      "batch": 25,
+      "topic": "Top bar",
+      "components": [
+        "top-nav"
+      ],
+      "question": "How is a page's own tool drawn in the top bar?",
+      "options": [
+        {
+          "id": "ring",
+          "label": "A ring, 48 across",
+          "source": "The scenes, as shown today"
+        },
+        {
+          "id": "plain",
+          "label": "The mark alone, and a line after it",
+          "source": "The feature screens"
+        }
+      ],
+      "suggest": "plain",
+      "reason": "It then matches the three tools beside it, and your pick for a second button beside Close. The line sets the page's own tool apart from the ones every page has.",
+      "folds": [],
+      "pick": null,
+      "note": null,
+      "decided": null
+    },
+    {
+      "id": "clock-status-form",
+      "status": "candidate",
+      "components": [
+        "badge"
+      ],
+      "question": "The clock's state on its own page (On the clock, On break): a soft badge with a dot, as the scenes have it, or a bare dot and words, as the feature screens draw it there. On the dashboard the screens draw the badge too"
+    },
+    {
+      "id": "punch-row-lead",
+      "status": "candidate",
+      "components": [
+        "list-row"
+      ],
+      "question": "A punch in the clock's Today list: a list row led by an icon with a line under it, as the scenes have it, or a coloured dot and no lines, as the feature screens draw it. The pick on `punch-list-form` may settle it"
+    },
+    {
+      "id": "fab-several-actions",
+      "status": "candidate",
+      "components": [
+        "fab"
+      ],
+      "question": "The clock's next punches (Clock out, Meal out, Break out, Close) are a column of named round buttons the scene composes in the floating button's place. Leave it a composition, or give the floating button a form with several actions"
+    },
+    {
+      "id": "big-value-trailing-unit",
+      "status": "candidate",
+      "components": [
+        "big-value"
+      ],
+      "question": "The seconds beside the clock's time are drawn by the scene, in the hero unit style, next to the big value. Leave it, or give the big value a quieter unit after it"
+    },
+    {
+      "id": "list-empty-align",
+      "status": "candidate",
+      "components": [
+        "list"
+      ],
+      "question": "An empty list's words: centred, as built, or at the start, as the feature screens have \"No punches yet\""
+    },
+    {
+      "id": "progress-bar-parts",
+      "status": "candidate",
+      "components": [
+        "progress-bar"
+      ],
+      "question": "The balance bar on Time off, one bar in several colours, is drawn by the scene from tokens. Leave it to the scene, or give the progress bar a form with several parts"
+    },
+    {
+      "id": "definition-row-dot",
+      "status": "candidate",
+      "components": [
+        "definition-row"
+      ],
+      "question": "The balance bar's key (a coloured dot, a name, hours at the end, on a short row) is laid out by the scene from text styles. Leave it, or give the definition row a leading dot and a short form"
+    },
+    {
+      "id": "page-footer-second-button",
+      "status": "candidate",
+      "components": [
+        "page-footer"
+      ],
+      "question": "Two buttons at the foot of a full screen page (Add another request over Submit request): a column the scene puts in the footer, or a second button the footer draws itself. The feature screens put the outline button on top"
+    },
+    {
+      "id": "page-footer-status",
+      "status": "candidate",
+      "components": [
+        "page-footer"
+      ],
+      "question": "A status at the foot of a full screen page (Approved, with a way to take it back): an action row the scene puts in the page's foot, or a form of the page footer"
+    },
+    {
+      "id": "action-row-art-inline",
+      "status": "candidate",
+      "components": [
+        "action-row"
+      ],
+      "question": "The card form of the action row puts its art above the title. The feature screens put it beside the title, so the scenes use the compact form and lose the small label over the title. Leave it, or let the card take its art beside the title"
+    },
+    {
+      "id": "header-badge-line",
+      "status": "candidate",
+      "components": [
+        "sheet-header",
+        "full-screen-modal"
+      ],
+      "question": "A badge in the head of a sheet or a full screen page: under the subtitle, as built, or on the subtitle's line when it fits, as the feature screens draw it"
+    },
+    {
+      "id": "time-suggestion-wide",
+      "status": "candidate",
+      "components": [
+        "time-picker"
+      ],
+      "question": "One suggested time: a chip under the fields, as built, or a button as wide as the page, as the feature screens draw it"
+    },
+    {
+      "id": "filter-bar-counts",
+      "status": "candidate",
+      "components": [
+        "filter-bar"
+      ],
+      "question": "Counts in the Timecard's filter chips are left out of the scene, because with them the row wraps at 360 wide. Wrap, scroll sideways, or leave counts out"
+    },
+    {
+      "id": "timecard-summary-comments",
+      "status": "candidate",
+      "components": [
+        "full-screen-modal"
+      ],
+      "question": "The pay period summary's comments (a count, who wrote, the comment itself) are left out of the scene: nothing in Aura draws a comment. Leave them out, or design one"
     }
   ]
 }

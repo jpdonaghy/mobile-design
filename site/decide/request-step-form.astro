@@ -1,0 +1,27 @@
+---
+// A request for time off at its third step, on a page 320 wide with 20 at the sides, at full size.
+// The steps are our list of steps in both. Only the place of the open step's answers changes.
+// `after`: the scenes as built. The answers stand under the whole list, 16 below it, as wide as
+// the page's column.
+// `inside`: the feature screens. The answers stand under the open step's own words, in the words'
+// column, and the dashed line to the next step runs past them.
+import './render.css';
+import './steps/steps.css';
+import Form from './steps/Form.astro';
+import StepList from './steps/StepList.astro';
+import { request } from './steps/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const inside = option.id === 'inside';
+---
+
+<div class="dr st-well">
+  <div class="st-page">
+    <StepList steps={[...request]} label={`A request's steps, the open step's answers ${option.label.toLowerCase()}`} formAt={inside ? 2 : undefined}>
+      <Form />
+    </StepList>
+    {!inside && <Form />}
+  </div>
+</div>

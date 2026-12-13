@@ -81,7 +81,8 @@ class AuraBanner extends StatelessWidget {
   }) : assert(
          (actionLabel == null) == (onAction == null),
          'actionLabel and onAction are given together',
-       );
+       ),
+       _sheetBody = false;
 
   /// For a failure or guidance in a sheet body: a required message, no updated line, no action,
   /// always [AuraBannerLevel.medium]. A dismiss button needs a spoken label.
@@ -102,7 +103,8 @@ class AuraBanner extends StatelessWidget {
        updated = null,
        level = AuraBannerLevel.medium,
        actionLabel = null,
-       onAction = null;
+       onAction = null,
+       _sheetBody = true;
 
   /// The primary line. May be empty; the message is then the headline.
   final String title;
@@ -129,6 +131,9 @@ class AuraBanner extends StatelessWidget {
   /// The link under the message; given with [onAction].
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// The sheet body form, which brings its own gutters (banner.md, Layout).
+  final bool _sheetBody;
 
   static bool _has(String? s) => s != null && s.trim().isNotEmpty;
 
@@ -260,7 +265,13 @@ class AuraBanner extends StatelessWidget {
 
     return _Entrance(
       announce: level == AuraBannerLevel.high ? label : null,
-      child: body,
+      // A sheet's body runs edge to edge; the banner there keeps the screen's gutters.
+      child: _sheetBody
+          ? Padding(
+              padding: EdgeInsetsDirectional.symmetric(horizontal: aura.spacing.padScreen),
+              child: body,
+            )
+          : body,
     );
   }
 }

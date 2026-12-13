@@ -1,0 +1,118 @@
+---
+// One day's punches on a page 320 wide with 20 at the sides, at full size: in at 2:02 PM, now
+// 5:38 PM, a 30 minute meal to come, out at 10:30 PM.
+// `steps`: the scenes as built. Our list of steps, the time under each name. A row is 48 tall and
+// 16 from the next, so the four take 240.
+// `dots`: the feature screens, measured from them to about a point. A 10 dot on a line 4 wide,
+// the name, the time at the end of the row. Now is bold and a dashed line runs to its time. A row
+// is 36 tall, so the four take 144.
+import './render.css';
+import './steps/steps.css';
+import StepList from './steps/StepList.astro';
+import { punches } from './steps/data.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const label = `A day's punches: ${option.label.toLowerCase()}`;
+---
+
+<div class="dr st-well">
+  <div class="st-page">
+    {
+      option.id === 'steps' ? (
+        <StepList steps={[...punches]} label={label} />
+      ) : (
+        <ol class="pl" aria-label={label}>
+          <li class="pl__row">
+            <span class="pl__dot" />
+            <span class="pl__name">In</span>
+            <span class="pl__lead" />
+            <span class="pl__time">2:02 PM</span>
+          </li>
+          <li class="pl__row" data-now>
+            <span class="pl__dot" />
+            <span class="pl__name">Now</span>
+            <span class="pl__lead" />
+            <span class="pl__time">5:38 PM</span>
+          </li>
+          <li class="pl__row" data-kind="meal">
+            <span class="pl__dot" />
+            <span class="pl__name">
+              Meal <span class="pl__long">30m</span>
+            </span>
+            <span class="pl__lead" />
+            <span class="pl__time">6:30 PM – 7:00 PM</span>
+          </li>
+          <li class="pl__row">
+            <span class="pl__dot" />
+            <span class="pl__name">Out</span>
+            <span class="pl__lead" />
+            <span class="pl__time">10:30 PM</span>
+          </li>
+        </ol>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .pl {
+    --work: var(--aura-charts-categorical-series1, #6487e3);
+    --meal: var(--aura-charts-categorical-series3, #006e7c);
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The line the dots stand on, from the first dot's middle to the last one's. */
+  .pl::before {
+    content: '';
+    position: absolute;
+    inset-block: 18px;
+    inset-inline-start: 3px;
+    inline-size: 4px;
+    border-radius: 2px;
+    background: var(--dr-line);
+  }
+  .pl__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    block-size: 36px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--dr-ink-3);
+  }
+  .pl__dot {
+    flex: none;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-inline-end: 12px;
+    border-radius: 50%;
+    background: var(--work);
+  }
+  .pl__row[data-kind='meal'] .pl__dot {
+    background: var(--meal);
+  }
+  .pl__row[data-now] {
+    font-weight: 700;
+    color: var(--dr-ink-1);
+  }
+  .pl__row[data-now] .pl__dot {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--work) 35%, transparent);
+  }
+  .pl__long {
+    font-weight: 400;
+    color: var(--dr-ink-4);
+  }
+  .pl__lead {
+    flex: 1;
+    margin-inline: 12px;
+  }
+  .pl__row[data-now] .pl__lead {
+    block-size: 2px;
+    background: repeating-linear-gradient(to right, var(--dr-ink-4) 0 4px, transparent 4px 8px);
+  }
+</style>
