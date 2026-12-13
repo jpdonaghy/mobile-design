@@ -23,7 +23,7 @@ final Specimen specimen = Specimen(
     'with-search': 'Add search at the end.',
     'with-tools': 'Search, to-dos and assistant together.',
     'with-badge': 'A dot says something is waiting.',
-    'with-action': 'Your own action sits before the tools.',
+    'with-action': 'A page\'s own tool comes first, then a line.',
     'long-title': 'A long title shortens to one line.',
     'condensed': 'It hugs its content once the page scrolls.',
   },
@@ -33,6 +33,8 @@ final Specimen specimen = Specimen(
     (id: 'content-row', label: 'Row'),
     (id: 'account-target', label: 'Account'),
     (id: 'title', label: 'Title'),
+    (id: 'page-tool', label: 'Page tool'),
+    (id: 'tool-rule', label: 'Rule'),
     (id: 'search-tool', label: 'Search'),
     (id: 'todo-tool', label: 'To-do'),
     (id: 'badge', label: 'Badge'),
@@ -95,8 +97,8 @@ Widget _bar(BuildContext context, String variant) {
       initials: 'JD',
       accountSemanticsLabel: 'Account',
       onAccountTap: noop,
-      actions: const <Widget>[
-        AuraButton.iconOnly(icon: AuraIconName.share, semanticsLabel: 'Share', onPressed: noop),
+      tools: const <AuraTopNavTool>[
+        AuraTopNavTool(icon: AuraIconName.share, semanticsLabel: 'Share', onTap: noop),
       ],
       searchSemanticsLabel: 'Search',
       onSearchTap: noop,

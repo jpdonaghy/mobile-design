@@ -55,8 +55,9 @@ class TimecardPeriodPage extends StatelessWidget {
       initials: 'MA',
       accountSemanticsLabel: 'Account',
       onAccountTap: _none,
-      actions: <Widget>[
-        AuraButton.iconOnly(icon: AuraIconName.filter, semanticsLabel: 'Filters', onPressed: _none),
+      // The page's own tool: the mark alone (decision `top-bar-page-tool`).
+      tools: <AuraTopNavTool>[
+        AuraTopNavTool(icon: AuraIconName.filter, semanticsLabel: 'Filters', onTap: _none),
       ],
       searchSemanticsLabel: 'Search',
       onSearchTap: _none,

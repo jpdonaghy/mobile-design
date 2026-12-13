@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../src/scene.dart';
 
 /// The Time off feature's request at its last step: every step answered, the request read back
-/// in a card, and the foot's two ways on, another request or sending this one.
+/// in a card under the open step, and the foot's two ways on, another request or sending this one.
 final Scene scene = Scene(
   id: 'time-off-confirm',
   name: 'Time off, confirm',
@@ -48,12 +48,15 @@ class _Confirm extends StatelessWidget {
                 AuraStep(label: 'Request type', status: 'Vacation'),
                 AuraStep(label: 'Duration', status: 'Full day'),
                 AuraStep(label: 'Comment', status: 'Skipped'),
-                AuraStep(label: 'Confirm your request', status: 'Read it through before you submit.'),
+                // The request is read back under the open step (decision `request-step-form`).
+                AuraStep(
+                  label: 'Confirm your request',
+                  status: 'Read it through before you submit.',
+                  body: SceneSlot(id: 'summary', child: _Summary()),
+                ),
               ],
             ),
           ),
-          SizedBox(height: aura.spacing.grouped),
-          const SceneSlot(id: 'summary', child: _Summary()),
         ],
         footer: SceneSlot(
           id: 'footer',

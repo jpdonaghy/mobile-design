@@ -24,11 +24,12 @@ A task with a few steps says where you are: "Step 3 of 5", the step's name, and 
 **Use when**
 - A task has three to seven steps taken in order, like a set-up or a request with a review at the end.
 - People should see which steps are done, which one they are on and which one needs them.
+- A day's punches stand in order with now among them: in, now, a meal to come, out. Use `list`, each time as the step's `status` (decision `punch-list-form`).
 
 **Don't use when**
 - You show how much of one thing is done. Use [Progress bar](progress-bar.md).
 - You show which page of a swipeable set someone is on. Use [Page indicator](../10-navigation/page-indicator.md).
-- You show what happened on which day. Use [Timeline](../08-lists-and-data/timeline.md).
+- You show what happened on which day, across days. Use [Timeline](../08-lists-and-data/timeline.md).
 - The task has two steps, or more than seven. Two need no indicator; more than seven need fewer, larger steps.
 
 ## Anatomy
@@ -41,9 +42,10 @@ A task with a few steps says where you are: "Step 3 of 5", the step's name, and 
 1. **Node** - a circle that shows the step's state.
 2. **Connector** - a line from a node to the next one.
 3. **Name** - the step's name.
-4. **Status words** - "Complete", "Current" or "Needs attention". A step not started has none of its state's, and shows its own `status` when it is given one, such as the time it is due.
+4. **Status words** - "Complete", "Current" or "Needs attention". A step not started has none of its state's, and shows its own `status` when it is given one, such as the time it is due. An answered step's answer stands here, under its name (decision `request-step-answer`).
+5. **Body** (optional) - a widget of the screen's own under a step's words, such as the open step's answers (decision `request-step-form`).
 
-Part ids, back to front: `position-label`, `step-name`, `track`, `segment` (segments); `connector`, `node`, `name`, `status` (list). `segment`, `connector`, `node`, `name` and `status` repeat, once for each step.
+Part ids, back to front: `position-label`, `step-name`, `track`, `segment` (segments); `connector`, `node`, `name`, `status`, `body` (list). `segment`, `connector`, `node`, `name`, `status` and `body` repeat, once for each step.
 
 ## Variants
 | `layout` | Look | Use it for |
@@ -77,6 +79,7 @@ There are no sizes and no tones. The states below are the only colours.
 | Words | `s1/2` (2) down from the row's top |
 | Name | `label` 16/24 · 500; wraps |
 | Status words | `bodySmall` 14/20 · 400; `s1/2` (2) under the name; wraps |
+| Body | `s3` (12) under the step's words; as wide as the words' column. The row grows by it and the connector runs past it. The `s4` (16) under the row comes after it |
 
 ## States
 A step is in one of four states. They come from `currentIndex` and each step's `error`: steps before the current one are complete, the one at `currentIndex` is current, those after it are not started, and a step whose `error` is true shows the error look wherever it stands. That holds for the current step too: its segment and its node take the error look, and the position label and the step name are still its own.
@@ -88,7 +91,7 @@ A step is in one of four states. They come from `currentIndex` and each step's `
 | Not started | fill `surfaces.surface`, a 1 edge in `hairlines.lineStrong` drawn inside (decision `step-upcoming-segment`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none, or its own `status`, `ink.secondary` |
 | Error | `negative.color` (`#820500` / `#FFABA6`) | fill `negative.color`, `exclamation` in `surfaces.surface` | dashed, `hairlines.lineStrong`, 4 on and 4 off | `ink.primary` | "Needs attention", `negative.color` |
 
-It is not interactive: no hover, press, focus or disabled look. Back and Next are the screen's, in its footer.
+It is not interactive: no hover, press, focus or disabled look. Back and Next are the screen's, in its footer. A step's body is the screen's own and may be: the indicator lays it out and does nothing else with it.
 
 ## Layout & behaviour
 - `segments`: the track is as wide as its parent and the segments share it equally. `list`: rows stack, each as tall as its words.
@@ -98,6 +101,7 @@ It is not interactive: no hover, press, focus or disabled look. Back and Next ar
 - Text size: the words follow it and wrap. The track, the nodes and the connectors do not. In `list` a row grows with its words and its connector with it.
 - Fewer than 3 steps or more than 7 is an error in debug builds, as is a `currentIndex` that names no step. Both are checked when it is built, so a list of steps can be a constant.
 - A change of `currentIndex` is drawn at once.
+- **Body.** In `list` a step with a `body` draws it under its words. It is usually the current step's: a task taken as steps down one page shows the open step's answers there, and each step still to come stands under them. `segments` draws no body.
 
 ## Motion
 None.
@@ -105,7 +109,7 @@ None.
 ## Accessibility
 - `segments`: the position label and the step name are one node, read first: "Step 3 of 5, Bank". The track is one more node named by `semanticLabel`, with each step under it.
 - `list`: a list named by `semanticLabel`.
-- Each step is one node: "Step 2 of 5, Tax, complete". The states are spoken as "complete", "current", "not started" and "needs attention": the four label strings, in lower case. A step's own `status` changes the words shown and never the state spoken. A row's visible words are not read a second time.
+- Each step is one node: "Step 2 of 5, Tax, complete". The states are spoken as "complete", "current", "not started" and "needs attention": the four label strings, in lower case. A step's own `status` changes the words shown and never the state spoken. A row's visible words are not read a second time. A step's body is read after its step, as its own content, and keeps its own focus and touch.
 - When `currentIndex` changes and `announce` is true, the indicator announces the new position, "Step 3 of 5, Bank", in the ambient reading direction. A screen that moves focus to the step's title instead passes `announce: false`: one or the other, never both.
 - Colour is never the only signal: the position label carries the place, a node carries a check, a dot, a number or an exclamation mark, and the list adds words.
 - Pass localized strings.
@@ -130,6 +134,7 @@ None.
 | `label` | String | required | The step's name |
 | `error` | bool | false | The step needs attention |
 | `status` | String? | null | Words in place of the state's own, in `list`. The only words a step not started shows |
+| `body` | Widget? | null | A widget under the step's words in `list`, such as the open step's answers. Not drawn in `segments` |
 
 ## Content guidelines
 - Write the place as "Step 2 of 5", then the step's name.

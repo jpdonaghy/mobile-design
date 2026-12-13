@@ -36,7 +36,7 @@ enum AuraStepLayout {
 /// One step of the task.
 @immutable
 class AuraStep {
-  const AuraStep({required this.label, this.error = false, this.status});
+  const AuraStep({required this.label, this.error = false, this.status, this.body});
 
   /// The step's name.
   final String label;
@@ -46,6 +46,10 @@ class AuraStep {
 
   /// Words in place of the state's own, in the `list` layout.
   final String? status;
+
+  /// A widget of the screen's own under the step's words in the `list` layout, such as the open
+  /// step's answers. Not drawn in `segments`.
+  final Widget? body;
 }
 
 enum _StepState { complete, current, notStarted, error }
@@ -248,71 +252,102 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> {
     final double node = s.s6;
     final double inset = _connectorInset(s);
 
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: _spoken(i),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            SizedBox(
-              width: node,
-              child: Column(
-                children: <Widget>[
-                  AuraPart(id: 'node', child: _Node(state: state, number: i + 1)),
-                  if (!last)
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: inset),
-                        child: AuraPart(
-                          id: 'connector',
-                          child: CustomPaint(
-                            size: Size(s.s1 / 2, double.infinity),
-                            painter: _Connector(
-                              color: switch (state) {
-                                _StepState.complete => aura.colors.brand.primary,
-                                _ => aura.colors.hairlines.lineStrong,
-                              },
-                              dashed: state == _StepState.current || state == _StepState.error,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(width: s.s3),
+    final Widget rail = SizedBox(
+      width: node,
+      child: Column(
+        children: <Widget>[
+          AuraPart(id: 'node', child: _Node(state: state, number: i + 1)),
+          if (!last)
             Expanded(
               child: Padding(
-                padding: EdgeInsetsDirectional.only(top: s.s1 / 2, bottom: last ? 0 : s.s4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    AuraPart(
-                      id: 'name',
-                      child: Text(
-                        step.label,
-                        style: aura.typography.label.copyWith(
-                          color: quiet ? aura.colors.ink.secondary : aura.colors.ink.primary,
-                        ),
-                      ),
+                padding: EdgeInsets.symmetric(vertical: inset),
+                child: AuraPart(
+                  id: 'connector',
+                  child: CustomPaint(
+                    size: Size(s.s1 / 2, double.infinity),
+                    painter: _Connector(
+                      color: switch (state) {
+                        _StepState.complete => aura.colors.brand.primary,
+                        _ => aura.colors.hairlines.lineStrong,
+                      },
+                      dashed: state == _StepState.current || state == _StepState.error,
                     ),
-                    if (words != null) ...<Widget>[
-                      SizedBox(height: s.s1 / 2),
-                      AuraPart(
-                        id: 'status',
-                        child: Text(words, style: aura.typography.bodySmall.copyWith(color: wordsInk)),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ],
+        ],
+      ),
+    );
+    final Widget name = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        AuraPart(
+          id: 'name',
+          child: Text(
+            step.label,
+            style: aura.typography.label.copyWith(
+              color: quiet ? aura.colors.ink.secondary : aura.colors.ink.primary,
+            ),
+          ),
         ),
+        if (words != null) ...<Widget>[
+          SizedBox(height: s.s1 / 2),
+          AuraPart(
+            id: 'status',
+            child: Text(words, style: aura.typography.bodySmall.copyWith(color: wordsInk)),
+          ),
+        ],
+      ],
+    );
+    final EdgeInsetsDirectional room = EdgeInsetsDirectional.only(top: s.s1 / 2, bottom: last ? 0 : s.s4);
+
+    final Widget? body = step.body;
+    if (body == null) {
+      return Semantics(
+        container: true,
+        excludeSemantics: true,
+        label: _spoken(i),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              rail,
+              SizedBox(width: s.s3),
+              Expanded(child: Padding(padding: room, child: name)),
+            ],
+          ),
+        ),
+      );
+    }
+    // With a body the row is as tall as its words and body, and the rail fills it: the body is
+    // never asked how tall it would like to be. The step is still one node; its body is read after.
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Stack(
+        children: <Widget>[
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: node,
+            child: ExcludeSemantics(child: rail),
+          ),
+          Padding(
+            padding: room.add(EdgeInsetsDirectional.only(start: node + s.s3)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Semantics(container: true, excludeSemantics: true, label: _spoken(i), child: name),
+                SizedBox(height: s.s3),
+                AuraPart(id: 'body', child: body),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

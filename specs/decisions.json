@@ -4074,7 +4074,7 @@
     },
     {
       "id": "punch-list-form",
-      "status": "open",
+      "status": "decided",
       "batch": 25,
       "topic": "A day's punches",
       "components": [
@@ -4096,13 +4096,13 @@
       "suggest": "dots",
       "reason": "A day's punches are times, and our list of steps is for a task with steps, so a meal reads as step 3. The screens' list takes 144 where ours takes 240, which keeps the pay periods on the first screen. It is a new piece to build.",
       "folds": [],
-      "pick": null,
+      "pick": "steps",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "request-step-answer",
-      "status": "open",
+      "status": "decided",
       "batch": 25,
       "topic": "A request's steps",
       "components": [
@@ -4124,13 +4124,13 @@
       "suggest": "end",
       "reason": "An answered step can then be opened again from its own row. Our list of steps cannot be pressed, so this is a new form of it. The two are the same height.",
       "folds": [],
-      "pick": null,
+      "pick": "under",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "request-step-form",
-      "status": "open",
+      "status": "decided",
       "batch": 25,
       "topic": "A request's steps",
       "components": [
@@ -4152,13 +4152,13 @@
       "suggest": "inside",
       "reason": "The question and its answers stay together. Under the list, the two steps still to come stand between them.",
       "folds": [],
-      "pick": null,
+      "pick": "inside",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "top-bar-page-tool",
-      "status": "open",
+      "status": "decided",
       "batch": 25,
       "topic": "Top bar",
       "components": [
@@ -4180,9 +4180,9 @@
       "suggest": "plain",
       "reason": "It then matches the three tools beside it, and your pick for a second button beside Close. The line sets the page's own tool apart from the ones every page has.",
       "folds": [],
-      "pick": null,
+      "pick": "plain",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "clock-status-form",

@@ -46,16 +46,19 @@ const List<AuraStep> _long = <AuraStep>[
   AuraStep(label: 'Review everything and send it'),
 ];
 
+void _chose(String? _) {}
+
 /// The indicator in both layouts. It is not interactive, so no state is held.
 final Specimen specimen = Specimen(
   id: 'step-indicator',
-  variants: const <String>['step-three', 'error-earlier', 'first-and-last', 'list', 'list-long', 'live'],
+  variants: const <String>['step-three', 'error-earlier', 'first-and-last', 'list', 'list-long', 'list-answers', 'live'],
   labels: const <String, String>{
     'step-three': 'Step three of five',
     'error-earlier': 'A step needs attention',
     'first-and-last': 'First and last',
     'list': 'Every step',
     'list-long': 'Long names',
+    'list-answers': 'With answers',
     'live': 'Step through',
   },
   captions: const <String, String>{
@@ -64,6 +67,7 @@ final Specimen specimen = Specimen(
     'first-and-last': 'The first of three, and the last of seven.',
     'list': 'Done, needs attention, current and not started, each in words.',
     'list-long': 'Long names wrap, and the line grows with them.',
+    'list-answers': 'The open step holds its answers.',
     'live': 'Back and Next move the current step.',
   },
   parts: const <SpecimenPart>[
@@ -75,6 +79,7 @@ final Specimen specimen = Specimen(
     (id: 'node', label: 'Node'),
     (id: 'name', label: 'Name'),
     (id: 'status', label: 'Status words'),
+    (id: 'body', label: 'Body'),
   ],
   measures: const <SpecimenMeasure>[
     SpecimenMeasure.height(id: 'segment-height', label: 'Segment', part: 'segment', token: 'spacing.s1 + spacing.s1 / 2'),
@@ -111,6 +116,29 @@ final Specimen specimen = Specimen(
         layout: AuraStepLayout.list,
         currentIndex: 2,
         steps: _long,
+      ),
+      'list-answers' => AuraStepIndicator(
+        semanticLabel: 'Request steps',
+        layout: AuraStepLayout.list,
+        currentIndex: 1,
+        steps: <AuraStep>[
+          const AuraStep(label: 'Dates', status: 'Dec 21, 2026'),
+          AuraStep(
+            label: 'How much of each day?',
+            status: 'Choose how it applies to each day.',
+            body: AuraChoiceGroup<String>(
+              options: const <AuraSelectionOption<String>>[
+                AuraSelectionOption<String>(value: 'full', label: 'Full day'),
+                AuraSelectionOption<String>(value: 'half', label: 'Half day'),
+                AuraSelectionOption<String>(value: 'hours', label: 'Hours'),
+              ],
+              value: 'full',
+              onChanged: _chose,
+              contained: true,
+            ),
+          ),
+          const AuraStep(label: 'Confirm'),
+        ],
       ),
       'live' => const _Live(),
       _ => const AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: 2, steps: _five),

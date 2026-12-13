@@ -3284,6 +3284,11 @@
         "label": "Long names"
       },
       {
+        "caption": "The open step holds its answers.",
+        "id": "list-answers",
+        "label": "With answers"
+      },
+      {
         "caption": "Back and Next move the current step.",
         "id": "live",
         "label": "Step through"
@@ -3729,7 +3734,7 @@
         "label": "With badge"
       },
       {
-        "caption": "Your own action sits before the tools.",
+        "caption": "A page's own tool comes first, then a line.",
         "id": "with-action",
         "label": "With action"
       },

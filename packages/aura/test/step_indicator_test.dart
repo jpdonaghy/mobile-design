@@ -62,6 +62,42 @@ void main() {
     expect(tester.getTopLeft(find.text('Tax')).dy - 2 - line.bottom, 2);
   });
 
+  testWidgets('a body stands 12 under its step words, as wide as them, 16 over the next row, and takes touch', (tester) async {
+    int taps = 0;
+    final AuraPartRegistry parts = await pumpAuraParts(
+      tester,
+      SizedBox(
+        width: _room,
+        child: AuraStepIndicator(
+          semanticLabel: 'Request steps',
+          layout: AuraStepLayout.list,
+          currentIndex: 1,
+          steps: <AuraStep>[
+            const AuraStep(label: 'Dates'),
+            AuraStep(
+              label: 'Duration',
+              body: GestureDetector(
+                key: const Key('answers'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps++,
+                child: const SizedBox(height: 80),
+              ),
+            ),
+            const AuraStep(label: 'Confirm'),
+          ],
+        ),
+      ),
+    );
+    final Rect body = parts['body'];
+    expect(body.top - tester.getRect(find.text('Current')).bottom, 12);
+    expect(body.width, _room - 24 - 12);
+    expect(tester.getTopLeft(find.text('Confirm')).dy - 2 - body.bottom, 16);
+    await tester.tap(find.byKey(const Key('answers')));
+    expect(taps, 1);
+    // The step is still one node, and its body is not swallowed by it.
+    expect(find.bySemanticsLabel('Step 2 of 3, Duration, current'), findsOneWidget);
+  });
+
   testWidgets('step 1 starts at the right in right to left, in both layouts', (tester) async {
     AuraPartRegistry parts = await pumpAuraParts(tester, _seg(2), direction: TextDirection.rtl);
     expect(parts.rectOf('segment')!.right, parts.rectOf('track')!.right);

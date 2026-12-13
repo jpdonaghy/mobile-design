@@ -62,8 +62,8 @@ export const features: Feature[] = [
     summary: 'What is left to take, and a request step by step.',
     screens: [
       { scene: 'time-off-balances', label: 'Balances', scrolls: true },
-      { scene: 'time-off-request', label: 'A request' },
-      { scene: 'time-off-confirm', label: 'Confirm' },
+      { scene: 'time-off-request', label: 'A request', scrolls: true },
+      { scene: 'time-off-confirm', label: 'Confirm', scrolls: true },
     ],
   },
 ];

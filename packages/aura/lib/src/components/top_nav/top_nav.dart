@@ -32,6 +32,19 @@ const double _paneFrost = 0.7;
 /// (top-nav.md, Glass: the fade).
 const double _glassFadeOpacity = 0.8;
 
+/// One of a page's own tools in the top bar: a mark and what it does (top-nav.md, Anatomy 8).
+@immutable
+class AuraTopNavTool {
+  const AuraTopNavTool({required this.icon, required this.semanticsLabel, required this.onTap});
+
+  final AuraIconName icon;
+
+  /// The tool's spoken name, localized: "Filters".
+  final String semanticsLabel;
+
+  final VoidCallback onTap;
+}
+
 /// The bar at the top of a main page: account picture, title, your actions and up to three tools
 /// (top-nav.md).
 ///
@@ -46,6 +59,7 @@ class AuraTopNav extends StatelessWidget {
     required this.accountSemanticsLabel,
     required this.onAccountTap,
     this.actions = const <Widget>[],
+    this.tools = const <AuraTopNavTool>[],
     this.searchSemanticsLabel,
     this.onSearchTap,
     this.todoSemanticsLabel,
@@ -84,8 +98,12 @@ class AuraTopNav extends StatelessWidget {
   final String accountSemanticsLabel;
   final VoidCallback onAccountTap;
 
-  /// Widgets after the title and before the built-in tools.
+  /// Widgets after the title and before the page's tools.
   final List<Widget> actions;
+
+  /// The page's own tools, such as Filters: each the mark alone, drawn as the built-in tools are,
+  /// before them. A rule follows what the page added when a built-in tool comes after.
+  final List<AuraTopNavTool> tools;
 
   final String? searchSemanticsLabel;
   final VoidCallback? onSearchTap;
@@ -268,6 +286,22 @@ class AuraTopNav extends StatelessWidget {
                 ),
               ),
               ...actions,
+              for (final AuraTopNavTool own in tools)
+                tool(own.semanticsLabel, own.onTap, own.icon, colors.ink.secondary, 'page-tool'),
+              // What the page added, set apart from the tools every page has.
+              if ((actions.isNotEmpty || tools.isNotEmpty) &&
+                  (onSearchTap != null || onTodoTap != null || onAssistantTap != null))
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: spacing.s1 + spacing.s1 / 2),
+                  child: AuraPart(
+                    id: 'tool-rule',
+                    child: SizedBox(
+                      width: _hairline,
+                      height: along(spacing.s6 + spacing.s1, spacing.s5),
+                      child: ColoredBox(color: colors.hairlines.line),
+                    ),
+                  ),
+                ),
               if (onSearchTap != null)
                 tool(
                   searchSemanticsLabel!,

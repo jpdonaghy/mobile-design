@@ -61,6 +61,38 @@ void main() {
       expect(parts.rectOf('badge')!.width, 7 + 2 * 2, reason: "dot plus ring");
     });
 
+    testWidgets('a page tool is a 48 target, then a 1 x 28 rule with 6 each side when a built-in tool follows', (
+      WidgetTester tester,
+    ) async {
+      int taps = 0;
+      Widget bar({required bool search}) => SizedBox(
+        width: 390,
+        child: AuraTopNav(
+          title: 'Schedule',
+          initials: 'MA',
+          accountSemanticsLabel: 'Account',
+          onAccountTap: noop,
+          tools: <AuraTopNavTool>[
+            AuraTopNavTool(icon: AuraIconName.filter, semanticsLabel: 'Filters', onTap: () => taps++),
+          ],
+          searchSemanticsLabel: search ? 'Search' : null,
+          onSearchTap: search ? noop : null,
+        ),
+      );
+      AuraPartRegistry parts = await pumpAuraParts(tester, bar(search: true));
+      final Rect tool = parts['page-tool'];
+      final Rect rule = parts['tool-rule'];
+      expect(tool.size, const Size(48, 48));
+      expect(rule.size, const Size(1, 28));
+      expect(rule.left - tool.right, 6);
+      expect(parts['search-tool'].left - rule.right, 6);
+      await tester.tap(find.bySemanticsLabel('Filters'));
+      expect(taps, 1);
+
+      parts = await pumpAuraParts(tester, bar(search: false));
+      expect(parts.rectOf('tool-rule'), isNull);
+    });
+
     testWidgets('padding start 14, end 9, mirrored in RTL', (WidgetTester tester) async {
       var parts = await pumpAuraParts(tester, _bar());
       Rect bar = tester.getRect(find.byType(AuraTopNav));

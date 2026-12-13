@@ -5,8 +5,8 @@ import '../src/scene.dart';
 
 /// The Time off feature's request, taken as steps down a page that covers the app: the dates and
 /// the kind of leave are answered, the third step asks how much of each day, and two are to
-/// come. A list of steps cannot hold a form between two of its steps, so the open step's
-/// answers stand under the list, and Continue at the foot takes the one chosen.
+/// come. The open step's answers stand under its own words, and Continue at the foot takes the
+/// one chosen.
 final Scene scene = Scene(
   id: 'time-off-request',
   name: 'Time off, a request',
@@ -30,7 +30,6 @@ class _Request extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AuraThemeData aura = context.aura;
     return SceneSlot(
       id: 'page',
       child: AuraFullScreenModal(
@@ -39,7 +38,7 @@ class _Request extends StatelessWidget {
         closeSemanticLabel: 'Close',
         onClose: _none,
         body: <Widget>[
-          const SceneSlot(
+          SceneSlot(
             id: 'steps',
             child: AuraStepIndicator(
               layout: AuraStepLayout.list,
@@ -47,35 +46,37 @@ class _Request extends StatelessWidget {
               announce: false,
               currentIndex: 2,
               steps: <AuraStep>[
-                AuraStep(label: 'Dates', status: 'Dec 21, 2026'),
-                AuraStep(label: 'Request type', status: 'Vacation'),
-                AuraStep(label: 'How much of each day?', status: 'Choose how it applies to each day.'),
-                AuraStep(label: 'Comment'),
-                AuraStep(label: 'Confirm'),
-              ],
-            ),
-          ),
-          // The open step's answers. The list cannot hold them under their step, so they follow it.
-          SizedBox(height: aura.spacing.grouped),
-          SceneSlot(
-            id: 'duration',
-            child: AuraField(
-              label: 'Duration',
-              requiredLabel: 'Required',
-              fixedHeight: false,
-              child: SceneSlot(
-                id: 'choices',
-                child: AuraChoiceGroup<String>(
-                  options: const <AuraSelectionOption<String>>[
-                    AuraSelectionOption<String>(value: 'full', label: 'Full day'),
-                    AuraSelectionOption<String>(value: 'half', label: 'Half day'),
-                    AuraSelectionOption<String>(value: 'hours', label: 'Hours'),
-                  ],
-                  value: 'full',
-                  onChanged: _chose,
-                  contained: true,
+                const AuraStep(label: 'Dates', status: 'Dec 21, 2026'),
+                const AuraStep(label: 'Request type', status: 'Vacation'),
+                // The open step's answers stand under its own words (decision `request-step-form`).
+                AuraStep(
+                  label: 'How much of each day?',
+                  status: 'Choose how it applies to each day.',
+                  body: SceneSlot(
+                    id: 'duration',
+                    child: AuraField(
+                      label: 'Duration',
+                      requiredLabel: 'Required',
+                      fixedHeight: false,
+                      child: SceneSlot(
+                        id: 'choices',
+                        child: AuraChoiceGroup<String>(
+                          options: const <AuraSelectionOption<String>>[
+                            AuraSelectionOption<String>(value: 'full', label: 'Full day'),
+                            AuraSelectionOption<String>(value: 'half', label: 'Half day'),
+                            AuraSelectionOption<String>(value: 'hours', label: 'Hours'),
+                          ],
+                          value: 'full',
+                          onChanged: _chose,
+                          contained: true,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const AuraStep(label: 'Comment'),
+                const AuraStep(label: 'Confirm'),
+              ],
             ),
           ),
         ],

@@ -42,6 +42,10 @@ class _Dashboard extends StatelessWidget {
         initials: 'PR',
         accountSemanticsLabel: 'Account',
         onAccountTap: _none,
+        // The page's own tool: the mark alone (decision `top-bar-page-tool`).
+        tools: <AuraTopNavTool>[
+          AuraTopNavTool(icon: AuraIconName.filter, semanticsLabel: 'Filters', onTap: _none),
+        ],
         searchSemanticsLabel: 'Search',
         onSearchTap: _none,
         todoSemanticsLabel: 'To-dos',
