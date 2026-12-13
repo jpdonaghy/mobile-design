@@ -488,20 +488,24 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   /// control (or Shift+Tab before the first) leaves the view for the page.
   Widget _keyboard(Widget child) => Shortcuts(
     shortcuts: WidgetsApp.defaultShortcuts,
-    child: Actions(
-      actions: WidgetsApp.defaultActions,
-      // As an app's root has one: a tap outside a text field can end its editing.
-      child: TapRegionSurface(
-        // A press anywhere in the view puts the keyboard here, before what was pressed asks for it.
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) {
-            _pressed = true;
-            _enter();
-          },
-          child: FocusTraversalGroup(
-            policy: ReadingOrderTraversalPolicy(),
-            child: Focus(focusNode: _ground, includeSemantics: false, onKeyEvent: _fromGround, child: child),
+    // As an app's root has them: in a text field a key that types is the field's, so Space
+    // writes a space where it would otherwise turn the page the field stands on.
+    child: DefaultTextEditingShortcuts(
+      child: Actions(
+        actions: WidgetsApp.defaultActions,
+        // As an app's root has one: a tap outside a text field can end its editing.
+        child: TapRegionSurface(
+          // A press anywhere in the view puts the keyboard here, before what was pressed asks for it.
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) {
+              _pressed = true;
+              _enter();
+            },
+            child: FocusTraversalGroup(
+              policy: ReadingOrderTraversalPolicy(),
+              child: Focus(focusNode: _ground, includeSemantics: false, onKeyEvent: _fromGround, child: child),
+            ),
           ),
         ),
       ),

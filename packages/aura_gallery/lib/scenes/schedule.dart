@@ -4,9 +4,10 @@ import 'package:flutter/widgets.dart';
 import '../src/persona.dart';
 import '../src/scene.dart';
 
-/// The Schedule feature's main screen: one person's shifts for a week. The weeks are a rail
-/// pinned under the top bar, which folds to one line as the page scrolls; under it the
-/// choice of scheduled days or the others, then the chosen week's days, and the app's navigation.
+/// The Schedule feature's main screen: one person's shifts for a week, and the days off they
+/// have asked for in it. The weeks are a rail pinned under the top bar, which folds to one line
+/// as the page scrolls; under it the choice of scheduled days or the others, then the chosen
+/// week's days, and the app's navigation.
 ///
 /// Shown plain, the rail and the control answer: another week, or the other days, and the list
 /// under them follows.
@@ -172,11 +173,13 @@ class SchedulePage extends StatelessWidget {
 }
 
 /// A [week]'s days, the [scheduled] ones or the others, the first of each month under its name.
-/// The days and their shifts are the persona's.
+/// A day with a shift or a day off asked for is a scheduled one: it has something on it. The
+/// day off stands under the shift while it waits, and by itself once the shift is gone. The
+/// days, their shifts and their days off are the persona's.
 Widget _days(int week, {required bool scheduled, ValueChanged<int>? onDay}) {
   final List<DateTime> shown = <DateTime>[
     for (final DateTime day in Persona.week(week))
-      if ((Persona.shiftOn(day) != null) == scheduled) day,
+      if ((Persona.shiftOn(day) != null || Persona.offOn(day) != null) == scheduled) day,
   ];
   return AuraTimeline(
     days: <AuraTimelineDay>[
@@ -196,8 +199,18 @@ Widget _days(int week, {required bool scheduled, ValueChanged<int>? onDay}) {
                 ),
                 semanticValue: _time(Persona.hours(shift.to - shift.from), '${shift.to - shift.from} hours'),
                 onTap: onDay == null ? _none : () => onDay(day.day),
-              )
-            else
+              ),
+            if (Persona.offOn(day) case final TimeOff off)
+              AuraTimelineEntry(
+                title: off.kind,
+                subtitle: 'Full day',
+                badge: off.approved
+                    ? const AuraBadge(label: 'Approved', tone: AuraBadgeTone.success)
+                    : const AuraBadge(label: 'Pending', tone: AuraBadgeTone.warning),
+                semanticValue: _time(Persona.hours(off.hours), '${off.hours} hours'),
+                onTap: _none,
+              ),
+            if (Persona.shiftOn(day) == null && Persona.offOn(day) == null)
               const AuraTimelineEntry(title: 'Not scheduled', quiet: true),
           ],
         ),

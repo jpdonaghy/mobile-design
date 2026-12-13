@@ -9,9 +9,11 @@
 /// Weeks run Sunday to Saturday. A pay period is two of them: the current one is last week and
 /// this week, and the next is the two weeks after.
 ///
-/// They have leave of five kinds left. They have asked for days off before, on days the other
-/// features do not show, and are about to ask for Monday 21 December, a day they are scheduled
-/// to work.
+/// They have leave of five kinds left and have asked for days off before. Three of those days
+/// are in the weeks the schedule shows: Monday 7 December, a sick day, and Thursday 17 December,
+/// a day of vacation, both approved and with no shift on them; and Tuesday 22 December, still
+/// waiting, beside its shift. None is a day they worked, so the timecard holds no time for
+/// them. They are about to ask for Monday 21 December, a day they are scheduled to work.
 library;
 
 import 'package:aura/aura.dart';
@@ -25,8 +27,9 @@ typedef Recorded = ({int from, int? to});
 /// A kind of leave and the whole hours left of it.
 typedef Leave = ({String name, int hours});
 
-/// A request for a day off: the day, the kind of leave, and whether it has been approved yet.
-typedef TimeOff = ({DateTime day, String kind, bool approved});
+/// A request for a day off: the day, the kind of leave, the whole hours it counts for, and
+/// whether it has been approved yet.
+typedef TimeOff = ({DateTime day, String kind, int hours, bool approved});
 
 const Shift _day = (from: 8, to: 16);
 const Shift _long = (from: 7, to: 17);
@@ -170,20 +173,35 @@ abstract final class Persona {
   static final DateTime away = DateTime(2026, 12, 21);
   static const String awayKind = 'Vacation';
 
-  /// The hours a full day off counts for: those of the shift it replaces.
-  static int get awayHours {
-    final Shift shift = shiftOn(away)!;
-    return shift.to - shift.from;
-  }
+  /// The whole hours a full day off on [day] counts for: those of the shift it replaces, or of
+  /// an ordinary day where there is none.
+  static int offHours(DateTime day) => switch (shiftOn(day)) {
+    final Shift shift => shift.to - shift.from,
+    null => _day.to - _day.from,
+  };
 
-  /// The days off they have asked for before, the earliest first. None is a day the schedule
-  /// or the timecard shows.
+  /// The days off they have asked for before, the earliest first. None is a day the timecard
+  /// holds time for.
   static final List<TimeOff> timeOff = <TimeOff>[
-    (day: DateTime(2026, 7, 3), kind: 'Vacation', approved: true),
-    (day: DateTime(2026, 10, 9), kind: 'Vacation', approved: true),
-    (day: DateTime(2026, 12, 31), kind: 'Vacation', approved: true),
-    (day: DateTime(2027, 3, 19), kind: 'Volunteer service', approved: true),
+    (day: DateTime(2026, 7, 3), kind: 'Vacation', hours: 8, approved: true),
+    (day: DateTime(2026, 10, 9), kind: 'Vacation', hours: 8, approved: true),
+    // This week, a day with no shift.
+    (day: DateTime(2026, 12, 7), kind: 'Sick', hours: 8, approved: true),
+    // Next week, a day with no shift.
+    (day: DateTime(2026, 12, 17), kind: 'Vacation', hours: 8, approved: true),
+    // The week after, beside its shift until it is approved.
+    (day: DateTime(2026, 12, 22), kind: 'Volunteer service', hours: 8, approved: false),
+    (day: DateTime(2026, 12, 31), kind: 'Vacation', hours: 8, approved: true),
+    (day: DateTime(2027, 3, 19), kind: 'Volunteer service', hours: 8, approved: true),
   ];
+
+  /// The day off asked for on [day], or none.
+  static TimeOff? offOn(DateTime day) {
+    for (final TimeOff off in timeOff) {
+      if (off.day == day) return off;
+    }
+    return null;
+  }
 
   /// How many months [day] is from today, in parts: -3 is three months back to the day.
   static double monthsFrom(DateTime day) =>

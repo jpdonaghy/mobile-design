@@ -106,7 +106,8 @@ class TimeOffBalancesPage extends StatelessWidget {
     this.slotted = true,
     this.span = timeOffSpan,
     this.onSpan,
-    this.sent,
+    this.sent = const <TimeOffLine>[],
+    this.newest,
     this.request,
     this.places,
   });
@@ -118,14 +119,17 @@ class TimeOffBalancesPage extends StatelessWidget {
   final (double, double) span;
   final ValueChanged<(double, double)>? onSpan;
 
-  /// The request the persona is about to make, once it has been sent: it is in the history,
-  /// waiting, for as much of the day as was asked.
-  final TimeOffAsked? sent;
+  /// The days of a request made on the page it stands behind, once it has been sent: they are
+  /// in the history with the persona's own, waiting.
+  final List<TimeOffLine> sent;
+
+  /// The first day of the request sent last, one of [sent]: what [places] brings into view.
+  final TimeOffLine? newest;
 
   /// What stands in place of the page's own card that starts a request: another scene's own.
   final Widget? request;
 
-  /// Finds the bar and the history, for a scene that brings the history into view.
+  /// Finds the bar, the history and [newest] in it, for a scene that brings them into view.
   final TimeOffPlaces? places;
 
   @override
@@ -176,8 +180,8 @@ class TimeOffBalancesPage extends StatelessWidget {
       showReadouts: false,
       onChanged: onSpan ?? _moved,
     );
-    final List<_Request> shown = _shown(span, sent);
-    final Widget requests = _requests(shown);
+    final List<TimeOffLine> shown = _shown(span, sent);
+    final Widget requests = _requests(shown, newest: newest, mark: places?._newest);
     const Widget bottom = AuraNavPill(
       destinations: <AuraNavDestination>[
         AuraNavDestination(key: 'home', icon: AuraIconName.home, label: 'Home'),
@@ -203,9 +207,9 @@ class TimeOffBalancesPage extends StatelessWidget {
           if (slotted) SceneSlot(id: 'history', child: history) else history,
           // Other requests come in as a narrowed list does: the old ones go first.
           AuraSwap(
-            sortValue: span.$1 + span.$2 + (sent == null ? 0 : 0.5),
+            sortValue: span.$1 + span.$2 + sent.length / 100,
             child: KeyedSubtree(
-              key: ValueKey<String>(shown.map((_Request r) => '${Persona.dated(r.day)} ${r.asked.part}').join()),
+              key: ValueKey<String>(shown.map((TimeOffLine r) => '${Persona.dated(r.day)} ${r.kind} ${r.part}').join()),
               child: slotted ? SceneSlot(id: 'requests', child: requests) : requests,
             ),
           ).fullBleed(),
@@ -216,26 +220,30 @@ class TimeOffBalancesPage extends StatelessWidget {
   }
 }
 
-/// Finds the page's bar and its history's heading, so a scene that stands the page behind
-/// something can bring the history up under the bar when that goes.
+/// Finds the page's bar, its history's heading and the request sent last, so a scene that
+/// stands the page behind something can bring the history into view when that goes.
 class TimeOffPlaces {
   final GlobalKey _top = GlobalKey(debugLabel: 'time off bar');
   final GlobalKey _history = GlobalKey(debugLabel: 'time off history');
+  final GlobalKey _newest = GlobalKey(debugLabel: 'time off newest request');
 
-  /// Scrolls the page until the history's heading stands just under the bar, or as near as the
-  /// page's end allows.
-  void showHistory({required Duration duration, required Curve curve}) {
-    final BuildContext? history = _history.currentContext, top = _top.currentContext;
-    if (history == null || top == null) return;
-    final ScrollableState page = Scrollable.of(history);
+  /// Scrolls the page until the request sent last stands a third of the way down from the bar,
+  /// clear of a toast at the foot; where the history does not show it, until the history's
+  /// heading stands just under the bar. Either way, as near as the page's end allows.
+  void showSent({required Duration duration, required Curve curve}) {
+    final BuildContext? newest = _newest.currentContext;
+    final BuildContext? mark = newest ?? _history.currentContext, top = _top.currentContext;
+    if (mark == null || top == null) return;
+    final ScrollableState page = Scrollable.of(mark);
     final RenderObject? view = page.context.findRenderObject();
-    final RenderObject? head = history.findRenderObject(), bar = top.findRenderObject();
-    if (view == null || head is! RenderBox || bar is! RenderBox) return;
-    // Both measured in the page's own box, so a phone drawn smaller than life changes nothing.
+    final RenderObject? marked = mark.findRenderObject(), bar = top.findRenderObject();
+    if (view is! RenderBox || marked is! RenderBox || bar is! RenderBox) return;
+    // All measured in the page's own box, so a phone drawn smaller than life changes nothing.
     final double under = bar.localToGlobal(Offset(0, bar.size.height), ancestor: view).dy;
-    final double at = head.localToGlobal(Offset.zero, ancestor: view).dy;
+    final double at = marked.localToGlobal(Offset.zero, ancestor: view).dy;
+    final double want = newest == null ? under : under + (view.size.height - under) / 3;
     final ScrollPosition position = page.position;
-    final double to = (position.pixels + at - under).clamp(position.minScrollExtent, position.maxScrollExtent);
+    final double to = (position.pixels + at - want).clamp(position.minScrollExtent, position.maxScrollExtent);
     if (duration == Duration.zero) {
       position.jumpTo(to);
     } else {
@@ -244,56 +252,57 @@ class TimeOffPlaces {
   }
 }
 
-/// How much of a day a request asks for: the words for it, and the hours it counts for where
-/// they are known.
-typedef TimeOffAsked = ({String part, int? hours});
+/// One day of a request as the history shows it: the day, the kind of leave, how much of the
+/// day in words, the hours it counts for where they are known, and whether it is approved yet.
+typedef TimeOffLine = ({DateTime day, String kind, String part, int? hours, bool approved});
 
-/// A whole day off: the hours of the shift it replaces.
-final TimeOffAsked _fullDay = (part: 'Full day', hours: Persona.awayHours);
-
-/// One line of the history.
-typedef _Request = ({DateTime day, String kind, bool approved, TimeOffAsked asked});
-
-/// The requests the history shows: those made before, each a full day, and the one just sent
-/// when it has been, that fall inside [span]. The earliest first.
-List<_Request> _shown((double, double) span, TimeOffAsked? sent) {
-  final List<_Request> all = <_Request>[
+/// The days the history shows: those the persona asked for before, each a full day, and those
+/// just [sent], that fall inside [span]. The earliest first.
+List<TimeOffLine> _shown((double, double) span, List<TimeOffLine> sent) {
+  final List<TimeOffLine> all = <TimeOffLine>[
     for (final TimeOff past in Persona.timeOff)
-      (day: past.day, kind: past.kind, approved: past.approved, asked: _fullDay),
-    if (sent != null) (day: Persona.away, kind: Persona.awayKind, approved: false, asked: sent),
-  ]..sort((_Request a, _Request b) => a.day.compareTo(b.day));
-  return <_Request>[
-    for (final _Request request in all)
-      if (Persona.monthsFrom(request.day) >= span.$1 && Persona.monthsFrom(request.day) <= span.$2) request,
+      (day: past.day, kind: past.kind, part: 'Full day', hours: past.hours, approved: past.approved),
+    ...sent,
+  ]..sort((TimeOffLine a, TimeOffLine b) => a.day.compareTo(b.day));
+  return <TimeOffLine>[
+    for (final TimeOffLine line in all)
+      if (Persona.monthsFrom(line.day) >= span.$1 && Persona.monthsFrom(line.day) <= span.$2) line,
   ];
 }
 
-/// Requests day by day, the first of each month under its name.
-Widget _requests(List<_Request> shown) {
+/// Requests day by day, the first of each month under its name. A day asked for twice is one
+/// day with both under it. The badge of [newest], the first time it comes, carries [mark].
+Widget _requests(List<TimeOffLine> shown, {TimeOffLine? newest, Key? mark}) {
   if (shown.isEmpty) return const AuraList(groups: <AuraListGroup>[], emptyLabel: 'No requests');
-  bool opens(int i) =>
-      i == 0 || shown[i].day.month != shown[i - 1].day.month || shown[i].day.year != shown[i - 1].day.year;
+  final int marked = newest == null ? -1 : shown.indexOf(newest);
+  final List<DateTime> days = <DateTime>[
+    for (final (int i, TimeOffLine line) in shown.indexed)
+      if (i == 0 || line.day != shown[i - 1].day) line.day,
+  ];
+  bool opens(int i) => i == 0 || days[i].month != days[i - 1].month || days[i].year != days[i - 1].year;
   return AuraTimeline(
     days: <AuraTimelineDay>[
-      for (final (int i, _Request request) in shown.indexed)
+      for (final (int i, DateTime day) in days.indexed)
         AuraTimelineDay(
-          dow: Persona.dow(request.day),
-          date: request.day.day,
-          monthKicker: opens(i) ? Persona.month(request.day) : null,
-          time: Persona.timeOf(request.day),
+          dow: Persona.dow(day),
+          date: day.day,
+          monthKicker: opens(i) ? Persona.month(day) : null,
+          time: Persona.timeOf(day),
           entries: <AuraTimelineEntry>[
-            AuraTimelineEntry(
-              title: request.kind,
-              subtitle: request.asked.part,
-              badge: request.approved
-                  ? const AuraBadge(label: 'Approved', tone: AuraBadgeTone.success)
-                  : const AuraBadge(label: 'Pending', tone: AuraBadgeTone.warning),
-              value: switch (request.asked.hours) {
-                final int hours => Persona.hours(hours),
-                null => null,
-              },
-              onTap: _none,
-            ),
+            for (final (int n, TimeOffLine line) in shown.indexed)
+              if (line.day == day)
+                AuraTimelineEntry(
+                  title: line.kind,
+                  subtitle: line.part,
+                  badge: line.approved
+                      ? const AuraBadge(label: 'Approved', tone: AuraBadgeTone.success)
+                      : AuraBadge(key: n == marked ? mark : null, label: 'Pending', tone: AuraBadgeTone.warning),
+                  value: switch (line.hours) {
+                    final int hours => Persona.hours(hours),
+                    null => null,
+                  },
+                  onTap: _none,
+                ),
           ],
         ),
     ],

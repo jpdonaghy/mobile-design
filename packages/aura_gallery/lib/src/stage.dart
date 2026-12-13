@@ -3,6 +3,8 @@
 import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 
+import 'scene.dart' show SceneRoutes, SceneRoutesPage;
+
 /// The gallery's phone screen, as `site/lib/screens.ts` has it: what a scene is drawn on when the
 /// host names none, and the box a specimen stands for a screen with.
 const Size phoneScreen = Size(360, 720);
@@ -33,7 +35,9 @@ class PhoneScreen extends StatelessWidget {
 }
 
 /// A navigator of its own with [page] on it, so a sheet, menu or toast opened from the page opens
-/// inside the specimen. Tab past either end moves on to the page around the view.
+/// inside the specimen. Tab past either end moves on to the page around the view. In a scene
+/// shown plain, what the page opens takes the pointer though the page's own places may not
+/// ([SceneRoutes]).
 class LocalOverlay extends StatelessWidget {
   const LocalOverlay({super.key, this.navigatorKey, required this.page});
 
@@ -45,14 +49,17 @@ class LocalOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AuraOverlayScope.local(
-    Navigator(
-      key: navigatorKey,
-      routeTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
-      onGenerateInitialRoutes: (NavigatorState navigator, String name) => <Route<void>>[
-        PageRouteBuilder<void>(
-          pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) => page(context),
-        ),
-      ],
+    SceneRoutes(
+      child: Navigator(
+        key: navigatorKey,
+        routeTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+        onGenerateInitialRoutes: (NavigatorState navigator, String name) => <Route<void>>[
+          PageRouteBuilder<void>(
+            pageBuilder: (BuildContext context, Animation<double> a, Animation<double> b) =>
+                SceneRoutesPage(child: page(context)),
+          ),
+        ],
+      ),
     ),
   );
 }

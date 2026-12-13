@@ -136,7 +136,9 @@ is at the head of the screen leaves room for it.
 A scene is a picture: with a component lit in it, only that component answers. A scene can name
 a few of its slots as live (`Scene.live`), and hold what they change. Shown plain, as on a
 feature's page, those answer to the pointer and the keyboard: the Schedule's weeks and its
-choice of days. Everything else on the screen stays a picture.
+choice of days. Everything else on the screen stays a picture. A scene that plays a flow builds
+itself in `LocalOverlay`: what it then opens over itself, a sheet, a list, a calendar, a toast,
+opens inside the phone and answers to the pointer too.
 
 An author looks at a scene from its one file, without the web bundle or the indexes:
 

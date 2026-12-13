@@ -59,8 +59,9 @@
 /// 6. The scene is a picture. Nobody can tap it, focus it or hear it, apart from the one
 ///    component spotted in it, so give its controls callbacks only so they draw enabled. A
 ///    scene shown plain, with nothing spotted, can let a few of its slots answer: name them in
-///    [Scene.live] and hold what they change in the scene (a week, a filter). Start
-///    nothing that loops (a pulse, a ticking clock): it would pull the eye from the spotted one.
+///    [Scene.live] and hold what they change in the scene (a week, a filter). What the scene
+///    opens over itself on a navigator of its own (`LocalOverlay`: a sheet, a list, a calendar)
+///    answers too. Start nothing that loops (a pulse, a ticking clock): it would pull the eye from the spotted one.
 ///    A page may ask for its scene to scroll by hand ([SceneView.scrolls]): then a drag off the
 ///    spotted component, or the wheel, moves the page, and still nothing else answers.
 /// 7. Look at it, from your one file:
@@ -1129,6 +1130,30 @@ class _SlotBoxElement extends SingleChildRenderObjectElement {
   }
 }
 
+/// Round a navigator of a scene's own, with [SceneRoutesPage] round the page it starts on, so
+/// the scene's root can tell that page from what it opened over itself: a sheet, a list, a
+/// calendar, a toast. While the scene is plain, what was opened takes the pointer wherever it
+/// shows, in a live slot or not: a live slot opened it, or the scene did. `LocalOverlay` puts
+/// both in.
+class SceneRoutes extends SingleChildRenderObjectWidget {
+  const SceneRoutes({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSceneRoutes();
+}
+
+class _RenderSceneRoutes extends RenderProxyBox {}
+
+/// Round the first page of a navigator in [SceneRoutes]: what the rest stands over.
+class SceneRoutesPage extends SingleChildRenderObjectWidget {
+  const SceneRoutesPage({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSceneRoutesPage();
+}
+
+class _RenderSceneRoutesPage extends RenderProxyBox {}
+
 /// A live slot's box in a plain scene ([Scene.live]): the scene's root lets the pointer through
 /// to it, and it is a node of its own for assistive tech.
 class _LiveBox extends SingleChildRenderObjectWidget {
@@ -1368,16 +1393,23 @@ class _RenderSceneRoot extends RenderProxyBox {
 
   /// The live slot that shows at [position]: the one an ordinary hit test reaches, so a slot
   /// that has scrolled under a bar, or is cut off by the page's edge, does not answer there.
+  /// What the scene's page opened over itself ([SceneRoutes]) answers too, wherever it shows.
   RenderBox? _liveAt(Offset position) {
     final RenderBox? child = this.child;
-    if (child == null || _link.lives.isEmpty || _lit) return null;
+    if (child == null || _lit) return null;
     final BoxHitTestResult probe = BoxHitTestResult();
     if (!child.hitTest(probe, position: position)) return null;
     final Set<RenderBox> lives = _lives.toSet();
+    RenderBox? routes;
+    // From what is nearest the eye back.
     for (final HitTestEntry entry in probe.path) {
-      if (lives.contains(entry.target)) return entry.target as RenderBox;
+      final Object target = entry.target;
+      if (lives.contains(target)) return target as RenderBox;
+      // On the navigator's own page, off its live slots: nothing answers.
+      if (target is _RenderSceneRoutesPage) return null;
+      if (target is _RenderSceneRoutes) routes = target;
     }
-    return null;
+    return routes;
   }
 
   /// What shows at [position], in the screen's own pixels, from the nearest thing to the eye
