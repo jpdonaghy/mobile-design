@@ -39,11 +39,12 @@ export const features: Feature[] = [
   {
     id: 'timecard',
     name: 'Timecard',
-    summary: 'A pay period day by day, one day up close, and a missing punch put right.',
+    summary: 'A pay period day by day, a missing punch put right, and the period approved.',
     screens: [
       { scene: 'timecard-period', label: 'A pay period' },
       { scene: 'timecard-day', label: 'A day' },
       { scene: 'timecard-fix', label: 'A missing punch' },
+      { scene: 'timecard-approve', label: 'Approving' },
       { scene: 'timecard-summary', label: 'The summary' },
     ],
   },

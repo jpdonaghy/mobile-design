@@ -24,10 +24,11 @@ import 'scenes/time_off_balances.dart' as c19;
 import 'scenes/time_off_confirm.dart' as c20;
 import 'scenes/time_off_request.dart' as c21;
 import 'scenes/timecard.dart' as c22;
-import 'scenes/timecard_day.dart' as c23;
-import 'scenes/timecard_fix.dart' as c24;
-import 'scenes/timecard_period.dart' as c25;
-import 'scenes/timecard_summary.dart' as c26;
+import 'scenes/timecard_approve.dart' as c23;
+import 'scenes/timecard_day.dart' as c24;
+import 'scenes/timecard_fix.dart' as c25;
+import 'scenes/timecard_period.dart' as c26;
+import 'scenes/timecard_summary.dart' as c27;
 
 /// Every scene the gallery can draw, in file order.
-final List<Scene> allScenes = <Scene>[c0.scene, c1.scene, c2.scene, c3.scene, c4.scene, c5.scene, c6.scene, c7.scene, c8.scene, c9.scene, c10.scene, c11.scene, c12.scene, c13.scene, c14.scene, c15.scene, c16.scene, c17.scene, c18.scene, c19.scene, c20.scene, c21.scene, c22.scene, c23.scene, c24.scene, c25.scene, c26.scene];
+final List<Scene> allScenes = <Scene>[c0.scene, c1.scene, c2.scene, c3.scene, c4.scene, c5.scene, c6.scene, c7.scene, c8.scene, c9.scene, c10.scene, c11.scene, c12.scene, c13.scene, c14.scene, c15.scene, c16.scene, c17.scene, c18.scene, c19.scene, c20.scene, c21.scene, c22.scene, c23.scene, c24.scene, c25.scene, c26.scene, c27.scene];

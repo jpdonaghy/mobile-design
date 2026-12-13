@@ -942,6 +942,59 @@
       }
     ]
   },
+  "timecard-approve": {
+    "name": "Timecard, approving",
+    "slots": [
+      {
+        "id": "head",
+        "component": "sheet-header"
+      },
+      {
+        "id": "total",
+        "component": "big-number"
+      },
+      {
+        "id": "meals-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "meal",
+        "component": "binary-choice"
+      },
+      {
+        "id": "rest",
+        "component": "binary-choice"
+      },
+      {
+        "id": "hours-heading",
+        "component": "section-header"
+      },
+      {
+        "id": "recorded",
+        "component": "binary-choice"
+      },
+      {
+        "id": "injured",
+        "component": "binary-choice"
+      },
+      {
+        "id": "accurate",
+        "component": "binary-choice"
+      },
+      {
+        "id": "actions",
+        "component": "sheet-actions"
+      },
+      {
+        "id": "approval",
+        "component": "action-row"
+      },
+      {
+        "id": "overlay",
+        "component": null
+      }
+    ]
+  },
   "timecard-day": {
     "name": "Timecard, a day",
     "slots": [

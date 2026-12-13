@@ -80,6 +80,7 @@ class TimecardPeriodPage extends StatelessWidget {
     this.onPeriod,
     this.onShow,
     this.onDay,
+    this.onReview,
   });
 
   /// Whether each component stands in its slot. False under another scene's sheet: that scene
@@ -97,6 +98,10 @@ class TimecardPeriodPage extends StatelessWidget {
 
   /// A tap on a day the timecard holds time for.
   final ValueChanged<DateTime>? onDay;
+
+  /// The hours card's button: it opens the chosen period's summary, where a closed one is
+  /// approved.
+  final VoidCallback? onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +149,7 @@ class TimecardPeriodPage extends StatelessWidget {
       icon: AuraIconName.calendar,
       art: AuraActionRowArt.chart,
       variant: AuraActionRowVariant.compact,
-      onPressed: _none,
+      onPressed: onReview ?? _none,
     );
     final ValueChanged<TimecardDays>? choose = onShow;
     final Widget filters = AuraSegmentedControl(
