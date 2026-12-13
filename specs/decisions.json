@@ -3919,7 +3919,7 @@
     },
     {
       "id": "sequence-rail-chosen",
-      "status": "open",
+      "status": "decided",
       "batch": 24,
       "topic": "Sequence rail",
       "components": [
@@ -3946,13 +3946,13 @@
       "suggest": "blue",
       "reason": "The screens draw it this way. Blue is the colour of our links, so the rail reads as a place you are in, and the dark line stays for answers you pick.",
       "folds": [],
-      "pick": null,
+      "pick": "solid",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "sequence-rail-label-weight",
-      "status": "open",
+      "status": "decided",
       "batch": 24,
       "topic": "Sequence rail",
       "components": [
@@ -3974,13 +3974,13 @@
       "suggest": "bold",
       "reason": "The dates are what people read first, and the screens draw them bold in every cell. Bold at 16 would be a new text style for us.",
       "folds": [],
-      "pick": null,
+      "pick": "medium",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "sequence-rail-compact-height",
-      "status": "open",
+      "status": "decided",
       "batch": 24,
       "topic": "Sequence rail",
       "components": [
@@ -4007,13 +4007,13 @@
       "suggest": "forty-two",
       "reason": "No screen shows the rail folded. At 42 the rail gives back 40 of its 98 and a cell still reads as a card.",
       "folds": [],
-      "pick": null,
+      "pick": "forty-two",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "sequence-rail-amount",
-      "status": "open",
+      "status": "decided",
       "batch": 24,
       "topic": "Sequence rail",
       "components": [
@@ -4035,13 +4035,13 @@
       "suggest": "none",
       "reason": "No screen draws one. It can be added when a page needs it.",
       "folds": [],
-      "pick": null,
+      "pick": "amount",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     },
     {
       "id": "sequence-rail-under-edge",
-      "status": "open",
+      "status": "decided",
       "batch": 24,
       "topic": "Sequence rail",
       "components": [
@@ -4068,9 +4068,9 @@
       "suggest": "line-shadow",
       "reason": "The top bar ends the same way, so the two read as one band over the page. No screen shows it.",
       "folds": [],
-      "pick": null,
+      "pick": "line-shadow",
       "note": null,
-      "decided": null
+      "decided": "2026-12-13"
     }
   ]
 }

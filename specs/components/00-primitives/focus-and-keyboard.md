@@ -157,7 +157,7 @@ A group the arrow keys move through is one Tab stop, and Tab leaves it. One func
 | `AuraRailCard` | Canonical ring | `brand.primary` | 2 | 2 (outside) | `radius.lg` + 2 (soft 22) | focus-visible, only when tappable |
 | `AuraSearchField` | Pill border colour change | `brand.primary` | 1 | 0 | pill | any focus |
 | `AuraFixedPercentPicker` | Border colour change (amount well); ring on stepper control | `brand.primary` | 1 | 0 | well/pill | any focus (well); focus-visible (stepper) |
-| `AuraSequenceRail` cell | Heavier ring over the cell's 1 px border (foreground so layout never grows) | `wayfinding.focus` | 2 (`segmentedControlThumbBorder` 1 x 2) | 0 | `radius.md` | focus-visible |
+| `AuraSequenceRail` cell | Canonical ring. The chosen cell is filled with `brand.primary`, so a ring over its border would not show | `wayfinding.focus` | 2 | 2 (outside) | `radius.md` + 2 | focus-visible |
 
 Notes: where only a colour change on an existing 1 px border is listed, the border width does not change and layout never shifts.
 

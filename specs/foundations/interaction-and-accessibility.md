@@ -62,7 +62,7 @@ Rules:
 - Keyboard focus ring only: shown when the platform is in keyboard/traditional focus mode; a touch tap does not show a ring.
 - Color: one ring. Every control rings in `wayfinding.focus`, links and text buttons included (resolved values in [color](color.md#wayfinding); cool keeps it on the dark neutral, black equals `brand.primary`); a destructive control rings in `priority.criticalFill`. The ring says where focus is, not what the control is.
 - Drawn as a border **over** the control (foreground), so focus never changes layout or size.
-- The ring sits outside the control: width `s1 / 2` = 2 px, 2 px clear of the control's visible edge, corners concentric with the control's, so it shows on any fill. It takes no layout space. Sequence-rail cell ring: 2 px (twice the 1 px cell border) at `radius.md`. Action-row card: ring 3 px with 5 px inset (`actionRowFocusRing`, `actionRowFocusInset`).
+- The ring sits outside the control: width `s1 / 2` = 2 px, 2 px clear of the control's visible edge, corners concentric with the control's, so it shows on any fill. It takes no layout space. Action-row card: ring 3 px with 5 px inset (`actionRowFocusRing`, `actionRowFocusInset`).
 - Focus order is logical (reading order); a control can request initial focus (for example the dismissive action of a dialog).
 - Arrow keys move within grouped cells (date and week pickers, sequence rail).
 
