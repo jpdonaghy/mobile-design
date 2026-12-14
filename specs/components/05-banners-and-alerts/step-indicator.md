@@ -91,7 +91,7 @@ A step is in one of four states. They come from `currentIndex` and each step's `
 | Not started | fill `surfaces.surface`, a 1 edge in `hairlines.lineStrong` drawn inside (decision `step-upcoming-segment`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none, or its own `status`, `ink.secondary` |
 | Error | `negative.color` (`#820500` / `#FFABA6`) | fill `negative.color`, `exclamation` in `surfaces.surface` | dashed, `hairlines.lineStrong`, 4 on and 4 off | `ink.primary` | "Needs attention", `negative.color` |
 
-It is not interactive: no hover, press, focus or disabled look. Back and Next are the screen's, in its footer. A step's body is the screen's own and may be: the indicator lays it out and does nothing else with it.
+It is not interactive: no hover, press, focus or disabled look. Back and Next are the screen's, in its footer. A step's body is the screen's own and may be: the indicator lays it out, and opens and closes it (Motion), and does nothing else with it.
 
 ## Layout & behaviour
 - `segments`: the track is as wide as its parent and the segments share it equally. `list`: rows stack, each as tall as its words.
@@ -104,7 +104,19 @@ It is not interactive: no hover, press, focus or disabled look. Back and Next ar
 - **Body.** In `list` a step with a `body` draws it under its words. It is usually the current step's: a task taken as steps down one page shows the open step's answers there, and each step still to come stands under them. `segments` draws no body.
 
 ## Motion
-None.
+`segments`: none.
+
+`list`: when `currentIndex`, a step's `error` or which steps carry a `body` changes, the list goes from how it was to how it is on one clock: `durSlow` (320 ms) on `standard`. Nothing moves when it is first built.
+
+- **A body opens and closes.** A body that arrives unfolds downward from under its step's words; one that leaves folds up to there. It is cut at the fold and never squeezed ([`AuraFold`](../00-primitives/pinned-host.md)): its content keeps its size and stands still under the step's words while the fold's edge travels. The `s3` (12) above it opens and closes with it. A body that is taken away is kept, as it was last given, until it has closed; closing, it takes no touch and is not read out.
+- **Its content fades.** An opening body's content fades in over the second half of the clock; a closing one's fades out over the first half. While one step closes and the next opens, the two are never both in full.
+- **The rows beneath move with the fold**, and a connector grows and shrinks with its row. The list's own height changes with them, so what stands under the list moves too.
+- **A node and its line.** A node's fill, ring and mark and a connector's colour cross-fade from the old state to the new on the same clock, and a name's ink turns with them.
+- **Words that change.** Status words that change, and a name given new words with its new state (a question while it is open, a short name before and after), fade as a body's content does: the old out over the first half of the clock, the new in over the second, so two lines of words never lie on each other. Words that change the row's height take the rows beneath with them, as a body does. Words that change with no change of state or body change at once.
+- **A change while it is moving** starts from where the list is: a fold and a body's fade from where they have got to, a cross-fade from the nearer of its two ends.
+- **A body keeps what it holds.** It is one piece from the frame it starts to open until it has closed: what is typed, chosen or focused in it is not lost when the clock ends.
+- **A body swapped for another on the same step** changes at once: what is in it is the screen's own.
+- **Reduced motion.** Everything changes at once.
 
 ## Accessibility
 - `segments`: the position label and the step name are one node, read first: "Step 3 of 5, Bank". The track is one more node named by `semanticLabel`, with each step under it.

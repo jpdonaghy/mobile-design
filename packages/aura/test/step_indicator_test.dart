@@ -98,6 +98,47 @@ void main() {
     expect(find.bySemanticsLabel('Step 2 of 3, Duration, current'), findsOneWidget);
   });
 
+  testWidgets('a body opens and closes on one clock; reduced motion changes at once', (tester) async {
+    Widget at(int current) => SizedBox(
+      width: _room,
+      child: AuraStepIndicator(
+        semanticLabel: 'Request steps',
+        layout: AuraStepLayout.list,
+        currentIndex: current,
+        steps: <AuraStep>[
+          for (int i = 0; i < 3; i++)
+            AuraStep(
+              label: const <String>['Dates', 'Duration', 'Confirm'][i],
+              body: i == current ? const _Holds() : null,
+            ),
+        ],
+      ),
+    );
+    await pumpAura(tester, at(0));
+    // The list stands in the middle, so rows are measured from the first.
+    double duration() => tester.getRect(find.text('Duration')).top - tester.getRect(find.text('Dates')).top;
+    final double before = duration();
+    // Nothing moved on the first build.
+    expect(find.byType(_Holds), findsOneWidget);
+
+    await pumpAura(tester, at(1));
+    await tester.pump(const Duration(milliseconds: 160));
+    // What the opening body holds survives to the end of the clock and past it.
+    tester.state<_HoldsState>(find.byType(_Holds).last).count = 7;
+    // Part way: the old body is still there, shorter, and the new one is growing.
+    expect(find.byType(_Holds), findsNWidgets(2));
+    expect(duration(), lessThan(before));
+    await tester.pump(const Duration(milliseconds: 400));
+    // At the end only the new one is there, and the row stands 92 (12 and 80) higher.
+    expect(find.byType(_Holds), findsOneWidget);
+    expect(duration(), before - 92);
+    expect(tester.state<_HoldsState>(find.byType(_Holds)).count, 7);
+
+    await pumpAura(tester, at(2), reduceMotion: true);
+    expect(find.byType(_Holds), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('step 1 starts at the right in right to left, in both layouts', (tester) async {
     AuraPartRegistry parts = await pumpAuraParts(tester, _seg(2), direction: TextDirection.rtl);
     expect(parts.rectOf('segment')!.right, parts.rectOf('track')!.right);
@@ -165,4 +206,19 @@ void main() {
     await tester.pump();
     expect(said.length, 1);
   });
+}
+
+/// An 80 tall body with a state of its own, to show the body is never rebuilt from nothing.
+class _Holds extends StatefulWidget {
+  const _Holds();
+
+  @override
+  State<_Holds> createState() => _HoldsState();
+}
+
+class _HoldsState extends State<_Holds> {
+  int count = 0;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 80);
 }

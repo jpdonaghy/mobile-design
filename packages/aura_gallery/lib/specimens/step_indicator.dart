@@ -51,7 +51,7 @@ void _chose(String? _) {}
 /// The indicator in both layouts. It is not interactive, so no state is held.
 final Specimen specimen = Specimen(
   id: 'step-indicator',
-  variants: const <String>['step-three', 'error-earlier', 'first-and-last', 'list', 'list-long', 'list-answers', 'live'],
+  variants: const <String>['step-three', 'error-earlier', 'first-and-last', 'list', 'list-long', 'list-answers', 'live', 'live-list'],
   labels: const <String, String>{
     'step-three': 'Step three of five',
     'error-earlier': 'A step needs attention',
@@ -60,6 +60,7 @@ final Specimen specimen = Specimen(
     'list-long': 'Long names',
     'list-answers': 'With answers',
     'live': 'Step through',
+    'live-list': 'Open and close',
   },
   captions: const <String, String>{
     'step-three': 'The place, the step, then one segment for each step.',
@@ -69,6 +70,7 @@ final Specimen specimen = Specimen(
     'list-long': 'Long names wrap, and the line grows with them.',
     'list-answers': 'The open step holds its answers.',
     'live': 'Back and Next move the current step.',
+    'live-list': 'Back and Next move the open step.',
   },
   parts: const <SpecimenPart>[
     (id: 'position-label', label: 'Position label'),
@@ -141,6 +143,7 @@ final Specimen specimen = Specimen(
         ],
       ),
       'live' => const _Live(),
+      'live-list' => const _LiveList(),
       _ => const AuraStepIndicator(semanticLabel: 'Set-up steps', currentIndex: 2, steps: _five),
     };
     return SizedBox(width: args.slot == null ? _room : null, child: child);
@@ -196,6 +199,69 @@ class _LiveState extends State<_Live> {
               label: 'Next',
               full: true,
               onPressed: _current == _five.length - 1 ? null : () => setState(() => _current++),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// The list with Back and Next under it: the open step holds its answers, and they fold away as
+/// the next step opens.
+class _LiveList extends StatefulWidget {
+  const _LiveList();
+
+  @override
+  State<_LiveList> createState() => _LiveListState();
+}
+
+class _LiveListState extends State<_LiveList> {
+  static const List<String> _names = <String>['Dates', 'Length', 'Cover', 'Confirm'];
+  int _current = 1;
+
+  Widget _answers() => AuraChoiceGroup<String>(
+    options: const <AuraSelectionOption<String>>[
+      AuraSelectionOption<String>(value: 'full', label: 'Full day'),
+      AuraSelectionOption<String>(value: 'half', label: 'Half day'),
+      AuraSelectionOption<String>(value: 'hours', label: 'Hours'),
+    ],
+    value: 'full',
+    onChanged: _chose,
+    contained: true,
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      AuraStepIndicator(
+        semanticLabel: 'Request steps',
+        layout: AuraStepLayout.list,
+        currentIndex: _current,
+        steps: <AuraStep>[
+          for (int i = 0; i < _names.length; i++)
+            AuraStep(label: _names[i], body: i == _current && i < _names.length - 1 ? _answers() : null),
+        ],
+      ),
+      SizedBox(height: context.aura.spacing.s6),
+      Row(
+        children: <Widget>[
+          Expanded(
+            child: AuraButton(
+              label: 'Back',
+              variant: AuraButtonVariant.ghost,
+              full: true,
+              onPressed: _current == 0 ? null : () => setState(() => _current--),
+            ),
+          ),
+          SizedBox(width: context.aura.spacing.s3),
+          Expanded(
+            child: AuraButton(
+              label: 'Next',
+              full: true,
+              onPressed: _current == _names.length ? null : () => setState(() => _current++),
             ),
           ),
         ],
