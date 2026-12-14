@@ -4,7 +4,8 @@
 ///
 /// It is Friday 11 December 2026, two minutes past nine in the morning. They drive a delivery
 /// route out of the North depot. They clocked in at 9:00 and are due out at 4:00, with a meal
-/// at noon and a break at half past two. Yesterday they left without clocking out.
+/// at noon and a break at half past two. Yesterday they left without clocking out. The clock
+/// plays the same day from before they clock in, and punches at those times.
 ///
 /// Weeks run Sunday to Saturday. A pay period is two of them: the current one is last week and
 /// this week, and the next is the two weeks after.
@@ -82,6 +83,13 @@ abstract final class Persona {
   /// The time it is, as a clock shows it.
   static const String now = '9:02 AM';
 
+  /// A time of day today.
+  static DateTime _today(int hour, [int minute = 0]) => DateTime(today.year, today.month, today.day, hour, minute);
+
+  /// The moment today's shift starts, which is when they clock in, and the moment it ends.
+  static DateTime get shiftStart => _today(shiftOn(today)!.from);
+  static DateTime get shiftEnd => _today(shiftOn(today)!.to);
+
   /// Yesterday: clocked in, never out.
   static final DateTime missed = DateTime(2026, 12, 10);
 
@@ -90,6 +98,12 @@ abstract final class Persona {
   static const String mealTimes = '12:00 – 12:30 PM';
   static const String rest = 'Break 15m';
   static const String restTimes = '2:30 – 2:45 PM';
+
+  /// The same meal and break as moments of today, for a clock to punch at.
+  static DateTime get mealStart => _today(12);
+  static const Duration mealLength = Duration(minutes: 30);
+  static DateTime get restStart => _today(14, 30);
+  static const Duration restLength = Duration(minutes: 15);
 
   /// The shift scheduled on [day], or none.
   static Shift? shiftOn(DateTime day) => _shifts[day.month * 100 + day.day];
@@ -142,6 +156,10 @@ abstract final class Persona {
 
   /// An hour of the day as a clock with two halves shows it: `8:00 AM`, `12:00 PM`.
   static String clock(int hour) => '${hour % 12 == 0 ? 12 : hour % 12}:00 ${hour < 12 ? 'AM' : 'PM'}';
+
+  /// A moment as a clock with two halves shows it, to the minute: `9:02 AM`.
+  static String time(DateTime at) =>
+      '${at.hour % 12 == 0 ? 12 : at.hour % 12}:${at.minute.toString().padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
 
   /// The same hour, said: `8 AM`.
   static String said(int hour) => '${hour % 12 == 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}';

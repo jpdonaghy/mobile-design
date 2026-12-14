@@ -28,12 +28,11 @@ export const features: Feature[] = [
   {
     id: 'clock',
     name: 'Clock',
-    summary: 'Start a shift, take a break, and see the day so far.',
+    summary: 'Start a shift, take a meal or a break, and see the day so far.',
+    // The clock plays from off the clock through every punch of a shift.
     screens: [
+      { scene: 'clock-shift', label: 'A shift' },
       { scene: 'time-dashboard', label: 'Today' },
-      { scene: 'clock-off', label: 'Off the clock' },
-      { scene: 'clock-on', label: 'On the clock' },
-      { scene: 'clock-break', label: 'On break' },
     ],
   },
   {

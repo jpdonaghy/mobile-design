@@ -93,41 +93,8 @@
       }
     ]
   },
-  "clock-break": {
-    "name": "Clock, on break",
-    "slots": [
-      {
-        "id": "status",
-        "component": "badge"
-      },
-      {
-        "id": "big",
-        "component": "big-value"
-      },
-      {
-        "id": "heading",
-        "component": "section-header"
-      },
-      {
-        "id": "punch",
-        "component": "list-row"
-      },
-      {
-        "id": "fab",
-        "component": "fab"
-      },
-      {
-        "id": "close",
-        "component": "button"
-      },
-      {
-        "id": "overlay",
-        "component": null
-      }
-    ]
-  },
-  "clock-off": {
-    "name": "Clock, off the clock",
+  "clock-shift": {
+    "name": "Clock, a shift",
     "slots": [
       {
         "id": "status",
@@ -146,40 +113,15 @@
         "component": "list"
       },
       {
+        "id": "punches",
+        "component": "list-row"
+      },
+      {
         "id": "slide",
         "component": "slide-confirm"
       },
       {
-        "id": "close",
-        "component": "button"
-      },
-      {
-        "id": "overlay",
-        "component": null
-      }
-    ]
-  },
-  "clock-on": {
-    "name": "Clock, on the clock",
-    "slots": [
-      {
-        "id": "status",
-        "component": "badge"
-      },
-      {
-        "id": "big",
-        "component": "big-value"
-      },
-      {
-        "id": "heading",
-        "component": "section-header"
-      },
-      {
-        "id": "punch",
-        "component": "list-row"
-      },
-      {
-        "id": "fab",
+        "id": "next",
         "component": "fab"
       },
       {

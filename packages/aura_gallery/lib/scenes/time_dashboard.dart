@@ -1,11 +1,13 @@
 import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 
+import '../src/persona.dart';
 import '../src/scene.dart';
 
-/// The Time feature's dashboard in the afternoon, on the clock: two shortcuts, where they work
-/// and how long until their meal, the day's punches as planned, the pay periods, a running clock
-/// floating over the page and the app's navigation.
+/// The Time feature's dashboard two minutes into the persona's shift, on the clock: two
+/// shortcuts, where they work and how long until their meal, the day as planned, the pay
+/// periods, a running clock floating over the page and the app's navigation. The place, the
+/// hours and the periods are the persona's.
 final Scene scene = Scene(
   id: 'time-dashboard',
   name: 'Time dashboard',
@@ -39,7 +41,7 @@ class _Dashboard extends StatelessWidget {
       id: 'top',
       child: AuraTopNav(
         title: 'Time',
-        initials: 'PR',
+        initials: Persona.initials,
         accountSemanticsLabel: 'Account',
         onAccountTap: _none,
         // The page's own tool: the mark alone (decision `top-bar-page-tool`).
@@ -61,7 +63,7 @@ class _Dashboard extends StatelessWidget {
         const _Where(),
         const _Until(),
         const SceneSlot(id: 'view', child: _View()),
-        const SceneSlot(id: 'punches', child: _Punches()),
+        SceneSlot(id: 'punches', child: _punches()),
         const SceneSlot(
           id: 'heading',
           child: AuraSectionHeader(
@@ -93,7 +95,7 @@ class _Dashboard extends StatelessWidget {
   );
 }
 
-/// Two places to go from here: punches to fix, and the timecard to sign.
+/// Two places to go from here: yesterday's punch to fix, and the timecard to sign.
 class _Links extends StatelessWidget {
   const _Links();
 
@@ -104,8 +106,8 @@ class _Links extends StatelessWidget {
       AuraQuickLink(
         label: 'Missed punches',
         icon: AuraIconName.clock,
-        count: 2,
-        semanticLabel: 'Missed punches, 2 to fix',
+        count: 1,
+        semanticLabel: 'Missed punches, 1 to fix',
         onTap: _none,
       ),
       AuraQuickLink(label: 'Approve timecard', icon: AuraIconName.checkCircle, onTap: _none),
@@ -129,7 +131,7 @@ class _Where extends StatelessWidget {
         ),
         Flexible(
           child: Text(
-            'Stockroom',
+            Persona.location,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: aura.typography.label(color: aura.colors.ink.primary),
@@ -140,7 +142,7 @@ class _Where extends StatelessWidget {
   }
 }
 
-/// How long until the meal break, and when it starts.
+/// How long until the meal break, and when it starts: noon, from two minutes past nine.
 class _Until extends StatelessWidget {
   const _Until();
 
@@ -153,9 +155,9 @@ class _Until extends StatelessWidget {
       children: <Widget>[
         const SceneSlot(
           id: 'big',
-          child: AuraBigValue(value: _Time('52m', '52 minutes')),
+          child: AuraBigValue(value: _Time('2h 58m', '2 hours 58 minutes')),
         ),
-        Text('Until meal · 6:30 PM', style: aura.typography.body(color: aura.colors.ink.secondary)),
+        Text('Until meal · ${Persona.clock(12)}', style: aura.typography.body(color: aura.colors.ink.secondary)),
       ],
     );
   }
@@ -177,31 +179,33 @@ class _View extends StatelessWidget {
   );
 }
 
-/// Today's shift: in, now, the meal and out, with now as the step it has reached.
-class _Punches extends StatelessWidget {
-  const _Punches();
-
-  @override
-  Widget build(BuildContext context) => const AuraStepIndicator(
+/// Today's shift: in, now, the meal, the break and out, with now as the step it has reached.
+Widget _punches() {
+  final Shift shift = Persona.shiftOn(Persona.today)!;
+  return AuraStepIndicator(
     layout: AuraStepLayout.list,
     semanticLabel: 'Today',
     announce: false,
     currentIndex: 1,
     steps: <AuraStep>[
-      AuraStep(label: 'In', status: '2:02 PM'),
-      AuraStep(label: 'Now', status: '5:38 PM'),
-      AuraStep(label: 'Meal 30m', status: '6:30 – 7:00 PM'),
-      AuraStep(label: 'Out', status: '10:30 PM'),
+      AuraStep(label: 'In', status: Persona.clock(shift.from)),
+      const AuraStep(label: 'Now', status: Persona.now),
+      const AuraStep(label: Persona.meal, status: Persona.mealTimes),
+      const AuraStep(label: Persona.rest, status: Persona.restTimes),
+      AuraStep(label: 'Out', status: Persona.clock(shift.to)),
     ],
   );
 }
 
 /// Three pay periods, the current one chosen.
 Widget _periods() => AuraSequenceRail<int>(
-  items: const <AuraSequenceItem<int>>[
-    AuraSequenceItem<int>(id: -1, kicker: 'Last period', label: 'Nov 13 – 26'),
-    AuraSequenceItem<int>(id: 0, kicker: 'Current period', label: 'Nov 27 – Dec 10'),
-    AuraSequenceItem<int>(id: 1, kicker: 'Next period', label: 'Dec 11 – 24'),
+  items: <AuraSequenceItem<int>>[
+    for (final (int n, String name) in const <(int, String)>[
+      (-1, 'Last period'),
+      (0, 'Current period'),
+      (1, 'Next period'),
+    ])
+      AuraSequenceItem<int>(id: n, kicker: name, label: Persona.range(Persona.period(n))),
   ],
   selectedId: 0,
   onSelected: _period,
@@ -239,8 +243,8 @@ class _Clock extends StatelessWidget {
           ),
         ),
       ),
-      label: '3h 36m',
-      semanticLabel: 'On the clock, 3 hours 36 minutes',
+      label: '2m',
+      semanticLabel: 'On the clock, 2 minutes',
       onPressed: _none,
     );
   }
