@@ -131,7 +131,7 @@ class SchedulePage extends StatelessWidget {
     final Widget filters = AuraSegmentedControl(
       semanticLabel: 'Show',
       segments: const <AuraSegmentedControlSegment>[
-        // Two, as the owner asked. A third, All, cuts "Not scheduled" short on a screen 360 wide.
+        // Two: the owner's pick. A third, All, cuts "Not scheduled" short on a screen 360 wide.
         AuraSegmentedControlSegment(id: 'scheduled', label: 'Scheduled'),
         AuraSegmentedControlSegment(id: 'free', label: 'Not scheduled'),
       ],
