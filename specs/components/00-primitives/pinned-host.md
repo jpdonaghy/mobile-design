@@ -56,7 +56,9 @@ Algorithm:
 ```
 childConstraints (vertical): minHeight 0, maxHeight inf, (minWidth 0 if foldsWidth)
 childConstraints (horizontal): minWidth 0, maxWidth inf
-   (the cross axis keeps the incoming min and max; vertical also keeps the incoming maxWidth)
+   (the cross axis keeps the incoming min and max; vertical also keeps the incoming maxWidth,
+    and with foldsWidth takes maxWidth / factor, unbounded at factor 0: the room the child had
+    before its width was folded)
 child laid out at those constraints  -> childSize
 size = constrain(
    vertical:   (childW * (foldsWidth ? factor : 1), childH * factor)
@@ -67,7 +69,7 @@ offset (horizontal): keepRight = anchorEnd XOR rtl
 paint: factor <= 0 -> nothing; factor >= 1 -> child unclipped; else child clipped to Rect(0,0,size)
 hit test: only inside the folded size
 ```
-- Intrinsic sizes scale with the factor (vertical: heights by `factor`; widths by the width factor), so a fold inside an equal-height row shrinks the row too. A horizontal fold never goes below the child's natural width times `factor`. The child's height is queried at the **unfolded** width (unless `foldsWidth`) so a folded width never makes text wrap.
+- Intrinsic sizes scale with the factor (vertical: heights by `factor`; widths by the width factor), so a fold inside an equal-height row shrinks the row too. A horizontal fold never goes below the child's natural width times `factor`. With `foldsWidth` the child is laid out, and its height queried, at the **unfolded** width, the given width over `factor`. So a folded width never makes text wrap, in a parent that is as wide as the fold too: a cell sized by its folded lines is one. A line that already wraps when open gets more room as it folds and may come back to fewer lines part way.
 - It has no timing of its own; callers drive `factor` (the rail uses `1 - p`).
 
 ### Rail usage (geometry the fold participates in)

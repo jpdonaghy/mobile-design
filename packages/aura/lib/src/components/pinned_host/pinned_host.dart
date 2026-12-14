@@ -4,6 +4,7 @@
 // Nothing here draws or moves on its own. The screen (the host) and the pinned rail (the bar)
 // own every pixel and every animation; this is the contract between them, the shared thresholds,
 // a clipping fold and a size reporter.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -253,9 +254,13 @@ class _RenderFold extends RenderShiftedBox {
   /// What the fold keeps of the child's height.
   double get _heightFactor => _vertical ? _factor : 1;
 
-  /// Unbounded along the fold, so the child keeps its natural size there.
+  /// Unbounded along the fold, so the child keeps its natural size there. A narrowing fold gives
+  /// the child the room it had unfolded: a parent as wide as the fold never makes text wrap.
   BoxConstraints _childConstraints(BoxConstraints constraints) => _vertical
-      ? BoxConstraints(minWidth: _foldsWidth ? 0 : constraints.minWidth, maxWidth: constraints.maxWidth)
+      ? BoxConstraints(
+          minWidth: _foldsWidth ? 0 : constraints.minWidth,
+          maxWidth: _childWidthFor(constraints.maxWidth),
+        )
       : BoxConstraints(minHeight: constraints.minHeight, maxHeight: constraints.maxHeight);
 
   Size _foldedSize(BoxConstraints constraints, Size child) =>
@@ -311,7 +316,8 @@ class _RenderFold extends RenderShiftedBox {
   double _childWidthFor(double width) {
     if (!_vertical) return double.infinity;
     if (!_foldsWidth) return width;
-    return _factor > 0 ? width / _factor : double.infinity;
+    // Past the rounding of a width folded and unfolded again.
+    return _factor > 0 ? width / _factor + precisionErrorTolerance : double.infinity;
   }
 
   @override

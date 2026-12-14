@@ -212,6 +212,9 @@ void main() {
       Widget column(Widget fold) => Column(mainAxisSize: MainAxisSize.min, children: <Widget>[fold]);
       final Size natural = await line(column, 1);
       expect(await line(column, 0.3), natural, reason: 'a narrowing fold keeps the line whole');
+      // A cell sized by its folded lines gives the fold its own folded width.
+      Widget fitted(Widget fold) => column(SizedBox(width: natural.width * 0.3, child: fold));
+      expect(await line(fitted, 0.3), natural, reason: 'in a parent as wide as the fold, too');
 
       await pumpAura(
         tester,
