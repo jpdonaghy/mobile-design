@@ -60,7 +60,7 @@ No style variants. Optional content slots change the layout:
 | Gap action to Close | `s1` (4) |
 | Visible gaps | The gaps of 8 and 4 are between layout boxes, and Close and the action each keep a 48 tap area in layout, so the text ends 10 from the first circle and the two circles' places are 8 apart |
 | Secondary action | `AuraSheetHeaderAction`: the place of a 44 × 44 circle (`s8` + `s1`) with no fill and no border, one glyph 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-header-action-look` |
-| Close | 44 × 44 circle (`s8` + `s1`), fill `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`), no border, glyph `close` 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-close-look`. On a glass sheet it is the same solid circle (decision `sheet-close-glass`) |
+| Close | 44 × 44 circle (`s8` + `s1`), fill `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`), no border, glyph `close` 20 (`s5`) in `ink.primary`. Hit area at least 48 × 48 (centered). Decision `sheet-close-look` |
 | Padding around header | none; the host (`AuraSheet` head slot: start/end `padScreen`, vertical `s3`) supplies it |
 
 ## States

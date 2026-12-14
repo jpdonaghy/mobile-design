@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
 import '../overlay_scope/overlay_scope.dart';
-import 'sheet_glass.dart';
 import 'sheet_logic.dart';
 import 'sheet_pane.dart';
 import 'sheet_route.dart';
@@ -74,10 +73,10 @@ class AuraSheet extends StatelessWidget {
   /// Uniform inset round the frame; recedes a first sheet when a second layer is present.
   final double? inset;
 
-  /// The scrim behind a sheet at [context]: the page dim, halved where the sheet is glass
-  /// (sheet.md, showAuraSheet: Barrier; Glass). [showAuraSheet] draws its barrier in it; a host
+  /// The scrim behind a sheet at [context]: the page dim, in glass too (sheet.md, showAuraSheet:
+  /// Barrier). [showAuraSheet] draws its barrier in it; a host
   /// that draws a sheet in place over its own scrim uses it too.
-  static Color scrimOf(BuildContext context) => context.aura.pageDim(glass: sheetDrawsGlass(context));
+  static Color scrimOf(BuildContext context) => context.aura.pageDim();
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +102,7 @@ class AuraSheet extends StatelessWidget {
 /// Opens the sheet [builder] returns and completes with what it is popped with, or null when it
 /// is dismissed (sheet.md, showAuraSheet).
 ///
-/// The barrier is [AuraSheet.scrimOf] (the page dim, half of it under a sheet of glass) and is
+/// The barrier is [AuraSheet.scrimOf] (the page dim) and is
 /// named [barrierLabel]. A tap on it dismisses when [isDismissible]; a pull down dismisses when
 /// [enableDrag]; Back and Esc always do, through any guard the sheet's content sets.
 /// [useRootNavigator] null takes the [AuraOverlayScope] above, and with none opens on the root

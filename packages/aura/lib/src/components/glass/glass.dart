@@ -10,7 +10,7 @@ import 'backdrop.dart';
 import 'lens.dart';
 import 'reduce_transparency.dart';
 
-export 'backdrop.dart' show AuraBackdropPainter, AuraGlassBackdrop;
+export 'backdrop.dart' show AuraBackdropPainter, AuraGlassBackdrop, AuraGlassCovered;
 export 'reduce_transparency.dart' show AuraReduceTransparency;
 export 'lens.dart' show AuraGlassCut;
 export 'lens_field.dart' show AuraFieldLens, AuraLensField, AuraLensFieldPainter;

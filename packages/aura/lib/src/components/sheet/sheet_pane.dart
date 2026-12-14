@@ -678,18 +678,6 @@ class RenderSheetFitBox extends RenderProxyBox {
 
   final LayerHandle<ClipRRectLayer> _clip = LayerHandle<ClipRRectLayer>();
 
-  /// What starts at the rising edge rather than at the frame's top while it grows: a glass
-  /// surface's pane (sheet.md, Glass).
-  final Set<RenderObject> _followers = <RenderObject>{};
-  double _reveal = 0;
-
-  /// How much of the frame's top is above the box, unseen, while it grows; 0 otherwise.
-  double get reveal => _reveal;
-
-  /// [follower] is laid out again whenever [reveal] changes.
-  void follow(RenderObject follower) => _followers.add(follower);
-  void unfollow(RenderObject follower) => _followers.remove(follower);
-
   /// The height shown now.
   double get _shown {
     final double from = _from!, to = _to!;
@@ -765,19 +753,6 @@ class RenderSheetFitBox extends RenderProxyBox {
       child.layout(given, parentUsesSize: true);
     }
     size = constraints.constrain(Size(width, shown));
-    final double reveal = math.max(0, child.size.height - size.height);
-    if (reveal != _reveal) {
-      _reveal = reveal;
-      if (_followers.isNotEmpty) {
-        // What follows the rising edge is laid out again for where the edge is on this frame.
-        invokeLayoutCallback<BoxConstraints>((BoxConstraints _) {
-          for (final RenderObject follower in _followers) {
-            follower.markNeedsLayout();
-          }
-        });
-        child.layout(given, parentUsesSize: true);
-      }
-    }
   }
 
   /// Where the child sits: on the bottom edge, above the box's top while it grows.

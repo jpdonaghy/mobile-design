@@ -6,10 +6,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
+import '../glass/glass.dart';
 import '../motion_primitives/motion_primitives.dart';
 import '../part/part.dart';
 import '../toast/toast_obstruction.dart';
-import 'sheet_glass.dart';
 
 /// The footer's line (sheet.md, Sizes / Dimensions: Footer line).
 const double _footerLineWidth = 1;
@@ -231,21 +231,18 @@ class AuraSheetFrame extends StatelessWidget {
     final Radius corner = Radius.circular(aura.radii.lg);
     final Widget surface = AuraPart.around(
       id: 'surface',
-      builder: sheetDrawsGlass(context)
-          // A pane over the page, which the top fade, the footer line and everything else stand on
-          // (sheet.md, Glass).
-          ? (BuildContext context, bool drawn, Widget child) =>
-                SheetGlassSurface(drawn: drawn, inset: inset ?? 0, child: child)
-          : (BuildContext context, bool drawn, Widget child) => DecoratedBox(
-              decoration: drawn
-                  ? BoxDecoration(
-                      color: colors.surfaces.surface,
-                      borderRadius: BorderRadius.vertical(top: corner),
-                    )
-                  : const BoxDecoration(),
-              child: child,
-            ),
-      child: column,
+      builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
+        decoration: drawn
+            ? BoxDecoration(
+                color: colors.surfaces.surface,
+                borderRadius: BorderRadius.vertical(top: corner),
+              )
+            : const BoxDecoration(),
+        child: child,
+      ),
+      // Solid in glass too, and it covers the page: what stands on it has nothing declared behind
+      // it (sheet.md, Layout & behaviour: In `material: glass`).
+      child: AuraGlassCovered(child: column),
     );
 
     // The frame took the keyboard and the safe area itself; what it holds must not take them again.

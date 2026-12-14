@@ -15,7 +15,7 @@ Related: [theming](theming.md) (the `material` axis), [radii-elevation-surfaces]
 
 One material in two forms.
 
-- **A pane** sits still: a bar, a sheet, a rail. It shows what is behind it through a light blur and a tint, bends the picture at its rim, carries a rim of light and casts a soft shadow. Where it meets an edge that is not its own, as a sheet meets the screen's sides and foot, that side is cut: no rim, no bend, no shadow, and the glass runs whole to the edge.
+- **A pane** sits still: a bar, a menu, a rail. It shows what is behind it through a light blur and a tint, bends the picture at its rim, carries a rim of light and casts a soft shadow. Where it meets an edge that is not its own, as a bar meets the screen's top and sides, that side is cut: no rim, no bend, no shadow, and the glass runs whole to the edge.
 - **A lens** is a pane that opens: under a press, or while a selection travels. It bends more, enlarges what is under it a little, and splits colour at its rim. At rest a lens closes to the component's own flat selection; on a rail that is a pane it closes to still glass, tinted as the component says.
 
 Glass is never frosted. The middle is a light blur with the tint over it; the tint, not the blur, is what makes ink on glass readable. A still pane whose words lie over a page's words, as a dialog's do, may raise its blur a little so the two do not mix; it may not lower it, and it stays a light blur.
@@ -23,7 +23,7 @@ Glass is never frosted. The middle is a light blur with the tint over it; the ti
 ## Where it goes
 
 1. **Only in `material: glass`.** In `flat` nothing here applies and every component is drawn as its spec's body says.
-2. **A surface is a pane only where something is behind it.** A bar, sheet, menu, toast, dialog or floating button that floats over a page is a pane, because the page has been declared as what lies behind it (see [What is behind](#what-is-behind)). The same component in a page's flow, with nothing declared behind it, is drawn as in `flat`.
+2. **A surface is a pane only where something is behind it.** A bar, menu, toast, dialog or floating button that floats over a page is a pane, because the page has been declared as what lies behind it (see [What is behind](#what-is-behind)). The same component in a page's flow, with nothing declared behind it, is drawn as in `flat`. A sheet is solid in both materials (the owner's pick), and what stands on it is in its flow: nothing is declared behind it.
 3. **A selection that moves is a lens wherever it stands.** A segmented control's thumb, a switch's thumb, a nav pill's marker, a page indicator's dot, a range picker's thumb, a slide confirm's handle. The lens reads the component's own track and what is written on it, so it needs nothing declared behind it. The track is flat in a page's flow and a pane over a page.
 4. **Never on content.** Cards, list rows, fields, tables and banners have nothing behind them: glass there reads flat. They stay as they are.
 5. **Glass is not laid on glass**, except a lens on its own track, and two bodies that join (below).
@@ -143,4 +143,4 @@ The budget is 60 frames a second with glass on screen and the page scrolling ben
 - **Measured** on two reference pictures of a two-button rail, at rest and pressed: `trackSwell`, `behindShift`, `behindReach`, and that the open lens stands one gap out past the swollen rail.
 - **Ported** from an open-source model of the material (MIT): the lens optics and the springs.
 - **Estimated**, by eye: every pane token (`paneOpticsHeight` among them), `behindSplit`, `joinReach`, `joinSoftness`, and the stretch.
-- No pane, sheet, menu, toast or dialog has been measured against a reference yet. Their glass sections say so.
+- No pane, menu, toast or dialog has been measured against a reference yet. Their glass sections say so.

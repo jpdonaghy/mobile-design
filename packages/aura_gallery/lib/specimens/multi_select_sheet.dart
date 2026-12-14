@@ -257,7 +257,7 @@ _Gate _gate(BuildContext context, String? state) {
 }
 
 /// The sheet open over what is behind it: the scrim, the sheet on it. The scrim is the one its
-/// route draws: halved where the scene declares its screen behind and the sheet is glass.
+/// route draws.
 class _Open extends StatelessWidget {
   const _Open({required this.child});
 

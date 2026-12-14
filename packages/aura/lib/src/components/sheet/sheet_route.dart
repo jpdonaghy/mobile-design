@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../focus_and_keyboard/focus_and_keyboard.dart';
 import '../../theme/theme.dart';
-import 'sheet_glass.dart';
 
 /// The modal route a sheet or a sheet stack opens in: the scrim, Back and Esc, and the clock the
 /// sheet rises on (sheet.md, showAuraSheet; Motion). The sheet draws its own surface and slides
@@ -66,8 +65,7 @@ class SheetRoute<T> extends PopupRoute<T> {
     builder: (BuildContext context) {
       // The live theme where there is one, so the scrim follows a change of mode while open.
       final AuraThemeData aura = context.dependOnInheritedWidgetOfExactType<AuraTheme>()?.data ?? theme;
-      // Halved where the sheet over it is glass: the page is declared above this navigator.
-      final Color scrim = _scrim = aura.pageDim(glass: sheetDrawsGlass(context));
+      final Color scrim = _scrim = aura.pageDim();
       return AnimatedModalBarrier(
         color: animation!.drive(
           ColorTween(begin: scrim.withValues(alpha: 0), end: scrim).chain(CurveTween(curve: barrierCurve)),

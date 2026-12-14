@@ -82,7 +82,7 @@ Overlay theme tokens (`AuraOverlayTokens`):
 
 ## Glass
 
-In `material: glass` ([glass](glass.md)) a sheet, an action sheet, a confirm dialog, a menu's panel and a toast are panes where something is declared behind them. Each component's spec has the detail.
+In `material: glass` ([glass](glass.md)) a confirm dialog, a menu's panel and a toast are panes where something is declared behind them. A sheet and an action sheet stay solid, on the full page dim. Each component's spec has the detail.
 
 - **What is behind an overlay** is the page with its bars. The shell declares it: the declaration stands above the navigator and the picture is taken of the page beneath the overlays, so an overlay never reads itself. With nothing declared an overlay is drawn as in `flat`.
 - **The page dim under glass is halved**: 24% in light and 31% in dark, behind a sheet, a dialog and an action sheet alike. The contextual menu's barrier and blur are unchanged.

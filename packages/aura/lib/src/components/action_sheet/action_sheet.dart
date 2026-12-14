@@ -67,8 +67,7 @@ class AuraActionSheet<T> extends StatelessWidget {
 /// behaviour).
 ///
 /// It is a sheet with a list: fitted to its content, its head an [AuraSheetHeader] with [title]
-/// and Close, its flush body the rows. The barrier, the drag, the keyboard and the glass form are
-/// the sheet's. [useRootNavigator] null takes the overlay scope above, and with none the root.
+/// and Close, its flush body the rows. The barrier, the drag and the keyboard are the sheet's. [useRootNavigator] null takes the overlay scope above, and with none the root.
 Future<T?> showAuraActionSheet<T>(
   BuildContext context, {
   required List<AuraActionSheetItem<T>> items,

@@ -1027,60 +1027,39 @@ void main() {
   });
 
   group('glass', () {
-    for (final Brightness brightness in Brightness.values) {
-      testWidgets(
-        'over the page the surface is a pane, exactly the size of the flat one, ${brightness.name}',
-        (WidgetTester tester) async {
-          Future<List<Rect>> surfaces(AuraMaterial material) async {
-            final List<Rect> rects = <Rect>[];
-            for (final AuraSheet sheet in <AuraSheet>[_detented(AuraSheetDetent.half), _fitted()]) {
-              final AuraPartRegistry parts = AuraPartRegistry();
-              addTearDown(parts.dispose);
-              final BuildContext host = await _glassHost(
-                tester,
-                material: material,
-                brightness: brightness,
-                parts: parts,
-              );
-              showAuraSheet<void>(host, barrierLabel: 'Close details', builder: (_) => sheet);
-              await _settleGlass(tester);
-              expect(tester.takeException(), isNull);
-              expect(
-                find.descendant(of: find.byType(AuraSheetFrame), matching: find.byType(AuraGlassPane)),
-                material == AuraMaterial.glass ? findsOneWidget : findsNothing,
-              );
-              rects.add(parts.rectOf('surface')!);
-            }
-            return rects;
-          }
-
-          final List<Rect> glass = await surfaces(AuraMaterial.glass);
-          expect(glass.first, Rect.fromLTWH(0, 800 - 800 * 0.68, 400, 800 * 0.68));
-          expect(glass, await surfaces(AuraMaterial.flat));
-        },
-      );
-    }
-
-    testWidgets('with nothing declared behind it, or transparency off, it is drawn flat', (
+    testWidgets('in glass it is solid on the full page dim, and what stands on it has nothing behind it', (
       WidgetTester tester,
     ) async {
-      for (final (bool backdrop, bool transparency) in <(bool, bool)>[(false, true), (true, false)]) {
-        final BuildContext host = await _glassHost(tester, backdrop: backdrop, transparency: transparency);
-        showAuraSheet<void>(
-          host,
-          barrierLabel: 'Close details',
-          builder: (_) => _detented(AuraSheetDetent.half),
-        );
-        await _settleGlass(tester);
-        expect(find.byType(AuraGlassPane), findsNothing);
-        final DecoratedBox fill = tester.widget<DecoratedBox>(
-          find.descendant(of: find.byType(AuraSheetFrame), matching: find.byType(DecoratedBox)).first,
-        );
-        expect(
-          (fill.decoration as BoxDecoration).color,
-          AuraThemeData.compose(material: AuraMaterial.glass).colors.surfaces.surface,
-        );
-      }
+      final BuildContext host = await _glassHost(tester);
+      expect(AuraGlass.of(host), AuraGlassForm.full, reason: 'the page is declared behind what floats over it');
+      final AuraThemeData theme = AuraThemeData.compose(material: AuraMaterial.glass);
+      expect(AuraSheet.scrimOf(host), theme.pageDim());
+
+      late AuraGlassForm onSheet;
+      showAuraSheet<void>(
+        host,
+        barrierLabel: 'Close details',
+        builder: (_) => AuraSheet(
+          head: _head(),
+          body: <Widget>[
+            Builder(
+              builder: (BuildContext context) {
+                onSheet = AuraGlass.of(context);
+                return const SizedBox(height: 40);
+              },
+            ),
+          ],
+          initialDetent: AuraSheetDetent.half,
+        ),
+      );
+      await _settleGlass(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(AuraGlassPane), findsNothing);
+      final DecoratedBox fill = tester.widget<DecoratedBox>(
+        find.descendant(of: find.byType(AuraSheetFrame), matching: find.byType(DecoratedBox)).first,
+      );
+      expect((fill.decoration as BoxDecoration).color, theme.colors.surfaces.surface);
+      expect(onSheet, AuraGlassForm.lens, reason: 'a surface on the sheet is flat, a selection is still a lens');
     });
   });
 }

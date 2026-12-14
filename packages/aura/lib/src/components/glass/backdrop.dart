@@ -370,9 +370,21 @@ AuraGlassBackdropState? glassBackdropOf(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<_BackdropScope>()?.state;
 
 /// [child] stands on glass: it sees nothing declared behind it, so glass is not laid on glass
-/// (glass.md, Where it goes, rule 5). A segmented control on a glass sheet keeps its flat track,
+/// (glass.md, Where it goes, rule 5). A segmented control on a glass bar keeps its flat track,
 /// and its thumb is still a lens.
 Widget onGlass(Widget child) => _BackdropScope(state: null, token: null, child: child);
+
+/// A solid surface that covers what is declared behind, as a sheet does: [child] stands on it
+/// and sees nothing declared behind it, so a surface there is drawn as in `flat` and a selection
+/// that moves is still a lens (glass.md, Where it goes, rule 2).
+class AuraGlassCovered extends StatelessWidget {
+  const AuraGlassCovered({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _BackdropScope(state: null, token: null, child: child);
+}
 
 class _BackdropScope extends InheritedWidget {
   const _BackdropScope({required this.state, required this.token, required super.child});

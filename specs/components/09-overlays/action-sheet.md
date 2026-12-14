@@ -7,8 +7,7 @@ summary: "A sheet for five or more actions, choices that need explaining, or ris
 status: review
 size: M
 logic: false
-glass: true
-deps: [icon, sheet, sheet-header, pressable, focus-and-keyboard, glass]
+deps: [icon, sheet, sheet-header, pressable, focus-and-keyboard]
 ---
 # AuraActionSheet (with AuraActionSheetRow)
 
@@ -150,19 +149,6 @@ Part ids, back to front: `row`, `press-layer`, `focus-ring`, `divider`, `leading
 | `enabled` | bool | true | Dims and disables. |
 
 `AuraActionSheetRow` (used by the sheet; the item's fields without `id`, plus `onTap` required unless `enabled` is false). A row with `enabled` true must have a handler.
-
-## Glass
-
-In `material: glass` ([glass](../../foundations/glass.md)). Everything above still holds unless this section says otherwise. Glass is drawn by the [glass](../00-primitives/glass.md) primitive and every optic is a `glass` token; the numbers below are this component's own.
-
-| Part | In glass |
-|---|---|
-| The sheet's surface, its barrier, its grabber and its head | The [sheet](sheet.md)'s glass form, with nothing of its own |
-| `row`, `divider` and what a row holds | As above, on the sheet's pane |
-
-- The action sheet draws no surface of its own; the sheet is the pane.
-- **Stands in.** As the sheet does.
-- No number here is the action sheet's own any more.
 
 ## Content guidelines
 - One line per row; use `subtitle` sparingly. Verbs first ("Download PDF").

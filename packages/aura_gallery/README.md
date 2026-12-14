@@ -188,8 +188,8 @@ tile or inline it is false, and a specimen that scrolls takes no pointer, so the
   resting form here, and its pick is `null`. A sheet's body still rises into place once as the
   scene opens: that is the sheet's own reveal, and pictures are taken after it.
 - **The scrim.** The one its route draws, in the same colour and strength, read from the
-  component: `AuraSheet.scrimOf` for a sheet, `AuraConfirmDialog.scrimColor` for a dialog, both
-  the page dim (`aura.pageDim()`, halved under glass). Never rebuild it from `surfaces.scrim` by
+  component: `AuraSheet.scrimOf` for a sheet (the page dim, `aura.pageDim()`), and
+  `AuraConfirmDialog.scrimColor` for a dialog (the page dim, halved under a glass dialog). Never rebuild it from `surfaces.scrim` by
   hand. A toast has none. The
   scene is not washed while the overlay is lit; the scrim does that.
 - **What is lit.** An overlay covers the screen, so the page is told nothing is lit until the

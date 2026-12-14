@@ -7,7 +7,6 @@ summary: "A bottom sheet that shows more about a selected record without becomin
 status: review
 size: L
 logic: true
-glass: true
 deps: [motion-primitives, toast, glass]
 ---
 # AuraSheet
@@ -110,6 +109,7 @@ Content-fit: maximum height = 0.93 × available height. The sheet is as tall as 
 - **Dismissal:** barrier tap (if `isDismissible`), downward drag (if `enableDrag`), Back/Esc. Barrier and drag dismissal can be disabled independently. A sheet released more than `s9` (56) below its lowest rest, or flung down faster than 700 px/s, dismisses; otherwise it springs back. Every dismissal (Back, Esc, the barrier, a pull) asks the route to pop, so a guard in the content holds for all of them.
 - **Release after a drag:** a fling faster than 700 px/s moves the sheet one detent in its direction; a slower release settles on the nearest detent.
 - **Open placement:** root navigator by default; see [Overlays](../../foundations/overlays.md).
+- **In `material: glass`** ([glass](../../foundations/glass.md)) the sheet is as above: a solid surface on the full page dim. It has no glass form (the owner's pick; it overtakes decision `sheet-close-glass`, which was about Close on a glass sheet). What stands on the sheet has nothing declared behind it (`AuraGlassCovered`, [glass](../00-primitives/glass.md)): a surface there is drawn as in `flat`, and a selection that moves is still a lens.
 - Layout direction: head and footer insets and corner radii use logical start/end; the sheet mirrors in RTL.
 
 ## Motion
@@ -152,7 +152,7 @@ Reduced motion: route has no animation (instant), content-fit resize is instant,
 | `keepFitHeight` | bool | false | With `fitContent`: never get shorter while open. |
 | `flushBody` | bool | false | Drop the body's `s3` top/bottom inset for rows that carry their own insets (e.g. action sheet rows). Other content in a flush sheet pads itself by `s3` vertically. |
 | `inset` | double? | null | Uniform inset around the frame; recedes a first sheet when a second layer is present. |
-| `AuraSheet.scrimOf(context)` | static, returns Color | none | The barrier's colour: the page dim, half of it under a sheet of glass. |
+| `AuraSheet.scrimOf(context)` | static, returns Color | none | The barrier's colour: the page dim. |
 
 ### `showAuraSheet<T>(context, ...)`
 
@@ -174,24 +174,6 @@ The structural frame used by `AuraSheet` and by two-layer hosts: same slots plus
 ### `AuraSheetDetent`
 `peek` (0.46), `half` (0.68), `full` (0.93).
 
-## Glass
-
-In `material: glass` ([glass](../../foundations/glass.md)). Everything above still holds unless this section says otherwise. Glass is drawn by the [glass](../00-primitives/glass.md) primitive and every optic is a `glass` token; the numbers below are this component's own.
-
-| Part | In glass |
-|---|---|
-| `surface` | A pane with the top corners above, tinted `surfaces.surface` at 0.8. Its sides and foot are the screen's edges and are cut: no rim, bend or shadow there. With the keyboard open it is cut at the keyboard's edge. A side that is not the screen's edge, as on a sheet that is inset, keeps its rim |
-| `scrim` | Half of the above under a sheet of glass: 24% in light, 31% in dark. A caller that builds its own barrier reads it from `AuraSheet.scrimOf(context)` |
-| `grabber`, `head`, `pinned-subject`, `below-head`, `body`, `footer` | As above, on the pane |
-
-- **The top edge fade and the footer's line.** As above, over the pane.
-- **Detents, the drag, content that fits, the keyboard.** As above. The pane follows the sheet's box. While a fitted sheet grows, the pane starts at the rising edge and its rim travels with it.
-- **Shadow.** The pane casts the primitive's soft shadow above its top edge. The "no shadow" in the Anatomy is the flat form's.
-- **Close.** The header's Close keeps its solid circle on the pane, as on a flat sheet (decision `sheet-close-glass`).
-- **Two layers.** Both are panes, and each reads the page.
-- **Stands in.** Glass is drawn only where the page is declared behind the sheet, transparency is on and more contrast is not asked for. Otherwise the sheet is drawn as above, with its full scrim.
-- Estimated: every number here. No reference picture has been measured for the sheet.
-
 ## AuraSheetStack (two-layer rule)
 
 `AuraSheetStack` (opened with `showAuraSheetStack`) holds at most two related sheets in **one** modal route under **one** barrier. A third layer is structurally impossible: only a primary `AuraSheetLayer` plus one registered layer opener exist.
@@ -208,7 +190,7 @@ In `material: glass` ([glass](../../foundations/glass.md)). Everything above sti
 | Resources | `onDispose` on a secondary layer runs exactly once on close, replacement or stack disposal. |
 | Layer opener | `registerLayerOpener((openLayer) {...})`; `openLayer(builder)` where `builder(closeLayer)` returns an `AuraSheetLayer`. |
 
-`showAuraSheetStack<T>(context, barrierLabel, primaryBuilder(context, dismiss), registerLayerOpener, useRootNavigator, isDismissible, enableDrag, canDismiss)`: same barrier (the page dim; half of it under a sheet of glass, `AuraSheet.scrimOf(context)`) and route motion as `showAuraSheet`.
+`showAuraSheetStack<T>(context, barrierLabel, primaryBuilder(context, dismiss), registerLayerOpener, useRootNavigator, isDismissible, enableDrag, canDismiss)`: same barrier (the page dim, `AuraSheet.scrimOf(context)`) and route motion as `showAuraSheet`.
 
 ## Content guidelines
 - Head is the identity (title, subtitle, status). Body is flat facts and rows; no cards in cards.

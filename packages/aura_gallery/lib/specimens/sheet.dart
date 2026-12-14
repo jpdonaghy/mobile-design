@@ -122,7 +122,7 @@ final Specimen specimen = Specimen(
 );
 
 /// The sheet open over what is behind it: the scrim, the sheet on it. The scrim is the sheet's
-/// own: halved where the scene declares its screen behind and the sheet is glass.
+/// own.
 class _Open extends StatelessWidget {
   const _Open({required this.sheet});
 
