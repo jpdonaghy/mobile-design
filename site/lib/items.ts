@@ -3,7 +3,8 @@
  * SearchField; this is the gallery's.
  *
  * Every item carries a tag for the kind of page it is, and search can be narrowed to one
- * tag at a time: `groups` below. A page joins a group by carrying its tag.
+ * tag at a time: `groups` below. A page joins a group by carrying its tag, and may carry more
+ * than one: a component with a glass form is in Components and in Glass.
  */
 import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/rank.ts';
 import { featureHref, features } from './features.ts';
@@ -25,6 +26,9 @@ const groupOf = (s: Spec): string => (s.kind === 'foundation' ? 'Foundations' : 
 
 /** A spec's tag is its kind. A primitive is a component: it has a page like any other. */
 const tagOf = (s: Spec): string => (s.kind === 'foundation' ? 'foundation' : 'component');
+
+/** A component with a glass form (`glass: true` in its spec) is filed under glass too. */
+const tagsOf = (s: Spec): string[] => (s.glass && s.kind !== 'foundation' ? [tagOf(s), 'glass'] : [tagOf(s)]);
 
 /**
  * The groups search can be narrowed to, in the order of their buttons. The gallery's own
@@ -55,6 +59,14 @@ export const groups: SearchGroup[] = [
     placeholder: 'Search features',
     emptyText: 'No features yet.',
   },
+  {
+    tag: 'glass',
+    label: 'Glass',
+    // A lens, with light on its rim.
+    icon: 'M8 2.25a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5zM5 8a3 3 0 0 1 3-3',
+    placeholder: 'Search glass components',
+    emptyText: 'No glass components yet.',
+  },
 ];
 
 const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
@@ -64,7 +76,7 @@ const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
   summary: s.summary,
   terms: [title(s.id), s.name, s.summary, familyOf(s), ...s.deps].join(' ').toLowerCase(),
   size: sizeOf(s),
-  tags: [tagOf(s)],
+  tags: tagsOf(s),
 }));
 
 // The gallery's own pages. Decide only once its page exists.

@@ -39,6 +39,10 @@ const {
   countMany = '{n} results',
 } = Astro.props;
 
+// The row's one piece of glass, cut to a circle for each button (chrome.css, .gc-field__groups-glass).
+const circle = 'arc by var(--gc-group) 0 of var(--gc-group-r) cw, arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw, close';
+const cut = `shape(from 0 var(--gc-group-r), ${groups.map(() => circle).join(', move by var(--gc-group-step) 0, ')})`;
+
 // Safe inside a script element: no "<" survives.
 const json = JSON.stringify(items).replace(/</g, '\\u003c');
 ---
@@ -72,7 +76,7 @@ const json = JSON.stringify(items).replace(/</g, '\\u003c');
   {
     groups.length > 0 && (
       <div class="gc-field__groups" role="group" aria-label={groupsLabel} data-field-groups>
-        <span class="gc-field__groups-glass glass glass--panel" aria-hidden="true" />
+        <span class="gc-field__groups-glass glass glass--panel" style={`clip-path: ${cut}`} aria-hidden="true" />
         {groups.map((group) => (
           <button class="gc-field__group glass glass--panel" type="button" aria-pressed="false" data-field-group={group.tag} data-placeholder={group.placeholder} data-empty-text={group.emptyText}>
             <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">

@@ -527,7 +527,8 @@
 /* One piece of glass for the whole row, cut to the buttons' circles. A blurred backdrop
    costs about the same for a small circle as for a large card, and one for each button
    was a tenth of what the whole open field costs to draw. The buttons draw their own
-   tint, rims and shadows over it. Its shape is not a rounded box, so it wears no lens. */
+   tint, rims and shadows over it. Its shape is not a rounded box, so it wears no lens.
+   The cut is written by the component, a circle for each button it has. */
 .gc-field__groups-glass {
   --glass-bezel: 0px;
   --gc-group: var(--chrome-search-h);
@@ -540,20 +541,6 @@
   background: none;
   box-shadow: none;
   pointer-events: none;
-  clip-path: shape(
-    from 0 var(--gc-group-r),
-    arc by var(--gc-group) 0 of var(--gc-group-r) cw,
-    arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw,
-    close,
-    move by var(--gc-group-step) 0,
-    arc by var(--gc-group) 0 of var(--gc-group-r) cw,
-    arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw,
-    close,
-    move by var(--gc-group-step) 0,
-    arc by var(--gc-group) 0 of var(--gc-group-r) cw,
-    arc by calc(-1 * var(--gc-group)) 0 of var(--gc-group-r) cw,
-    close
-  );
 }
 
 /* Where the shape can be cut, the buttons have no backdrop of their own. Elsewhere each
