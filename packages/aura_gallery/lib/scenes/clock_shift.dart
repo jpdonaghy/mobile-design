@@ -115,11 +115,15 @@ Duration clockWorked(List<Punched> punches, DateTime now) {
 }
 
 /// The clock's screen with someone holding the day's punches and its clock: the scene, and any
-/// film of it. It opens on the day as it stands after [punches], none for a day not started.
+/// film of it. It opens on the day as it stands after [punches], none for a day not started,
+/// and at the time [at], which is the last punch's when none is given. Outside the scene it
+/// stands in no scene's places ([slotted] false).
 class ClockShift extends StatefulWidget {
-  const ClockShift({super.key, this.punches = const <Punched>[]});
+  const ClockShift({super.key, this.slotted = true, this.punches = const <Punched>[], this.at});
 
+  final bool slotted;
   final List<Punched> punches;
+  final DateTime? at;
 
   @override
   State<ClockShift> createState() => _ClockShiftState();
@@ -128,16 +132,16 @@ class ClockShift extends StatefulWidget {
 class _ClockShiftState extends State<ClockShift> {
   late final List<Punched> _punches = List<Punched>.of(widget.punches);
 
-  /// The time it was at the last punch, and how long ago that was. The clock stands at the start
-  /// of the shift until the first punch, then runs.
-  late DateTime _from = _punches.lastOrNull?.at ?? Persona.shiftStart;
-  final Stopwatch _since = Stopwatch();
+  /// The time it was at the last punch, and the seconds counted since. The clock stands at the
+  /// start of the shift until the first punch, then runs.
+  late DateTime _from = widget.at ?? _punches.lastOrNull?.at ?? Persona.shiftStart;
+  int _seconds = 0;
   Timer? _tick;
 
   /// What the last punch said: the next one says its own in its place.
   AuraToastHandle? _said;
 
-  DateTime get _now => _from.add(_since.elapsed);
+  DateTime get _now => _from.add(Duration(seconds: _seconds));
 
   @override
   void initState() {
@@ -145,10 +149,11 @@ class _ClockShiftState extends State<ClockShift> {
     if (_punches.isNotEmpty) _run();
   }
 
-  /// A second of the clock, not a motion: the time so far is redrawn as it turns.
+  /// Counts the seconds from now. A second of the clock, not a motion: the time so far is
+  /// redrawn as it turns.
   void _run() {
-    _since.start();
-    _tick ??= Timer.periodic(const Duration(seconds: 1), (Timer _) => setState(() {}));
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (Timer _) => setState(() => _seconds++));
   }
 
   @override
@@ -179,7 +184,7 @@ class _ClockShiftState extends State<ClockShift> {
     setState(() {
       _punches.add((punch: punch, at: at));
       _from = at;
-      _since.reset();
+      _seconds = 0;
     });
     _run();
     _said?.dismiss();
@@ -187,8 +192,13 @@ class _ClockShiftState extends State<ClockShift> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ClockPage(punches: List<Punched>.of(_punches), now: _now, records: _when, onPunch: _punch);
+  Widget build(BuildContext context) => ClockPage(
+    slotted: widget.slotted,
+    punches: List<Punched>.of(_punches),
+    now: _now,
+    records: _when,
+    onPunch: _punch,
+  );
 }
 
 /// Says a punch was taken, and when: a toast. Whoever takes the punch calls it.
