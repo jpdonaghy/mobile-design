@@ -625,6 +625,14 @@
         "component": "sequence-rail"
       },
       {
+        "id": "coming",
+        "component": "section-header"
+      },
+      {
+        "id": "days",
+        "component": "timeline"
+      },
+      {
         "id": "fab",
         "component": "fab"
       },

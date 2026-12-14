@@ -12,11 +12,12 @@ import '../src/stage.dart';
 /// so far, the day's punches, and at its foot the punches that can come next, with the way
 /// back. It opens under the status bar with no top bar of its own.
 ///
-/// Shown plain, it answers, from off the clock at the start of the persona's shift. The slide
-/// clocks in and a toast says so. On the clock there are three punches to choose from: clock
-/// out, meal out and break out. Out for a meal or a break, the one punch is the return from it.
-/// Each punch is added to the day's list with its time, and the status, the time so far and the
-/// last punch follow it.
+/// Shown plain, it answers, from off the clock at the start of the persona's shift. Every punch
+/// is taken by a slide, and a toast says it was. Where one punch can come next its slide stands
+/// ready: clock in when off the clock, and the return when out for a meal or a break. On the
+/// clock there are three to choose from, clock out, meal out and break out: choosing one brings
+/// its slide, and Close takes it away again. Each punch is added to the day's list with its
+/// time, and the status, the time so far and the last punch follow it.
 ///
 /// The clock runs from the first punch on, and the day is told fast: a punch moves the clock on
 /// to the time the persona's day plans it for, so a few punches read as a shift.
@@ -36,9 +37,9 @@ final Scene scene = Scene(
     (id: 'next', component: 'fab'),
     (id: 'close', component: 'button'),
   ],
-  live: const <String>['punches', 'slide', 'next'],
+  live: const <String>['punches', 'slide', 'next', 'close'],
   // On a navigator of its own, so the toast shows inside the phone.
-  builder: (BuildContext context) => LocalOverlay(page: (BuildContext context) => const _Chosen()),
+  builder: (BuildContext context) => LocalOverlay(page: (BuildContext context) => const ClockShift()),
 );
 
 /// What the clock records.
@@ -54,6 +55,13 @@ enum ClockPunch {
 
   final String label;
   final AuraIconName icon;
+
+  /// What a toast says of it once taken, before the time: `Clocked in`, `Meal out`.
+  String get taken => switch (this) {
+    clockIn => 'Clocked in',
+    clockOut => 'Clocked out',
+    _ => label,
+  };
 
   /// Whether time on the clock starts with it. With the others it stops.
   bool get starts => this == clockIn || this == mealReturn || this == breakReturn;
@@ -106,24 +114,42 @@ Duration clockWorked(List<Punched> punches, DateTime now) {
   return since == null ? sum : sum + now.difference(since);
 }
 
-/// The scene, holding the day's punches and its clock.
-class _Chosen extends StatefulWidget {
-  const _Chosen();
+/// The clock's screen with someone holding the day's punches and its clock: the scene, and any
+/// film of it. It opens on the day as it stands after [punches], none for a day not started.
+class ClockShift extends StatefulWidget {
+  const ClockShift({super.key, this.punches = const <Punched>[]});
+
+  final List<Punched> punches;
 
   @override
-  State<_Chosen> createState() => _ChosenState();
+  State<ClockShift> createState() => _ClockShiftState();
 }
 
-class _ChosenState extends State<_Chosen> {
-  final List<Punched> _punches = <Punched>[];
+class _ClockShiftState extends State<ClockShift> {
+  late final List<Punched> _punches = List<Punched>.of(widget.punches);
 
   /// The time it was at the last punch, and how long ago that was. The clock stands at the start
   /// of the shift until the first punch, then runs.
-  DateTime _from = Persona.shiftStart;
+  late DateTime _from = _punches.lastOrNull?.at ?? Persona.shiftStart;
   final Stopwatch _since = Stopwatch();
   Timer? _tick;
 
+  /// What the last punch said: the next one says its own in its place.
+  AuraToastHandle? _said;
+
   DateTime get _now => _from.add(_since.elapsed);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_punches.isNotEmpty) _run();
+  }
+
+  /// A second of the clock, not a motion: the time so far is redrawn as it turns.
+  void _run() {
+    _since.start();
+    _tick ??= Timer.periodic(const Duration(seconds: 1), (Timer _) => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -153,34 +179,35 @@ class _ChosenState extends State<_Chosen> {
     setState(() {
       _punches.add((punch: punch, at: at));
       _from = at;
-      _since
-        ..reset()
-        ..start();
+      _since.reset();
     });
-    // A second of the clock, not a motion: the time so far is redrawn as it turns.
-    _tick ??= Timer.periodic(const Duration(seconds: 1), (Timer _) => setState(() {}));
-    if (punch == ClockPunch.clockIn) showClockedIn(context, at);
+    _run();
+    _said?.dismiss();
+    _said = showPunched(context, punch, at);
   }
 
   @override
-  Widget build(BuildContext context) => ClockPage(punches: List<Punched>.of(_punches), now: _now, onPunch: _punch);
+  Widget build(BuildContext context) =>
+      ClockPage(punches: List<Punched>.of(_punches), now: _now, records: _when, onPunch: _punch);
 }
 
-/// Says the day's in punch was taken: a toast. Whoever takes the punch calls it.
-void showClockedIn(BuildContext context, DateTime at) =>
-    showAuraToast(context, message: 'Clocked in at ${Persona.time(at)}', tone: AuraBannerTone.success);
+/// Says a punch was taken, and when: a toast. Whoever takes the punch calls it.
+AuraToastHandle showPunched(BuildContext context, ClockPunch punch, DateTime at) =>
+    showAuraToast(context, message: '${punch.taken} at ${Persona.time(at)}', tone: AuraBannerTone.success);
 
 void _none() {}
 
 /// The clock's screen by itself, so that what opens it for real can show the same one ([slotted]
-/// false: it then stands in no scene's places). It holds nothing: whoever shows it hands in the
-/// day's [punches] and the time it is, and hears of the next punch.
+/// false: it then stands in no scene's places). Of the day it holds nothing: whoever shows it
+/// hands in the day's [punches] and the time it is, and hears of the next punch once its slide
+/// is made. Which punch has been chosen, and waits for its slide, is the page's own.
 class ClockPage extends StatefulWidget {
   const ClockPage({
     super.key,
     this.slotted = true,
     this.punches = const <Punched>[],
     required this.now,
+    this.records,
     this.onPunch,
     this.onClose,
   });
@@ -190,9 +217,13 @@ class ClockPage extends StatefulWidget {
   /// The day's punches, the earliest first.
   final List<Punched> punches;
 
-  /// The time it is: what the next punch records, and what the time so far runs to.
+  /// The time it is: what the time so far runs to.
   final DateTime now;
 
+  /// The time a punch would record if taken now; none is [now].
+  final DateTime Function(ClockPunch punch)? records;
+
+  /// A punch, its slide made.
   final ValueChanged<ClockPunch>? onPunch;
   final VoidCallback? onClose;
 
@@ -213,6 +244,14 @@ class _ClockPageState extends State<ClockPage> {
   /// The punches the page opened with: they are there already, and the ones after them arrive.
   late final int _there = widget.punches.length;
 
+  /// On the clock, the punch chosen of the three: its slide stands in their place.
+  ClockPunch? _chosen;
+
+  void _choose(ClockPunch? punch) => setState(() {
+    _chosen = punch;
+    _foot = GlobalKey();
+  });
+
   final ScrollController _scroll = ScrollController();
 
   @override
@@ -220,6 +259,7 @@ class _ClockPageState extends State<ClockPage> {
     super.didUpdateWidget(oldWidget);
     if (widget.punches.length == oldWidget.punches.length) return;
     _foot = GlobalKey();
+    _chosen = null;
     // Back on the newest punch, if the earlier ones had been scrolled to.
     if (_scroll.hasClients && _scroll.offset != 0) {
       final AuraMotion motion = context.aura.motion;
@@ -315,19 +355,30 @@ class _ClockPageState extends State<ClockPage> {
           ? (slotted ? const SceneSlot(id: 'today', child: none) : none)
           : (slotted ? SceneSlot(id: 'punches', child: made) : made),
     );
+    // The one punch that can come next, or the one chosen of several: its slide stands ready.
+    final ClockPunch? sliding = standing.next.length == 1 ? standing.next.single : _chosen;
+    final bool chosen = sliding != null && standing.next.length > 1;
     final Widget close = AuraButton.iconOnly(
       icon: AuraIconName.close,
-      semanticsLabel: 'Close',
-      onPressed: widget.onClose ?? _none,
+      // With a punch chosen it takes the choice back.
+      semanticsLabel: chosen ? 'Cancel' : 'Close',
+      onPressed: chosen ? () => _choose(null) : widget.onClose ?? _none,
     );
-    final Widget slide = _Slide(now: now, count: punches.length, onPunch: widget.onPunch);
-    final Widget actions = _Next(standing: standing, onPunch: widget.onPunch);
-    // What can come next: off the clock the slide, and after it the punches.
+    final Widget slide = sliding == null
+        ? const SizedBox.shrink()
+        : _Slide(
+            punch: sliding,
+            records: widget.records?.call(sliding) ?? now,
+            count: punches.length,
+            onPunch: widget.onPunch,
+          );
+    final Widget actions = _Next(standing: standing, onPunch: _choose);
+    // What can come next: a slide, or the punches to choose from.
     final Widget next = _Turn(
-      turn: punches.length,
+      turn: (punches.length, sliding),
       child: KeyedSubtree(
         key: _foot,
-        child: standing == ClockStanding.off
+        child: sliding != null
             ? (slotted ? SceneSlot(id: 'slide', child: slide) : slide)
             : (slotted ? SceneSlot(id: 'next', child: actions) : actions),
       ),
@@ -477,8 +528,9 @@ class _Time extends StatelessWidget {
 class _Turn extends StatelessWidget {
   const _Turn({required this.turn, required this.child});
 
-  /// How many punches the day has: what can come next is new with each.
-  final int turn;
+  /// How many punches the day has, and the punch whose slide stands: what can come next is new
+  /// with either.
+  final (int, ClockPunch?) turn;
   final Widget child;
 
   @override
@@ -492,18 +544,19 @@ class _Turn extends StatelessWidget {
       switchOutCurve: Interval(0.5, 1, curve: motion.accelerate.flipped),
       layoutBuilder: (Widget? current, List<Widget> previous) =>
           Stack(alignment: AlignmentDirectional.bottomEnd, children: <Widget>[...previous, ?current]),
-      child: KeyedSubtree(key: ValueKey<int>(turn), child: child),
+      child: KeyedSubtree(key: ValueKey<(int, ClockPunch?)>(turn), child: child),
     );
   }
 }
 
-/// Off the clock: a slide to clock in, with the time it will record.
+/// A slide that takes a [punch], with the time it will record.
 class _Slide extends StatelessWidget {
-  const _Slide({required this.now, required this.count, required this.onPunch});
+  const _Slide({required this.punch, required this.records, required this.count, required this.onPunch});
 
-  final DateTime now;
+  final ClockPunch punch;
+  final DateTime records;
 
-  /// How many punches the day has: a new slide for each time it comes back.
+  /// How many punches the day has: a new slide for each time one comes back.
   final int count;
   final ValueChanged<ClockPunch>? onPunch;
 
@@ -518,20 +571,20 @@ class _Slide extends StatelessWidget {
         width: MediaQuery.sizeOf(context).width - 2 * context.aura.spacing.padScreen,
         child: AuraSlideConfirm<int>(
           model: AuraSlideConfirmModel<int>(
-            value: count,
-            slideLabel: 'Slide to clock in',
-            recordLabel: 'Records ${Persona.time(now)}',
-            semanticLabel: 'Clock in',
+            value: count * ClockPunch.values.length + punch.index,
+            slideLabel: 'Slide to ${punch.label.toLowerCase()}',
+            recordLabel: 'Records ${Persona.time(records)}',
+            semanticLabel: punch.label,
           ),
-          onConfirm: (int _) => take?.call(ClockPunch.clockIn),
+          onConfirm: (int _) => take?.call(punch),
         ),
       ),
     );
   }
 }
 
-/// On the clock, or out for a meal or a break: a round button for each punch that can come
-/// next, one under another at the end edge, the likeliest the page's floating button.
+/// On the clock: a round button for each punch that can come next, one under another at the end
+/// edge, the likeliest the page's floating button. A button chooses its punch; the slide takes it.
 class _Next extends StatelessWidget {
   const _Next({required this.standing, required this.onPunch});
 

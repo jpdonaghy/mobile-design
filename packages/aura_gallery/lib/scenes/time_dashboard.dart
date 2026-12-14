@@ -6,8 +6,9 @@ import '../src/scene.dart';
 
 /// The Time feature's dashboard two minutes into the persona's shift, on the clock: two
 /// shortcuts, where they work and how long until their meal, the day as planned, the pay
-/// periods, a running clock floating over the page and the app's navigation. The place, the
-/// hours and the periods are the persona's.
+/// periods, then the days round today with what each holds of the schedule, the timecard and
+/// time off, a running clock floating over the page and the app's navigation. The place, the
+/// hours, the periods and the days are the persona's.
 final Scene scene = Scene(
   id: 'time-dashboard',
   name: 'Time dashboard',
@@ -20,6 +21,8 @@ final Scene scene = Scene(
     (id: 'punches', component: 'step-indicator'),
     (id: 'heading', component: 'section-header'),
     (id: 'periods', component: 'sequence-rail'),
+    (id: 'coming', component: 'section-header'),
+    (id: 'days', component: 'timeline'),
     (id: 'fab', component: 'fab'),
     (id: 'bottom', component: 'nav-pill'),
   ],
@@ -75,6 +78,11 @@ class _Dashboard extends StatelessWidget {
           ),
         ),
         SceneSlot(id: 'periods', child: _periods()).fullBleed(),
+        const SceneSlot(
+          id: 'coming',
+          child: AuraSectionHeader(label: 'This week and next', level: AuraSectionHeaderLevel.h2),
+        ),
+        SceneSlot(id: 'days', child: _days()),
       ],
     ),
     bar: const SceneSlot(
@@ -212,6 +220,64 @@ Widget _periods() => AuraSequenceRail<int>(
   semanticLabel: 'Pay periods',
   positionLabelBuilder: (int index, int count) => '${index + 1} of $count',
 );
+
+/// The days from yesterday to a week from today that hold something, each with its entries: the
+/// shift scheduled for today or a day to come, what the timecard holds for a day begun, and a
+/// day off asked for.
+Widget _days() {
+  final DateTime today = Persona.today;
+  final List<DateTime> shown = <DateTime>[
+    for (int i = -1; i <= 6; i++)
+      if (DateTime(today.year, today.month, today.day + i) case final DateTime day
+          when Persona.shiftOn(day) != null || Persona.offOn(day) != null)
+        day,
+  ];
+  return AuraTimeline(
+    days: <AuraTimelineDay>[
+      for (final (int i, DateTime day) in shown.indexed)
+        AuraTimelineDay(
+          dow: Persona.dow(day),
+          date: day.day,
+          monthKicker: i == 0 ? Persona.month(day) : null,
+          time: Persona.timeOf(day),
+          attention: day == Persona.missed,
+          entries: <AuraTimelineEntry>[
+            if (Persona.shiftOn(day) case final Shift shift when !day.isBefore(today))
+              AuraTimelineEntry(
+                title: Persona.work,
+                semanticSubtitle: _Time(
+                  Persona.span(shift.from, shift.to),
+                  '${Persona.said(shift.from)} to ${Persona.said(shift.to)}',
+                ),
+                semanticValue: _Time(Persona.hours(shift.to - shift.from), '${shift.to - shift.from} hours'),
+                onTap: _none,
+              ),
+            // A day begun and not closed: today on the clock, yesterday with no out punch.
+            if (Persona.recordedOn(day) case (:final int from, to: null))
+              AuraTimelineEntry(
+                title: 'Timecard',
+                subtitle: 'In ${Persona.clock(from)}',
+                badge: day == today
+                    ? const AuraBadge(label: 'On the clock', tone: AuraBadgeTone.success)
+                    : const AuraBadge(label: 'Missing out punch', tone: AuraBadgeTone.danger),
+                value: '—',
+                onTap: _none,
+              ),
+            if (Persona.offOn(day) case final TimeOff off)
+              AuraTimelineEntry(
+                title: off.kind,
+                subtitle: 'Full day',
+                badge: off.approved
+                    ? const AuraBadge(label: 'Approved', tone: AuraBadgeTone.success)
+                    : const AuraBadge(label: 'Pending', tone: AuraBadgeTone.warning),
+                semanticValue: _Time(Persona.hours(off.hours), '${off.hours} hours'),
+                onTap: _none,
+              ),
+          ],
+        ),
+    ],
+  );
+}
 
 /// A span of time, drawn left to right in either reading direction and spoken in words.
 class _Time extends AuraSemanticValue {
