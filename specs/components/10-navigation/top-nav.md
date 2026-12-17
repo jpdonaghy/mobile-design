@@ -37,7 +37,7 @@ The full-width bar at the top of a main page. It has the account picture at the 
 5. **Gap** — 10 px.
 6. **Title** — flexible, one line, ellipsis.
 7. **Caller `actions`** — arbitrary widgets, placed after the title and before the page's tools.
-8. **Page tools** (optional) — the page's own tools, such as Filters. Each is the mark alone, drawn as the built-in tools are: a 48x48 target, a 22 px glyph (decision `top-bar-page-tool`).
+8. **Page tool** (optional) — the place before the rule is reserved for the page's own preferences: what this page shows, and how. Its mark is the two slider mixer, the horizontal one (the owner's pick). It is the mark alone, drawn as the built-in tools are: a 48x48 target, a 22 px glyph (decision `top-bar-page-tool`).
 9. **Tool rule** — a thin upright line after the page's tools and actions, when a built-in tool follows. It sets what the page added apart from the tools every page has.
 10. **Search tool** (optional) — 48x48 target, 22 px `search` glyph.
 11. **To-do tool** (optional) — 48x48 target, 22 px `checkCircle` glyph, optional warning dot badge.
@@ -141,6 +141,8 @@ Per tap target (account, search, to-do, assistant):
 - `condensed` is the host's to set: true once the page has scrolled off its top, false when it is back there. The bar does not watch the page. A host that lays the page under the bar pads the page by the bar's height at rest, so nothing under the bar moves when it condenses; a host with the bar above the page gives the page the room the bar gives up.
 - Order, start to end: account, title, `actions`, the page's `tools`, the rule, Search, To-do, Assistant. Built-in tools only render when their tap callback is supplied. The rule is drawn only when the page gave tools or actions and a built-in tool follows.
 - A page's own tool is one of `tools`, never a ringed button among `actions` (decision `top-bar-page-tool`). `actions` is for what a mark cannot say.
+- The place before the rule is for page level preferences and nothing else: filters, what is shown, how it is sorted or grouped. It always wears the same mark, the two slider mixer drawn horizontally, so the place reads the same on every page. An action on the page's content, such as Share, does not go there.
+- The icon set has no two slider mixer yet: `filter` and `customize` both draw the three slider `tune`. Until the glyph is added the scenes draw `filter` in this place, and the gallery's specimen still shows Share there.
 - The title takes all remaining width, one line, ellipsis. Text scale applied to the title is capped at 1.3x.
 - RTL: all paddings and the badge corner are directional (start/end flip); order mirrors.
 - Account avatar: supply either `initials` or `accountAvatar` (exactly one). Initials are trimmed in the bar before they reach the avatar. A caller avatar is placed unchanged inside the target at rest, and scaled down whole when condensed.
