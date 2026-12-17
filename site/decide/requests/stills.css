@@ -1,0 +1,47 @@
+/*
+ * Phones on the Decide page, for the cards about shift requests. A screen is 360 by 720 points
+ * and is drawn smaller: the scale is the well's width over 360.
+ */
+.rq {
+  --rq-w: 234px;
+  --wire-scale: 0.65;
+  display: flex;
+  /* Two phones stand side by side where the card is wide enough, and one over the other where it is not. */
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--chrome-space-5);
+  padding: var(--chrome-space-6) var(--chrome-space-4) var(--chrome-space-5);
+}
+
+/* Two phones in one option: before, and after. */
+.rq[data-shots='2'] {
+  --rq-w: 198px;
+  --wire-scale: 0.55;
+}
+
+.rq__one {
+  display: grid;
+  justify-items: center;
+  gap: var(--chrome-space-3);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.rq__well {
+  position: relative;
+  overflow: hidden;
+  inline-size: var(--rq-w);
+  aspect-ratio: 1 / 2;
+  border-radius: calc(var(--rq-w) * 0.115);
+  background: var(--aura-surfaces-paper);
+  box-shadow:
+    0 0 0 5px var(--chrome-surface-raised),
+    0 0 0 6px color-mix(in srgb, var(--chrome-ink) 12%, transparent);
+}
+
+.rq__caption {
+  color: var(--chrome-ink-2);
+  font-size: var(--chrome-text-sm);
+  text-align: center;
+}

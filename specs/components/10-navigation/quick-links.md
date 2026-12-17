@@ -19,11 +19,12 @@ deps: [pressable, focus-and-keyboard, icon]
 | Tier | Full-bleed (owns its own screen gutters) |
 
 ## Purpose
-A row of pills, each a shortcut to another place or tool. A tap leaves the screen. A link can carry a count of things waiting there, or a dot that says something there is new. A link is never selected.
+A row of pills, each a shortcut to another place or tool. A tap goes there: to another screen, or to a sheet over this one. A link can carry a count of things waiting there, or a dot that says something there is new. A link is never selected.
 
 **Use when**
 - A screen has a few places people often go next, like documents or direct deposit.
 - One of those places has work waiting. Give it a count.
+- Something waits on this screen's own subject and has a place of its own, like requests on a schedule. The link may open it as a sheet over the screen.
 
 **Don't use when**
 - The tap does something on this screen. Use [Button](../01-buttons/button.md).

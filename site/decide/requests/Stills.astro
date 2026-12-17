@@ -1,0 +1,31 @@
+---
+// One option of a decision about shift requests: one or two phones, standing still, each a
+// screen of the feature design with that option's way switched on.
+import '../../styles/wire.css';
+import './stills.css';
+import type { Shot } from './stills.ts';
+
+interface Props {
+  shots: Shot[];
+  /** What the picture shows, for whoever cannot see it. */
+  label: string;
+}
+
+const { shots, label } = Astro.props;
+---
+
+<div class="rq" role="img" aria-label={label} data-shots={shots.length}>
+  {
+    shots.map((shot) => (
+      <figure class="rq__one">
+        <div class="rq__well" data-request-still={JSON.stringify(shot)} />
+        <figcaption class="rq__caption">{shot.caption}</figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<script>
+  import { drawStills } from './stills.ts';
+  drawStills();
+</script>

@@ -7,6 +7,7 @@
   "include": [
     ".astro/types.d.ts",
     "chrome",
+    "features",
     "site",
     "astro.config.mjs"
   ],

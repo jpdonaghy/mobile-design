@@ -1,0 +1,19 @@
+---
+// A swap can land at another place or job. Where is that seen?
+// `chosen`: as drawn. The list gives who, when and hours; the place and job of the chosen shift are read before sending.
+// `listed`: the place and job of every shift the list shows.
+// `bare`: who, when and hours, and nothing more.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const env: Shot['env'] = option.id === 'bare' ? { 'built.9': false } : { 'way.offer': option.id === 'listed' ? 'listed' : 'chosen' };
+const shots: Shot[] = [
+  { caption: 'Shifts to swap for', seat: 'requester', moment: 'start', nav: { at: 'pick', picks: ['sam-19'] }, env, show: 'Sat, Dec 19' },
+  { caption: 'Before sending', seat: 'requester', moment: 'start', nav: { at: 'pick', over: 'send', picks: ['sam-19'] }, env, show: 'If the swap goes through' },
+];
+---
+
+<Stills shots={shots} label={`A shift to swap for: ${option.label.toLowerCase()}`} />

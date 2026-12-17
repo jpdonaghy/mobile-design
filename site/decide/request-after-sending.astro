@@ -1,0 +1,19 @@
+---
+// Send request is pressed. Where does the phone stand next?
+// `schedule`: as drawn. Back on the Schedule: a toast, the shift marked, and the link at its head.
+// `request`: the new request opens on its own page.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const shots: Shot[] = [
+  { caption: 'Send request', seat: 'requester', moment: 'start', nav: { at: 'pick', over: 'send', picks: ['sam-19', 'priya-19'], note: 'Family in town that weekend. Thank you!' } },
+  option.id === 'request'
+    ? { caption: 'After sending', seat: 'requester', moment: 'asked', nav: { at: 'request' } }
+    : { caption: 'After sending', seat: 'requester', moment: 'asked', nav: { toast: 'Sent. A coworker answers next.' } },
+];
+---
+
+<Stills shots={shots} label={`After sending: ${option.label.toLowerCase()}`} />

@@ -31,3 +31,6 @@ packages/aura/test/failures/
 
 # The names the origin guard looks for: local, since writing them here would name them
 tools/guard.local.json
+
+# A feature design's facts under the names their source gives them: local, as the guard's list is.
+features/**/catalog.local.json

@@ -1,0 +1,15 @@
+---
+// A swap was approved, and the system of record says so. The Schedule of whoever asked, after.
+// `card`: as drawn. A card at the head says it once, and opens the request as it closed.
+// `none`: nothing is said. The shifts on the Schedule have changed.
+// `dot`: a third link, Past requests, with a dot when one has just closed.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const shots: Shot[] = [{ caption: 'After a swap is approved', seat: 'requester', moment: 'approved', env: { 'way.news': option.id } }];
+---
+
+<Stills shots={shots} label={`A request that ended: ${option.label.toLowerCase()}`} />

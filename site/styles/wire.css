@@ -1,0 +1,2042 @@
+/*
+ * A feature design's screen, drawn as a wire (lib/wire.ts): 360 by 720 like every phone in the
+ * gallery, scaled to its phone by --wire-scale. It is a sketch of a flow, sized and set as the
+ * system's specs say its components are: their heights, paddings, radii, type styles and inks,
+ * read from the tokens. The finished screens are scenes of the real components.
+ *
+ * It is drawn in the glass material, where a component has a glass form and the page lies behind
+ * it: the top nav, the nav pill, a toast, a dialog. A sheet is solid, and so is what stands in a
+ * page's flow.
+ *
+ * A size the system has a token for reads the token. A size a spec states and no token holds
+ * is written here beside the spec's own sum for it.
+ */
+
+.wire {
+  --w-pad: var(--aura-space-pad-screen);
+  --w-line: var(--aura-hairlines-line);
+  --w-wash: color-mix(in srgb, var(--aura-ink-primary) calc(var(--aura-tint-opacity) * 100%), transparent);
+  --w-dim: var(--aura-if-theme-light, var(--aura-page-dim-opacity-light)) var(--aura-if-theme-dark, var(--aura-page-dim-opacity-dark));
+  /* Sibling blocks of one section, and a change of topic: the spec's sums, which have no token. */
+  --w-grouped: calc(var(--aura-space-gap-list) + var(--aura-space-s1));
+  --w-sectioned: calc(var(--aura-space-gap-list) * 2 + var(--aura-space-s2));
+  /*
+   * Glass (foundations, Glass), as near as a style sheet comes: the light blur of one and a half
+   * with colour lifted by a quarter, the tint over it, a rim of light and the pane's own shadow.
+   * The bend at the rim is the shader's and is not drawn here. A pane's shadow is ten in a
+   * hundred, twenty six units soft and fourteen down; a unit is a hundred and twentieth of the
+   * pane's height, and of sixty four for a taller pane.
+   */
+  --w-pane: blur(1.5px) saturate(1.25);
+  --w-frost: var(--aura-if-theme-light, 50%) var(--aura-if-theme-dark, 60%);
+  --w-glass-rim: var(--aura-if-theme-light, 50%) var(--aura-if-theme-dark, 11%);
+  --w-glass-lit: var(--aura-if-theme-light, 100%) var(--aura-if-theme-dark, 44%);
+  --w-glass-low: var(--aura-if-theme-light, 70%) var(--aura-if-theme-dark, 24%);
+  --w-pane-rims:
+    inset 0 0 0 1px rgb(255 255 255 / var(--w-glass-rim)),
+    inset 1px 1px 0 rgb(255 255 255 / var(--w-glass-lit)),
+    inset -1px -1px 0 rgb(255 255 255 / var(--w-glass-low));
+  --w-pane-shadow: 0 7.5px 14px rgb(0 0 0 / 10%);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: 360px;
+  block-size: 720px;
+  overflow: hidden;
+  background: var(--aura-surfaces-paper);
+  color: var(--aura-ink-primary);
+  font: var(--aura-type-body-weight) var(--aura-type-body-size) / var(--aura-type-body-line) var(--aura-type-family);
+  text-align: start;
+  transform: scale(var(--wire-scale, 1));
+  transform-origin: 0 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wire *,
+.wire *::before,
+.wire *::after {
+  box-sizing: border-box;
+}
+
+.wire button,
+.wire input,
+.wire textarea {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+
+.wire button:not(:disabled) {
+  cursor: pointer;
+}
+
+.wire[data-still] * {
+  cursor: default !important;
+}
+
+.wire :focus-visible {
+  outline: 2px solid var(--aura-wayfinding-focus);
+  outline-offset: 2px;
+}
+
+.w-icon {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------ the phone's own */
+
+.wire__status {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  block-size: 48px;
+  padding: 0 28px;
+  font: 500 15px / 1 var(--aura-type-family);
+}
+
+.wire__island {
+  inline-size: 96px;
+  block-size: 28px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-ramp-black, #000);
+}
+
+.wire__signal {
+  justify-self: end;
+  inline-size: 44px;
+  block-size: 10px;
+  border-radius: var(--aura-radius-pill);
+  background: linear-gradient(to right, currentColor 0 26%, transparent 26% 34%, currentColor 34% 56%, transparent 56% 64%, currentColor 64%);
+  opacity: 0.85;
+}
+
+/*
+ * The top nav in glass. The page starts under it and passes beneath it: one pane across the
+ * safe area and the bar, tinted paper at seventy in a hundred. Under the pane lies a fade of
+ * paper at eighty, whole to twenty four above the bar's bottom edge and clear at that edge, so
+ * the two together let six in a hundred of the page through above and thirty at the edge. The
+ * screen's top and sides cut the pane: its rim and its shadow are at the bottom edge alone, and
+ * the flat bar's line and first shadow are not drawn.
+ */
+.wire__top {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--aura-surfaces-paper) 94%, transparent) calc(100% - var(--aura-space-s6)),
+    color-mix(in srgb, var(--aura-surfaces-paper) 70%, transparent)
+  );
+  box-shadow:
+    inset 0 -1px 0 rgb(255 255 255 / var(--w-glass-low)),
+    var(--w-pane-shadow);
+  -webkit-backdrop-filter: var(--w-pane);
+  backdrop-filter: var(--w-pane);
+}
+
+/* The page is padded by the safe area and the bar at rest, so its first row is clear of them. */
+.wire__top + .wire__body {
+  padding-block-start: calc(48px + var(--aura-space-row-h) + 10px + var(--aura-space-s4));
+}
+
+/*
+ * A rail pinned under the top nav (sequence rail, pinned): a band of the page's colour that the
+ * page passes under, a strip of cells twelve from its top and bottom, a gutter at each end, eight
+ * between. A cell is a card with a small line over its name: sixteen in at the sides and twelve
+ * above and below, seventy four tall. The chosen one is filled with the action colour. Open it
+ * stands ninety eight tall, and the page starts twenty under it.
+ */
+.wire__band {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(48px + var(--aura-space-row-h) + 10px);
+  z-index: 1;
+  background: var(--aura-surfaces-paper);
+  transition: box-shadow var(--aura-dur-medium) var(--aura-standard);
+}
+
+.wire__band + .wire__top + .wire__body {
+  padding-block-start: calc(48px + var(--aura-space-row-h) + 10px + 98px + var(--aura-space-s5));
+}
+
+/* Under a pinned rail the page ends at the band: nothing of it comes up again behind the top nav. */
+.wire__band + .wire__top + .wire__body {
+  clip-path: inset(calc(48px + var(--aura-space-row-h) + 10px) 0 0 0);
+}
+
+.w-rail__strip {
+  position: relative;
+  display: flex;
+  gap: var(--aura-space-s2);
+  padding: var(--aura-space-s3) var(--w-pad);
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  transition: padding var(--aura-dur-medium) var(--aura-standard);
+}
+
+.wire .w-rail__cell {
+  flex: none;
+  display: grid;
+  justify-items: start;
+  min-inline-size: var(--aura-standard-tap-target);
+  padding: var(--aura-space-s3) var(--aura-space-s4);
+  border: 1px solid var(--aura-hairlines-line);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface);
+  text-align: start;
+  white-space: nowrap;
+  transition: padding var(--aura-dur-medium) var(--aura-standard);
+}
+
+.w-rail__kicker {
+  overflow: hidden;
+  block-size: var(--aura-type-kicker-line);
+  margin-block-end: var(--aura-space-s1);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-kicker-weight) var(--aura-type-kicker-size) / var(--aura-type-kicker-line) var(--aura-type-family);
+  transition:
+    block-size var(--aura-dur-medium) var(--aura-standard),
+    margin var(--aura-dur-medium) var(--aura-standard),
+    opacity var(--aura-dur-medium) var(--aura-standard);
+}
+
+.w-rail__label {
+  color: var(--aura-ink-primary);
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family);
+  font-feature-settings: 'lnum';
+}
+
+.wire .w-rail__cell--on {
+  border-color: var(--aura-brand-primary);
+  background: var(--aura-brand-primary);
+  cursor: default;
+}
+
+.w-rail__cell--on .w-rail__label {
+  color: var(--aura-brand-ink);
+}
+
+.w-rail__cell--on .w-rail__kicker {
+  color: color-mix(in srgb, var(--aura-brand-ink) 88%, transparent);
+}
+
+/* Folded, once the page has moved: one line a cell, forty two tall, eight round it; a line and the first shadow under the band. */
+.wire__band[data-folded] {
+  box-shadow:
+    0 1px 0 var(--w-line),
+    var(--aura-shadow-1);
+}
+
+.wire__band[data-folded] .w-rail__strip,
+.wire__band[data-folded] .w-rail__cell {
+  padding-block: var(--aura-space-s2);
+}
+
+.wire__band[data-folded] .w-rail__kicker {
+  block-size: 0;
+  margin-block-end: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire__band,
+  .wire__band * {
+    transition: none !important;
+  }
+}
+
+/*
+ * The bar itself: the row and ten of air. Fourteen before the account's target and nine after
+ * the last tool.
+ */
+.wire__bar {
+  display: flex;
+  align-items: center;
+  block-size: calc(var(--aura-space-row-h) + 10px);
+  padding-inline: 14px 9px;
+}
+
+/* The account: its picture, thirty six across, in a target of forty eight. The title starts ten from the picture. */
+.wire__account {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--aura-standard-tap-target);
+  block-size: var(--aura-standard-tap-target);
+  margin-inline-end: var(--aura-space-s1);
+}
+
+.wire__title {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--aura-type-bar-title-weight) var(--aura-type-bar-title-size) / var(--aura-type-bar-title-line) var(--aura-type-family);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A tool is its mark alone, twenty two across in a target of forty eight. */
+.wire__back,
+.wire__tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--aura-standard-tap-target);
+  block-size: var(--aura-standard-tap-target);
+  border-radius: var(--aura-radius-pill);
+  color: var(--aura-ink-secondary);
+}
+
+.wire__back {
+  margin-inline-start: -10px;
+  color: var(--aura-ink-primary);
+}
+
+.wire__tool .w-icon {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.wire__tool--assistant {
+  color: var(--aura-brand-press);
+}
+
+/* What the page added, set apart from the tools every page has: one wide, twenty eight tall, six each side. */
+.wire__rule {
+  flex: none;
+  inline-size: 1px;
+  block-size: calc(var(--aura-space-s6) + var(--aura-space-s1));
+  margin-inline: calc(var(--aura-space-s1) + var(--aura-space-s1) / 2);
+  background: var(--w-line);
+}
+
+/* A sheet's head and a task page's: a large title, a line under it, a round Close. */
+.wire__task,
+.wire__sheet-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--aura-space-s2);
+  padding: var(--aura-space-s3) var(--w-pad);
+}
+
+.wire__task {
+  border-block-end: 1px solid var(--w-line);
+}
+
+.wire__head-words {
+  display: grid;
+  gap: var(--aura-space-s1);
+  min-inline-size: 0;
+  align-self: center;
+}
+
+.wire__head-title {
+  font: var(--aura-type-sheet-title-weight) var(--aura-type-sheet-title-size) / var(--aura-type-sheet-title-line) var(--aura-type-family);
+  letter-spacing: var(--aura-type-sheet-title-tracking);
+  text-wrap: balance;
+}
+
+.wire__head-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aura-space-s1) var(--aura-space-s2);
+  color: var(--aura-ink-secondary);
+}
+
+.wire__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--aura-touch-target);
+  block-size: var(--aura-touch-target);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-surfaces-surface2) !important;
+}
+
+.wire__close:active {
+  scale: var(--aura-press-scale);
+}
+
+.wire__body,
+.wire__sheet-body {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-space-gap-list);
+  padding: var(--aura-space-s4) var(--w-pad) var(--aura-space-s7);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.wire__body > *,
+.wire__sheet-body > * {
+  flex: none;
+}
+
+.wire__sheet-body {
+  padding-block: var(--aura-space-s3) var(--aura-space-s7);
+}
+
+/*
+ * More below: the last of what shows fades out, so a line cut by the edge reads as a page that
+ * goes on. At the end of the scroll only the bottom padding lies under the fade.
+ */
+.wire__body,
+.wire__sheet-body {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--aura-space-s6)), transparent);
+}
+
+/*
+ * A section's heading, wherever it stands: the system's third level, sixteen in secondary ink on
+ * a row forty four tall, a group's gap under what came before and nothing between it and its own.
+ */
+.wire__body > .w-text--label,
+.wire__sheet-body > .w-text--label {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--aura-touch-target);
+  margin-block-end: calc(var(--aura-space-gap-list) * -1);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-heading3-weight) var(--aura-type-heading3-size) / var(--aura-type-heading3-line) var(--aura-type-family);
+}
+
+.wire__body > .w-text--label:not(:first-child),
+.wire__sheet-body > .w-text--label:not(:first-child) {
+  margin-block-start: var(--aura-space-s1);
+}
+
+/* A label over something to fill in: a field's own, with six under it. */
+.w-text--field {
+  margin-block-end: calc(6px - var(--aura-space-gap-list));
+  color: var(--aura-ink-primary);
+  font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family);
+}
+
+.wire__body > .w-text--field:not(:first-child),
+.wire__sheet-body > .w-text--field:not(:first-child),
+.wire__body > .w-field:not(:first-child),
+.wire__sheet-body > .w-field:not(:first-child) {
+  margin-block-start: var(--aura-space-s1);
+}
+
+.wire__body > .w-card + .w-card,
+.wire__sheet-body > .w-card + .w-card {
+  margin-block-start: calc(var(--w-grouped) - var(--aura-space-gap-list));
+}
+
+/* A row that stands by itself on a page runs edge to edge, as a row in a group does. */
+.wire__body > .w-row,
+.wire__sheet-body > .w-row {
+  inline-size: auto;
+  margin-inline: calc(var(--w-pad) * -1);
+}
+
+/* A page's foot: a line, twelve above the button and twenty eight under (s6 + s1). */
+.wire__foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-space-s2);
+  padding: var(--aura-space-s3) var(--w-pad) calc(var(--aura-space-s6) + var(--aura-space-s1));
+  border-block-start: 1px solid var(--w-line);
+  background: var(--aura-surfaces-paper);
+}
+
+.wire__foot--sheet {
+  padding-block-end: var(--aura-space-s6);
+  background: var(--aura-surfaces-surface);
+}
+
+/* Over a sheet's footer nothing fades: the footer's line cuts the body where they meet. */
+.wire__sheet-body:has(+ .wire__foot--sheet) {
+  padding-block-end: var(--aura-space-s4);
+  mask-image: none;
+}
+
+/*
+ * The nav pill, at the foot of a main page. A dock a hundred and twelve tall: eighty eight for
+ * the bar and twenty four of rise, on a fade of the page's colour. In it a row sixty four tall,
+ * twelve from each edge, holds a round button and, nine after it, a capsule of the app's places.
+ * Both are sixty tall and glass: a tint, a blur of five, lit rims, a shadow outside only. The
+ * tints and rims are the nav pill spec's own figures; no token holds them.
+ */
+.wire__dock {
+  --w-marker: var(--aura-if-theme-light, rgb(32 32 32 / 8.6%)) var(--aura-if-theme-dark, rgb(255 255 255 / 14.9%));
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  block-size: 112px;
+  padding: 0 var(--aura-space-s3) calc(var(--aura-space-s3) + var(--aura-space-s1) / 2);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--aura-surfaces-paper) 48%, transparent) 0 30%,
+    color-mix(in srgb, var(--aura-surfaces-paper) 0%, transparent)
+  );
+  pointer-events: none;
+}
+
+.wire__satellite,
+.wire__capsule {
+  block-size: 60px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--aura-surfaces-surface2) var(--w-frost), transparent);
+  box-shadow:
+    var(--w-pane-rims),
+    0 7px 13px rgb(0 0 0 / 10%);
+  -webkit-backdrop-filter: var(--w-pane);
+  backdrop-filter: var(--w-pane);
+}
+
+.wire__satellite {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 60px;
+  color: var(--aura-ink-tertiary);
+}
+
+.wire__satellite .w-icon {
+  inline-size: 22px;
+  block-size: 22px;
+  stroke-width: 1.3;
+}
+
+/*
+ * The marker is fifty two tall, one gap in from the capsule all round, and a fifth wider than
+ * that again: sixty two and four tenths. On the first and the last place its round end fits
+ * the capsule's, so the first mark's centre is four and thirty one and two tenths in, and the
+ * marks stand evenly from there to the same at the far end. The capsule is 267 across here
+ * (360, less twelve each side, the round button's sixty and nine between), which sets the
+ * marks 49.15 apart and the padding at ten and five eighths.
+ */
+.wire__capsule {
+  --w-marker-h: calc(60px - var(--aura-space-s1) * 2);
+  --w-marker-w: calc(var(--w-marker-h) * 1.2);
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding-inline: calc((var(--aura-space-s1) + var(--w-marker-w) / 2 - 26.7px) / 0.8);
+}
+
+/* A place is its mark alone, twenty four across. The current one stands under the marker. */
+.wire__place {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  color: var(--aura-if-theme-light, var(--aura-ink-tertiary)) var(--aura-if-theme-dark, var(--aura-ink-secondary));
+}
+
+.wire__place .w-icon {
+  inline-size: 24px;
+  block-size: 24px;
+  stroke-width: 1.2;
+}
+
+.wire__place--on {
+  color: var(--aura-wayfinding-active);
+}
+
+/* The marker at rest: still glass with the marker's own tint, lit at its rim. */
+.wire__place--on::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--aura-space-s1);
+  inset-inline-start: 50%;
+  z-index: -1;
+  inline-size: var(--w-marker-w);
+  border-radius: var(--aura-radius-pill);
+  background:
+    linear-gradient(var(--aura-if-theme-light, transparent) var(--aura-if-theme-dark, color-mix(in srgb, var(--aura-ink-primary) 10%, transparent)) 0 0),
+    var(--w-marker);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / calc(var(--w-glass-rim) * 0.45)),
+    inset 1px 1px 0 rgb(255 255 255 / calc(var(--w-glass-lit) * 0.45));
+  translate: -50% 0;
+}
+
+[dir='rtl'] .wire__place--on::before {
+  translate: 50% 0;
+}
+
+.wire__solid {
+  fill: currentColor;
+}
+
+.wire__cut {
+  stroke: var(--aura-surfaces-paper);
+  stroke-width: 1.4;
+}
+
+/* A main page's own content runs under the dock, and the dock's fade is what cuts it. */
+.wire--main > .wire__body {
+  padding-block-end: calc(112px + var(--aura-space-s2));
+  mask-image: none;
+}
+
+/* While a toast stands over the dock the page can be drawn up clear of it, its last row too. */
+.wire--main:has(> .wire__toast--over-dock) > .wire__body {
+  padding-block-end: calc(112px + var(--aura-space-s2) + var(--aura-space-control-h) + var(--aura-space-s2));
+}
+
+/* ------------------------------------------------------------------ over the page */
+
+.wire__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--aura-surfaces-scrim) calc(var(--w-dim) * 100%), transparent);
+}
+
+.wire__sheet {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-block-size: 93%;
+  border-start-start-radius: var(--aura-radius-lg);
+  border-start-end-radius: var(--aura-radius-lg);
+  background: var(--aura-surfaces-surface);
+}
+
+/*
+ * Two sheets under one dim. The first stands back: twelve in on every side, as tall as a sheet
+ * goes. The second is the floor, and reaches no higher than twenty two under the first's top.
+ */
+.wire__sheet--under {
+  inset-inline: var(--aura-space-s3);
+  inset-block-end: var(--aura-space-s3);
+  block-size: calc(93% - var(--aura-space-s3) * 2);
+  max-block-size: none;
+}
+
+.wire__sheet--second {
+  max-block-size: calc(93% - var(--aura-space-s5) - var(--aura-space-s1) / 2);
+}
+
+.wire__grab {
+  flex: none;
+  align-self: center;
+  inline-size: var(--aura-space-s7);
+  block-size: var(--aura-space-s1);
+  margin-block-start: var(--aura-space-s2);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-hairlines-line-strong);
+}
+
+.wire__dialog {
+  position: absolute;
+  inset-inline: var(--aura-space-s6);
+  inset-block-start: 50%;
+  z-index: 3;
+  padding: var(--aura-space-s6);
+  border-radius: var(--aura-radius-lg);
+  /* A pane, tinted the surface at eighty in a hundred. Its blur is three, so the page's words do not stand among its own. */
+  background: color-mix(in srgb, var(--aura-surfaces-surface) 80%, transparent);
+  box-shadow:
+    var(--w-pane-rims),
+    var(--w-pane-shadow);
+  -webkit-backdrop-filter: blur(3px) saturate(1.25);
+  backdrop-filter: blur(3px) saturate(1.25);
+  translate: 0 -50%;
+}
+
+/* Under a dialog of glass the dim is half of a sheet's. */
+.wire__scrim--dialog {
+  z-index: 3;
+  background: color-mix(in srgb, var(--aura-surfaces-scrim) calc(var(--w-dim) * 50%), transparent);
+}
+
+.wire__dialog-title {
+  display: block;
+  font: var(--aura-type-headline-small-weight) var(--aura-type-headline-small-size) / var(--aura-type-headline-small-line) var(--aura-type-family);
+  letter-spacing: var(--aura-type-headline-small-tracking);
+  text-wrap: balance;
+}
+
+.wire__dialog-text {
+  margin: var(--aura-space-s2) 0 0;
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-body-small-size);
+  line-height: var(--aura-type-body-small-line);
+}
+
+.wire__dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--aura-space-s2);
+  margin-block-start: var(--aura-space-s6);
+}
+
+.wire__dialog-actions--stacked {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+/* It stands eight above whatever is at the foot of the screen. */
+.wire__toast {
+  position: absolute;
+  inset-inline: var(--aura-space-s4);
+  inset-block-end: var(--aura-space-s6);
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aura-space-s3);
+  min-block-size: var(--aura-standard-tap-target);
+  padding: var(--aura-space-s3) var(--aura-space-s4);
+  /* A pane in the pill's shape, tinted the inverse surface at seventy in a hundred: dark glass in both themes. Its line and second shadow are not drawn; the line's one of room is kept. */
+  border: 1px solid transparent;
+  border-radius: var(--aura-radius-lg);
+  background: color-mix(in srgb, var(--aura-surfaces-inverse) 70%, transparent);
+  color: var(--aura-ink-on-inverse);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 11%),
+    inset 1px 1px 0 rgb(255 255 255 / 44%),
+    inset -1px -1px 0 rgb(255 255 255 / 24%),
+    0 5px 9.5px rgb(0 0 0 / 10%);
+  -webkit-backdrop-filter: var(--w-pane);
+  backdrop-filter: var(--w-pane);
+}
+
+/* Over the nav pill: eight above the bar's eighty eight. */
+.wire__toast--over-dock {
+  inset-block-end: calc(88px + var(--aura-space-s2));
+}
+
+.wire__toast--over-foot {
+  inset-block-end: calc(var(--aura-space-s3) + var(--aura-space-control-h) + var(--aura-space-s6) + var(--aura-space-s1) + var(--aura-space-s2));
+}
+
+.wire__toast-mark {
+  margin-block-start: 2px;
+  color: var(--aura-on-inverse-positive);
+}
+
+/* No success to mark: the bell, in the pill's own second ink. */
+.wire__toast-mark--neutral {
+  color: var(--aura-on-inverse-ink-secondary);
+}
+
+/* ------------------------------------------------------------------ arriving */
+
+@media (prefers-reduced-motion: no-preference) {
+  .wire__sheet.is-arriving {
+    animation: wire-rise var(--aura-dur-medium) var(--aura-decelerate) both;
+  }
+
+  .wire__scrim.is-arriving {
+    animation: wire-fade var(--aura-dur-medium) var(--aura-decelerate) both;
+  }
+
+  .wire__dialog.is-arriving {
+    animation: wire-settle var(--aura-dur-medium) var(--aura-decelerate) both;
+  }
+
+  .wire__toast.is-arriving {
+    animation: wire-lift var(--aura-dur-medium) var(--aura-settle) both;
+  }
+
+  .wire.is-arriving > .wire__body,
+  .wire.is-arriving > .wire__task,
+  .wire.is-arriving > .wire__foot {
+    animation: wire-lift var(--aura-dur-reveal) var(--aura-settle) both;
+  }
+}
+
+@keyframes wire-rise {
+  from { translate: 0 100%; }
+}
+
+@keyframes wire-fade {
+  from { opacity: 0; }
+}
+
+@keyframes wire-settle {
+  from { opacity: 0; scale: var(--aura-dialog-enter-scale, 0.96); }
+}
+
+@keyframes wire-lift {
+  from { opacity: 0; translate: 0 var(--aura-rise, 10px); }
+}
+
+/* ------------------------------------------------------------------ words */
+
+.w-text {
+  margin: 0;
+}
+
+.w-text--small {
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-body-small-size);
+  line-height: var(--aura-type-body-small-line);
+}
+
+.w-text--strong {
+  font-weight: var(--aura-type-body-strong-weight);
+}
+
+.w-text--title {
+  font: var(--aura-type-headline-small-weight) var(--aura-type-headline-small-size) / var(--aura-type-headline-small-line) var(--aura-type-family);
+  letter-spacing: var(--aura-type-headline-small-tracking);
+  text-wrap: balance;
+}
+
+.w-text--label {
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-kicker-weight) var(--aura-type-kicker-size) / var(--aura-type-kicker-line) var(--aura-type-family);
+}
+
+/* Small: three by eight, twelve on a line of its own height, eighteen tall. */
+.w-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--aura-space-badge-gap);
+  padding: var(--aura-space-badge-pad-sm-y) var(--aura-space-s2);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-neutral-soft);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-badge-weight) var(--aura-type-badge-size) / 1 var(--aura-type-family);
+  white-space: nowrap;
+}
+
+.w-badge__dot {
+  inline-size: var(--aura-space-badge-dot);
+  block-size: var(--aura-space-badge-dot);
+  border-radius: var(--aura-radius-pill);
+  background: currentColor;
+}
+
+.w-badge--info { background: var(--aura-info-soft); color: var(--aura-info-color); }
+.w-badge--positive { background: var(--aura-positive-soft); color: var(--aura-positive-color); }
+.w-badge--warning { background: var(--aura-warning-soft); color: var(--aura-warning-color); }
+.w-badge--negative { background: var(--aura-negative-soft); color: var(--aura-negative-color); }
+
+/* A message about the page: a soft ground in its tone, a mark, every word in the tone's colour. */
+.w-note {
+  --w-tone: var(--aura-neutral-color);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: calc(var(--aura-space-s3) + var(--aura-space-s1) / 2);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-neutral-soft);
+  color: var(--w-tone);
+}
+
+.w-note--info { --w-tone: var(--aura-info-color); background: var(--aura-info-soft); }
+.w-note--positive { --w-tone: var(--aura-positive-color); background: var(--aura-positive-soft); }
+.w-note--warning { --w-tone: var(--aura-warning-color); background: var(--aura-warning-soft); }
+.w-note--negative { --w-tone: var(--aura-negative-color); background: var(--aura-negative-soft); }
+
+.w-note__icon {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.w-note__words {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.w-note__title,
+.w-note__text--alone {
+  font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family);
+}
+
+.w-note__text {
+  margin: 0;
+  font-size: var(--aura-type-metadata-size);
+  line-height: var(--aura-type-metadata-line);
+}
+
+.w-note__text.w-note__text--alone {
+  align-self: center;
+  font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family);
+}
+
+/* A message about one thing, beside it: a mark and a line, no ground. */
+.w-note--inline {
+  gap: var(--aura-space-s2);
+  padding: 0;
+  background: none;
+}
+
+.w-note--inline .w-note__icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.w-note--inline .w-note__text {
+  padding-block: 1px;
+  font: var(--aura-type-metadata-weight) var(--aura-type-metadata-size) / var(--aura-type-metadata-line) var(--aura-type-family);
+}
+
+/* ------------------------------------------------------------------ cards, groups, rows */
+
+.w-card {
+  display: grid;
+  gap: var(--aura-space-s1);
+  padding: var(--aura-space-pad-card);
+  border: var(--aura-card-border-width) solid var(--aura-card-border-color);
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-card-background);
+  box-shadow: var(--aura-card-shadow);
+}
+
+.w-card > .w-steps {
+  margin-block-start: var(--aura-space-s2);
+}
+
+/* A section: its heading, then what is under it, from edge to edge. */
+.w-group {
+  display: grid;
+  margin-inline: calc(var(--w-pad) * -1);
+}
+
+.w-card .w-group {
+  --w-pad: 0px;
+  margin-inline: 0;
+}
+
+.w-group__title {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--aura-touch-target);
+  padding-inline: var(--w-pad);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-heading3-weight) var(--aura-type-heading3-size) / var(--aura-type-heading3-line) var(--aura-type-family);
+}
+
+.wire__body > .w-group:not(:first-child) > .w-group__title,
+.wire__sheet-body > .w-group:not(:first-child) > .w-group__title {
+  margin-block-start: var(--aura-space-s1);
+}
+
+.w-group__kids {
+  display: grid;
+}
+
+.w-group__kids > :not(.w-row) {
+  margin-inline: var(--w-pad);
+}
+
+.w-group__kids > :not(.w-row) + :not(.w-row) {
+  margin-block-start: var(--w-grouped);
+}
+
+.w-group__kids > .w-row + :not(.w-row) {
+  margin-block-start: var(--aura-space-gap-list);
+}
+
+.w-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--aura-space-s3);
+  inline-size: 100%;
+  min-block-size: var(--aura-space-row-h);
+  padding: var(--aura-space-s3) var(--w-pad) !important;
+  transition: background-color var(--aura-dur-fast) var(--aura-ease-out);
+}
+
+.w-card > .w-row {
+  padding-inline: 0 !important;
+}
+
+.w-card > .w-row:only-child {
+  min-block-size: 0;
+  padding-block: 0 !important;
+}
+
+.w-row--tall > .w-face,
+.w-row--tall > .w-tile {
+  align-self: flex-start;
+}
+
+.w-row--press:active {
+  background: var(--w-wash);
+  transition-duration: 0s;
+}
+
+/* A line under every row but the last. Under a day's row it starts at the words, never under the date. */
+.w-group__kids > .w-row:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--w-rule-start, 0px) 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: var(--w-line);
+}
+
+.w-group__kids > .w-row--day:not(:last-child)::after {
+  inset-inline: calc(var(--w-pad) + var(--aura-space-s8) + var(--aura-space-s2) + var(--aura-space-s3)) var(--w-pad);
+}
+
+/* A day in a week: sixty eight tall (a row and twelve), its title in bold. */
+.w-row--day {
+  min-block-size: calc(var(--aura-space-row-h) + var(--aura-space-gap-list));
+}
+
+.w-row--day .w-row__title,
+.w-row--day .w-row__end {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.w-row--day .w-row__main {
+  gap: 2px;
+}
+
+.w-row--off {
+  cursor: default !important;
+}
+
+/* A day with nothing on it: its words in the second ink, and not in bold. */
+.w-row--quiet .w-row__title {
+  color: var(--aura-ink-secondary);
+  font-weight: var(--aura-type-body-weight);
+  letter-spacing: 0;
+}
+
+/* A second line of the same day: the date is not said twice, and no line parts the two. */
+.w-date--again {
+  visibility: hidden;
+}
+
+.w-group__kids > .w-row:has(+ .w-row--again)::after {
+  content: none;
+}
+
+.w-row--off .w-row__title,
+.w-row--off .w-row__sub {
+  color: var(--aura-ink-quaternary);
+}
+
+.w-row__rest {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--aura-space-s2);
+}
+
+.w-row__main {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.w-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aura-space-s1) var(--aura-space-s2);
+}
+
+.w-row__title {
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family);
+}
+
+.w-row__sub,
+.w-row__more {
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-body-small-size);
+  line-height: var(--aura-type-body-small-line);
+}
+
+.w-row__end {
+  flex: none;
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family);
+  font-feature-settings: 'tnum', 'lnum';
+}
+
+.w-row__mark {
+  color: var(--aura-ink-quaternary);
+}
+
+.w-row__mark--remove {
+  color: var(--aura-ink-secondary);
+}
+
+.w-row__mark--add {
+  color: var(--aura-wayfinding-link);
+}
+
+/* The date block: forty eight by fifty, the weekday over the day. */
+.w-date {
+  flex: none;
+  display: grid;
+  grid-template-rows: auto auto;
+  place-content: center;
+  justify-items: center;
+  inline-size: calc(var(--aura-space-s8) + var(--aura-space-s2));
+  block-size: calc(var(--aura-space-s8) + var(--aura-space-s2) + 2px);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface2);
+  line-height: 1.05;
+}
+
+.w-date__dow {
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-metadata-size);
+  font-weight: var(--aura-type-metadata-strong-weight);
+}
+
+.w-date__day {
+  font-size: var(--aura-type-title-size);
+  font-weight: var(--aura-type-title-weight);
+  font-feature-settings: 'tnum', 'lnum';
+}
+
+/* Today's block is filled with the action colour. A day to come is the page's colour inside a dashed line. */
+.w-date {
+  position: relative;
+}
+
+.w-date--today {
+  background: var(--aura-brand-primary);
+}
+
+.w-date--today .w-date__dow,
+.w-date--today .w-date__day {
+  color: var(--aura-brand-ink);
+}
+
+.w-date--future {
+  background: var(--aura-surfaces-paper);
+}
+
+.w-date__outline {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.w-date__outline rect {
+  x: 1px;
+  y: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  rx: calc(var(--aura-radius-md) - 1px);
+  fill: none;
+  stroke: var(--aura-hairlines-line-strong);
+  stroke-width: 2px;
+  stroke-dasharray: 4 4;
+}
+
+/*
+ * In a list of days where one opens, the others keep the room its arrow takes, so the hours stand
+ * in one column.
+ */
+.w-group__kids:has(> .w-row--day .w-row__mark--go) > .w-row--day:not(:has(.w-row__mark)) .w-row__end {
+  margin-inline-end: calc(16px + var(--aura-space-s2));
+}
+
+/* A person: a circle in the colour their initials pick, the letters at 0.36 of its width. */
+.w-face {
+  --w-face-size: var(--aura-space-list-row-well);
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--w-face-size);
+  block-size: var(--w-face-size);
+  border-radius: var(--aura-radius-pill);
+  background: var(--w-face-fill, var(--aura-surfaces-surface2));
+  color: var(--w-face-ink, var(--aura-ink-secondary));
+  font-size: calc(var(--w-face-size) * 0.36);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.w-face--bar {
+  --w-face-size: 36px;
+}
+
+.w-face--small {
+  --w-face-size: var(--aura-space-s7);
+}
+
+.w-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--aura-space-list-row-well);
+  block-size: var(--aura-space-list-row-well);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface2);
+  color: var(--aura-ink-secondary);
+}
+
+.w-tile .w-icon {
+  inline-size: var(--aura-space-list-row-icon, 18px);
+  block-size: var(--aura-space-list-row-icon, 18px);
+}
+
+/* Twenty two square, a border of two, the check twelve. At the start of its row. */
+.w-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--aura-space-s5) + 2px);
+  block-size: calc(var(--aura-space-s5) + 2px);
+  border: 2px solid var(--aura-hairlines-line-control);
+  border-radius: var(--aura-radius-xs);
+  transition: background-color var(--aura-dur-base) var(--aura-standard), border-color var(--aura-dur-base) var(--aura-standard);
+}
+
+.w-check .w-icon {
+  inline-size: var(--aura-space-s3);
+  block-size: var(--aura-space-s3);
+  stroke-width: 2.4;
+}
+
+.w-check--on {
+  border-color: var(--aura-selection-indicator);
+  background: var(--aura-selection-indicator);
+  color: var(--aura-selection-on-indicator);
+}
+
+.w-row--off .w-check {
+  border-color: var(--aura-hairlines-line);
+}
+
+/* A name and its value: twelve above and under, a line between two of them. */
+.w-pair {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aura-space-s2);
+  padding-block: var(--aura-space-s3);
+}
+
+.w-pair + .w-pair {
+  border-block-start: 1px solid var(--w-line);
+}
+
+.w-card > .w-pair:last-child {
+  padding-block-end: 0;
+}
+
+.w-pair__term {
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-pair-label-weight) var(--aura-type-pair-label-size) / var(--aura-type-pair-label-line) var(--aura-type-family);
+}
+
+.w-pair__value {
+  max-inline-size: 70%;
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family);
+  /* Lining figures, their own widths: this face sets a word space as wide as a figure in tabular. */
+  font-feature-settings: 'lnum';
+  text-align: end;
+}
+
+/* The same two, as one line of a shift: its hours at the end of its times. */
+.w-pair--line {
+  padding-block: 0;
+}
+
+/* ------------------------------------------------------------------ a day as steps */
+
+.w-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.w-step {
+  position: relative;
+  display: flex;
+  gap: var(--aura-space-s3);
+  padding-block-end: var(--aura-space-s4);
+}
+
+.w-step:last-child {
+  padding-block-end: 0;
+}
+
+.w-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(var(--aura-space-s6) + 2px) 2px;
+  inset-inline-start: calc(var(--aura-space-s6) / 2 - 1px);
+  inline-size: 2px;
+  border-radius: 1px;
+  background: var(--aura-hairlines-line-strong);
+}
+
+.w-step__node {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--aura-space-s6);
+  block-size: var(--aura-space-s6);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-surfaces-surface);
+  box-shadow: inset 0 0 0 2px var(--aura-hairlines-line-strong);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-metadata-strong-weight) var(--aura-type-metadata-size) / var(--aura-type-metadata-line) var(--aura-type-family);
+  font-feature-settings: 'tnum', 'lnum';
+}
+
+.w-step__words {
+  display: grid;
+  gap: 2px;
+}
+
+.w-step__name {
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family);
+}
+
+.w-step__status {
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-body-small-size);
+  line-height: var(--aura-type-body-small-line);
+}
+
+/* ------------------------------------------------------------------ a calendar */
+
+.w-days {
+  display: grid;
+}
+
+.w-days__band,
+.w-days__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.w-days__band {
+  margin-block-end: var(--aura-space-s2);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-weekday-weight) var(--aura-type-weekday-size) / var(--aura-type-weekday-line) var(--aura-type-family);
+}
+
+/* A day: fifty two tall, its shape thirty eight (a tap target less s2 and half of s1). */
+.w-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: calc(var(--aura-standard-tap-target) + var(--aura-space-s1));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+button.w-day {
+  cursor: pointer;
+}
+
+.w-day__shape {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--aura-standard-tap-target) - var(--aura-space-s2) - var(--aura-space-s1) / 2);
+  block-size: calc(var(--aura-standard-tap-target) - var(--aura-space-s2) - var(--aura-space-s1) / 2);
+  border-radius: var(--aura-radius-pill);
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family);
+  font-feature-settings: 'tnum', 'lnum';
+  transition: background-color var(--aura-dur-base) var(--aura-standard), color var(--aura-dur-base) var(--aura-standard);
+}
+
+button.w-day:active .w-day__shape {
+  scale: var(--aura-press-scale);
+}
+
+/* A shift on the day: a short bar under its number, in ink that holds against any ground. */
+.w-day__shape {
+  position: relative;
+}
+
+.w-day__tick {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-start: calc(50% - 7px);
+  inline-size: 14px;
+  block-size: 3px;
+  border-radius: var(--aura-radius-pill);
+  background: currentColor;
+}
+
+/* A shift they would give away: its bar an outline, its number quieter, a minus at its corner. */
+.w-day__tick--lose {
+  block-size: 5px;
+  inset-block-end: 4px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  background: none;
+}
+
+.w-day--lose .w-day__shape {
+  color: var(--aura-ink-tertiary);
+}
+
+/* A shift they would take: the day ringed in the colour of news, a plus at its corner. */
+.w-day--gain .w-day__shape {
+  background: var(--aura-info-soft);
+  box-shadow: inset 0 0 0 1.5px var(--aura-info-color);
+  color: var(--aura-info-color);
+}
+
+.w-day__sign {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(50% - 25px);
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: var(--aura-radius-pill);
+  color: var(--aura-surfaces-surface);
+  font: 700 12px / 1 var(--aura-type-family);
+  box-shadow: 0 0 0 1.5px var(--aura-surfaces-paper);
+}
+
+.w-day__sign--gain { background: var(--aura-info-color); }
+.w-day__sign--lose { background: var(--aura-ink-tertiary); }
+
+.w-day--on .w-day__shape {
+  background: var(--aura-selection-indicator);
+  color: var(--aura-selection-on-indicator);
+}
+
+.w-day--today:not(.w-day--on) .w-day__shape {
+  box-shadow: inset 0 0 0 1px var(--aura-ink-primary);
+}
+
+.w-day--dead .w-day__shape {
+  color: var(--aura-ink-quaternary);
+}
+
+/* Something could be had on the day: a dot inside its own shape, where a shift's bar would be. */
+.w-day__dot {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: calc(50% - 3px);
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-ink-primary);
+}
+
+.w-day__tick + .w-day__dot {
+  inset-inline-start: calc(50% + 10px);
+  inset-block-end: 4px;
+}
+
+.w-days__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-space-s1) var(--aura-space-s4);
+  margin-block-start: var(--aura-space-s2);
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-metadata-weight) var(--aura-type-metadata-size) / var(--aura-type-metadata-line) var(--aura-type-family);
+}
+
+.w-days__entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Each entry of the key is the mark itself, at its own size. */
+.w-days__swatch {
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 3px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-ink-primary);
+}
+
+.w-days__swatch--lose,
+.w-days__swatch--gain {
+  display: grid;
+  place-items: center;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--aura-surfaces-surface);
+  font: 700 11px / 1 var(--aura-type-family);
+}
+
+.w-days__swatch--lose { background: var(--aura-ink-tertiary); }
+.w-days__swatch--gain { background: var(--aura-info-color); }
+.w-days__swatch--lose::before { content: '\2212'; }
+.w-days__swatch--gain::before { content: '+'; }
+.w-days__swatch--count { inline-size: 6px; block-size: 6px; }
+
+/* ------------------------------------------------------------------ figures, and a way's steps */
+
+.w-figures {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--aura-space-gap-list);
+}
+
+.w-figures--stack {
+  grid-auto-flow: row;
+}
+
+/* A value with words in it: figures at their own widths, so a word space is a word space. */
+.w-figures--stack .w-figure__value {
+  font-feature-settings: 'lnum';
+}
+
+.w-figure {
+  display: grid;
+  align-content: start;
+  padding: calc(var(--aura-space-s3) + 2px) var(--aura-space-s3);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface2);
+}
+
+.w-figure__label {
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-kicker-weight) var(--aura-type-kicker-size) / var(--aura-type-kicker-line) var(--aura-type-family);
+}
+
+.w-figure__value {
+  font: var(--aura-type-figure-weight) var(--aura-type-figure-size) / var(--aura-type-figure-line) var(--aura-type-family);
+  font-feature-settings: var(--aura-type-figure-features);
+  letter-spacing: var(--aura-type-figure-tracking);
+}
+
+.w-figure__sub {
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-body-small-size);
+  line-height: var(--aura-type-body-small-line);
+}
+
+.w-track {
+  display: grid;
+}
+
+.w-track__place {
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-kicker-weight) var(--aura-type-kicker-size) / var(--aura-type-kicker-line) var(--aura-type-family);
+}
+
+.w-track__name {
+  margin-block-start: 2px;
+  font: var(--aura-type-title-weight) var(--aura-type-title-size) / var(--aura-type-title-line) var(--aura-type-family);
+}
+
+.w-track__line {
+  display: flex;
+  gap: var(--aura-space-s1);
+  margin-block-start: 10px;
+}
+
+.w-track__part {
+  flex: 1;
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--aura-surfaces-surface);
+  box-shadow: inset 0 0 0 1px var(--aura-hairlines-line-strong);
+  transition: background-color var(--aura-dur-slow) var(--aura-standard);
+}
+
+.w-track__part--done { background: var(--aura-progress-step-complete); box-shadow: none; }
+.w-track__part--now { background: var(--aura-brand-primary); box-shadow: none; }
+.w-track__part--stopped { background: var(--aura-negative-color); box-shadow: none; }
+
+.w-quote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aura-space-s3);
+}
+
+.w-quote__words {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.w-quote__name {
+  color: var(--aura-ink-secondary);
+  font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family);
+}
+
+/* ------------------------------------------------------------------ fields and buttons */
+
+.w-field {
+  display: grid;
+}
+
+.w-field__label {
+  margin-block-end: 6px;
+  font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family);
+}
+
+.w-field__must {
+  margin-inline-start: 2px;
+  color: var(--aura-negative-color);
+  font: var(--aura-type-required-mark-weight) var(--aura-type-required-mark-size) / 1 var(--aura-type-family);
+}
+
+.w-field__box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aura-space-s2);
+  inline-size: 100%;
+  min-block-size: var(--aura-space-control-h);
+  padding: 0 var(--aura-space-s4) !important;
+  border: 1px solid var(--aura-hairlines-line-control) !important;
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface) !important;
+  font: var(--aura-type-field-value-weight) var(--aura-type-field-value-size) / var(--aura-type-field-value-line) var(--aura-type-family) !important;
+  resize: none;
+  transition: border-color var(--aura-dur-base) var(--aura-standard);
+}
+
+.w-field__box:focus {
+  border-color: var(--aura-brand-primary) !important;
+  outline: 0;
+}
+
+.w-field__box--area {
+  padding-block: var(--aura-space-s3) !important;
+}
+
+.w-field__box--pick {
+  font-weight: var(--aura-type-label-weight) !important;
+}
+
+.w-field__box--error {
+  border-color: var(--aura-negative-color) !important;
+}
+
+.w-field__chevron {
+  color: var(--aura-ink-tertiary);
+}
+
+.w-field__box::placeholder {
+  color: var(--aura-ink-secondary);
+  opacity: 1;
+}
+
+/* Search: a quiet fill and no edge, its glass in a slot as wide as the field is tall. */
+.w-field__search {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--aura-space-control-h);
+  border: 1px solid transparent;
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface2);
+  transition: border-color var(--aura-dur-base) var(--aura-standard);
+}
+
+.w-field__search:focus-within {
+  border-color: var(--aura-brand-primary);
+}
+
+.w-field__glass {
+  margin-inline: 14px;
+  color: var(--aura-ink-tertiary);
+}
+
+/* Clear: there once something is typed. */
+.w-field__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--aura-touch-target);
+  block-size: var(--aura-touch-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aura-ink-tertiary);
+  cursor: pointer;
+}
+
+.w-field__clear > .w-icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* The field's own edge shows the focus; the box inside draws none of its own. */
+.w-field__search > .w-field__box:focus,
+.w-field__search > .w-field__box:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.w-field__search > .w-field__box {
+  min-block-size: 0;
+  padding: 0 var(--aura-space-s4) 0 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+
+.w-field--search > .w-field__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.w-field__under {
+  display: flex;
+  gap: var(--aura-space-s2);
+  margin-block-start: var(--aura-space-s1);
+  color: var(--aura-ink-secondary);
+  font-size: var(--aura-type-body-small-size);
+  line-height: var(--aura-type-body-small-line);
+}
+
+.w-field__under--error {
+  color: var(--aura-negative-color);
+  font: var(--aura-type-metadata-weight) var(--aura-type-metadata-size) / var(--aura-type-metadata-line) var(--aura-type-family);
+}
+
+.w-field__under--error .w-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: -1px;
+}
+
+/*
+ * Quick links: one row, edge to edge, that scrolls sideways under the finger. Four of air over
+ * the targets and twelve under; twenty before the first link and eight between links. The row
+ * cuts its links at its ends only, so its box is made taller than it stands and its shadows fall
+ * freely above and below.
+ */
+.w-links {
+  --w-links-room: var(--aura-space-s6);
+  display: flex;
+  gap: var(--aura-space-s2);
+  margin: calc(var(--w-links-room) * -1) calc(var(--w-pad) * -1);
+  padding: calc(var(--aura-space-s1) + var(--w-links-room)) var(--w-pad) calc(var(--aura-space-s3) + var(--w-links-room));
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+/* At the head of a page the row brings its own air: the page's and the next block's do not add to it. */
+.wire__body > .w-links:first-child {
+  margin-block: calc(var(--w-links-room) * -1 - var(--aura-space-s2)) calc(var(--w-links-room) * -1 - var(--aura-space-s2));
+}
+
+.w-links__item {
+  flex: none;
+}
+
+/* A link: a target forty eight tall round a pill of forty four. */
+.w-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: var(--aura-standard-tap-target);
+  padding: 0;
+  border-radius: var(--aura-radius-pill);
+}
+
+/* The pill: the surface, a hairline inside its edge, the second shadow. Sixteen inside the hairline. */
+.w-link__pill {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-space-s2);
+  min-block-size: var(--aura-touch-target);
+  padding-inline: calc(var(--aura-space-s4) + 1px);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-surfaces-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--aura-hairlines-line-strong),
+    var(--aura-shadow-2);
+  color: var(--aura-ink-primary);
+  font: var(--aura-type-quick-link-weight) var(--aura-type-quick-link-size) / var(--aura-type-quick-link-line) var(--aura-type-family);
+  white-space: nowrap;
+  transition: scale var(--aura-dur-fast) var(--aura-ease-out);
+}
+
+.w-link:active > .w-link__pill {
+  background: linear-gradient(var(--w-wash) 0 0), var(--aura-surfaces-surface);
+  scale: 0.97;
+  transition: none;
+}
+
+.w-link__pill .w-icon {
+  color: var(--aura-ink-tertiary);
+}
+
+/* Something there is new: a dot eight across on the icon's top end corner, ringed in the pill's fill. */
+.w-link__icon {
+  position: relative;
+  display: inline-grid;
+}
+
+.w-link__dot {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -3px;
+  inline-size: var(--aura-space-s2);
+  block-size: var(--aura-space-s2);
+  border-radius: 50%;
+  background: var(--aura-info-color);
+  box-shadow: 0 0 0 2px var(--aura-surfaces-surface);
+}
+
+/* How much waits there: twenty four tall and at least as wide, eight each side of the digits. */
+.w-link__count {
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--aura-space-s6);
+  block-size: var(--aura-space-s6);
+  padding-inline: var(--aura-space-s2);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-brand-primary);
+  color: var(--aura-brand-ink);
+  font: var(--aura-type-quick-link-count-weight) var(--aura-type-quick-link-count-size) / var(--aura-type-quick-link-count-line) var(--aura-type-family);
+  font-feature-settings: var(--aura-type-quick-link-count-features);
+}
+
+.w-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-block-size: var(--aura-space-control-h);
+  padding: var(--aura-space-s1) var(--aura-space-pad-card) !important;
+  border-radius: var(--aura-radius-md);
+  font: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--aura-type-family) !important;
+  text-align: center !important;
+  white-space: nowrap;
+  transition: background-color var(--aura-dur-fast) var(--aura-ease-out);
+}
+
+.wire__foot > .w-button,
+.wire__dialog-actions > .w-button,
+.wire__body > .w-button,
+.wire__sheet-body > .w-button {
+  flex: none;
+  inline-size: 100%;
+}
+
+.w-button--primary {
+  background: var(--aura-brand-primary) !important;
+  color: var(--aura-brand-ink) !important;
+}
+
+.w-button--primary:active {
+  background: var(--aura-brand-press) !important;
+  transition-duration: 0s;
+}
+
+/* Ghost: no fill, a strong line. */
+.w-button--secondary {
+  border: 1px solid var(--aura-hairlines-line-strong) !important;
+}
+
+.w-button--secondary:active,
+.w-button--plain:active,
+.w-button--remove:active {
+  background: var(--w-wash) !important;
+  transition-duration: 0s;
+}
+
+.w-button--plain {
+  color: var(--aura-wayfinding-link) !important;
+}
+
+.w-button--remove {
+  color: var(--aura-negative-color) !important;
+}
+
+.w-button--danger {
+  background: var(--aura-priority-critical-fill) !important;
+  color: var(--aura-priority-critical-ink) !important;
+}
+
+.w-button--danger:active {
+  background: var(--aura-priority-critical-press) !important;
+  transition-duration: 0s;
+}
+
+.w-button:disabled {
+  border: 1px solid var(--aura-hairlines-line) !important;
+  background: var(--aura-surfaces-surface2) !important;
+  color: var(--aura-ink-quaternary) !important;
+}
+
+.w-buttons {
+  display: flex;
+  gap: var(--aura-space-s2);
+}
+
+/* At a page's foot the way round stands beside the way on, and the way on takes the room. */
+.wire__foot > .w-buttons > .w-button--plain {
+  flex: none;
+  inline-size: auto;
+  padding-inline: var(--aura-space-s4);
+}
+
+/* Two or three choices: a track forty four tall, the chosen one a raised thumb. */
+.w-choice {
+  display: flex;
+  block-size: var(--aura-space-segmented-control-track-height);
+  padding: var(--aura-space-segmented-control-inset);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-surfaces-surface2);
+}
+
+.w-choice__one {
+  flex: 1;
+  padding-inline: var(--aura-space-s2) !important;
+  border: var(--aura-space-segmented-control-thumb-border, 1px) solid transparent !important;
+  border-radius: calc(var(--aura-radius-md) - var(--aura-space-segmented-control-inset));
+  color: var(--aura-ink-secondary) !important;
+  font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family) !important;
+  text-align: center !important;
+  white-space: nowrap;
+  transition: color var(--aura-segmented-control-label, 150ms) var(--aura-standard), background-color var(--aura-dur-medium) var(--aura-decelerate);
+}
+
+.w-choice__one--on {
+  border-color: var(--aura-hairlines-line) !important;
+  background: var(--aura-surfaces-paper) !important;
+  color: var(--aura-ink-primary) !important;
+  box-shadow: var(--aura-shadow-1);
+}
+
+/* ------------------------------------------------------------------ waiting, and nothing */
+
+.w-wait {
+  display: grid;
+  gap: var(--aura-space-s2);
+  padding-block: 6px;
+}
+
+.w-wait__line {
+  block-size: 16px;
+  border-radius: var(--aura-radius-sm);
+  background: linear-gradient(90deg, var(--aura-surfaces-surface2), var(--aura-hairlines-line), var(--aura-surfaces-surface2)) 0 0 / 250% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .w-wait__line {
+    animation: wire-shimmer var(--aura-skeleton-shimmer, 1680ms) linear infinite;
+  }
+}
+
+@keyframes wire-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+.w-wait__line:last-child {
+  inline-size: 60%;
+}
+
+/* Nothing to choose from. The system has no component for it; its type names the heading. */
+.w-empty {
+  display: grid;
+  gap: var(--aura-space-s2);
+  padding-block: var(--aura-space-s6) var(--aura-space-s4);
+}
+
+.w-empty__title {
+  font: var(--aura-type-headline-small-weight) var(--aura-type-headline-small-size) / var(--aura-type-headline-small-line) var(--aura-type-family);
+  letter-spacing: var(--aura-type-headline-small-tracking);
+  text-wrap: balance;
+}
+
+.w-empty__text {
+  margin: 0;
+  color: var(--aura-ink-secondary);
+}
+
+/* ------------------------------------------------------------------ a rule's pin */
+
+/*
+ * A number on a piece that a rule lets show. It is the page's mark on the drawing, not part of
+ * the screen, so it is in the colour the gallery draws its redlines in. Round for what the
+ * role may do, square for what the service is set up to offer.
+ */
+.w-pinned {
+  position: relative;
+}
+
+/*
+ * A flag: a filled tab with a point toward its part, so it reads as a note on the drawing and
+ * never as a count or a mark of the screen's own. A script stands it in the screen's margin.
+ */
+.w-pin {
+  --w-pin: color-mix(in srgb, var(--shown-alert) 86%, var(--aura-ink-primary));
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 4px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--w-pin);
+  color: var(--aura-surfaces-surface);
+  font: 700 12px / 1 var(--aura-type-family);
+  font-feature-settings: 'tnum', 'lnum';
+  letter-spacing: 0;
+  text-decoration: none;
+  pointer-events: none;
+  transition: scale var(--aura-dur-base) var(--aura-standard), box-shadow var(--aura-dur-base) var(--aura-standard);
+}
+
+.w-pin::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - 5px);
+  inset-inline-start: -5px;
+  border-block: 5px solid transparent;
+  border-inline-end: 6px solid var(--w-pin);
+}
+
+.w-pin--config { border-radius: 4px; }
+.w-pin--both { border-radius: 9px 9px 4px 9px; }
+
+.w-pin[data-lit] {
+  scale: 1.3;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--shown-alert) 35%, transparent);
+}

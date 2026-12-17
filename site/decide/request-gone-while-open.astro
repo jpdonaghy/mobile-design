@@ -1,0 +1,16 @@
+---
+// A request ends while its page is open, and the system gives no receipt.
+// `says`: as drawn. The page stays and says the request has closed.
+// `closes`: the page closes to the Schedule, and nothing is said.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const shots: Shot[] = [
+  { caption: 'Its page was open', seat: 'requester', moment: 'withdrawn', nav: { at: 'request' }, env: { 'way.gone': option.id === 'closes' ? 'closes' : 'says' } },
+];
+---
+
+<Stills shots={shots} label={`A request that goes while it is open: ${option.label.toLowerCase()}`} />

@@ -1,0 +1,18 @@
+---
+// Whoever asked opens their request from the list of pending ones.
+// `sheet`: as drawn. It opens as a second sheet over the list, which stands back behind it.
+// `page`: the list closes and the request opens as a page of its own, which closes to the Schedule.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const env = { 'way.request': option.id === 'page' ? 'page' : 'sheet' };
+const shots: Shot[] = [
+  { caption: 'Pending requests', seat: 'requester', moment: 'asked', nav: { at: 'hub' }, env },
+  { caption: 'The request, opened', seat: 'requester', moment: 'asked', nav: { at: 'request', from: 'hub' }, env },
+];
+---
+
+<Stills shots={shots} label={`A request, read by whoever asked: ${option.label.toLowerCase()}`} />

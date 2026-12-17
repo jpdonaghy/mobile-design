@@ -1,0 +1,18 @@
+---
+// The two request links at the head of the Schedule, on a coworker's phone.
+// `while`: as drawn. A link stands only while something lies behind it, so a quiet week has none.
+// `always`: both are always there, and Incoming requests has a count when something waits.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const env = { 'way.links': option.id === 'always' ? 'always' : 'while' };
+const shots: Shot[] = [
+  { caption: 'A quiet week', seat: 'coworker', moment: 'start', env },
+  { caption: 'Asked to swap', seat: 'coworker', moment: 'asked', env },
+];
+---
+
+<Stills shots={shots} label={`The request links: ${option.label.toLowerCase()}`} />

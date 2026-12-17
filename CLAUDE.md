@@ -23,6 +23,8 @@ site/                    the gallery and docs (Astro, static)
   decide/                one card per decision the owner is shown
   pages/lab/             the owner's studies; they stay unless he says otherwise
 chrome/                  the gallery's own glass material and controls; see chrome/README.md
+features/                feature designs: a flow worked out as data before it is built; see
+                         features/README.md
 tools/                   generators, the gates, the guard, screenshot and measuring scripts
 reviews/                 the owner's review notes, one file per component
 .claude/agents/          the brief every builder is given (aura-builder.md)
@@ -180,6 +182,7 @@ node tools/exports.mjs     # regenerate the package's export list after adding a
 node tools/scenes.mjs      # regenerate the scene lists and check every scene pick
 node tools/icons.mjs       # regenerate the icon names from the iconography spec
 node tools/wave.mjs        # a wave's checkouts: start, harvest, built, review, clean
+node tools/designs.mjs     # what each feature design's screens reach; --check is the gate
 ```
 
 Every generator takes `--check`, which writes nothing and fails when a file on disk is stale.

@@ -10,7 +10,9 @@ import '../../chrome/styles/glass.css';
 import '../../chrome/styles/chrome.css';
 import '../styles/aura-tokens.css';
 import '../styles/feature.css';
+import { designsOf } from '../../features/index.ts';
 import { feature, madeOf, screensOf } from '../lib/features.ts';
+import { href } from '../lib/paths.ts';
 import { SCENE_SCREEN } from '../lib/scenes.ts';
 import { specHref, title } from '../lib/specs.ts';
 
@@ -20,6 +22,8 @@ interface Props {
 
 const self = feature(Astro.props.id)!;
 const screens = screensOf(self);
+// The flows being worked out under this feature, each on a page of its own.
+const flows = designsOf(self.id).map((d) => ({ name: d.name, href: href(`features/${d.feature}/${d.id}`) }));
 const parts = madeOf(self).flatMap((id) => {
   const to = specHref(id);
   return to ? [{ name: title(id), href: to }] : [];
@@ -42,6 +46,24 @@ const parts = madeOf(self).flatMap((id) => {
                 <li>
                   <a class="ft__part" href={part.href}>
                     {part.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+      {
+        flows.length > 0 && (
+          <nav class="ft__made" aria-labelledby="ft-flows">
+            <h2 class="ft__made-head" id="ft-flows">
+              In design
+            </h2>
+            <ul class="ft__parts">
+              {flows.map((flow) => (
+                <li>
+                  <a class="ft__part" href={flow.href}>
+                    {flow.name}
                   </a>
                 </li>
               ))}

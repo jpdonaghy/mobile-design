@@ -1,0 +1,22 @@
+---
+// Whoever asked cancels their request. Cancelling ends it for good.
+// `dialog`: as drawn. The sheet closes and the red dialog asks. Keep request opens the sheet again.
+// `at-once`: one press cancels, and a toast says so.
+// Drawn as it was when he picked: the request was a sheet then. It is a page since
+// `request-sheet-or-page`, and the dialog now opens over the page.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const env = { 'way.request': 'sheet' };
+const shots: Shot[] = [
+  { caption: 'The request', seat: 'requester', moment: 'asked', nav: { at: 'request', from: 'hub' }, env },
+  option.id === 'at-once'
+    ? { caption: 'After Cancel request', seat: 'requester', moment: 'cancelled', nav: { toast: 'Request cancelled' } }
+    : { caption: 'After Cancel request', seat: 'requester', moment: 'asked', nav: { at: 'request', over: 'confirm' }, env },
+];
+---
+
+<Stills shots={shots} label={`Cancelling a request: ${option.label.toLowerCase()}`} />

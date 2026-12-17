@@ -4185,6 +4185,294 @@
       "decided": "2026-12-13"
     },
     {
+      "id": "request-accept-ask",
+      "status": "decided",
+      "batch": 26,
+      "topic": "Accepting a request",
+      "components": [
+        "sheet-actions",
+        "confirm-dialog"
+      ],
+      "question": "Does Accept ask again?",
+      "options": [
+        {
+          "id": "dialog",
+          "label": "The sheet closes, then a dialog names the days",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "line",
+          "label": "One press, under a line at the buttons",
+          "source": "The existing web app accepts on one press"
+        }
+      ],
+      "suggest": "dialog",
+      "reason": "Accepting cannot be taken back, and the system confirms such a choice with a dialog. Cancelling is confirmed the same way. It costs one more press.",
+      "folds": [],
+      "pick": "dialog",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "request-cancel-ask",
+      "status": "decided",
+      "batch": 26,
+      "topic": "Cancelling a request",
+      "components": [
+        "sheet-actions",
+        "confirm-dialog",
+        "toast"
+      ],
+      "question": "How is cancelling a request confirmed?",
+      "options": [
+        {
+          "id": "dialog",
+          "label": "The sheet closes, then the red dialog asks",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "at-once",
+          "label": "One press cancels, and a toast says so",
+          "source": "One press fewer"
+        }
+      ],
+      "suggest": "dialog",
+      "reason": "Cancelling ends the request for good, and a coworker may already have accepted. Keep request opens the sheet again.",
+      "folds": [],
+      "pick": "dialog",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "schedule-links-when",
+      "status": "decided",
+      "batch": 26,
+      "topic": "Request links",
+      "components": [
+        "quick-links"
+      ],
+      "question": "When do the request links stand on the Schedule?",
+      "options": [
+        {
+          "id": "while",
+          "label": "Each only while something lies behind it",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "always",
+          "label": "Both always, with a count when something waits",
+          "source": "A fixed place for requests"
+        }
+      ],
+      "suggest": "while",
+      "reason": "Most weeks nobody asks anything, and the Schedule stays as it was. The cost: the Schedule moves down when a link comes, and up when the last one goes.",
+      "folds": [],
+      "pick": "while",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "request-sheet-or-page",
+      "status": "decided",
+      "batch": 26,
+      "topic": "A request, opened",
+      "components": [
+        "sheet",
+        "full-screen-modal"
+      ],
+      "question": "Is a request a sheet for whoever asked too?",
+      "options": [
+        {
+          "id": "sheet",
+          "label": "A sheet for both. From the list it is the second sheet",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "page",
+          "label": "A page for whoever asked. The list closes first",
+          "source": "As it was before the links"
+        }
+      ],
+      "suggest": "sheet",
+      "reason": "A request is one kind of thing and reads the same for both people. Closing it goes back to where it was opened. A page cannot open over the list, so the list would close first.",
+      "folds": [],
+      "pick": "page",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "request-ended-told",
+      "status": "decided",
+      "batch": 26,
+      "topic": "A request that ended",
+      "components": [
+        "quick-links"
+      ],
+      "question": "Where the system says how a request ended, does the Schedule say it?",
+      "options": [
+        {
+          "id": "card",
+          "label": "A card, once. It opens the request",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "none",
+          "label": "Nothing. The shifts have changed, or have not",
+          "source": "What the system does by itself"
+        },
+        {
+          "id": "dot",
+          "label": "A Past requests link, with a dot when one is new",
+          "source": "The quick links' own sign for something new"
+        }
+      ],
+      "suggest": "card",
+      "reason": "An approval changes which day someone works, and nothing else tells them. It shows only where the system says how the request ended, and never for a request the reader cancelled.",
+      "folds": [],
+      "pick": "card",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "request-after-sending",
+      "status": "decided",
+      "batch": 27,
+      "topic": "After sending",
+      "components": [
+        "toast",
+        "full-screen-modal"
+      ],
+      "question": "What comes after Send request?",
+      "options": [
+        {
+          "id": "schedule",
+          "label": "Back to the Schedule, with a toast",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "request",
+          "label": "The new request, open",
+          "source": "Its page says where it stands"
+        }
+      ],
+      "suggest": "schedule",
+      "reason": "Sending ends where it began, and the Schedule shows it went: the shift says Swap asked and the link appears. The request is one tap away.",
+      "folds": [],
+      "pick": "schedule",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "reply-by-asked",
+      "status": "decided",
+      "batch": 27,
+      "topic": "Reply by",
+      "components": [
+        "date-picker"
+      ],
+      "question": "Is a reply-by asked for, and must it be given?",
+      "options": [
+        {
+          "id": "optional",
+          "label": "Asked, and may be left empty",
+          "source": "The server takes one or none"
+        },
+        {
+          "id": "left-out",
+          "label": "Left out",
+          "source": "One thing fewer to fill in"
+        },
+        {
+          "id": "required",
+          "label": "Asked, and must be given",
+          "source": "Every request then has an end"
+        },
+        {
+          "id": "system",
+          "label": "The system sets it. Nobody asking chooses it",
+          "source": "The owner"
+        }
+      ],
+      "suggest": "optional",
+      "reason": "The server takes one or none and gives no default, so the days start empty. Where the server's own setting requires one, the field says so.",
+      "folds": [
+        "reply-by-day-or-time"
+      ],
+      "pick": "system",
+      "note": "None of the three shown was right. The system sets the reply-by, from the employer's configuration and in some places from regulation. Whoever asks never sets it.",
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "reply-by-day-or-time",
+      "status": "folded",
+      "components": [
+        "date-picker"
+      ],
+      "question": "Is a reply-by a day, or a day and a time?",
+      "into": "reply-by-asked"
+    },
+    {
+      "id": "swap-shift-shows",
+      "status": "decided",
+      "batch": 27,
+      "topic": "A shift to swap for",
+      "components": [
+        "list-row"
+      ],
+      "question": "Where is a swap's place and job seen?",
+      "options": [
+        {
+          "id": "chosen",
+          "label": "For the chosen shift, before sending",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "listed",
+          "label": "On every shift in the list",
+          "source": "One more read for each shift shown"
+        },
+        {
+          "id": "bare",
+          "label": "Nowhere. Who, when and hours",
+          "source": "All the list gives"
+        }
+      ],
+      "suggest": "chosen",
+      "reason": "A swap can land at another place or job, and the list does not say so. Reading only the chosen shifts costs one read each, and it is seen before anything is sent.",
+      "folds": [],
+      "pick": "chosen",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
+      "id": "request-gone-while-open",
+      "status": "decided",
+      "batch": 27,
+      "topic": "A request that goes",
+      "components": [
+        "full-screen-modal"
+      ],
+      "question": "A request goes while its page is open, and the system gives no reason. What then?",
+      "options": [
+        {
+          "id": "says",
+          "label": "The page stays, and says it has closed",
+          "source": "The design, as drawn"
+        },
+        {
+          "id": "closes",
+          "label": "The page closes, and nothing is said",
+          "source": "A silent system, a silent app"
+        }
+      ],
+      "suggest": "says",
+      "reason": "The button under the hand no longer works, so the page says the request is over. It says only what the phone can read: the request is no longer open. It gives no reason.",
+      "folds": [],
+      "pick": "closes",
+      "note": null,
+      "decided": "2026-12-16"
+    },
+    {
       "id": "clock-status-form",
       "status": "candidate",
       "components": [

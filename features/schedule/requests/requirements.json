@@ -1,0 +1,1675 @@
+[
+  {
+    "id": "FR-SHARED-01",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "Every swap and cover screen opens with a shift summary: time range, total hours and a date line. For a shift over 24 hours or one that spans days, the date line shows the start weekday and the end weekday.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "shift.start",
+      "shift.end",
+      "shift.hours"
+    ]
+  },
+  {
+    "id": "FR-SHARED-02",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "The requester's own shift card is labelled as their own shift. On a coworker's or manager's view the card carries the requester's name instead.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.askerName"
+    ]
+  },
+  {
+    "id": "FR-SHARED-03",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "A shift longer than 24 hours shows an info alert that the shift crosses multiple days. No domain flag exists, so the app derives it from the start and end times.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [],
+    "binds": [
+      "shift.start",
+      "shift.end"
+    ]
+  },
+  {
+    "id": "FR-SHARED-04",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "An overnight shift has a different start day and end day, does not end at midnight and is not over 24 hours. It shows a short notice that it is overnight.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [],
+    "binds": [
+      "shift.start",
+      "shift.end"
+    ]
+  },
+  {
+    "id": "FR-SHARED-05",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "Meal and break rows show their dates when the shift spans more than one day.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "shift.segments"
+    ]
+  },
+  {
+    "id": "FR-SHARED-06",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "The shift summary expands on request to a list of labor allocations (only overrides on swap and cover forms), qualifications and the note from management. Qualifications and the note have no mapped field yet.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      13
+    ],
+    "binds": [
+      "shift.allocation"
+    ]
+  },
+  {
+    "id": "FR-SHARED-07",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "The shift label, meaning the kind of shift, shows with the shift when the source sends one.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "shift.label"
+    ]
+  },
+  {
+    "id": "FR-SHARED-08",
+    "group": "shared",
+    "topic": "shift-summary",
+    "seat": "any",
+    "text": "When a request card holds only a link to its shift, the shift loads lazily behind a skeleton. If loading fails, a message says the shift details could not be retrieved and to try again later.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "request.shift"
+    ]
+  },
+  {
+    "id": "FR-SHARED-09",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "The server's actions on the request decide which buttons show, not the status. The cancel button shows only when a cancel action is advertised. The accept and decline buttons show only when a review action is advertised. All hide after a local success.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.mayCancel",
+      "request.mayAccept",
+      "request.mayDecline"
+    ]
+  },
+  {
+    "id": "FR-SHARED-10",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "Whether the viewer is the requester or a coworker is decided by comparing the signed-in worker's id with the requester's.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.direction"
+    ]
+  },
+  {
+    "id": "FR-SHARED-11",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "The field for the date and time an answer is due is a date picker plus a time picker. A date picked with no time applies 08:00. The label drops its optional marker when the request's rules from the server say the field is required.",
+    "proposed": false,
+    "setAside": "The owner's ruling: the system sets the reply-by, from configuration and in some places from regulation. Whoever asks never sets it.",
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-12",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "Due-time checks run in order: a date without a valid time asks for the time; empty while required reports it required; before the minimum and after the maximum each name the limit. Errors show inline and both pickers go into an error state.",
+    "proposed": false,
+    "setAside": "The owner's ruling: the system sets the reply-by, from configuration and in some places from regulation. Whoever asks never sets it.",
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-13",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "The due-time window comes from the server. The minimum is the rules' minimum, else now plus 1 hour. The maximum is the rules' maximum, else the shift start. Real rules give both limits and mark the field optional, with no default, so assume none.",
+    "proposed": false,
+    "setAside": "The owner's ruling: the system sets the reply-by, from configuration and in some places from regulation. Whoever asks never sets it.",
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-14",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "A request carries one optional comment of at most 512 characters. The requester's note goes with the submission. A coworker's or manager's note and a cancel note use their own bodies. The existing web app does not enforce the 512 limit.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      1
+    ],
+    "binds": [
+      "request.askerNote",
+      "note.text"
+    ]
+  },
+  {
+    "id": "FR-SHARED-15",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "Each comment has a role code: the requester's note is a submission note, a reviewer's is a review note. The screen shows the requester's note on the requester block and a reviewer's note separately. The real comment on the old lane carries no code.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "note.kind",
+      "note.text",
+      "note.authorName",
+      "note.authorRole",
+      "note.writtenAt",
+      "note.writtenAtShown"
+    ]
+  },
+  {
+    "id": "FR-SHARED-16",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "A line saying the request expires on the approval due time shows on the requester, coworker and manager cards.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.replyBy",
+      "request.replyByShown"
+    ]
+  },
+  {
+    "id": "FR-SHARED-17",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "On a server error the form shows the server's message texts. With none, it shows a generic message to wait a few minutes and try again. Submit has no override or confirm round trip.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-18",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "Success toasts confirm a submitted swap or cover, saying it is pending acceptance, and confirm each add or remove in the selected list. After submit the host refreshes the calendar and the pending list.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-19",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "The pending-requests hub shows a total with a count. Swap and cover groups each show their pending count and appear only when that count is above zero. With none pending an empty state says so. The list sorts by approval due time, soonest first.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [],
+    "binds": [
+      "request.id",
+      "request.kind",
+      "request.status",
+      "request.replyBy"
+    ]
+  },
+  {
+    "id": "FR-SHARED-20",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "The employee list shows only open requests: awaiting coworkers or awaiting the manager. Approved, rejected and cancelled requests appear only in history.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.status",
+      "request.waitsOn"
+    ]
+  },
+  {
+    "id": "FR-SHARED-21",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "A shift with an open request shows no entry in its change menu for that kind. It shows an inline warning whose body depends on the stage, acceptance or approval. The calendar chip says that a swap, a cover or several requests are pending; one set of wording differs for the first two.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      7
+    ],
+    "binds": [
+      "request.waitsOn"
+    ]
+  },
+  {
+    "id": "FR-SHARED-22",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "requester",
+    "text": "Pending banners tell the requester they stay responsible for the shift until the request is accepted. At the approval stage the banner says the coworker accepted but the requester still works the shift until it is approved. Swap and cover word the acceptance line differently.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.waitsOn"
+    ]
+  },
+  {
+    "id": "FR-SHARED-23",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "Policy-violation codes, for example minimum rest period, working time limit and qualifications mismatch, arrive as response messages naming a worker. They are grouped by person. The same code lists classify violations as errors or warnings on the manager side.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      10
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-24",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "Request history opens from the pending hub and the manager list as a full-size pane. Filters cover dates, people, request type and status. The grid shows request date, type, duration, requester, status and details. An empty result shows a plain no-records message.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": [
+      "request.askedAt",
+      "request.askedAtShown"
+    ]
+  },
+  {
+    "id": "FR-SHARED-25",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "The history opener shows only on a viewport of medium width or wider, and only when the role has the history permission. On a small viewport it is hidden.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SHARED-26",
+    "group": "shared",
+    "topic": "rules",
+    "seat": "any",
+    "text": "History uses a wider set of statuses than the live list: beside the open, approved, rejected and cancelled ones, it has statuses for requests the system approved or cancelled by itself, for expired and closed ones, and a few that only history uses. A status for a pending manager approval exists in the existing web app's history, and no real request has been seen with it.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-01",
+    "group": "swap",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "The swap entry shows in the shift's change menu only when three things hold: the role's permission allows swaps, the server's actions on the shift include swap submit, and the shift has no open swap request.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      7,
+      8
+    ],
+    "binds": [
+      "shift.mayAsk"
+    ]
+  },
+  {
+    "id": "FR-SWAP-02",
+    "group": "swap",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "On the shift, a swap submit action grants the swap. A swap read action means a swap is already open, so the app reads it as \"has a request\", never \"can request\". Three real shifts show read replacing submit exactly where a request is open.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      7
+    ],
+    "binds": [
+      "shift.mayAsk"
+    ]
+  },
+  {
+    "id": "FR-SWAP-03",
+    "group": "swap",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "The shift's change menu does not render when no action qualifies. It is also hidden when the entry has a request of another kind or the view is a combined one.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-04",
+    "group": "swap",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "The client does not check date, lock or shift type. Eligibility is decided by the server and appears only as the presence of the submit action.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "shift.mayAsk"
+    ]
+  },
+  {
+    "id": "FR-SWAP-05",
+    "group": "swap",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "When the change menu entry is missing because a swap is open, offer a link to that open request instead of nothing.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [
+      7
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-06",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Opening the form reads the request's rules from the server, filtered by the shift, and the search's rules from the server. If the search's rules have not loaded, the search form does not render. A failed fetch of the rules is not handled.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      1,
+      2
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-07",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The empty form shows the requester's own shift card, a note that no swap shifts are selected, a prompt to add a coworker's shift, and a button to add a swap shift. The comment, due-time controls and submit button appear only after one shift is selected.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-08",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "After the first selection the add button offers to add another swap shift. The title says it is a shift swap request. The footer has a cancel button, which becomes a done button once complete, and a button to send the swap request.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-09",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The search opens as a second pane titled as a search for swap shifts and closes with a close button. The search form is a search landmark and the results header is a polite live region.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-10",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The calendar's earliest day is the search's minimum start, else tomorrow. The latest day is the search's maximum end, else today plus 14 days. Real rules carry only those two limits, both required. No field blocks the search.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      2
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-11",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Search takes an optional coworker name. The search button shows a wait message while busy. The request is a read of eligible shifts for this shift, with the date window, an optional manager and an optional name contains filter.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      3
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-12",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Team scope uses one of three controls. When the search's rules list a manager criterion, a control to search outside of the worker's team reveals a select for the supervisor, with the criterion's default. Otherwise, on the old lane, a checkbox includes coworkers of other managers. Options show the formatted name.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      2
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-13",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The results header counts shifts across dates and coworkers. Rows group by date and show the coworker's name, shift time and overrides-only labor allocation, with a button to add the shift. Real eligible shifts carry start, end, total hours and a link, but no assignment, job title or allocations.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      3
+    ],
+    "binds": [
+      "eligible.name"
+    ]
+  },
+  {
+    "id": "FR-SWAP-14",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "While searching, a skeleton shows with a loading message. An empty result says the search found no eligible swap shifts for this shift.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-15",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The existing web app builds a message for a failed search but never shows it, so the person sees \"no results\". Proposed: show an explicit error state with retry.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-16",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The add button selects the shift, removes it from the results and shows a toast. If results run out, the empty state shows. Each open clears scope, supervisor, name and results, but not the date range, which resets only when the search's rules change.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-17",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The selected list header counts the swap shifts. Rows group by date, oldest first, each with a red remove button and a toast on removal. A row's name is the formatted name plus the work assignment id.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      3,
+      4
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-18",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The number of swap shifts allowed is the maximum items in the request's rules. Real employers send a minimum of 1 and a maximum of 50. The existing web app falls back to 1 and checks only at submit, with a message naming the limit.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-19",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Proposed: enforce the maximum when a shift is added, not only at submit, and show the remaining count.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-20",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "A control to add a comment reveals a comment textarea of 4 rows, shown only with at least one selection. The note goes with the submission. The 512 limit is in FR-SHARED-14.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.askerNote"
+    ]
+  },
+  {
+    "id": "FR-SWAP-21",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Proposed: add a character counter for the comment, counting to 512.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-22",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The field for the date and time an answer is due shows once at least one shift is selected, as in FR-SHARED-11 to FR-SHARED-13. The real rules mark every field hidden, so that flag says nothing per field. The existing web app ignores it and always shows the field.",
+    "proposed": false,
+    "setAside": "The owner's ruling: the system sets the reply-by, from configuration and in some places from regulation. Whoever asks never sets it.",
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-23",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Submit validation stops at the first failure: no selection asks for a swap shift; then the maximum; then the due-time check. The submit button is enabled whenever visible, and hidden while the form is pristine or complete.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-24",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Submit posts the requester, own shift id, approval due time, the chosen coworkers with their shift ids, and an optional comment. A busy overlay covers the form. The real server on the new lane confirms that the request was created. The old lane sends it in a different wrapper that carries the schedule entry's id.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      3
+    ],
+    "binds": [
+      "request.asked",
+      "request.replyBy",
+      "request.askerNote"
+    ]
+  },
+  {
+    "id": "FR-SWAP-25",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "On success the form closes with a toast and the host refreshes. The server returns the created request id. The new lane's reply has no status and no actions, so a just-submitted request needs a re-read before it can be cancelled.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-26",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "On failure the form shows one error alert per server message, or the generic message. The person can edit and resubmit. Form state runs pristine, dirty, loading, then complete or error.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-27",
+    "group": "swap",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Removing the last selected shift resets the form: it clears the comment and due time and hides submit.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-28",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "any",
+    "text": "An open swap shows a title by stage. A swap that waits on coworkers says it is pending acceptance. A swap that waits on the manager, and every other status, says it is pending approval. Pending on coworkers on the new lane and pending acceptance on the old are the first; pending on the new lane and pending approval on the old are the second.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.waitsOn",
+      "request.status"
+    ]
+  },
+  {
+    "id": "FR-SWAP-29",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "The requester view shows, top to bottom: the stage title; the requester's own shift box with the requester's comment and the expiry line; the heading for the requested shifts; one box per coworker; the control to add a comment, always rendered for swap; the cancel button.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "request.shift",
+      "request.askerNote",
+      "request.replyBy",
+      "request.asked"
+    ]
+  },
+  {
+    "id": "FR-SWAP-30",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "Each coworker box shows the name, the shift they would trade, an optional comment and a status badge. Swap omits the review time; cover shows it (FR-COVER-20). On the new lane the coworker's shift is only an id and a link.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "asked.name",
+      "asked.shift",
+      "asked.replyNote",
+      "asked.reply"
+    ]
+  },
+  {
+    "id": "FR-SWAP-31",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "Each coworker's badge follows the reply: an accepted badge when accepted, a no-response badge when no reply yet, a badge saying the system cancelled it when withdrawn by the system, a declined badge when declined. The list sorts in that order. Badge colors are unspecified; the likely colors are green, neutral, neutral and red.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.reply",
+      "asked.withdrawn"
+    ]
+  },
+  {
+    "id": "FR-SWAP-32",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "A coworker with no review detail reads as no reply yet while the request is open. The existing web app applies that default always, so closed requests also show it. The domain applies it only while open. Real reads carry an explicit value.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.reply"
+    ]
+  },
+  {
+    "id": "FR-SWAP-33",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "A swap can name more than one coworker, up to the rules' maximum. When one accepts, the system can withdraw the ask from the others.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.withdrawn",
+      "request.asked"
+    ]
+  },
+  {
+    "id": "FR-SWAP-34",
+    "group": "swap",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "The same list of requested shifts shows inline on the shift in the calendar day detail while a swap is pending. It is hidden if the shift also has a cover request.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      7
+    ],
+    "binds": [
+      "request.asked"
+    ]
+  },
+  {
+    "id": "FR-SWAP-35",
+    "group": "swap",
+    "topic": "cancel",
+    "seat": "requester",
+    "text": "The cancel button shows when the request advertises a cancel action and has not just completed. The existing web app does not check requester against coworker; the server advertises the action only to the requester.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.mayCancel",
+      "request.direction"
+    ]
+  },
+  {
+    "id": "FR-SWAP-36",
+    "group": "swap",
+    "topic": "cancel",
+    "seat": "requester",
+    "text": "The cancel confirmation has a header naming the swap request cancellation, a message asking whether to cancel this swap request, and two actions: confirm the cancellation, or go back. The dialog has no comment field.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-37",
+    "group": "swap",
+    "topic": "cancel",
+    "seat": "requester",
+    "text": "Confirming closes the dialog at once and a busy overlay covers the card. Success says the swap request was cancelled and hides the buttons. Failure shows a red alert. Swap cancel sends no comment, though cover does. The real server confirms the cancel without sending the request back.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-38",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The coworker reaches an incoming swap from the same pending-requests hub, whether through a tile on the home page for tasks, the calendar or schedule detail. Each request is one card in the list of swap requests.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.direction",
+      "request.kind"
+    ]
+  },
+  {
+    "id": "FR-SWAP-39",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The incoming card shows, top to bottom: a de-duplicated error alert; the stage title; the requester's name and shift, their comment and the expiry line; one block for the reader's own shift per requested swap, loaded lazily; the control to add a comment; then the decline and accept buttons.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "request.askerName",
+      "request.shift",
+      "request.askerNote",
+      "request.replyBy"
+    ]
+  },
+  {
+    "id": "FR-SWAP-40",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The decline button (tertiary, destructive) and the accept button (tertiary) show only when the request advertises a review action. The two are one action, so both show or neither.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.mayAccept",
+      "request.mayDecline"
+    ]
+  },
+  {
+    "id": "FR-SWAP-41",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The coworker may add a comment of 4 rows before answering. The UI has no length rule. The reply carries the answer, the reviewer and the comment. No reply was seen in real data, so the comment field is unverified against a real server.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.replyNote"
+    ]
+  },
+  {
+    "id": "FR-SWAP-42",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "On success the card says the coworker accepted or declined the swap request, and the buttons hide. Accepting moves the request from awaiting coworkers to awaiting the manager. This is inferred from the titles and the list filter.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.waitsOn",
+      "asked.reply"
+    ]
+  },
+  {
+    "id": "FR-SWAP-43",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "If accepting or declining fails with policy violations, a floating pane titled as the list of swap requests lists them per person, requester and self. It repeats the cards and comment and offers only a primary decline button. There is no way to accept anyway; policy errors block the coworker.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      10
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-44",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "Any other review error shows as one red alert of the joined message texts, de-duplicated.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-45",
+    "group": "swap",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The incoming banner on the calendar says the coworker works their own shift until they accept, plus a line saying to accept by the due time. Where this banner shows in the existing web app is not confirmed.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.replyBy"
+    ]
+  },
+  {
+    "id": "FR-SWAP-46",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The manager reaches swaps from a button in the header of the team's schedule, with a count (a shorter label on a phone). It shows only with the permission to see tasks and a count above zero, and opens the list of requests a manager sees for the team. A tile on the home page for tasks opens the same pane.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      6
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-47",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The group list shows the pending requests with a total, a button to open history, and one box per group with its pending count. A finished group says everything is done. With nothing pending, a message says all requests are reviewed. Counts fall as tasks complete.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      6
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-48",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The review list sorts by approval due time, soonest first.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      6
+    ],
+    "binds": [
+      "request.replyBy"
+    ]
+  },
+  {
+    "id": "FR-SWAP-49",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "A review card says the requester asked to swap shifts with the first coworker only, then shows the requester's shift and comments and the coworker's name and shift. A due time within 72 hours puts an expiry warning on top; otherwise it sits below.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "request.askerName",
+      "request.asked",
+      "request.replyBy",
+      "request.askerNote",
+      "request.notes"
+    ]
+  },
+  {
+    "id": "FR-SWAP-50",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The reject and approve buttons show only when the reviewer has the review permission. They hide once a success message is set. The manager has no comment field on approve or reject.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      6
+    ],
+    "binds": [
+      "request.mayDecide"
+    ]
+  },
+  {
+    "id": "FR-SWAP-51",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "On approve, the web sends the review and classifies error messages by code as errors, warnings or rest-period warnings. Each swap message must name exactly one of the two people. Any unclassified message becomes a hard red alert with no pane.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      10
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-52",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "Errors and warnings open a severity pane, with violations grouped per person. With errors, only the reject button shows, as primary. With warnings only, a button to approve despite the warnings shows as primary and the reject button as secondary.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      10
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-53",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "Approving despite warnings re-sends the review with the list of allowed exceptions, de-duplicated. It does nothing while loading, in error or without warnings. Only the manager path sends allowed exceptions; the coworker path never does.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      11
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-54",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "Success shows a message that the manager approved or rejected the swap. The card stays until the outer pane closes, then the list re-fetches.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-55",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The existing web app has no manager cancel and no way to create a swap on an employee's behalf.",
+    "proposed": false,
+    "support": "n/a",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-56",
+    "group": "swap",
+    "topic": "review",
+    "seat": "manager",
+    "text": "Proposed: offer the manager an optional comment on approve and reject. The domain review model already carries one.",
+    "proposed": true,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "note.text"
+    ]
+  },
+  {
+    "id": "FR-SWAP-57",
+    "group": "swap",
+    "topic": "history",
+    "seat": "any",
+    "text": "The swap timeline starts with a line saying who made the swap request, with date and time, or that it was made on behalf of a worker. Then a box for the original shift with when the request expires, a swap icon, and a box for the requested swap naming one coworker or a count.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-58",
+    "group": "swap",
+    "topic": "history",
+    "seat": "any",
+    "text": "Review events follow: accepted, declined, pending, expired and cancelled, each with date, time and person. Expanders show pending, declined and cancelled requests. A status line explains an auto-deleted request (shift or worker changed), a cancelled one (who cancelled) and an inactive one (employment change).",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-SWAP-59",
+    "group": "swap",
+    "topic": "history",
+    "seat": "any",
+    "text": "History timeline times for shifts over 24 hours use the shift time-and-duration form.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": [
+      "shift.start",
+      "shift.end"
+    ]
+  },
+  {
+    "id": "FR-SWAP-60",
+    "group": "swap",
+    "topic": "history",
+    "seat": "any",
+    "text": "Proposed: show request history on mobile, where the web hides it below the medium width, or show a reduced list of the person's closed requests.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-01",
+    "group": "cover",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "The cover entry shows in the shift's change menu only when the role's permission allows covers, the server's actions on the shift include cover submit, and the shift has no open cover request.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      7,
+      8
+    ],
+    "binds": [
+      "shift.mayAsk"
+    ]
+  },
+  {
+    "id": "FR-COVER-02",
+    "group": "cover",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "On the shift, a cover submit action grants cover and a cover read action means a cover is open. A real shift offers read, not submit, and is the shift of the cover request seen in real data. On the old lane, cover submit and a read of the entries that can be covered grant it.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      7
+    ],
+    "binds": [
+      "shift.mayAsk"
+    ]
+  },
+  {
+    "id": "FR-COVER-03",
+    "group": "cover",
+    "topic": "entry",
+    "seat": "requester",
+    "text": "The menu hiding rules match swap: no qualifying action, a request of another kind, or a combined view.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-04",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Opening the form reads the request's rules from the server and the search's rules for eligible coworkers. The real search rules have only a manager criterion, with no date window and no filters.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      1,
+      2
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-05",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The empty form is titled as a cover request, says no coworkers are selected, and prompts to add a coworker. The add button offers to add a coworker, then to add another. The submit button sends the cover request.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-06",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The coworker search pane has no date range, because the cover is for this one shift. Order: the team-scope control, a coworker name input, then the search button, which shows a wait message while busy.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      2
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-07",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Team scope follows the swap rule (FR-SWAP-12): a control to search outside of the worker's team reveals a supervisor select, driven by the search's manager criterion. One employer variant of the existing web app always shows the select and has no such control.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      2
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-08",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The eligible query reads eligible coworkers for the shift, with an optional name filter and manager. Real reads return the worker's id and name and a null work assignment id. The old lane has no such resource, so finding who can cover fails closed there.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      4
+    ],
+    "binds": [
+      "eligible.name"
+    ]
+  },
+  {
+    "id": "FR-COVER-09",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Results are workers sorted by name, excluding anyone already selected. The header counts coworkers, with a variant naming the searched name. Each row has an add button. An empty result says no eligible coworkers were found for this shift.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "eligible.name"
+    ]
+  },
+  {
+    "id": "FR-COVER-10",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "A failed search silently shows the empty state. Proposed: show an explicit error state.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-11",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The add button shows a toast that the coworker was added to the cover request, and remove shows one for removal. The selected header counts coworkers. Rows show the name and the work assignment id, with no shift.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      4
+    ],
+    "binds": [
+      "eligible.name"
+    ]
+  },
+  {
+    "id": "FR-COVER-12",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The coworker count follows the request rules' maximum. Real rules send a minimum of 1 and a maximum of 50; the web falls back to 1. It is checked at submit. Too many names the limit; none asks the person to choose a coworker.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-13",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Proposed: enforce the maximum when a coworker is added, as in FR-SWAP-19.",
+    "proposed": true,
+    "support": "gap",
+    "gaps": [
+      1
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-14",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The comment and the date and time an answer is due behave as in swap (FR-SWAP-20, FR-SWAP-22, FR-SHARED-11 to FR-SHARED-14). Real cover rules carry due-time limits, a hidden flag and an optional flag, but no default.",
+    "proposed": false,
+    "setAside": "The owner's ruling: the system sets the reply-by, from configuration and in some places from regulation. Whoever asks never sets it.",
+    "support": "partial",
+    "gaps": [
+      1
+    ],
+    "binds": [
+      "request.askerNote"
+    ]
+  },
+  {
+    "id": "FR-COVER-15",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Submit posts the requested coworkers and the requester's shift. The real request on the new lane names each coworker by id and carries the approval due time. The real request on the old lane names coworkers by work assignment, and the requester's context lacks one. A request built with worker ids is malformed there.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      4
+    ],
+    "binds": [
+      "request.asked",
+      "request.replyBy"
+    ]
+  },
+  {
+    "id": "FR-COVER-16",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "On success a toast shows, the form closes and the calendar and list refresh. The real response returns the created id with a cancel action; the domain discards it.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-17",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "The existing web app loads a message that the cover request will be sent for approval and the requester works the shift until approval, but never shows it. Proposed: show it as a banner before submit.",
+    "proposed": true,
+    "support": "n/a",
+    "gaps": [],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-18",
+    "group": "cover",
+    "topic": "create",
+    "seat": "requester",
+    "text": "Failure shows one error alert per server message, or the generic message.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-19",
+    "group": "cover",
+    "topic": "detail",
+    "seat": "any",
+    "text": "The title follows the stage. A cover that waits on coworkers says it is pending acceptance; one that waits on the manager says it is pending approval. On the new lane, pending means awaiting the manager. A cover badge that says pending acceptance when no stage is known is wrong.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.waitsOn",
+      "request.status"
+    ]
+  },
+  {
+    "id": "FR-COVER-20",
+    "group": "cover",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "The requester view shows the stage title, the shift, comment and expiry, the heading for the requested covers, one row per coworker, and the cancel button. A row has the name, an optional comment, the review timestamp in long date-time, and a badge.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "asked.name",
+      "asked.replyNote",
+      "asked.repliedAt",
+      "asked.repliedAtShown",
+      "asked.reply",
+      "request.shift"
+    ]
+  },
+  {
+    "id": "FR-COVER-21",
+    "group": "cover",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "Per-coworker badges and their sort are the same as swap (FR-SWAP-31): accepted, no response, cancelled by the system, declined.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.reply",
+      "asked.withdrawn"
+    ]
+  },
+  {
+    "id": "FR-COVER-22",
+    "group": "cover",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "An absent party review defaults to no reply yet, as in FR-SWAP-32. Real cover reads and the cover submit reply carry an explicit value for each party.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.reply"
+    ]
+  },
+  {
+    "id": "FR-COVER-23",
+    "group": "cover",
+    "topic": "detail",
+    "seat": "requester",
+    "text": "The cover calendar chip and inline alert say that a cover is pending, as in FR-SHARED-21. One set of wording words the chip differently. The inline list has the heading for the requested covers.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      7
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-24",
+    "group": "cover",
+    "topic": "cancel",
+    "seat": "requester",
+    "text": "The cancel button shows under the swap rule (FR-SWAP-35). The dialog header names the cover request cancellation, the message asks whether to cancel this cover request, and the actions are to confirm or to go back.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.mayCancel"
+    ]
+  },
+  {
+    "id": "FR-COVER-25",
+    "group": "cover",
+    "topic": "cancel",
+    "seat": "requester",
+    "text": "Unlike swap, cover cancel forwards a comment typed before cancelling. Success says the cover request was cancelled. The real cancel request is empty, and no comment was ever seen in real data.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      5
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-26",
+    "group": "cover",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "Entry and list are the same pending-requests hub, with the group of cover requests.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.direction",
+      "request.kind"
+    ]
+  },
+  {
+    "id": "FR-COVER-27",
+    "group": "cover",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The incoming card shows only the requester's shift, with no counter-shift, plus comment and expiry. The accept and decline buttons show when a review action exists. The comment control renders only when a cancel or review action exists, and the textarea is read-only once complete.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [
+      9
+    ],
+    "binds": [
+      "request.askerName",
+      "request.shift",
+      "request.mayAccept",
+      "request.mayDecline"
+    ]
+  },
+  {
+    "id": "FR-COVER-28",
+    "group": "cover",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "Success says the coworker accepted or declined the cover request.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "asked.reply"
+    ]
+  },
+  {
+    "id": "FR-COVER-29",
+    "group": "cover",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "Policy violations on accept open a pane titled as the list of cover requests with a single flat violation list, not grouped per person, and only a decline button. Accepting is blocked.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      10
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-30",
+    "group": "cover",
+    "topic": "respond",
+    "seat": "coworker",
+    "text": "The incoming banner says cover has been requested by the requester, shows the shift and comment, a line saying to accept by the due time, and says the coworker is not required to work the shift until they accept. Where it shows in the existing web app is not confirmed.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.askerName",
+      "request.askerNote",
+      "request.replyBy"
+    ]
+  },
+  {
+    "id": "FR-COVER-31",
+    "group": "cover",
+    "topic": "review",
+    "seat": "manager",
+    "text": "Entry, group list, due-time sort and expiry warning are the same as swap (FR-SWAP-46 to FR-SWAP-48), with the group of cover requests.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      6
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-32",
+    "group": "cover",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The card says the requester has asked for cover from the first coworker only, showing just their name and no shift. The requester block holds the shift and comments.",
+    "proposed": false,
+    "support": "partial",
+    "gaps": [],
+    "binds": [
+      "request.askerName",
+      "request.asked",
+      "asked.name",
+      "request.askerNote"
+    ]
+  },
+  {
+    "id": "FR-COVER-33",
+    "group": "cover",
+    "topic": "review",
+    "seat": "manager",
+    "text": "The approve and reject buttons follow FR-SWAP-50 to FR-SWAP-53, except that violations are one flat list with no per-person grouping and the pane's section heading names the requested cover. Success says the manager approved or rejected the cover.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      10,
+      11
+    ],
+    "binds": [
+      "request.mayDecide"
+    ]
+  },
+  {
+    "id": "FR-COVER-34",
+    "group": "cover",
+    "topic": "review",
+    "seat": "manager",
+    "text": "Whether an administrator may review covers is not confirmed: one source lists the permission for employee and manager only, and another defines it for an administrator too.",
+    "proposed": false,
+    "support": "supported",
+    "gaps": [],
+    "binds": [
+      "request.mayDecide"
+    ]
+  },
+  {
+    "id": "FR-COVER-35",
+    "group": "cover",
+    "topic": "history",
+    "seat": "any",
+    "text": "The cover timeline starts with a line saying who made the cover request, a box for the original shift and an arrow icon (swap uses a swap icon), then a box for the requested cover with names only. With several coworkers it shows a count of cover requests and a button to show all of them, which lists names.",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": []
+  },
+  {
+    "id": "FR-COVER-36",
+    "group": "cover",
+    "topic": "history",
+    "seat": "any",
+    "text": "Review events, status lines and expanders are the same as swap (FR-SWAP-58).",
+    "proposed": false,
+    "support": "gap",
+    "gaps": [
+      12
+    ],
+    "binds": []
+  }
+]

@@ -1,0 +1,20 @@
+---
+// A coworker accepts a swap. Accepting cannot be taken back.
+// `dialog`: as drawn. The sheet closes and a dialog names the days. Go back opens the sheet again.
+// `line`: one press accepts, under a line at the buttons that says what it means.
+import Stills from './requests/Stills.astro';
+import type { Shot } from './requests/stills.ts';
+import type { RenderProps } from './types.ts';
+
+type Props = RenderProps;
+const { option } = Astro.props;
+const way = option.id === 'line' ? 'line' : 'dialog';
+const shots: Shot[] = [
+  { caption: 'The request', seat: 'coworker', moment: 'asked', nav: { at: 'incoming' }, env: { 'way.accept': way } },
+  way === 'dialog'
+    ? { caption: 'After Accept', seat: 'coworker', moment: 'asked', nav: { at: 'incoming', over: 'confirm' } }
+    : { caption: 'After Accept', seat: 'coworker', moment: 'accepted', nav: { toast: 'Accepted. A manager decides next.' }, env: { 'way.accept': way } },
+];
+---
+
+<Stills shots={shots} label={`Accepting a request: ${option.label.toLowerCase()}`} />

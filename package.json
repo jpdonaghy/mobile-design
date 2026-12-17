@@ -17,6 +17,7 @@
     "board": "node tools/registry.mjs",
     "pieces": "node tools/pieces.mjs",
     "specnames": "node tools/specnames.mjs",
+    "designs": "node tools/designs.mjs",
     "pictures": "node tools/pictures.mjs",
     "verify": "node tools/gates.mjs",
     "pack": "node tools/pack.mjs",
