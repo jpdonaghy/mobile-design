@@ -28,6 +28,18 @@ body {
   margin-top: calc(-1 * var(--chrome-masthead-h));
 }
 
+/* The Flutter engine owns this inner element across page changes. Hide
+   the previous pixels until the new specimen has painted its first frame. */
+[data-aura-surface] {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+[data-aura-view]:not([data-aura-ready]) > [data-aura-surface] {
+  visibility: hidden;
+}
+
 /* ---------------------------------------------------------- material page */
 
 /* The word on the dust field is the display. The hero is only what you can do: the

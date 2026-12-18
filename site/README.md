@@ -65,6 +65,18 @@ a card of their own (`components/DotColoursCard.astro`). A decision with no file
 left out with no message, and the Board counts only the ones that have a file. A pick
 is written to the record by the dev endpoints, so it works under `npm run dev` only.
 
+## Particle artwork
+
+The gallery uses the eight approved Afterlight subjects. The order in `lib/afterlight/catalog.ts` follows the search index. The written spec has the same subject as its component. The Lab retains its own experiments.
+
+The main search page holds Signature for five seconds, moves into a scene over 3.75 seconds, holds the moving scene for seven seconds, then reverses the transition. Each return to Signature starts the next five-second hold. The loop follows gallery order, pausing while the search dialog is open or the tab is hidden. Reduced motion, the still renderer and `?release=off` keep Signature in place. A `?backdrop=` override pins one drawing.
+
+Willow, Passage and Northern Lights use the full width of the canvas. On ultrawide displays only the scenery beyond the central subject expands. Scenes use 65% opacity on the main search page and 50% elsewhere in the gallery. Signature has its own brightness.
+
+On a component page with a hero, scroll down to release Signature into the subject. Scroll back to gather the name. To inspect that transition without the phone cards, open `field/index.html?backdrop=northern-lights` under the gallery base path. Append `#artwork` to open directly on the scene. The other subject names are `shorebreak`, `passage`, `willow`, `event-horizon`, `moon-jelly`, `totality` and `wish`. Saved links using `water`, `maple` and `hole` still work.
+
+The worker builds only the selected subject. It prepares Signature origins only for pages with a transition. The GPU animates the uploaded points at up to 30 fps, or 20 fps below 650 CSS pixels. A hidden tab or a resting hero needs no animation. Reduced motion switches between still endpoints. Canvas 2D provides a still drawing when WebGL 2 is unavailable.
+
 ## Switches
 
 These go in the address. The first block is read by an inline script in
@@ -83,16 +95,16 @@ These go in the address. The first block is read by an inline script in
 | `?density` `?radius` `?card` `?material` `?motion` | the system's axes | `layouts/Demo.astro` |
 | `?text=<scale>` | text size | `layouts/Demo.astro` |
 | `?face=open` | the open typeface | `layouts/Demo.astro` |
-| `?dots=canvas` | the word's dots as a canvas draws them | `lib/canvases.ts` |
-| `?release=off\|scatter` | the word keeps its dots, or they spread | `lib/canvases.ts`, `lib/dots.ts` |
+| `?dots=canvas` | use the still canvas renderer | `lib/afterlight/backdrop.ts` |
+| `?release=off` | keep Signature in place | `lib/afterlight/backdrop.ts` |
 | `?reveal=off` | cards stand where they are | `styles/rise.css` |
 | `?wheel=off` | the page's own wheel | `lib/wheel.ts` |
-| `?hue=one` | the water in one ramp | `lib/particles.ts` |
-| `?shoot=off\|often` | shooting stars | `lib/dots.ts` |
-| `?backdrop=water\|maple\|hole` | which scene stands behind | `lib/canvases.ts` |
+| `?hue=one` | one ramp for the water in the motion Lab | `lib/particles.ts` |
+| `?shoot=off\|often` | shooting stars in the motion Lab | `lib/dots.ts` |
+| `?backdrop=<subject>` | override a gallery page's subject | `lib/afterlight/catalog.ts` |
 | `?edge=off` | no light round what is lit on a phone | `lib/edge-aura.ts` |
-| `?size=<n>` | dot size | `lib/dots.ts` |
-| `?colours=<name>` | the dots' colours | `lib/particles.ts` |
+| `?size=<n>` | dot size in the motion Lab | `lib/dots.ts` |
+| `?colours=<name>` | the dots' colours in the motion Lab | `lib/particles.ts` |
 | `?tune=` `?tunepanel=` | retune capsules or panels | `layouts/Demo.astro` |
 | `?config=1` | opens the sandbox controls | `lib/config.ts` |
 | `?fps=1` | shows the frame gauge | `lib/gauge.ts` |
@@ -104,7 +116,7 @@ These go in the address. The first block is read by an inline script in
 | `?habit` `?wind` `?leaves` `?wood` `?moon` `?seed` | maple study | `lib/maple.ts` |
 | `?tilt` `?yaw` `?gap` `?outTilt` `?outYaw` `?most` | exploded view tuning | `lib/exploded.ts` |
 
-`?hue` means two things. On every page, `?hue=one` colours the water. On the black
+`?hue` means two things. In the motion Lab, `?hue=one` colours the water. On the black
 hole study, `?hue=blue` or `amber` colours the hole.
 
 Most of these are written down only here and in comments in the files above.

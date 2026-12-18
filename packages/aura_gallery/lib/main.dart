@@ -1,8 +1,7 @@
 /// The Aura gallery's live renders: one Flutter web engine, many views.
 ///
-/// The page boots this bundle once per visit with multi-view on, then calls
-/// `app.addView({ hostElement, initialData })` for each host and
-/// `app.removeView(id)` before the host leaves the DOM. State flows in through
+/// The gallery boots this bundle once per visit and lends each page a set
+/// of reusable engine surfaces. State flows in through
 /// attributes (`<html>` for the environment, the host for the view's own); what
 /// flows out is bubbling `aura:*` events on the host. The whole contract is in
 /// README.md.

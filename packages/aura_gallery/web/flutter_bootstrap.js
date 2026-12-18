@@ -2,10 +2,10 @@
 //
 // Load it as a classic script (not a module), from wherever the bundle lives:
 //   <script src="…/aura_gallery/flutter_bootstrap.js" async></script>
-// Then, per host:
+// The gallery pools engine surfaces across navigation (site/lib/aura-views.ts).
+// A standalone page can also use a fixed host directly:
 //   const app = await window.auraGallery.app;
-//   const viewId = app.addView({ hostElement, initialData: { specimen, variant, mode } });
-//   app.removeView(viewId); // before the host leaves the DOM
+//   app.addView({ hostElement, initialData: { specimen, variant, mode } });
 //
 // Every URL the engine fetches is derived from this script's own URL, so the bundle works from
 // any sub-path, on hosts that serve exact keys only. Set window.auraGalleryConfig.base first to

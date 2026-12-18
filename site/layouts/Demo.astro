@@ -90,9 +90,7 @@ const logo =
 const home = Astro.url.pathname.replace(/(index\.html)?\/?$/, '') === href().replace(/(index\.html)?\/?$/, '');
 const name = home ? 'Aura' : title;
 const mark = fan(LOGO, 24, { detail: 'small' }, home ? undefined : 'Aura');
-// The scene behind the page, by its place in the site's order (lib/rotation.ts); none on a page that keeps what it has.
-// The whole word stands for the whole page and becomes the water, so a page that shows it keeps the water.
-const backdrop = word === 'full' ? undefined : backdropOf(Astro.url.pathname);
+const backdrop = backdropOf(Astro.url.pathname);
 ---
 
 <!doctype html>
@@ -126,10 +124,8 @@ const backdrop = word === 'full' ? undefined : backdropOf(Astro.url.pathname);
         if (q.get('text')) root.dataset.textScale = q.get('text');
         // ?face=open shows the system in its open face where the licensed one is at hand.
         if (q.get('face')) root.dataset.face = q.get('face');
-        // The backdrop and the scroll: ?dots=canvas&release=off&reveal=off&wheel=off put one back as it was; ?size=1 sizes the dots.
-        // ?release=scatter has the dots spread over the window in place of the water; ?hue=one gives the water the page's one ramp in place of the five colours.
-        // ?shoot=off has no shooting stars, and ?shoot=often one after another.
-        // ?backdrop=water|maple|hole puts that scene behind the page (lib/rotation.ts).
+        // ?backdrop= overrides the page's subject. ?release=off keeps the Signature in place.
+        // The original Lab studies also accept scatter, hue, shooting-star and dot-size controls.
         // ?edge=off takes away the light round what is lit on a component's phone (lib/edge-aura.ts).
         for (const fx of ['dots', 'release', 'reveal', 'wheel', 'hue', 'shoot', 'backdrop', 'edge']) if (q.get(fx)) root.dataset[`fx${fx[0].toUpperCase()}${fx.slice(1)}`] = q.get(fx);
         if (q.get('size')) root.dataset.dotSize = q.get('size');
@@ -145,8 +141,17 @@ const backdrop = word === 'full' ? undefined : backdropOf(Astro.url.pathname);
     </script>
   </head>
   <body>
-    <canvas class="demo-dust" data-demo-dots aria-hidden="true" transition:persist="demo-dots"></canvas>
-    <canvas class="demo-dust" data-demo-canvas="dust" aria-hidden="true" hidden transition:persist="demo-dust"></canvas>
+    {backdrop ? (
+      <>
+        <canvas class="demo-dust" data-demo-dots data-afterlight aria-hidden="true" transition:persist="afterlight"></canvas>
+        <canvas class="demo-dust" data-afterlight-still aria-hidden="true" hidden transition:persist="afterlight-still"></canvas>
+      </>
+    ) : (
+      <>
+        <canvas class="demo-dust" data-demo-dots aria-hidden="true" transition:persist="demo-dots"></canvas>
+        <canvas class="demo-dust" data-demo-canvas="dust" aria-hidden="true" hidden transition:persist="demo-dust"></canvas>
+      </>
+    )}
     <Masthead homeHref={href()} searchHref={href()} title={name} redlines={redlines} theme={theme}>
       <span slot="mark" class="head-fan" data-head-fan={LOGO} set:html={mark} />
     </Masthead>
@@ -187,7 +192,11 @@ const backdrop = word === 'full' ? undefined : backdropOf(Astro.url.pathname);
     </aside>
     <script>
       import '../stub.ts';
-      import '../lib/canvases.ts';
+      // Only Parts and the Lab need the old canvas demonstrations.
+      document.addEventListener('astro:page-load', () => {
+        if (document.querySelector('[data-demo-canvas]')) void import('../lib/canvases.ts').then(({ mount }) => mount());
+      });
+      import '../lib/afterlight/backdrop.ts';
       import '../lib/gauge.ts';
       import '../lib/aura-views.ts';
       import '../lib/wheel.ts';
