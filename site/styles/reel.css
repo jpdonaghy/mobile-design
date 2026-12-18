@@ -335,7 +335,7 @@
 }
 
 /* While the engine catches up with its host's size, its own box cuts nothing: the screen does. */
-.reel-phone__view[data-lift-fit] > flutter-view {
+.reel-phone__view[data-lift-fit] > [data-aura-surface] > flutter-view {
   overflow: visible !important;
 }
 

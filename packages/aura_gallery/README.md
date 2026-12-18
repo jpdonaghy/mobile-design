@@ -35,9 +35,16 @@ needs nothing else.
   of `{ family, weight, url }`; `fontFamily`, the family to use (the first font's by default);
   `semantics`, true to build the semantics tree at start.
 - Load `flutter_bootstrap.js` once per visit. `window.auraGallery.app` resolves to the app.
-- For each host: `app.addView({ hostElement, initialData: { specimen, variant, mode, screen,
-  scene, slot, anchor, wash } })`; all but `mode` are the host's attributes of those names as they
-  stand when the view is added. Call `app.removeView(id)` before the host leaves the DOM.
+- The gallery borrows one `data-aura-surface` element per visible or preloaded host.
+  `site/lib/aura-views.ts` calls `app.addView` only when the pool is empty. Flutter Web
+  keeps a hot-restart listener for every removed view, so the gallery avoids `removeView`
+  during navigation. The number of engine views follows peak simultaneous demand.
+- The outer `data-aura-view` host owns the attributes and receives the events. After a
+  batch of attachments or detachments the page dispatches `aura:views-changed` on
+  `document`. Flutter drops parked surfaces from the widget tree. A new host gets fresh
+  specimen state, focus and a new `aura:ready` signal, even if the dimensions match.
+- Standalone pages can still call `app.addView({ hostElement, initialData: { specimen,
+  variant, mode, screen, scene, slot, anchor, wash } })` with a fixed host.
 - `mode` is where the view sits:
   - `stage` and `loupe`: a fixed box. The specimen gets loose constraints, at most the view less
     `spacing.s6` on every side, and is centred.
@@ -232,7 +239,10 @@ page, so a new pick or a new list shows when the page is loaded again. Nothing n
 
 ### Tools
 
-- `window.auraGallery.stats()`: `{ frames, views, builds }`.
+- `window.auraGallery.stats()` reports `{ frames, views, builds }`. The view count includes
+  parked engine views. Run `npm run gallery`, `npm run build` and
+  `node --test tools/view-pool.test.mjs` from the repository root to check reuse,
+  collection of outgoing hosts and idle rendering in Chrome.
 - `window.auraGallery.timeDilation(factor)`: slows every animation, for reviewing motion.
 - `site/lib/specimens.g.json`, what the site lists: written by `node tools/specimens.mjs` from
   `test/manifest_test.dart`; `--check` fails when it is stale. Per specimen: `variants` (`id`,

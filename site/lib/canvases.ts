@@ -1,17 +1,10 @@
 /**
- * Demo canvases: stand-ins for the gallery's live renders, and the page's backdrop.
- * One animation loop drives every canvas on the page; it stops while the tab is hidden.
- * `?t=<seconds>` freezes time so screenshots are repeatable.
- *
- * The backdrop is one of three scenes, by the page's place in the site's order (lib/rotation.ts):
- * the word and its water (lib/dots.ts), the maple (lib/maple.ts) or the black hole
- * (lib/blackhole.ts). The other two are drawn on the word's own canvas, under the word, on this
- * loop and its clock; a page runs only its own, and the next page's takes its place. The word's
- * dots go into whichever it is as the hero scrolls out, as they go into the water.
+ * Stand-in canvases on Parts and the original word and water in the Lab.
+ * Gallery artwork has its own surface and clock in afterlight/backdrop.ts.
  */
 import { ACTS, type Act } from './acts.ts';
 import { drawWord, lendColours, type Look } from './particles.ts';
-import { drawDots, dotsReady, type DotsLook, type Stand } from './dots.ts';
+import { drawDots, dotsReady, type DotsLook } from './dots.ts';
 
 /** `key` is the canvas's data-demo-key: which of a scene's pictures to draw. */
 type Scene = (g: CanvasRenderingContext2D, w: number, h: number, t: number, dark: boolean, key: string) => void;
@@ -107,19 +100,10 @@ const busy: Scene = (g, w, h, t) => {
   }
 };
 
-/**
- * The page's backdrop, drawn on a canvas: the word, in particles, and nothing else. It
- * stands in where the graphics card cannot draw the word (dots.ts), and rests where it can.
- */
 const dust: Scene = (g, w, h, t, dark) => {
   g.clearRect(0, 0, w, h);
-  // A page of words with the water or another scene behind it has no word to stand in for.
-  if (word.plain || word.stands) return;
-  // Over another scene, which this canvas has none of, the word goes quietly as the hero leaves.
-  const { strength, quiet, colour } = clock.look;
-  drawWord(g, w, h, t, dark, scene.kind === 'water' ? clock.look : { strength: strength * (1 - light.now), quiet, colour: colour * (1 - light.now) }, clock.frozen);
+  drawWord(g, w, h, t, dark, clock.look, clock.frozen);
 };
-
 
 /** Which variant the room is on. The stub writes it. */
 function currentAct(): Act {
@@ -162,7 +146,16 @@ interface Pill {
 }
 
 /** A button, as the stand-in design system draws one. */
-function pill(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, look: Pick<Act, 'fill' | 'ink'>, dark: boolean, { label = '', press = 0, glyph: kind, trailing = false }: Pill = {}): void {
+function pill(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  look: Pick<Act, 'fill' | 'ink'>,
+  dark: boolean,
+  { label = '', press = 0, glyph: kind, trailing = false }: Pill = {},
+): void {
   const ink = look.ink ?? (dark ? '#8fb0ff' : '#2f6fed');
   if (look.fill) {
     g.fillStyle = look.fill;
@@ -226,7 +219,10 @@ const loupe: Scene = (g, w, h, t, dark) => {
     g.beginPath();
     g.moveTo(x1, y1);
     g.lineTo(x2, y2);
-    for (const [px, py] of [[x1, y1], [x2, y2]] as const) {
+    for (const [px, py] of [
+      [x1, y1],
+      [x2, y2],
+    ] as const) {
       g.moveTo(px - (across ? 4 : 0), py - (across ? 0 : 4));
       g.lineTo(px + (across ? 4 : 0), py + (across ? 0 : 4));
     }
@@ -279,7 +275,11 @@ const tile: Scene = (g, w, h, t, dark, key) => {
   const mid = h / 2;
   const u = Math.max(0.7, Math.min(1.4, w / 250, (h - 80) / 150));
   if (key === 'sizes') {
-    const sizes = [['Large', 56], ['Medium', 44], ['Small', 32]] as const;
+    const sizes = [
+      ['Large', 56],
+      ['Medium', 44],
+      ['Small', 32],
+    ] as const;
     const gap = 20 * u;
     let y = mid - (132 * u + gap * 2) / 2;
     sizes.forEach(([label, size], i) => {
@@ -463,144 +463,7 @@ const clock: { now: number; frozen: boolean; look: Look } = { now: 0, frozen: fa
 let dotsCanvas: HTMLCanvasElement | null = null;
 let dustCanvas: HTMLCanvasElement | null = null;
 
-/**
- * How the word looks on this page. A page with data-demo-word="full" has it in full
- * colour, one with data-demo-word="quiet" has it a few shades off the page, one with
- * data-demo-word="lit" has quiet letters with the colours round them at full from the top
- * of the page, and any other page has none. It never moves: when the page changes, its
- * colours turn, on one clock. A page with data-demo-word="field" has no word of its own to
- * show: its hero is the subject, and the dots are the field from the start, coming up
- * behind what follows the hero as it scrolls out. A page in the site's order with no word
- * and the water for its scene (lib/rotation.ts) is `plain`: the water is there from the start.
- * One with no word and another scene `stands`: the scene is there from the start, with the
- * word's dots already in their seats.
- */
-const word = { now: { strength: 0, quiet: 0, lit: 0 }, from: { strength: 0, quiet: 0, lit: 0 }, to: { strength: 0, quiet: 0, lit: 0 }, since: 0, turning: false, field: false, plain: false, stands: false };
-const WORD_TURN = 600;
-
-type Backdrop = 'water' | 'maple' | 'hole';
-
-/**
- * How strong each scene is on a page, of its full light: behind what follows the hero once it has
- * scrolled out and the word's dots are in the scene, as the water is there at its full; and on a
- * page with no hero, which is words and cards from the top. The study pages show the maple and
- * the hole at full behind a title alone; a page is busier. Each is set so text and glass read
- * over it as they do over the water. The maple's and the hole's colours are a fifth up on where
- * they were first set (the owner's pick).
- */
-const STRENGTH = {
-  water: { plain: 0.6 },
-  maple: { behind: 0.72, plain: 0.36 },
-  hole: { behind: 0.48, plain: 0.36 },
-} as const;
-/** How long a scene takes to come to the strength a page wants, in milliseconds: it comes in, and changes between pages, smoothly. */
-const LEVEL_EASE_MS = 200;
-
-/**
- * The black hole behind a page: the study's mix of dots, so the knot by the shadow is as bright
- * here as there (the owner's pick). It was the house's dots alone
- * at first, to be lighter on a page that also has glass and live renders to draw; headless, on
- * the machine's graphics card, the mix cost no frames (see lib/blackhole.ts's mount).
- * `?grain=house` puts the plainer dots back.
- */
-const HOLE = { grain: 'mix' } as const;
-
-/**
- * The page's scene: which, the one mounted (lib/dots.ts's Stand), and how strong it is now and
- * when that was. A new page's ticket turns away a scene the last page asked for.
- */
-const scene: { kind: Backdrop; now: Stand | null; level: number; levelAt: number; ticket: number; pending: boolean; failed: number } = {
-  kind: 'water',
-  now: null,
-  level: 0,
-  levelAt: 0,
-  ticket: 0,
-  pending: false,
-  failed: -1,
-};
-
-/** The scene the page asks for: `?backdrop=` first, then its own (lib/rotation.ts), then the water. */
-function backdropWanted(): Backdrop {
-  const asked = document.documentElement.dataset.fxBackdrop;
-  if (asked === 'water' || asked === 'maple' || asked === 'hole') return asked;
-  const own = document.querySelector<HTMLElement>('[data-demo-backdrop]')?.dataset.demoBackdrop;
-  return own === 'maple' || own === 'hole' ? own : 'water';
-}
-
-/** What a scene tells on the canvas for whoever is measuring (lib/maple.ts, lib/blackhole.ts). */
-const TOLD = ['dots', 'pitch', 'cost', 'air', 'seats'] as const;
-
-/** Let the last page's scene go, and ask for this page's when it is drawn. */
-function setScene(kind: Backdrop): void {
-  if (kind === scene.kind) return;
-  const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-demo-dots]');
-  if (scene.now) {
-    scene.now.stop();
-    if (canvas) for (const key of TOLD) delete canvas.dataset[key];
-  }
-  if (canvas) canvas.dataset.scene = kind === 'water' ? 'water' : '';
-  scene.now = null;
-  scene.kind = kind;
-  scene.ticket++;
-}
-
-/** Mount the page's scene on the word's canvas, once, when the canvas can take it. */
-function mountScene(canvas: HTMLCanvasElement): void {
-  if (scene.kind === 'water' || scene.now || scene.pending || scene.failed === scene.ticket) return;
-  const { kind, ticket } = scene;
-  scene.pending = true;
-  const made: Promise<Stand | null> = kind === 'maple' ? import('./maple.ts').then((m) => m.mountMaple(canvas)) : import('./blackhole.ts').then((m) => m.mountBlackHole(canvas, HOLE));
-  made
-    .then((standing) => {
-      scene.pending = false;
-      if (ticket !== scene.ticket) {
-        standing?.stop();
-        return;
-      }
-      if (!standing) scene.failed = ticket;
-      scene.now = standing;
-      // It comes in from nothing.
-      scene.level = 0;
-      scene.levelAt = 0;
-      // Which scene the canvas has, for whoever is measuring.
-      canvas.dataset.scene = standing ? kind : 'water';
-    })
-    .catch((error: unknown) => {
-      scene.pending = false;
-      scene.failed = ticket;
-      console.error('backdrop:', error);
-    })
-    .finally(() => {
-      if (frozenTime() !== undefined) draw(0);
-    });
-}
-
-function lookForWord(): void {
-  const main = document.querySelector<HTMLElement>('[data-demo-word]');
-  const wanted = main?.dataset.demoWord;
-  const backdrop = backdropWanted();
-  const rotating = Boolean(document.querySelector('[data-demo-backdrop]') || document.documentElement.dataset.fxBackdrop);
-  word.field = wanted === 'field';
-  word.plain = !wanted && backdrop === 'water' && rotating;
-  word.stands = !wanted && backdrop !== 'water' && rotating;
-  // The page's one colour, for the water its dots settle into (particles.ts).
-  document.documentElement.dataset.dotHue = main?.dataset.demoHue ?? '';
-  // Coming or going, it fades in the colours it has or is to have.
-  const quiet = wanted ? (wanted === 'quiet' || wanted === 'lit' || wanted === 'field' ? 1 : 0) : word.plain || word.stands ? 1 : word.now.quiet;
-  const lit = wanted ? (wanted === 'lit' || wanted === 'field' ? 1 : 0) : word.plain || word.stands ? 1 : word.now.lit;
-  word.from = word.now.strength > 0 ? { ...word.now } : { strength: 0, quiet, lit };
-  word.to = { strength: wanted || word.plain || word.stands ? 1 : 0, quiet, lit };
-  word.since = 0;
-  word.turning = true;
-  // A page with nothing of the word showing, or with another scene than the last, has no journey
-  // to make: its dots start where this page has them, and fade in there.
-  if (backdrop !== scene.kind || word.now.strength <= 0.001) {
-    loose.snap = true;
-    word.from = { strength: 0, quiet, lit };
-  }
-  setScene(backdrop);
-}
-
+let word: string | undefined;
 /**
  * The backlight. A page's hero (data-demo-hero) is the subject while it is in view, and
  * the word behind it is quiet. As the hero scrolls out of view the colours round the
@@ -630,18 +493,7 @@ function backlight(): number {
 }
 
 function wordLook(): Look {
-  const colour = backlight();
-  if (clock.frozen || !word.turning) word.now = word.to;
-  else {
-    word.since ||= clock.now;
-    const k = Math.min(1, (clock.now - word.since) / WORD_TURN);
-    const eased = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
-    const mix = (from: number, to: number) => from + (to - from) * eased;
-    word.now = { strength: mix(word.from.strength, word.to.strength), quiet: mix(word.from.quiet, word.to.quiet), lit: mix(word.from.lit, word.to.lit) };
-    if (k >= 1) word.turning = false;
-  }
-  // A lit page has its colours up from the start; any page has them up once the hero is gone.
-  return { strength: word.now.strength, quiet: word.now.quiet, colour: Math.max(colour, word.now.lit) };
+  return { strength: word ? 1 : 0, quiet: word === 'full' ? 0 : 1, colour: word === 'lit' ? 1 : backlight() };
 }
 
 /**
@@ -652,32 +504,19 @@ function wordLook(): Look {
  * `?release=off` keeps the word together and the old backlight in its place.
  */
 const RELEASE = [0.04, 0.8] as const;
-/** A field page: how much of its hero has left when the field starts to show, and when it is all there. */
-const FIELD_UP = [0.12, 0.7] as const;
 const FOLLOW = 10;
 const SLEW = 1.7;
-/** How free the dots are, how far the page has gone on since, how much of the hero has left; whether the page has a hero; and whether the next frame starts where the page has them. */
-const loose = { now: 0, fall: 0, at: 0, out: 0, hero: false, snap: false };
+const loose = { now: 0, fall: 0, at: 0, snap: true };
 
 function releaseOn(): boolean {
   return document.documentElement.dataset.fxRelease !== 'off';
 }
 
-function release(): void {
+function dotsLook(): DotsLook {
   const hero = document.querySelector<HTMLElement>('[data-demo-hero]');
-  loose.hero = Boolean(hero);
   let wanted = 0;
   loose.fall = 0;
-  if (word.plain) {
-    // A page of words over the water: free from the top, and brought on by the scroll.
-    wanted = 1;
-    loose.fall = scrollY;
-    loose.out = 1;
-  } else if (word.stands) {
-    // Another scene on a page with no word stands from the top, with the word's dots in it: going
-    // from here to a page with the word, they gather out of it into the word.
-    wanted = 1;
-  } else if (hero && releaseOn()) {
+  if (hero && releaseOn()) {
     const box = hero.getBoundingClientRect();
     const span = Math.min(box.height, innerHeight);
     if (span > 0) {
@@ -686,12 +525,6 @@ function release(): void {
       wanted = Math.max(0, Math.min(1, (gone / span - RELEASE[0]) / (RELEASE[1] - RELEASE[0])));
       // Once free, the dots fall behind whatever the page scrolls on by.
       loose.fall = Math.max(0, gone - RELEASE[1] * span);
-      loose.out = Math.max(0, Math.min(1, gone / span));
-      // A field from the start: free at the top of the page, and falling behind from there.
-      if (word.field) {
-        wanted = 1;
-        loose.fall = Math.max(0, gone);
-      }
     }
   }
   const passed = loose.at ? Math.min(0.1, (clock.now - loose.at) / 1000) : 0;
@@ -704,59 +537,7 @@ function release(): void {
     loose.now += Math.max(-SLEW * passed, Math.min(SLEW * passed, eased));
     if (Math.abs(wanted - loose.now) < 0.0005) loose.now = wanted;
   }
-}
-
-/** On a field page, how far the field has come up: none while the hero has the window, all once it has left. */
-function fieldUp(): number {
-  const up = Math.max(0, Math.min(1, (loose.out - FIELD_UP[0]) / (FIELD_UP[1] - FIELD_UP[0])));
-  return up * up * (3 - 2 * up);
-}
-
-/** The look the graphics card draws: the word's, with the release in place of the backlight. */
-function dotsLook(): DotsLook {
-  release();
-  const { strength, quiet, colour } = clock.look;
-  // Another scene: the word lets go as here, and its dots take seats in it.
-  const seated = scene.kind !== 'water';
-  if (word.field && releaseOn()) {
-    // The hero has the window to itself; the field comes up as it leaves. Another scene is the
-    // field itself, and the word's dots have nothing to show.
-    return { strength: seated ? 0 : strength * fieldUp(), quiet, colour: 1, free: loose.now, fall: loose.fall, mixed: true };
-  }
-  if (word.plain) return { strength: strength * STRENGTH.water.plain, quiet, colour: 1, free: loose.now, fall: loose.fall };
-  return { strength, quiet, colour: releaseOn() ? word.now.lit : colour, free: loose.now, fall: loose.fall, seated };
-}
-
-/**
- * How much of its light the page's scene has this frame (STRENGTH): behind what follows the hero
- * on a page with one (or with the backlight, where the word does not let go), as a page with no
- * hero has it, and on a field page coming up as the water's field would. It comes in from nothing
- * when it arrives, and from one page's to the next's, a little behind.
- */
-function sceneStrength(): number {
-  if (scene.kind === 'water') return 0;
-  const level = STRENGTH[scene.kind];
-  const wanted = word.field && releaseOn() ? level.behind * fieldUp() : loose.hero && !word.stands ? level.behind * (releaseOn() ? 1 : light.now) : level.plain;
-  const passed = scene.levelAt ? Math.min(100, clock.now - scene.levelAt) : 0;
-  scene.levelAt = clock.now;
-  scene.level = clock.frozen ? wanted : scene.level + (wanted - scene.level) * (1 - Math.exp(-passed / LEVEL_EASE_MS));
-  if (Math.abs(wanted - scene.level) < 0.002) scene.level = wanted;
-  return scene.level;
-}
-
-/**
- * How far the page's scene has come up, 0 to 1: as far as the word has let go, so it fills in as
- * the word's dots arrive and is not there while the word is whole, as the water is not. A field
- * page, and a page whose word keeps together (`?release=off`), have it standing.
- */
-function sceneRise(): number {
-  return word.field || (loose.hero && !word.stands && !releaseOn()) ? 1 : loose.now;
-}
-
-/** From nothing at `from` to all at `to`, easing at both ends: as the graphics card's smoothstep. */
-function smoothstep(from: number, to: number, x: number): number {
-  const k = Math.max(0, Math.min(1, (x - from) / (to - from)));
-  return k * k * (3 - 2 * k);
+  return { ...clock.look, colour: releaseOn() ? Number(word === 'lit') : clock.look.colour, free: loose.now, fall: loose.fall };
 }
 
 function frozenTime(): number | undefined {
@@ -765,6 +546,10 @@ function frozenTime(): number | undefined {
 }
 
 function draw(now: number): void {
+  if (!mounted.length || document.hidden) {
+    frame = 0;
+    return;
+  }
   const fixed = frozenTime();
   const t = fixed ?? (now - started) / 1000;
   clock.now = now;
@@ -780,16 +565,7 @@ function draw(now: number): void {
   if (dotsCanvas && dotsCanvas.hidden === card) dotsCanvas.hidden = !card;
   if (dustCanvas && dustCanvas.hidden !== card) dustCanvas.hidden = card;
   if (card && dotsCanvas) {
-    const look = dotsLook();
-    // The page's own scene, when it is not the water, is drawn first, under the word. Asked for
-    // less motion, the scene is whole and the word fades into it where it is, as into the water.
-    mountScene(dotsCanvas);
-    const standing = scene.now;
-    const strength = sceneStrength();
-    const rise = sceneRise();
-    const across = smoothstep(0.1, 0.9, rise);
-    const under = standing ? () => standing.frame(now, clock.frozen, still.matches ? strength * across : strength, still.matches ? 1 : rise) : undefined;
-    drawDots(dotsCanvas, dotsCanvas.clientWidth, dotsCanvas.clientHeight, ratio, t, dark, look, still.matches, under, standing);
+    drawDots(dotsCanvas, dotsCanvas.clientWidth, dotsCanvas.clientHeight, ratio, t, dark, dotsLook(), still.matches);
   }
   for (const { canvas, context, scene, key } of mounted) {
     const box = canvas.getBoundingClientRect();
@@ -808,10 +584,13 @@ function draw(now: number): void {
   frame = fixed === undefined && !document.hidden ? requestAnimationFrame(draw) : 0;
 }
 
-function mount(): void {
+export function mount(): void {
+  word = document.querySelector<HTMLElement>('[data-demo-word]')?.dataset.demoWord;
+  loose.snap = true;
+  document.documentElement.dataset.dotHue = document.querySelector<HTMLElement>('[data-demo-hue]')?.dataset.demoHue ?? '';
   cancelAnimationFrame(frame);
   mounted = [];
-  dotsCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-demo-dots]');
+  dotsCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-demo-dots]:not([data-afterlight])');
   dustCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-demo-canvas="dust"]');
   for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-demo-canvas]')) {
     const scene = SCENES[canvas.dataset.demoCanvas ?? ''];
@@ -821,50 +600,27 @@ function mount(): void {
   frame = requestAnimationFrame(draw);
 }
 
-document.addEventListener('astro:page-load', mount);
-// The word starts to turn as soon as the new page is in, not when it has finished arriving.
-document.addEventListener('astro:after-swap', () => {
-  // Colours a page lent the word go back when the page goes.
+document.addEventListener('astro:before-swap', () => {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  mounted = [];
+  dotsCanvas = dustCanvas = null;
   lendColours(null);
-  lookForWord();
 });
-lookForWord();
-// A page that changes its own data-demo-word while it is open says so:
-// `document.dispatchEvent(new Event('backdrop:word'))`.
-document.addEventListener('backdrop:word', () => {
-  lookForWord();
-  if (frozenTime() !== undefined) draw(0);
-});
-document.addEventListener('astro:before-swap', () => cancelAnimationFrame(frame));
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !frame) frame = requestAnimationFrame(draw);
+  if (!document.hidden && mounted.length && !frame) frame = requestAnimationFrame(draw);
 });
-still.addEventListener('change', () => {
+function redraw() {
+  if (!mounted.length) return;
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(draw);
-});
-// Frozen pages still need to follow scroll, resize and theme. A scene lays itself out again only
-// so often while the window changes size, so a still one is drawn once more when it has settled.
-let settled = 0;
-for (const type of ['scroll', 'resize'] as const) {
-  addEventListener(type, () => {
-    if (frozenTime() === undefined) return;
-    draw(0);
-    if (type === 'resize' && scene.now) {
-      clearTimeout(settled);
-      settled = setTimeout(() => frozenTime() !== undefined && draw(0), 300);
-    }
-  });
 }
-new MutationObserver(() => {
-  if (frozenTime() !== undefined) draw(0);
-}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-demo-act', 'data-palette'] });
-// A page that has just lent the word new colours asks a still backdrop to show them:
-// `document.dispatchEvent(new Event('backdrop:redraw'))`. A moving one needs no asking.
-document.addEventListener('backdrop:redraw', () => {
-  if (frozenTime() !== undefined) draw(0);
-});
-// A still page drawn before the typeface arrived is drawn again when it has.
-document.fonts.addEventListener('loadingdone', () => {
-  if (frozenTime() !== undefined) draw(0);
-});
+still.addEventListener('change', redraw);
+document.addEventListener('backdrop:redraw', redraw);
+document.addEventListener('backdrop:word', mount);
+function redrawStill() {
+  if (frozenTime() !== undefined) redraw();
+}
+for (const type of ['scroll', 'resize'] as const) addEventListener(type, redrawStill);
+new MutationObserver(redrawStill).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-demo-act', 'data-palette'] });
+document.fonts.addEventListener('loadingdone', redrawStill);

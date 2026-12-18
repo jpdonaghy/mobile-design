@@ -18,7 +18,6 @@
  * on astro:before-swap.
  */
 import { AURA_COLUMNS, AURA_ROWS, AURA_SLOTS, startAura, type Aura } from './color-aura.ts';
-import { lendColours } from './particles.ts';
 import { over, parseColour, ratio, type RGBA } from '../pages/foundations/color/_color.ts';
 
 /* -------------------------------------------------------------------- data */
@@ -66,7 +65,7 @@ const LIFT_OPEN = 0.5;
 /** An open blade is this many times its width, and no narrower or wider than these, in degrees. */
 const OPEN = { by: 2, least: 56, most: 120 } as const;
 /** The times, in ms: a blade rising, a blade opening, the wheel turning to another group, the fan opening, the aura's change, the field's, a name coming up. */
-const MS = { lift: 220, open: 620, turn: 1150, unfurl: 1400, give: 520, lend: 600, rise: 900 } as const;
+const MS = { lift: 220, open: 620, turn: 1150, unfurl: 1400, give: 520, rise: 900 } as const;
 /** How far a press travels, in px, before it is a turn; and how far a turn goes, in degrees, before letting go carries on. */
 const SLOP = 6;
 const CARRY = 26;
@@ -604,8 +603,7 @@ function setup(): void {
       const ramp = rampOf(chosen);
       list = ramp ? stepsOf(ramp, FIELD_STEPS) : chosen.blade.chips.flatMap((c) => (c.rgb ? [c.rgb] : []));
     }
-    lendColours(list.length ? list.map(css) : null, MS.lend);
-    document.dispatchEvent(new Event('backdrop:redraw'));
+    document.dispatchEvent(new CustomEvent('backdrop:palette', { detail: list }));
   };
 
   /* ---------------------------------------------------------------- moving */
@@ -947,6 +945,4 @@ document.addEventListener('astro:page-load', setup);
 document.addEventListener('astro:before-swap', () => {
   controller?.abort();
   controller = null;
-  // The field's own colours come back with the next page.
-  lendColours(null);
 });

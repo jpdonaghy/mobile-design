@@ -19,15 +19,14 @@
  * <left> <right>", shares of the host's box from its top and its left edge, four decimals, and
  * no attribute when nothing is lit. Read the attribute, so a late reader misses nothing. The
  * engine is fetched the first time a page has a host, from site/public/flutter (`npm run
- * gallery` builds it), and stays for the visit. Views are added when a page arrives and removed before it leaves. A host
- * far down a page may carry `data-aura-lazy`: its view is added as the reader nears it, so a page
+ * gallery` builds it), and stays for the visit. Each page borrows the rendering surfaces it needs.
+ * A host far down a page may carry `data-aura-lazy`: its view is added as the reader nears it, so a page
  * opens with only the views its top needs.
  */
 import { asset } from './paths.ts';
 
 interface GalleryApp {
-  addView(options: { hostElement: HTMLElement; initialData?: Record<string, string | undefined> }): number;
-  removeView(id: number): unknown;
+  addView(options: { hostElement: HTMLElement }): number;
 }
 
 interface GalleryFont {
@@ -43,10 +42,19 @@ declare global {
   }
 }
 
-const views = new Map<HTMLElement, number>();
+// Flutter Web retains every removed view through its hot-restart listeners.
+// Keep the engine-owned elements, never the page's hosts. Pool size follows
+// the largest number of simultaneously mounted specimens in this visit.
+const views = new Map<HTMLElement, HTMLElement>();
+const spare: HTMLElement[] = [];
 let engine: Promise<GalleryApp> | undefined;
-/** The engine once it has started: what a leaving page needs at once, without waiting. */
-let running: GalleryApp | undefined;
+
+function syncViews() {
+  // A reused view can have exactly the same dimensions as its previous
+  // host. Tell Flutter about the new parent even if no resize fires.
+  document.dispatchEvent(new Event('aura:views-changed'));
+}
+
 /** What the engine has put in the head. A navigation must not sweep these out. */
 const inHead = new Set<Node>();
 let headWatch: MutationObserver | undefined;
@@ -75,12 +83,7 @@ function boot(): Promise<GalleryApp> {
     script.async = true;
     script.addEventListener('error', () => reject(new Error('The gallery bundle is missing. Build it with `npm run gallery`.')));
     script.addEventListener('load', () => {
-      if (window.auraGallery) {
-        window.auraGallery.app.then((app) => {
-          running = app;
-          resolve(app);
-        }, reject);
-      }
+      if (window.auraGallery) window.auraGallery.app.then(resolve, reject);
       else reject(new Error('The gallery bundle loaded and did not start.'));
     });
     document.head.append(script);
@@ -98,24 +101,34 @@ async function mount(): Promise<void> {
     console.warn(error);
     return;
   }
-  const add = (host: HTMLElement): void => {
-    // The page may have changed while the engine was starting.
+  // Navigation may have overtaken the engine startup.
+  if (!hosts.some((host) => host.isConnected)) return;
+  function add(host: HTMLElement) {
     if (views.has(host) || !host.isConnected) return;
-    const { specimen, variant, mode, screen, scene, slot, anchor, wash } = host.dataset;
-    views.set(host, app.addView({ hostElement: host, initialData: { specimen, variant, mode, screen, scene, slot, anchor, wash } }));
-  };
+    const reused = spare.pop();
+    const surface = reused ?? document.createElement('div');
+    surface.dataset.auraSurface = '';
+    host.removeAttribute('data-aura-ready');
+    host.removeAttribute('data-lit');
+    host.append(surface);
+    views.set(host, surface);
+    if (!reused) app.addView({ hostElement: surface });
+  }
   nearby?.disconnect();
   // What is watched, and the views that wait on it.
   const waiting = new Map<Element, HTMLElement[]>();
   // Within a window's height of the screen, above or below.
   nearby = new IntersectionObserver(
-    (entries) => {
+    (entries, observer) => {
+      if (observer !== nearby) return;
+      const before = views.size;
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        nearby?.unobserve(entry.target);
+        observer.unobserve(entry.target);
         for (const host of waiting.get(entry.target) ?? []) add(host);
         waiting.delete(entry.target);
       }
+      if (views.size !== before) syncViews();
     },
     { rootMargin: '100% 0px' },
   );
@@ -133,6 +146,7 @@ async function mount(): Promise<void> {
     }
     waiting.get(watched)!.push(host);
   }
+  if (views.size) syncViews();
 }
 
 /** The engine keeps a few nodes of its own on the body and in the head. They go with it. */
@@ -172,13 +186,16 @@ document.addEventListener('astro:before-swap', (event) => {
   if (!engine) return;
   headWatch?.disconnect();
   nearby?.disconnect();
-  // Before the body is swapped, not after: the views go while their hosts are still in the page.
-  for (const [host, id] of views) {
-    running?.removeView(id);
-    // Out of the old page, so that the rest of it can be let go.
+  nearby = undefined;
+  for (const [host, surface] of views) {
+    surface.remove();
+    spare.push(surface);
+    // A departing view may still have a frame callback pending. Keep
+    // its outgoing host from retaining the entire document subtree.
     host.remove();
   }
   views.clear();
+  syncViews();
   if (incoming) carry(incoming);
 });
 

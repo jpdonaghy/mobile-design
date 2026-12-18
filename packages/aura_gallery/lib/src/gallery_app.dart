@@ -44,17 +44,20 @@ class GalleryApp extends StatefulWidget {
 }
 
 class _GalleryAppState extends State<GalleryApp> with WidgetsBindingObserver {
-  Map<int, Widget> _views = <int, Widget>{};
+  Map<int, View> _views = <int, View>{};
+  late final JSFunction _syncHosts = ((web.Event _) => _updateViews()).toJS;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    web.document.addEventListener('aura:views-changed', _syncHosts);
     _updateViews();
   }
 
   @override
   void dispose() {
+    web.document.removeEventListener('aura:views-changed', _syncHosts);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -63,11 +66,22 @@ class _GalleryAppState extends State<GalleryApp> with WidgetsBindingObserver {
   void didChangeMetrics() => _updateViews();
 
   void _updateViews() {
-    final next = <int, Widget>{};
+    final next = <int, View>{};
     for (final FlutterView view in WidgetsBinding.instance.platformDispatcher.views) {
-      next[view.viewId] = _views[view.viewId] ?? _buildView(view);
+      final int id = view.viewId;
+      final web.Element? surface = ui_web.views.getHostElement(id) as web.Element?;
+      // Standalone embedders use the engine host directly. The gallery
+      // moves an inner surface between page hosts. A parked surface has
+      // no parent and no widget tree, observers, focus or running tickers.
+      final bool pooled = surface?.hasAttribute('data-aura-surface') ?? false;
+      final web.Element? host = pooled ? surface!.parentElement : surface;
+      if (pooled && host == null) continue;
+      final View? previous = _views[id];
+      next[id] = previous != null && (previous.child as SpecimenView).host == host
+          ? previous
+          : _buildView(view, host);
     }
-    if (next.length == _views.length && next.keys.every(_views.containsKey)) {
+    if (next.length == _views.length && next.entries.every((entry) => _views[entry.key] == entry.value)) {
       return;
     }
     if (mounted) {
@@ -77,10 +91,18 @@ class _GalleryAppState extends State<GalleryApp> with WidgetsBindingObserver {
     }
   }
 
-  Widget _buildView(FlutterView view) => View(
+  View _buildView(FlutterView view, web.Element? host) => View(
     key: ValueKey<int>(view.viewId),
     view: view,
-    child: SpecimenView(viewId: view.viewId, registry: widget.registry, scenes: widget.scenes),
+    // Replacement can happen within a frame. The engine id survives,
+    // but focus, scroll position and the ready signal belong to the page.
+    child: SpecimenView(
+      key: UniqueKey(),
+      viewId: view.viewId,
+      host: host,
+      registry: widget.registry,
+      scenes: widget.scenes,
+    ),
   );
 
   @override
@@ -151,9 +173,16 @@ abstract final class _WheelTurns {
 /// began over this view while the page it is on was still ([_WheelTurns]). Every
 /// scene is drawn on a phone, under a status bar.
 class SpecimenView extends StatefulWidget {
-  const SpecimenView({super.key, required this.viewId, required this.registry, required this.scenes});
+  const SpecimenView({
+    super.key,
+    required this.viewId,
+    required this.host,
+    required this.registry,
+    required this.scenes,
+  });
 
   final int viewId;
+  final web.Element? host;
   final SpecimenRegistry registry;
   final SceneRegistry scenes;
 
@@ -232,13 +261,13 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _host = ui_web.views.getHostElement(widget.viewId) as web.Element?;
+    _host = widget.host;
     final JSAny? data = ui_web.views.getInitialData(widget.viewId);
     final _InitialData? initial = data.isA<JSObject>() ? data as _InitialData : null;
     _specimenId = initial?.specimen;
     _initialVariant = initial?.variant;
     _initialScreen = initial?.screen;
-    _mode = SpecimenMode.parse(initial?.mode);
+    _mode = SpecimenMode.parse(_host?.getAttribute('data-mode') ?? initial?.mode);
     // A scene, its slot, its anchor and the wash start as `initialData` gives them; from then on the
     // host's attributes are the truth, and one taken away is gone.
     _sceneId = initial?.scene;
