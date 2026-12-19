@@ -7,18 +7,18 @@ const labels: Record<string,string> = {radius:'Corners', card:'Card style', pale
   <div class="ex-themes">
     <div class="ex-frame"><div data-aura-view data-scene="time-dashboard" data-mode="tile" data-scene-scroll data-screen="360x720 full"></div></div>
     <div class="ex-axes">
-      {Object.entries(axes).map(([key, axis])=><div><span>{labels[key] ?? key}</span><div class="ex-choices" role="group" aria-label={labels[key] ?? key}>
+      {Object.entries(axes).map(([key, axis])=><div><span>{labels[key] ?? key}</span><aura-segments class="ex-choices" role="group" aria-label={labels[key] ?? key}>
         {axis.values.map(value=><button data-demo-set={`${key === 'brightness' ? 'theme' : key}:${value}`}>{value}</button>)}
-      </div></div>)}
+      </aura-segments></div>)}
     </div>
   </div>
 ) : (
   <div class="ex-access">
-    <div class="ex-choices" role="group" aria-label="Show the target or keyboard focus">
+    <aura-segments class="ex-choices" role="group" aria-label="Show the target or keyboard focus">
       <button data-access="target" aria-pressed="true">Target</button>
       <button data-access="focus" aria-pressed="false">Focus</button>
       <button data-access="large" aria-pressed="false">Large text</button>
-    </div>
+    </aura-segments>
     <div class="ex-access-art" data-size="target" style={`--target:${affordance.standardTapTarget}px`}>
       <div class="ex-access-sample">
         <button type="button" aria-pressed="false" aria-label="Save shift">

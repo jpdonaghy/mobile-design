@@ -184,7 +184,7 @@ function mount() {
     output.textContent = (work.dataset.pane === 'flat' ? 'Flat surface' : 'Glass pane') + ' · ' + choice.textContent + ' selected';
   };
   select(work,'data-pane-choice',key=>{work.dataset.pane=key;update();});
-  select(work,'data-lens',key=>{work.style.setProperty('--lens',Number(key)*100+'%');update();});
+  select(work,'data-lens',update);
   const save = one(work,'.ex-access-sample button');
   if (save) {
     save.onclick = () => {

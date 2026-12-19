@@ -6,9 +6,9 @@ const rows = [['Shift reminders','15 minutes before'],['Schedule changes','As th
 const { ladder, density, constants } = spacing;
 ---
 <div class="ex-measure" data-metrics={JSON.stringify({ ladder, density })} data-compose-study={composition || undefined}>
-  <div class="ex-choices" role="group" aria-label="Density">
+  <aura-segments class="ex-choices" role="group" aria-label="Density">
     {Object.keys(density.gapList).map(k => <button aria-pressed={k==='comfortable'} data-density-choice={k}>{k}</button>)}
-  </div>
+  </aura-segments>
   <div class="ex-drawing" style={`--track:${constants.switchTrackWidth}px;--track-h:${constants.switchTrackHeight}px;--thumb:${constants.switchThumb}px;--inset:${constants.switchInset}px`}>
     <div class="ex-blueprint">
       <div class="ex-sheet">

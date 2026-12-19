@@ -29,3 +29,7 @@ Checked additions, edits and removals in an isolated static build and dev server
 ## [2026-12-19] lint | Feature device transitions
 
 Documented how [custom previews](guides/features.md#supply-device-layouts) keep Made of steady and restore the current view when a fold reverses. Added a [desktop regression test](../tools/gallery-desktop.test.mjs) for layout shifts, fallback badges and interrupted turns.
+
+## [2026-12-19] ingest | Gallery selection and presentation controls
+
+Added a [shared segmented control guide](chrome/overview.md#segmented-controls) with a working example, keyboard behavior, styling options and [Chrome checks](../tools/gallery-desktop.test.mjs) for interrupted slides and the presentation menu.

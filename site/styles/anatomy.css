@@ -31,11 +31,6 @@
   text-decoration:none;
 }
 .ana-mode button { border-radius:32px; padding:0 13px; height:29px; }
-.ana-mode button[aria-pressed=true] {
-  background:#cedbff25;
-  color:white;
-  box-shadow:inset 0 0 0 .75px #eaf4ff38, inset 0 .85px 0 #ffffff3b,0 1px 4px #060b1c4a;
-}
 .ana-mode button:hover { color:#fff; }
 .ana-mode svg,.ana-row svg {
   flex:none; width:16px; height:16px; fill:none;
