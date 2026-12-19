@@ -72,10 +72,18 @@ test('the picker switches renderers, pauses for search and survives navigation',
   await page.waitForURL('**/components/switch/index.html');
   await page.locator('[data-draft] img:not([data-scene="signature"])').waitFor();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  const subject = () => page.locator('main').getAttribute('data-demo-backdrop');
+  const firstSubject = await subject();
+  assert.ok(names.includes(firstSubject) && firstSubject !== 'signature');
   await page.reload();
   await word.waitFor();
+  const nextSubject = await subject();
+  assert.ok(names.includes(nextSubject) && nextSubject !== 'signature');
+  assert.notEqual(nextSubject, firstSubject);
   await choose('afterlight');
   await page.locator('canvas[data-scene]').first().waitFor();
+  assert.equal(await subject(), nextSubject);
+  assert.equal(await page.locator('html').getAttribute('data-prism-scene'), nextSubject);
   assert.equal(await page.locator('[data-draft] img').count(), 0);
   assert.equal(await page.evaluate(() => localStorage.getItem('aura.presentation')), 'afterlight');
   await page.setViewportSize({ width: 390, height: 844 });

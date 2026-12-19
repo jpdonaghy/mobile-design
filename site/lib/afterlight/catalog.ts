@@ -14,6 +14,12 @@ export type Backdrop = Subject | 'signature';
 export const rotation = Object.keys(subjects) as Subject[];
 export const names: readonly Backdrop[] = [...rotation, 'signature'];
 
+/** Uniform among the other subjects, so a reload always feels fresh. */
+export function randomSubject(previous?: string, draw = Math.random()): Subject {
+  const choices = rotation.filter((name) => name !== previous);
+  return choices[Math.floor(draw * choices.length)] ?? rotation[0]!;
+}
+
 // Preserve saved gallery links and the short names in the review collection.
 const aliases = new Map<string, Subject>([
   ['water', 'shorebreak'],

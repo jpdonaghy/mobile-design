@@ -93,7 +93,7 @@ Run `node --test tools/continuity.test.mjs` after building the gallery with Flut
 
 ### Afterlight
 
-The gallery uses the eight approved Afterlight subjects. The order in `lib/afterlight/catalog.ts` follows the search index. The written spec has the same subject as its component. The Lab retains its own experiments.
+The gallery chooses a random subject from the eight in `lib/afterlight/catalog.ts` on each page visit. It remembers the last choice in the tab to avoid an immediate repeat. Switching presentation or changing a device keeps the current subject. The Lab retains its own experiments.
 
 The main search page holds Signature for five seconds, moves into a scene over 3.75 seconds, holds the moving scene for seven seconds, then reverses the transition. Each return to Signature starts the next five-second hold. The loop follows gallery order, pausing while the search dialog is open or the tab is hidden. Reduced motion, the still renderer and `?release=off` keep Signature in place. A `?backdrop=` override pins one drawing.
 

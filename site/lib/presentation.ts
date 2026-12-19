@@ -1,6 +1,7 @@
 import { asset } from './paths.ts';
 import { printId } from './print-id.ts';
 import { mountAfterlight } from './afterlight/backdrop.ts';
+import { backdrop, randomSubject } from './afterlight/catalog.ts';
 import { mountDraft } from './draft.ts';
 
 const root = document.documentElement;
@@ -49,7 +50,30 @@ function showPrints(style: string) {
   }
 }
 
+// Resolve the static marker once on each incoming page. Theme changes, redraws
+// and device switches keep the same subject and the same light on the glass.
+let lastSubject: string | undefined;
+function chooseBackdrop(page: Document, url: URL) {
+  const main = page.querySelector<HTMLElement>('[data-demo-backdrop="random"]');
+  if (!main) return;
+  const override = backdrop(url.searchParams.get('backdrop') ?? '');
+  if (!lastSubject) {
+    try {
+      lastSubject = sessionStorage.getItem('aura.lastSubject') ?? undefined;
+    } catch { /* Private storage can be disabled. */ }
+  }
+  const name = override ?? randomSubject(lastSubject);
+  main.dataset.demoBackdrop = name;
+  page.documentElement.dataset.prismScene = name;
+  if (name === 'signature') return;
+  lastSubject = name;
+  try {
+    sessionStorage.setItem('aura.lastSubject', name);
+  } catch { /* The in-memory choice still covers client navigation. */ }
+}
+
 function show() {
+  chooseBackdrop(document, new URL(location.href));
   const style = root.dataset.presentation === 'draft' ? 'draft' : 'afterlight';
   for (const button of buttons) {
     const chosen = button.dataset.presentationChoice === style;
@@ -92,6 +116,7 @@ picker.addEventListener('keydown', (event) => {
 });
 document.addEventListener('astro:before-swap', (event) => {
   const { newDocument, to } = event as Event & { newDocument: Document; to: URL };
+  chooseBackdrop(newDocument, to);
   const request = to.searchParams.get('presentation');
   newDocument.documentElement.dataset.presentation =
     request === 'draft' || request === 'afterlight' ? request : root.dataset.presentation;

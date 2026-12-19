@@ -1,7 +1,7 @@
 // Run with node --test tools/afterlight.test.mjs from the project root.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { backdrop, composition, names, projectX, rotation } from '../site/lib/afterlight/catalog.ts';
+import { backdrop, composition, names, projectX, randomSubject, rotation } from '../site/lib/afterlight/catalog.ts';
 import { draw } from '../site/lib/afterlight/drawings.js';
 import { SearchCycle } from '../site/lib/afterlight/cycle.ts';
 
@@ -12,6 +12,16 @@ test('the gallery rotates the approved subjects and keeps old gallery links work
   assert.equal(backdrop('hole'), 'event-horizon');
   assert.equal(backdrop('missing'), undefined);
   for (const name of names) assert.equal(backdrop(name), name);
+});
+
+test('every subject except the previous one has an equal share of the next draw', () => {
+  for (const previous of [undefined, 'obsolete', ...names]) {
+    const choices = rotation.filter(subject => subject !== previous);
+    const draws = choices.map((_, i) => randomSubject(previous, (i + 0.5) / choices.length));
+    assert.deepEqual(draws, choices);
+    assert.equal(randomSubject(previous, 0), choices[0]);
+    assert.equal(randomSubject(previous, 1 - Number.EPSILON), choices.at(-1));
+  }
 });
 
 test('the main search screen holds Signature for 5s and each scene for 7s, reverses and loops through the whole gallery', () => {

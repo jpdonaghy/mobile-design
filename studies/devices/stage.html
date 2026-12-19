@@ -1,0 +1,40 @@
+<section class="devices" aria-label="Device preview" data-feature="FEATURE">
+  <div class="device-tools">
+    <div class="device-picker glass glass--capsule" role="group" aria-label="Preview device">
+      <button type="button" data-device="iphone">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3.5"/><path d="M11 5h2"/></svg>iPhone
+      </button>
+      <button type="button" data-device="duo">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="3"/><path d="M12 4v3m0 3v4m0 3v3"/></svg>iPhone Duo
+      </button>
+      <button type="button" data-device="ipad">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="1.5" width="17" height="21" rx="3"/><path d="M10 19.5h4"/></svg>iPad
+      </button>
+    </div>
+    <button class="device-pose gc-toggle glass glass--capsule" type="button" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path class="fold-mark" d="M12 4v16l-9-3V7zM12 4l9 3v10l-9 3"/><path class="turn-mark" d="M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 5l-2-2m0 5v-5h5"/></svg>
+      <span></span>
+    </button>
+  </div>
+  <div class="device-canvas">
+    <div class="device-body reel-phone">
+      <div class="phone-shell" aria-hidden="true">
+        <i class="phone-return"></i><i class="phone-rail"><i></i><i></i><i></i><i></i></i>
+        <i class="device-lens"></i>
+        <div class="phone-plan">
+          <i class="phone-axis"></i><i class="phone-width"></i><i class="phone-height"></i>
+          <i class="phone-register"></i><i class="phone-register"></i>
+          <i class="phone-register"></i><i class="phone-register"></i>
+        </div>
+      </div>
+      <div class="device-screen gc-tile__stage">
+        <div class="ft-phone__view" data-aura-view data-aura-lazy data-scene="INITIAL" data-mode="tile" data-screen="360x720 full" data-material="glass" data-scene-scroll hidden></div>
+        <div class="device-example" hidden></div>
+      </div>
+    </div>
+  </div>
+  <div class="device-footer">
+    <div class="device-views" role="group" aria-label="Feature scene"><!-- choices --></div>
+    <span class="device-note" aria-live="polite"></span>
+  </div>
+</section>
