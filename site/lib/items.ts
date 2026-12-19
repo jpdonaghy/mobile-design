@@ -96,6 +96,7 @@ const has = (route: string): boolean => `../pages/${route}/index.astro` in pages
 
 const gallery: [name: string, route: string, summary: string][] = [
   ['Board', 'board', 'What is built, and what is next.'],
+  ['Gallery quality', 'quality', 'Review artwork, anatomy, usage, accessibility and performance.'],
   ['Decide', 'decide', 'The choices waiting on the owner.'],
   ['Room', 'room', 'A component’s room.'],
   ['Parts', 'parts', 'The room’s parts, one by one.'],

@@ -1,9 +1,10 @@
 // This module runs on the build machine only. Cards contain flat 2x prints.
 import sharp from 'sharp';
+import { statSync } from 'node:fs';
 import { exposureFor } from './afterlight.mjs';
 import { draft, draftFrame } from './draft.mjs';
 import { measuredGeometry, measuredSubjects } from './geometry/subjects.mjs';
-import { golden, hasGolden } from './goldens.mjs';
+import { golden, goldenPath, hasGolden } from './goldens.mjs';
 import { arc, at, circle, group, line, path, rect, seq } from './drawing.mjs';
 
 const originals = new Set([
@@ -23,7 +24,7 @@ const originals = new Set([
 ]);
 
 // Feature and gallery emblems have no individual Flutter control to trace.
-function emblem(id, technical) {
+function emblem(id, technical, fallback = true) {
   const ink = technical ? '#e1f2ff' : '#fff';
   const secondary = technical ? '#91bfe7' : '#aaa';
   const focus = technical ? '#ffa76e' : '#fff';
@@ -77,6 +78,9 @@ function emblem(id, technical) {
       return (
         box(57, 48, 92, 86, 10) + box(161, 48, 82, 86, 10, shade) + fine('M78 80H125L113 68M220 105H178L190 117', 3, focus)
       );
+    case 'gallery-quality':
+      return ring(141, 80, 52) + fine('M177 119L215 157', 10, secondary)
+        + fine('M108 83H123L133 60L149 103L158 82H175', 4, focus);
     case 'gallery-board':
       return seq(
         3,
@@ -122,7 +126,7 @@ function emblem(id, technical) {
     default:
       // Pre-implementation pieces and new features get a schematic made from
       // their own stable identifier. Both treatments share exactly the same lines.
-      return signaturePlate(id, box, fine, ring, secondary, focus);
+      return fallback ? signaturePlate(id, box, fine, ring, secondary, focus) : undefined;
   }
 }
 
@@ -138,10 +142,23 @@ function signaturePlate(id, box, fine, ring, ink, accent) {
 }
 
 const cache = new Map();
-async function geometry(id) {
-  if (measuredSubjects.some((s) => s.id === id)) return measuredGeometry(id);
-  if (originals.has(id)) return;
-  const plate = hasGolden(id)
+/** Same precedence as geometry. Quality can distinguish generic art without rendering a print. */
+export function printSource(id) {
+  if (measuredSubjects.some(s => s.id === id)) return 'Measured drawing';
+  if (originals.has(id)) return 'Original drawing';
+  if (hasGolden(id)) return 'Golden trace';
+  return emblem(id, true, false) ? 'Custom illustration' : 'Generic fallback';
+}
+export function printFiles(id, source = printSource(id)) {
+  if (source === 'Golden trace') return [goldenPath(id)];
+  if (source === 'Measured drawing') return ['tools/art/geometry/reference/' + id + '.png', 'tools/art/geometry/subjects.mjs'];
+  if (source === 'Original drawing') return ['tools/art/draft.mjs', 'tools/art/afterlight.mjs'];
+  return ['tools/art/prints.mjs'];
+}
+async function geometry(id, source, stamp) {
+  if (source === 'Measured drawing') return measuredGeometry(id, stamp);
+  if (source === 'Original drawing') return;
+  const plate = source === 'Golden trace'
     ? await golden(id)
     : {
         draft: draftFrame(
@@ -155,8 +172,13 @@ async function geometry(id) {
   return plate;
 }
 export async function print(id, style) {
-  if (!cache.has(id)) cache.set(id, geometry(id));
-  const plate = await cache.get(id);
+  // Vite cannot invalidate a PNG read directly from disk. Keep both inks on the same
+  // drawing, but don't pin a placeholder or an old trace for the entire dev session.
+  const source = printSource(id);
+  const file = printFiles(id, source)[0];
+  const stamp = file.endsWith('.png') ? statSync(file).mtimeMs : source;
+  if (cache.get(id)?.stamp !== stamp) cache.set(id, { stamp, plate: geometry(id, source, stamp) });
+  const plate = await cache.get(id).plate;
   // Bake in each well's ground. Avoid a second, noisy alpha plane per image.
   const picture =
     style === 'afterlight' ? await exposureFor(id, plate) : sharp(Buffer.from(plate?.draft ?? draft(id)), { density: 144 });

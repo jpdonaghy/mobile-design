@@ -166,7 +166,7 @@ choosing something moves nothing.
 
 ## Commands
 
-Start with [verification by task](guides/verification.md). Use `npm run gallery:refresh` after changing Flutter specimens or scene registrations. Use `npm run wiki:sync` to refresh the [catalog](catalog.md) and check links.
+Start with [verification by task](guides/verification.md). Use `npm run gallery:refresh` after changing Flutter specimens or scene registrations. Use `npm run gallery:sync` for changes to specs and feature definitions. It checks references and refreshes the [catalog](catalog.md).
 
 ```sh
 npm run dev       # the site, at http://localhost:4321/sub/path/index.html

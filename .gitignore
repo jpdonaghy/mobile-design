@@ -28,6 +28,7 @@ packages/aura_gallery/harness/out/
 # What a failed golden comparison leaves behind
 packages/aura/test/failures/
 .pictures/
+.quality/
 
 # The names the origin guard looks for: local, since writing them here would name them
 tools/guard.local.json

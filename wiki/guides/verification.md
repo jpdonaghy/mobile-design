@@ -9,7 +9,7 @@ Run commands from the repository root. [Setup](../start.md#run-it) covers the tw
 | What changed | Refresh | Verify |
 |---|---|---|
 | Wiki text or links | Edit the relevant page and append a [log entry](../log.md) | `npm run wiki:check` |
-| A spec name, summary, new entry or feature definition | `npm run wiki:sync` | `node tools/catalog.mjs` and `npm run build` |
+| A spec name, summary, new entry or feature definition | `npm run gallery:sync` | `npm run build` and review the affected gallery page |
 | Scene picks or usage pictures | Save the JSON | `node tools/gates.mjs scenes pieces` |
 | Widget, specimen or scene | `npm run gallery:refresh` | Run the widget test, build the site and try the live view |
 | Tokens or icons | Follow [Foundation regeneration](foundations.md#regenerate-a-token-or-icon) | Check generated diffs and affected widgets |
@@ -19,7 +19,9 @@ Run commands from the repository root. [Setup](../start.md#run-it) covers the tw
 
 ## Desktop checks
 
-After a build, `node tools/component-layout.mjs` checks every component page against the search index, specimen variants and available sections. This also runs at the end of `npm run verify`.
+After a build, `node tools/component-layout.mjs` checks every component page against the search index, specimen variants and available sections. The full `npm run verify` also updates [Gallery quality](quality.md). Use `npm run quality` to refresh the dashboard alone.
+
+When changing discovery, metadata or templates, run `node --test tools/gallery-authoring.test.mjs`. This [isolated test](../../tools/gallery-authoring.test.mjs) adds, edits and removes all three page types. It checks the static build and a running development server without adding test pages to the checkout.
 
 With a current Flutter bundle and a fresh static build, choose the relevant row.
 
@@ -35,7 +37,7 @@ Use `node --test tools/gallery-desktop.test.mjs` for the whole desktop suite. Ru
 
 1. Run `node tools/catalog.mjs --impact date-picker` with the existing ID. Check direct dependencies, Markdown links, scene slots, picks, usage mappings and design flows.
 2. Search for the ID and Dart spelling too. The [catalog checker](../../tools/catalog.mjs) follows registered references. Custom examples, artwork and tests can contain additional names.
-3. Update consumers before removing a source. Rebuild affected indexes and the Flutter bundle as needed. Run `npm run wiki:sync`, `node tools/catalog.mjs`, `npm run verify` and the relevant browser checks. Confirm the old entry has left search and incoming links still work.
+3. Update consumers before removing a source. Rebuild affected indexes and the Flutter bundle as needed. Run `npm run gallery:sync`, `npm run verify` and the relevant browser checks. Confirm the old entry has left search and incoming links still work.
 
 ## Diagnose a missing section
 

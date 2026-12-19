@@ -1,6 +1,9 @@
 // Check the authoring graph without building the gallery. Use --impact <id> before a rename or removal.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { specHeader } from './spec-header.mjs';
+import { featureDefinition } from '../site/lib/authoring.ts';
+import { lessonFor } from '../site/lib/foundation-lessons.ts';
 import { designs } from '../features/index.ts';
 import { printId } from '../site/lib/print-id.ts';
 
@@ -22,6 +25,7 @@ const edge = (from, to) => {
   incoming.get(to).add(from);
 };
 const art = new Map();
+const dependencies = new Map();
 function page(route) {
   const id = printId('/' + route + '/index.html');
   if (art.has(id)) errors.push('Search artwork collision between ' + route + ' and ' + art.get(id));
@@ -29,21 +33,31 @@ function page(route) {
 }
 for (const file of files('specs').filter(file => file.endsWith('.md'))) {
   const body = read(file);
-  const meta = body.match(/^---\n([\s\S]*?)\n---/)?.[1];
-  const id = meta?.match(/^id:\s*"?([\w-]+)/m)?.[1];
-  const kind = meta?.match(/^kind:\s*"?([\w-]+)/m)?.[1];
-  if (!id || !kind) continue;
+  const { id, kind, deps, practice } = specHeader(file, body);
   const type = kind === 'foundation' ? 'foundation' : 'component';
   const node = type + '/' + id;
   register(node, file);
   page(type + 's/' + id);
-  for (const dep of (meta.match(/^deps:\s*\[([^\]]*)\]/m)?.[1] ?? '').match(/[\w-]+/g) ?? []) edge(node, 'component/' + dep);
+  if (type === 'component') dependencies.set(id, deps);
+  const lesson = type === 'foundation' ? practice ?? lessonFor(id) : undefined;
+  for (const dep of [...deps, ...(lesson?.examples ?? [])]) edge(node, 'component/' + dep);
   for (const [,link] of body.matchAll(/\]\(([^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
     const target = relative(root, resolve(root,file,'..',link));
     if (target.startsWith('specs/') && !existsSync(resolve(root,target))) errors.push(file + ' links to missing ' + target);
     if (target.startsWith('specs/')) edge('reference/' + file, 'file/' + target);
   }
 }
+const visited = new Set();
+function visit(id, path = []) {
+  if (path.includes(id)) {
+    errors.push('Dependency cycle ' + [...path, id].join(' → '));
+    return;
+  }
+  if (visited.has(id)) return;
+  visited.add(id);
+  for (const child of dependencies.get(id) ?? []) visit(child, [...path, id]);
+}
+for (const id of dependencies.keys()) visit(id);
 const scenes = JSON.parse(read('site/lib/scenes.g.json'));
 for (const [id,scene] of Object.entries(scenes)) {
   const node = 'scene/' + id;
@@ -53,10 +67,9 @@ for (const [id,scene] of Object.entries(scenes)) {
 for (const path of files('features').filter(path => /^features\/[^/]+\/feature\.json$/.test(path))) {
   const id = path.split('/')[1];
   const node = 'feature/' + id;
-  const data = JSON.parse(read(path));
+  const data = featureDefinition(path, JSON.parse(read(path)));
   register(node, path);
   page('features/' + id);
-  if (!data.name || !data.summary || !data.screens?.length) errors.push('Incomplete definition in ' + path);
   for (const part of data.previewParts ?? []) edge(node,'component/' + part);
   for (const screen of data.screens ?? []) {
     for (const scene of [screen.scene, ...Object.values(screen.layouts ?? {})]) edge(node,'scene/' + scene);

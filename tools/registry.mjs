@@ -4,30 +4,19 @@
 //   node tools/registry.mjs --next --loose   ...whose deps are at least built
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { specHeader } from './spec-header.mjs';
 
 const root = resolve(import.meta.dirname, '..', 'specs', 'components');
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
   return statSync(path).isDirectory() ? walk(path) : name.endsWith('.md') ? [path] : [];
 });
-const front = (text) => {
-  const block = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1];
-  if (!block) return null;
-  const out = {};
-  for (const line of block.split('\n')) {
-    const at = line.indexOf(': ');
-    if (at < 0) continue;
-    const key = line.slice(0, at);
-    const raw = line.slice(at + 2).trim();
-    out[key] = raw.startsWith('[') ? raw.slice(1, -1).split(',').map((s) => s.trim()).filter(Boolean) : raw.replace(/^"|"$/g, '');
-  }
-  return out;
-};
 
 const specs = new Map();
 for (const path of walk(root)) {
-  const meta = front(readFileSync(path, 'utf8'));
-  if (meta?.id) specs.set(meta.id, { ...meta, deps: meta.deps ?? [] });
+  const meta = specHeader(path, readFileSync(path, 'utf8'));
+  if (specs.has(meta.id)) throw Error('Duplicate component ' + meta.id + ' at ' + path);
+  specs.set(meta.id, meta);
 }
 const layerOf = (id, trail = []) => {
   const spec = specs.get(id);
