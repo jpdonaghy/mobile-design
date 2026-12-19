@@ -156,17 +156,29 @@ function setup(): void {
   const root = document.querySelector<HTMLElement>('[data-xv]');
   if (!root) return;
   const off = new AbortController();
-  let alive = true;
-  stop = () => {
-    alive = false;
-    off.abort();
-  };
+  const { signal } = off;
+  stop = () => off.abort();
   const load = MODELS[`./exploded-models/${root.dataset.model}.ts`];
   if (!load) return;
-  // Text is measured to place it, so the faces are in before anything is drawn.
-  const face = getComputedStyle(root).getPropertyValue('--aura-type-family').split(',')[0]!.trim().replace(/['"]/g, '') || 'sans-serif';
-  const faces = Promise.allSettled([400, 500, 700].map((weight) => document.fonts.load(`${weight} 64px "${face}"`)));
-  void Promise.all([load(), faces]).then(([file]) => alive && start(root, file.default, off.signal));
+  const prepare = async () => {
+    // Measuring type and building the 3D planes can wait until this section
+    // approaches. A jump past it should not load the model at all.
+    const face = getComputedStyle(root).getPropertyValue('--aura-type-family').split(',')[0]!.trim().replace(/['"]/g, '') || 'sans-serif';
+    const faces = Promise.allSettled([400, 500, 700].map(weight => document.fonts.load(`${weight} 64px "${face}"`)));
+    const [file] = await Promise.all([load(), faces]);
+    if (!signal.aborted) start(root, file.default, signal);
+  };
+  if (root.dataset.xv !== 'section') return void prepare();
+  const bench = root.querySelector<HTMLElement>('[data-xv-bench]')!;
+  // The wheel needs to know where to stop even before the model loads.
+  lock(bench, signal);
+  const near = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.intersectionRatio > 0)) return;
+    near.disconnect();
+    void prepare();
+  }, { rootMargin: '0px 0px 420px', threshold: 0.001 });
+  near.observe(bench);
+  signal.addEventListener('abort', () => near.disconnect());
 }
 
 function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
@@ -376,8 +388,10 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
 
   let clock = performance.now();
   let frame = 0;
+  let counting = 0;
+  let visible = root.dataset.xv !== 'section';
   const wake = () => {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (visible && !document.hidden && !frame) frame = requestAnimationFrame(tick);
   };
   /** The time a new move starts from. The clock stops when nothing moves, so its last reading may
       be long past: a move timed from that would be part over, or all over, in its first frame. */
@@ -718,6 +732,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
       They draw on as a piece lands. Set again under a piece that is already there, for a new theme
       or a new size of window, they are simply there. */
   function drawRed(id: string, atOnce = false): void {
+    cancelAnimationFrame(counting);
     const piece = byId.get(id)!;
     const flight = flights.get(id)!;
     const X = (x: number) => Math.round(flight.ox + x * flight.s) + 0.5;
@@ -806,10 +821,10 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
         item.el.textContent = fmt(item.value * EASE.out(p));
         if (p < 1) busy = true;
       }
-      if (busy && red.isConnected && landed) requestAnimationFrame(count);
+      if (busy && visible && !document.hidden && landed) counting = requestAnimationFrame(count);
       else for (const item of figures) item.el.textContent = fmt(item.value);
     };
-    requestAnimationFrame((now) => {
+    counting = requestAnimationFrame((now) => {
       red.classList.add('is-on');
       count(now);
     });
@@ -827,6 +842,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     if (id === chosen || (id !== null && byId.get(id)?.absent)) return;
     const before = chosen;
     chosen = id;
+    cancelAnimationFrame(counting);
     landed = false;
     root.classList.remove('is-landed');
     red.classList.remove('is-on');
@@ -899,10 +915,10 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   };
   const toPath = (points: Point[], shut = false) => points.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + (shut ? 'Z' : '');
 
+  const all = [cam.yaw, cam.tilt, place.x, place.y, place.s, tagX.start, tagX.end, stage, lot.top, lot.bottom, ...parts.flatMap((part) => [part.apart, part.lift, part.out, part.here, part.at.x, part.at.y])];
   function tick(now: number): void {
     frame = 0;
     clock = now;
-    const all = [cam.yaw, cam.tilt, place.x, place.y, place.s, tagX.start, tagX.end, stage, lot.top, lot.bottom, ...parts.flatMap((part) => [part.apart, part.lift, part.out, part.here, part.at.x, part.at.y])];
     for (const anim of all) anim.step(now);
 
     const yaw = cam.yaw.v;
@@ -1204,7 +1220,11 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     button.addEventListener('click', () => setState(button.dataset.xvState!), { signal });
   });
   // The page's own settings change the system's colours and corners: draw the pieces again.
-  const settings = new MutationObserver(() => setState(root.dataset.state!, true));
+  let repaint = false;
+  const settings = new MutationObserver(() => {
+    if (visible) setState(root.dataset.state!, true);
+    else repaint = true;
+  });
   settings.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette', 'data-radius', 'data-density'] });
   signal.addEventListener('abort', () => settings.disconnect());
   const dimAt = (target: EventTarget | null) => (target instanceof Element ? (target.closest<HTMLElement | SVGGElement>('[data-dim]')?.dataset.dim ?? null) : null);
@@ -1215,7 +1235,8 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     zone.addEventListener('focusout', () => setHotDim(null), { signal });
   }
 
-  const sized = new ResizeObserver(() => {
+  let resize = false;
+  const layout = () => {
     measure();
     if (chosen) {
       flightFor(chosen);
@@ -1224,11 +1245,17 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     }
     arrange(0);
     wake();
+  };
+  const sized = new ResizeObserver(() => {
+    if (visible) layout();
+    else resize = true;
   });
   sized.observe(bench);
   signal.addEventListener('abort', () => {
     sized.disconnect();
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(counting);
+    delete (window as unknown as Record<string, unknown>).auraExploded;
     over.remove();
     for (const flight of flights.values()) flight.space.remove();
   });
@@ -1245,23 +1272,36 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     parts.forEach((part) => part.apart.to(1, TUNE.open, wait + 160 + part.piece.level * TUNE.stagger, EASE.standard));
     wake();
   };
-  if (still()) {
+  const settle = () => {
     cam.yaw.jump(REST.yaw);
     cam.tilt.jump(REST.tilt);
     parts.forEach((part) => part.apart.jump(1));
-  } else if (root.dataset.xv === 'section') {
-    const seen = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        seen.disconnect();
-        open(0);
-      },
-      { threshold: 0.45 },
-    );
+  };
+  if (root.dataset.xv === 'section') {
+    let opened = false;
+    const seen = new IntersectionObserver(entries => {
+      const entry = entries.at(-1)!;
+      visible = entry.intersectionRatio > 0;
+      root.toggleAttribute('data-xv-away', !visible);
+      if (!visible) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        return;
+      }
+      if (repaint) setState(root.dataset.state!, true);
+      if (resize) layout();
+      repaint = resize = false;
+      if (!opened && (still() || entry.intersectionRatio >= 0.45 || entry.intersectionRect.height >= innerHeight * 0.45)) {
+        opened = true;
+        if (still()) settle();
+        else open(0);
+      }
+      wake();
+    }, { threshold: [0.001, 0.45] });
     seen.observe(bench);
     signal.addEventListener('abort', () => seen.disconnect());
-  } else open(260);
-  if (root.dataset.xv === 'section') lock(bench, signal);
+  } else if (still()) settle();
+  else open(260);
   // For the screenshots and for trying things from the console.
   (window as unknown as Record<string, unknown>).auraExploded = { choose, setApart, setState, cam, parts, place, foot };
   wake();
@@ -1295,7 +1335,7 @@ function lock(bench: HTMLElement, signal: AbortSignal): void {
     /** How far the stage's top is from the window's. */
     const off = Math.abs(top);
     // Set past the browser's own reach for a lock (a third of the window), with some to spare.
-    if (off > innerHeight / 3 + 48) page.setAttribute('data-xv-snap', '');
+    if (off > innerHeight / 3 + 48) page.toggleAttribute('data-xv-snap', true);
     else if (off < 1.5) page.removeAttribute('data-xv-snap');
   };
   // A wheel that goes on turning after the lock has caught the page: each notch moves the page on

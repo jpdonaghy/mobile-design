@@ -1,3 +1,5 @@
+[Aura wiki](../index.md) · [Gallery](../reference/site.md)
+
 # Aura search studies
 
 This is a local comparison of 20 real search results. It has no production entry point.

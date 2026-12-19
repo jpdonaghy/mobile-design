@@ -1,6 +1,8 @@
+[Aura wiki](../index.md)
+
 # The glass chrome
 
-The gallery's own material and controls. Paths here are relative to this folder (`chrome/`);
+The gallery's own material and controls. Paths here are relative to `chrome/`;
 `site/` and `tools/` sit beside it at the repository root, and commands run from the root.
 
 Glass chrome for a live component gallery: a material, and the header, search, pager, loupe
@@ -11,8 +13,8 @@ dependencies.
 
 | | |
 | --- | --- |
-| Built, and reviewed in a browser | the material (`styles/glass.css`, `scripts/adapt.ts`, `scripts/lens.ts`); the header (`Masthead`, `SearchTrigger`, `Toggle`, `Kbd`); search (`SearchField`, a full-window field of cards, `DECISIONS.md`, 12, with `scripts/field.ts`, `morph.ts` and `rank.ts`) |
-| Built, and in use on the site's pages | `Pager`, `BentoGrid`, `BentoTile` (the card search has; the brief's opaque tile is kept as an option: `DECISIONS.md`, 15), `Kicker`, `Colophon`; `Loupe` and `SpecList` on the typography page. All of them, `Callout` included, one by one at `/parts/` |
+| Built, and reviewed in a browser | the material (`styles/glass.css`, `scripts/adapt.ts`, `scripts/lens.ts`); the header (`Masthead`, `SearchTrigger`, `Toggle`, `Kbd`); search (`SearchField`, a full-window field of cards, [Chrome decisions](decisions.md), 12, with `scripts/field.ts`, `morph.ts` and `rank.ts`) |
+| Built, and in use on the site's pages | `Pager`, `BentoGrid`, `BentoTile` (the card search has; the brief's opaque tile is kept as an option: [Chrome decisions](decisions.md), 15), `Kicker`, `Colophon`; `Loupe` and `SpecList` on the typography page. All of them, `Callout` included, one by one at `/parts/` |
 | Not yet checked | Safari and Firefox: everything here has been rendered in Chromium only |
 
 ## Run the site
@@ -29,7 +31,7 @@ only to the components it renders (`?theme=dark` sets those).
 | Page | Shows |
 | --- | --- |
 | `/index.html` | the word in particles, with the search over it |
-| `/components/<id>/index.html` | a component's page: the room, with the pager and a phone, then the colophon |
+| `/components/<id>/index.html` | the [shared component page](../decisions/component-page.md) with live examples, section navigation and a full spec |
 | `/foundations/<id>/index.html` | a foundation's page; `color` and `typography` have pages of their own |
 | `/board/index.html` | every spec by layer, size and status |
 | `/decide/index.html` | the owner's open decisions, options side by side, and the record |
@@ -41,7 +43,7 @@ only to the components it renders (`?theme=dark` sets those).
 | `/logo/index.html` | logo studies: the fan of dots in six forms, the same name in eight treatments, and the earlier round set in type |
 
 The button at the bottom left opens the sandbox's controls (`?config=1` does too). They
-switch the glass between glass and solid sheets, set the text guard (`DECISIONS.md`, 10), the cards' blur and frost (`DECISIONS.md`, 15)
+switch the glass between glass and solid sheets, set the text guard ([Chrome decisions](decisions.md), 10), the cards' blur and frost ([Chrome decisions](decisions.md), 15)
 and flip the reading direction. The FPS switch (or `?fps=1`) shows a gauge at the bottom
 right: frames a second now, the lowest in the last three seconds, the longest frame in that
 time, and a bar for every frame. It is off until asked for, and off again when the controls
@@ -50,7 +52,7 @@ are shut, because a gauge that counts frames keeps the page drawing them. `?them
 same from the URL. In the room, `?redlines=on` starts with the loupe up and `?act=2` on the
 third variant.
 
-The home page's backdrop is the design system's name in particles (`DECISIONS.md`, 14), and other
+The home page's backdrop is the design system's name in particles ([Chrome decisions](decisions.md), 14), and other
 pages have other particle scenes; the code is in `site/lib/` (`particles.ts`, `canvases.ts`). The shape of the word is in `site/lib/wordmark.ts`, which holds no
 font: `node tools/wordmark.mjs <font file or font name> <word>` writes it from a font you
 have, as a file or installed on the machine. The file in the repository was written from a brush
@@ -83,8 +85,8 @@ screenshots/                    what to look at first. 01c and 02-header-floatin
 ../tools/                       screenshot and measuring scripts. Not part of the kit
 ```
 
-`CONTRACT.md` lists what the kit reads from the gallery and the one place it departs from
-the brief. `DECISIONS.md` gives the reasons.
+[Chrome contract](contract.md) lists what the kit reads from the gallery and the one place it departs from
+the brief. [Chrome decisions](decisions.md) gives the reasons.
 
 ## Using the material
 

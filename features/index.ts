@@ -1,7 +1,7 @@
 /**
  * The feature designs: a part of a feature worked out as flows before it is built, each in its
  * own folder here. A design's page is under its feature's (site/pages/features/<feature>/<id>).
- * How one is written and checked: features/README.md.
+ * How one is written and checked: wiki/reference/feature-designs.md.
  */
 export interface Design {
   /** The feature it belongs to: the folder containing feature.json. */

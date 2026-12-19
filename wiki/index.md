@@ -1,0 +1,44 @@
+# Aura wiki
+
+[Run Aura](start.md) · [Find a component, Foundation or feature](catalog.md) · [Review and certification](workflow.md)
+
+## What are you changing?
+
+| Task | Start here | What Aura handles |
+|---|---|---|
+| Add a component, change a variant or improve a usage example | [Components](guides/components.md) | Pages, navigation, variants, usage cards and relationships |
+| Edit guidance, change a token or make a new exhibit | [Foundations](guides/foundations.md) | Shared layout, full reference, search and section links |
+| Connect screens, add device layouts or work out a flow | [Features](guides/features.md) | Device frames, controls, fallback and scene inspection |
+| Check a change, rename something or find a missing render | [Verification](guides/verification.md) | Impact reports, generated files, browser checks and release gates |
+
+Run `npm run wiki -- "scene pick"` from the repository root to search this wiki. For a change that spans several areas, start with [what drives the gallery](sources.md).
+
+## Design and implementation
+
+- [Approved component page](decisions/component-page.md) — section order, navigation, animation and lighting.
+- [Reading and writing specs](reference/specs.md) — metadata, build order and project scope.
+- [Shared primitives](reference/primitives.md) — the roles of the basic building blocks.
+- [Component builder](reference/builder.md) — the handoff for implementing one widget, specimen and test.
+- [Flutter package](reference/flutter.md) and [release notes](reference/releases.md) — theme setup, tests and package history.
+- [Flutter gallery](reference/gallery.md) — the view contract, scenes, overlays and harness.
+- [Site reference](reference/site.md) — Astro pages, artwork, theme switches and development tools.
+- [Feature designs](reference/feature-designs.md) — requirements, rules, data gaps and the interactive design bench.
+- [Typefaces](reference/fonts.md) and [third-party notices](../THIRD-PARTY-NOTICES.md) — local fonts and licensing.
+
+## Gallery chrome and design studies
+
+The [chrome overview](chrome/overview.md) covers the gallery's controls. The [contract](chrome/contract.md) describes integration. The [original brief](chrome/brief.md) and [decision history](chrome/decisions.md) preserve the rationale for earlier versions.
+
+| Study | What to look for |
+|---|---|
+| [Afterlight](studies/afterlight.md) | Particle subjects and the Signature transition |
+| [Search](studies/search.md) | Result illustrations in Draft and Afterlight |
+| [Glass](studies/glass.md) | Prism lighting and performance checks |
+| [Continuity](studies/continuity.md) | Travel between search art and the live component |
+| [Phones](studies/phones.md) | Device framing and the variant reel |
+| [Devices](studies/devices.md) | Fold, rotation and layout mapping |
+| [Anatomy](studies/anatomy.md) | Inspecting the components in a feature scene |
+
+## Maintaining this wiki
+
+The [schema](schema.md) explains how to ingest a source, answer a question and check for drift. The [log](log.md) records what changed and why.

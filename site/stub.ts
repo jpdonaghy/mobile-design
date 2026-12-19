@@ -1,6 +1,6 @@
 /**
  * Demo stand-in for the gallery's own scripts: theme, redlines, the pager and the leader line.
- * It imitates the behaviour described in CONTRACT.md so the chrome can be exercised.
+ * It imitates the behaviour described in wiki/chrome/contract.md so the chrome can be exercised.
  * Not part of the kit; never ship it.
  */
 

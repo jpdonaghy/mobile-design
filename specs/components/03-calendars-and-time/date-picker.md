@@ -27,7 +27,7 @@ A line inside a Field that shows the chosen date. Tapping it opens a sheet with 
 
 **Don't use when**
 - It asks for a time of day. Use [Time picker](time-picker.md).
-- People move between fixed periods, like pay periods or weeks. Use Sequence rail.
+- People move between fixed periods, like pay periods or weeks. Use [Sequence rail](../10-navigation/sequence-rail.md).
 - You want a compact week strip. Use [Week picker](week-picker.md).
 - A calendar sits in a sheet you already have. Use [Date picker panel](date-picker-panel.md).
 - People cannot change the date. Use a [Definition row](../08-lists-and-data/definition-row.md).

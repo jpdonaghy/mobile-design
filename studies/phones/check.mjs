@@ -125,7 +125,8 @@ try {
   await page.click('[data-look=variants]');
   await checkCentre('on');
   await page.click('[data-step-by="1"]');
-  assert.equal(await page.locator('[data-look=variants]').getAttribute('aria-pressed'),'true');
+  const variants = page.locator('[data-look=variants]');
+  assert.equal(await variants.evaluate(el => el.matches('[aria-current=location], [aria-pressed=true]')),true);
   await page.waitForFunction(() => document.querySelector('.room-variants [data-centre]').dataset.roomTile !== 'on');
   await page.keyboard.press('Escape');
   await page.locator('[data-field-input]:focus').waitFor();

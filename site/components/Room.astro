@@ -13,6 +13,8 @@
  * carries the row along before it goes on down (lib/reel.ts, lib/wheel.ts). lib/room.ts drives
  * the states and the row's names.
  */
+import { spec, specHref, title } from '../lib/specs.ts';
+import '../styles/anatomy.css';
 import Pager from '../../chrome/components/Pager.astro';
 import PhoneZoom from './PhoneZoom.astro';
 import '../../chrome/styles/glass.css';
@@ -45,6 +47,7 @@ const { specimen, info, family, name, summary, status, glass = false } = Astro.p
 const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
 const { variants, states } = info;
 const first = variants[0]!;
+const children = spec(specimen)?.deps.filter(id => spec(id)?.kind === 'component') ?? [];
 // The carousel's acts, for site/stub.ts: one a variant.
 const acts = JSON.stringify(variants.map((v) => ({ id: v.id, label: v.label, context: family, caption: v.caption }))).replace(/</g, '\\u003c');
 const many = variants.length > 1;
@@ -83,7 +86,7 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
 <div class="room" data-room>
   {many && <script is:inline type="application/json" data-room-acts set:html={acts} />}
 
-  <section class="room-stage" data-demo-hero aria-labelledby="room-name">
+  <section id="stage" class="room-stage" data-demo-hero aria-labelledby="room-name">
     <div class="room-words" style={sizes}>
       <div class="room-words__head">
         {status && <span class="bd-chip room-words__status" data-status={status} data-room-status>{said[status]}</span>}
@@ -104,12 +107,28 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
           </div>
         )
       }
+      {children.length > 0 && (
+        <div class="room-inspect" hidden>
+          <button type="button" class="room-inspect__toggle glass glass--capsule" aria-expanded="false" aria-controls="room-children">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+              <path d="M2 7V3h5m6 0h5v4m0 6v4h-5m-6 0H2v-4"/><circle cx="10" cy="10" r="3"/>
+            </svg>
+            <span>Inspect anatomy</span>
+          </button>
+          <div class="ana-list" id="room-children" hidden>
+            {children.map(key => <a class="ana-row" href={specHref(key)} data-part={key} hidden>
+              <span>{title(key)}</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14 14 6M6 6h8v8"/></svg>
+            </a>)}
+          </div>
+        </div>
+      )}
     </div>
 
     <div class="room-phone" style={shape}>
       <div class="gc-tile glass glass--panel glass--layer reel-phone room-phone__card">
         <div class="gc-tile__stage">
-          <div class="reel-phone__view" data-aura-view data-specimen={specimen} data-variant={first.id} data-mode="stage" {...placeOf(first.id)} data-scene-places={stagePlaces} data-scene-scroll={stageScrolls} data-follows-act data-room-view="stage" />
+          <div class="reel-phone__view" data-aura-view data-specimen={specimen} data-variant={first.id} data-mode="stage" {...placeOf(first.id)} data-scene-places={stagePlaces} data-scene-scroll={stageScrolls} data-follows-act data-room-view="stage" data-children={children.length ? children.join(" ") : undefined} />
         </div>
         {/* The variant's words: its name and its line, which the pager changes (site/stub.ts). */}
         <div class="gc-tile__text reel-phone__words">
@@ -145,8 +164,8 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
 
   {
     many && (
-      <section class="room-variants reel" aria-labelledby="room-variants" data-head-part="Variants" data-reel data-scroll-steps={variants.length} style={`--reel-n:${variants.length};${shape}`}>
-        {variants.map((_, i) => <span class="reel__stop" style={`--reel-i:${i}`} aria-hidden="true" />)}
+      <section id="variants" class="room-variants reel" aria-labelledby="room-variants" data-head-part="Variants" data-reel data-scroll-steps={variants.length} style={`--reel-n:${variants.length};${shape}`}>
+        {variants.map((_, i) => <span id={`variant-${variants[i]!.id}`} class="reel__stop" style={`--reel-i:${i}`} aria-hidden="true" />)}
         <div class="reel__stage">
           <h2 class="head-part-label" id="room-variants">Variants</h2>
           <ol class="reel__row" data-reel-row>
@@ -176,5 +195,6 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
 
 <script>
   import '../lib/room.ts';
+  import '../lib/preview/component-anatomy.js';
   import '../lib/reel.ts';
 </script>

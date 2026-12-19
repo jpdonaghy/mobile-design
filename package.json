@@ -20,6 +20,10 @@
     "designs": "node tools/designs.mjs",
     "pictures": "node tools/pictures.mjs",
     "verify": "node tools/gates.mjs",
+    "wiki": "node tools/wiki.mjs",
+    "wiki:sync": "node tools/wiki.mjs --sync",
+    "wiki:check": "node tools/wiki.mjs --check",
+    "gallery:refresh": "node tools/exports.mjs && node tools/specimens.mjs && node tools/scenes.mjs && npm run gallery && npm run wiki:sync",
     "pack": "node tools/pack.mjs",
     "tokens": "node tools/tokens.mjs",
     "gallery": "node tools/gallery-build.mjs"
@@ -28,6 +32,8 @@
     "@astrojs/check": "~0.9.12",
     "@astrojs/markdown-satteri": "~0.4.10",
     "astro": "~7.4.14",
-    "typescript": "~6.0.3"
+    "github-slugger": "^2.0.0",
+    "typescript": "~6.0.3",
+    "yaml": "^2.9.1"
   }
 }

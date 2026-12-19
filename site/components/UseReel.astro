@@ -67,7 +67,7 @@ const whole = (line: Row) => [...line.lead, ...line.rest].map((bit: Bit) => bit.
       data-scroll-steps={cards.length}
       style={`--reel-n:${cards.length};--reel-screen:${(screen.w / screen.h).toFixed(4)};--reel-screen-h:${screen.h}px`}
     >
-      {cards.map((_, i) => <span class="reel__stop" style={`--reel-i:${i}`} aria-hidden="true" />)}
+      {cards.map((card, i) => <span id={i === 0 || cards[i - 1]?.kind !== card.kind ? (card.kind === "use" ? "use" : "avoid") : undefined} class="reel__stop" style={`--reel-i:${i}`} aria-hidden="true" />)}
       <div class="reel__stage" data-aura-near>
         <h2 class="head-part-label" id="use-reel">When to use it</h2>
         <ol class="reel__row" data-reel-row>

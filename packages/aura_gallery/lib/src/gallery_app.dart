@@ -9,6 +9,7 @@ import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import 'component_bounds.dart';
 import 'environment.dart';
 import 'layers/frame.dart';
 import 'layers/layers_view.dart';
@@ -583,6 +584,13 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
         if (mounted && _scene() == null) _tellLit(null);
       });
     }
+
+    Widget inspect(Widget child) {
+      final host = _host;
+      if (host == null || !host.hasAttribute('data-children')) return child;
+      return ComponentBounds(host: host, child: child);
+    }
+
     final Widget content;
     if (scene != null) {
       final (Scene shown, String? slot) = scene;
@@ -615,7 +623,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
                     pressed: _stateAttribute == 'pressed',
                     hovered: _stateAttribute == 'hovered',
                     focused: _stateAttribute == 'focused',
-                    child: Builder(builder: (BuildContext context) => specimen!.builder(context, args)),
+                    child: inspect(Builder(builder: (BuildContext context) => specimen!.builder(context, args))),
                   ),
             wash: _wash,
             scrolls: _scrollAttribute != null,
@@ -642,18 +650,20 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
           pressed: _stateAttribute == 'pressed',
           hovered: _stateAttribute == 'hovered',
           focused: _stateAttribute == 'focused',
-          child: LayersView(
-            specimen: specimen,
-            args: SpecimenArgs(
-              variant: _resolveVariant(specimen),
-              state: _stateAttribute,
-              mode: _mode,
-              environment: environment,
-              screen: screen,
+          child: inspect(
+            LayersView(
+              specimen: specimen,
+              args: SpecimenArgs(
+                variant: _resolveVariant(specimen),
+                state: _stateAttribute,
+                mode: _mode,
+                environment: environment,
+                screen: screen,
+              ),
+              host: _host,
+              layers: _layersAttribute == 'on',
+              part: _partAttribute,
             ),
-            host: _host,
-            layers: _layersAttribute == 'on',
-            part: _partAttribute,
           ),
         ),
       );

@@ -348,46 +348,71 @@
   border-radius: var(--chrome-radius-xs);
 }
 
-/* In a component's room the foot follows the variants: the same width and the same gap. Its
-   rows are a glass card, so their words sit clear of the colour behind them. */
+/* A single shared illustration follows the links, even on pages used by
+   dozens of other components. Only the lettering needs a dark ground. */
 .cp-foot--room {
-  --cp-gap: var(--chrome-bento-gap, var(--chrome-space-3));
   display: grid;
-  gap: var(--cp-gap);
-  padding: 96px 6vw 0;
-}
-
-.cp-foot--room :is(.cp-rows, .cp-full) {
-  padding-inline: 0;
-}
-
-.cp-foot--room .cp-rows {
-  --glass-radius: var(--chrome-card-r);
-  --glass-blur: var(--chrome-tile-blur);
-  --glass-floor-lo: calc(var(--glass-lo) * var(--chrome-tile-frost));
-  --glass-floor-hi: calc(1 - (1 - var(--glass-hi)) * var(--chrome-tile-frost));
+  min-height: 100svh;
   box-sizing: border-box;
-  min-inline-size: 0;
-  margin: 0;
-  padding: var(--chrome-card-inset) calc(var(--chrome-card-inset) + var(--chrome-card-gap));
-  color: var(--glass-ink);
+  align-items: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 7vw;
+  padding: calc(var(--chrome-masthead-h) + 50px) 8vw calc(64px + var(--dock-h, 56px));
+  /* Ease the backdrop into Related as the last phone scrolls away. */
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--chrome-surface) 55%, transparent) min(20svh, 180px)
+  );
 }
-
-.cp-foot--room .cp-rows .doc-row__label {
-  color: var(--glass-ink-quiet);
+.cp-foot--room:not(:has(.doc-rows)) { min-height: 0; padding-block-start: 24px; }
+.cp-foot--room .cp-rows { min-width: 0; margin: 0; padding: 0; }
+.cp-foot--room h2 {
+  font: 680 clamp(38px,4.5vw,78px)/1 var(--chrome-font);
+  letter-spacing: -.045em;
+  margin: 0 0 44px;
 }
-
-.cp-foot--room .cp-full {
-  margin: 72px 0 0;
-  padding-block-end: calc(var(--dock-h, 56px) + 2 * var(--dock-inset, 16px) + var(--chrome-space-5));
+.cp-foot--room .doc-rows { gap: 32px; }
+.cp-foot--room .doc-row { grid-template-columns: 1fr; gap: 12px; }
+.cp-foot--room .doc-row__label { font-weight: 550; font-size: 17px; color: var(--chrome-ink); }
+.cp-foot--room .doc-chips { gap: 8px; }
+.cp-foot--room .bd-chip { padding: 8px 13px; font-size: 14px; }
+.cp-foot--room .bd-chip[data-preview] {
+  border-color: var(--prism-source, var(--chrome-accent));
+  background: color-mix(in srgb, var(--prism-source, var(--chrome-accent)) 20%,var(--chrome-surface));
+  color: var(--chrome-ink);
 }
-
+.cp-spec {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 42px;
+  font-weight: 550;
+  color: var(--chrome-ink-2);
+  text-decoration: none;
+}
+.cp-spec svg { stroke: currentColor; stroke-width: 1.5; fill: none; }
+.cp-spec:hover, .cp-spec:focus-visible { color: var(--chrome-ink); text-decoration: underline; text-underline-offset: 4px; }
+.cp-preview {
+  position: sticky;
+  top: 20svh;
+  text-align: center;
+  min-height: 26em;
+  pointer-events: none;
+}
+.cp-print { aspect-ratio: 5/3; width: min(100%, 560px); margin: 0 auto 20px; }
+.cp-print img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  mask-image: radial-gradient(ellipse 63% 65% at center, #000 60%, transparent);
+}
+.cp-preview strong { font: 630 clamp(26px,2.3vw,44px)/1.1 var(--chrome-font); letter-spacing: -.035em; }
+.cp-preview p { color: var(--chrome-ink-2); margin: 12px auto 0; max-width: 35ch; line-height: 1.5; text-wrap: pretty; }
 @media (max-width: 52em) {
-  .cp-foot--room {
-    padding-block-start: 72px;
-  }
+  .cp-foot--room { grid-template-columns: 1fr; min-height: auto; padding-inline: 6vw; }
+  .cp-preview { display: none; }
 }
-
 
 /* Quiet only the reading surface. The same full-strength scene remains at the edges. */
 .demo-main:has(> .doc-body) {

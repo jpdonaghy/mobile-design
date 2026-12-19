@@ -4,7 +4,7 @@
 // its requirements. Then it says how much of the requirements the screens reach.
 //
 // A design is a folder, features/<feature>/<id>/, with catalog.ts, rules.ts, model.ts,
-// screens.ts and requirements.json (features/README.md).
+// screens.ts and requirements.json (wiki/reference/feature-designs.md).
 //
 //   node tools/designs.mjs           the report: counts, and what no screen reaches
 //   node tools/designs.mjs --check   one line; exit 1 when anything is wrong

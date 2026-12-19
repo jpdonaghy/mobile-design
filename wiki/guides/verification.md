@@ -1,0 +1,50 @@
+[Aura wiki](../index.md) · [Run Aura](../start.md) · [Project workflow](../workflow.md)
+
+# Verify a change
+
+Run commands from the repository root. [Setup](../start.md#run-it) covers the two Node installs and Flutter SDK. Use `npm run dev` to review changes with the gallery open.
+
+## Choose the smallest useful check
+
+| What changed | Refresh | Verify |
+|---|---|---|
+| Wiki text or links | Edit the relevant page and append a [log entry](../log.md) | `npm run wiki:check` |
+| A spec name, summary, new entry or feature definition | `npm run wiki:sync` | `node tools/catalog.mjs` and `npm run build` |
+| Scene picks or usage pictures | Save the JSON | `node tools/gates.mjs scenes pieces` |
+| Widget, specimen or scene | `npm run gallery:refresh` | Run the widget test, build the site and try the live view |
+| Tokens or icons | Follow [Foundation regeneration](foundations.md#regenerate-a-token-or-icon) | Check generated diffs and affected widgets |
+| Gallery layout or interaction | `npm run build` | `npm run check` and the desktop checks below |
+
+`npm run gallery:refresh` regenerates Dart exports, the specimen and type lists, scene indexes, the Flutter bundle and wiki catalog. It requires Flutter and Chrome. `npm run gallery` alone rebuilds the web bundle when indexes are already current. `npm run build` builds the static site with the bundle on disk.
+
+## Desktop checks
+
+After a build, `node tools/component-layout.mjs` checks every component page against the search index, specimen variants and available sections. This also runs at the end of `npm run verify`.
+
+With a current Flutter bundle and a fresh static build, choose the relevant row.
+
+```sh
+node --test --test-name-pattern="component" tools/gallery-desktop.test.mjs
+node --test --test-name-pattern="foundation|Typography" tools/gallery-desktop.test.mjs
+node --test --test-name-pattern="feature screens" tools/gallery-desktop.test.mjs
+```
+
+Use `node --test tools/gallery-desktop.test.mjs` for the whole desktop suite. Run `npm run verify` for the project gates. Browser review still matters. Try both presentations, light and dark specimens, reduced motion, keyboard and direct links. The [owner review](../workflow.md#status) is a separate step.
+
+## Rename or remove something
+
+1. Run `node tools/catalog.mjs --impact date-picker` with the existing ID. Check direct dependencies, Markdown links, scene slots, picks, usage mappings and design flows.
+2. Search for the ID and Dart spelling too. The [catalog checker](../../tools/catalog.mjs) follows registered references. Custom examples, artwork and tests can contain additional names.
+3. Update consumers before removing a source. Rebuild affected indexes and the Flutter bundle as needed. Run `npm run wiki:sync`, `node tools/catalog.mjs`, `npm run verify` and the relevant browser checks. Confirm the old entry has left search and incoming links still work.
+
+## Diagnose a missing section
+
+- **Only text appears.** Check the matching ID in the [specimen list](../../site/lib/specimens.g.json). A published spec may precede its live specimen.
+- **A phone is empty or stale.** Confirm the Flutter bundle exists and matches the specimen. Rebuild it, then rebuild any static preview.
+- **An anchor is missing.** Check the [section rules](../decisions/component-page.md) and the spec’s Purpose list formatting.
+- **A feature shows the iPhone layout.** Confirm the requested [device mapping](features.md#supply-device-layouts) references a registered scene.
+- **A class is missing.** Inspect `npm run specnames`. Only use `node tools/specnames.mjs --write` after confirming each new unbuilt class is intentional. Review the diff.
+
+## Gallery archive
+
+`npm run pack` replaces the local gallery chrome ZIP. To rehearse without replacing it, give [the packer](../../tools/pack.mjs) a new output path, such as `node tools/pack.mjs /tmp/aura-review.zip`. The archive includes the wiki and excludes local JSON configuration and licensed site fonts. Follow links into the full source tree from a repository checkout.

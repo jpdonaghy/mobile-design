@@ -1,3 +1,5 @@
+[Aura wiki](../index.md) · [Gallery](../reference/site.md)
+
 # Aura phone study
 
 Run `node studies/phones/serve.mjs` from the repository root after the gallery and its Flutter bundle have been built. Open [the study](http://127.0.0.1:4599/). The gallery now supplies the controls, frames and live edge markers. The server adds the study layer only for older builds.

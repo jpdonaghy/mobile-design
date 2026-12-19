@@ -53,14 +53,14 @@
       "specs/components/00-primitives/paper.md"
     ],
     "AuraPaper": [
-      "specs/README.md"
+      "specs/components/00-primitives/paper.md"
     ],
     "AuraRailCard": [
       "specs/components/00-primitives/focus-and-keyboard.md"
     ],
     "AuraSelectMenu": [
-      "specs/README.md",
-      "specs/components/00-primitives/focus-and-keyboard.md"
+      "specs/components/00-primitives/focus-and-keyboard.md",
+      "specs/components/02-inputs-and-forms/select-menu.md"
     ],
     "AuraSlimMarquee": [
       "specs/foundations/composition-and-containment.md"

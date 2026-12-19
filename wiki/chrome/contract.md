@@ -1,10 +1,12 @@
+[Aura wiki](../index.md) · [Chrome overview](overview.md)
+
 # Contract
 
 What the kit reads from the gallery, what it adds, and where it departs from the brief.
 
 ## Changes to the brief
 
-Two large ones: the header's transition name (see `DECISIONS.md`, 6) and search (12). Three
+Two large ones: the header's transition name (see [Chrome decisions](decisions.md), 6) and search (12). Three
 small ones in the room's parts, at the end of this section (15).
 
 **`view-transition-name: masthead` moves off the header root.**
@@ -69,16 +71,16 @@ and `scripts/field.ts` take the place of `SearchPalette.astro` and `scripts/sear
 
 - **A tile is a glass frame, in the grid as in search.** The brief's tile is an opaque
   well with a glass chip for a caption, and keeps glass for chrome. Chosen on 2026-12-09,
-  with both side by side, to stay consistent with search (`DECISIONS.md`, 15): `BentoTile`
+  with both side by side, to stay consistent with search ([Chrome decisions](decisions.md), 15): `BentoTile`
   is the one card everywhere, its name and note under the render. The brief's tile is kept
   as `surface="quiet"`, with its caption a small lensed capsule, concentric with the tile's
   corner. A tile written to the brief (`span`, `label`, `note`) gets the glass frame.
   **Glass shows what is behind it.** Over a flat, quiet page a glass tile reads as a plain
   card. The demo brings its backdrop's colours up behind the grid as the hero scrolls out
-  of view (demo only: `backlight` in `site/lib/canvases.ts`; `DECISIONS.md`, 14). The
+  of view (demo only: `backlight` in `site/lib/canvases.ts`; [Chrome decisions](decisions.md), 14). The
   gallery's grid wants something of the kind behind it: colour, edges, a little movement.
   **A card is clear glass round a solid well.** Chosen on 2026-12-09 from sliders
-  (`DECISIONS.md`, 15): a card's blur is 1.5 px and it keeps half of the glass's tone
+  ([Chrome decisions](decisions.md), 15): a card's blur is 1.5 px and it keeps half of the glass's tone
   (`--chrome-tile-blur`, `--chrome-tile-frost`), in either scheme alike; its well is
   opaque, the page's sunken surface (`--chrome-card-well`). The glass's tone is what holds
   text at 4.5:1 over anything, so a card holds it only over a ground that suits its ink.
@@ -138,7 +140,7 @@ Set on `:root`, all computed from tokens:
 | `--glass-lo`, `--glass-hi` | 0.56 and 1 in light, 0.1 and 0.4 in dark | legibility band |
 | `--glass-saturate`, `--glass-tint`, `--glass-tint-a` | per theme | body of the glass |
 | `--glass-blur-gain`, `--glass-blur-rim` | 0.25, 1.25 | how strong the blur is, and how far in from the edge the glass stays clear, in bezels |
-| `--glass-guard` | 1 | over a picture, how much of its fine detail text is guarded against, 0 to 1 (`DECISIONS.md`, 10) |
+| `--glass-guard` | 1 | over a picture, how much of its fine detail text is guarded against, 0 to 1 ([Chrome decisions](decisions.md), 10) |
 | `--glass-ink`, `--glass-ink-quiet`, `--glass-divider` | ink; ink at 88%; ink at 12% | text and rules on glass. They follow the scheme of the glass, not the page theme |
 | `--glass-ink-faint` | ink at 72% | the hint in a large, empty search box, and nothing else. On an opaque sheet it is `--chrome-ink-3`; with more contrast asked for, the full ink |
 | `--glass-rim`, `--glass-specular`, `--glass-specular-far`, `--glass-sheen`, `--glass-edge` | per theme | rim |
@@ -213,7 +215,7 @@ Set by the kit, do not set: `--chrome-loupe-from`, `--chrome-bento-cols`,
 
 ## What the kit writes on glass
 
-`scripts/adapt.ts` runs on every `.glass` (`DECISIONS.md`, 10).
+`scripts/adapt.ts` runs on every `.glass` ([Chrome decisions](decisions.md), 10).
 
 | | |
 | --- | --- |
@@ -225,7 +227,7 @@ The gallery's own CSS should not key on `data-glass-scheme`; use `--glass-ink`,
 `--glass-ink-quiet` and `--glass-divider` for anything drawn on glass.
 
 A `<canvas>` or a `<video>` behind glass is read about once a second while glass is over
-it, and each read holds the page for about 20 ms in Chromium (`DECISIONS.md`, 10). A still
+it, and each read holds the page for about 20 ms in Chromium ([Chrome decisions](decisions.md), 10). A still
 `<img>` is read once. Two ways to spare a render that must not drop a frame: make a 2D
 canvas with `getContext('2d', { willReadFrequently: true })`, which reads in 0.1 ms, or put
 `data-glass-adapt="off"` on the glass that sits over it, with a `data-glass-scheme` by hand

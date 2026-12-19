@@ -1,5 +1,5 @@
 // Every class a spec names exists, or is on the list of those not built yet.
-// A spec names a class of the package in backticks or as link text: `AuraButton`,
+// A spec names a class in its name field, in backticks or as link text: `AuraButton`,
 // `AuraSheet.scrimOf(context)`, `AuraList<T>`. The name is the part from `Aura` and a capital
 // to the end of the letters; a trailing `<T>`, `.member` or `(...)` is dropped. A name exists
 // when a Dart file under packages/aura/lib declares it (class, enum, mixin, extension, typedef,
@@ -43,6 +43,9 @@ const lead = /^Aura[A-Z][A-Za-z0-9]*/;
 for (const file of walk(join(root, 'specs'), '.md')) {
   const path = relative(root, file);
   const text = readFileSync(file, 'utf8');
+  // The wiki catalog is derived from the specs. Read each class at its source.
+  const name = /^name:\s*["']?(Aura[A-Z][A-Za-z0-9]*)/m.exec(text)?.[1];
+  if (name) note(name, path);
   for (const m of text.matchAll(/`([^`\n]+)`/g)) {
     const hit = lead.exec(m[1].trim());
     if (hit) note(hit[0], path);

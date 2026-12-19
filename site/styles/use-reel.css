@@ -4,12 +4,6 @@
  * with its mark, and the case under it.
  */
 
-/* A phone's own aura: a spotlight in the list's colour, from the foot of the window up onto the
-   foot of the card, where its words are. The glass lets it through, so the words' ground takes
-   the colour. Green where the component fits, red where it does not: the 400 step of each
-   ramp, as the dots are. Each card has its own aura. It stays low, like a
-   spotlight coming from the bottom of the screen, and fades quickly above the content
-   section. Only the centre card gets one, wide enough to cover the whole bottom. */
 .use-reel.reel {
   /* A case is a whole sentence, the spec's own: three lines hold the longest on a wide window. */
   --reel-lines: 3;
@@ -22,20 +16,6 @@
   }
 }
 
-.use-reel {
-  /* From the foot of a card to the foot of the window, about. */
-  --use-foot: calc(
-    var(--reel-dock) + (100svh - var(--reel-top) - var(--reel-dock) - var(--reel-phone-h)) / 2
-  );
-  /* The light is drawn this much past its source, so its end is never in the window. */
-  --use-past: 64px;
-}
-
-/* The light stops at the foot of the window: it never falls on what comes after the row. */
-.use-reel .reel__stage {
-  overflow: clip;
-}
-
 .use-reel .reel__item {
   --use-aura: var(--aura-ramp-green-400);
   --use-ink: var(--aura-ramp-green-300);
@@ -46,26 +26,29 @@
   --use-ink: var(--aura-ramp-red-300);
 }
 
-/* Wide enough for the whole foot of the card, brightest at its source under the middle, and
-   over quickly above the words. Only the phone in the middle has it: it goes as the phone
-   leaves, and the next one's comes. */
+/* Centre the light on the caption. Let the whole ellipse travel with the phone
+   as the stage unpins, fading to clear on every side. */
 .use-reel__aura {
-  /* How far above the words the light is gone. */
-  --use-fade: 48px;
   position: absolute;
-  inset-inline: -60%;
-  inset-block: calc(100% - var(--reel-words) - var(--use-fade)) calc(-1 * (var(--use-foot) + var(--use-past)));
+  inset-inline: -90%;
+  inset-block: calc(100% - var(--reel-words) - 140px) -140px;
   z-index: -1;
   background: radial-gradient(
-    ellipse 50% 130% at 50% calc(100% - var(--use-past)),
-    color-mix(in srgb, var(--use-aura) 46%, transparent) 0%,
-    color-mix(in srgb, var(--use-aura) 34%, transparent) 36%,
-    color-mix(in srgb, var(--use-aura) 16%, transparent) 68%,
+    ellipse closest-side,
+    color-mix(in srgb, var(--use-aura) 30%, transparent),
+    color-mix(in srgb, var(--use-aura) 23%, transparent) 28%,
+    color-mix(in srgb, var(--use-aura) 10%, transparent) 55%,
+    color-mix(in srgb, var(--use-aura) 2%, transparent) 80%,
     transparent 100%
   );
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--use-fade));
-  opacity: calc(1 - 1.7 * var(--away, 0));
+  /* Crossfade on the same eased progress as the phones. */
+  opacity: calc(1 - var(--d, var(--away, 0)));
   pointer-events: none;
+}
+
+/* Let the colour show through the shade behind the caption. */
+.use-reel .reel-phone__words::before {
+  opacity: 0.6;
 }
 
 /* The list's name, with its mark: a tick or a cross as tall as a capital. */
