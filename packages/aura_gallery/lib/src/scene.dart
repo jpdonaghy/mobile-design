@@ -126,6 +126,10 @@ class Scene {
   /// Whether a page can put a component in [slot]: a listed slot, or [overlay].
   bool has(String slot) => slot == overlay || slots.any((SceneSlotInfo s) => s.id == slot);
 
+  /// The slot requested for inspection. A scene can open in the state that reveals a
+  /// conditional control without changing its ordinary, interactive starting state.
+  static String? targetOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_SceneScope>()?.slot;
+
   /// For what stands in [overlay]: how far up from the screen's foot a bar floating over the
   /// page is drawn (a [ScenePage]'s bar, to the top of its pill), or 0 when there is none. A
   /// toast stands above it, as it stands above an app's navigation pill.

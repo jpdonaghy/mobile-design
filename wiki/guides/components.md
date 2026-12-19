@@ -12,6 +12,7 @@
 | A variant, state or caption | The Dart specimen | Run `npm run gallery:refresh`. Confirm the variant anchors and states. |
 | Behavior, layout or accessibility | The spec, Flutter widget and test | Run its test, rebuild the live gallery and review both themes. |
 | Which example appears in a phone | A scene pick or usage picture mapping | Run `node tools/gates.mjs scenes pieces`. Check the affected examples. |
+| Where a component appears in **In the wild** | The [feature screen and its scene slots](features.md#connect-a-screen-to-its-components) | Check the link in both directions. There is no component-side list to maintain. |
 | Exploded drawing or measurements | The component’s exploded model | Check every selectable part against the widget. |
 
 For a certified component, record the reason for the change and return it to review. [Certification belongs to the owner](../workflow.md#status).

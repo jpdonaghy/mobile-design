@@ -1,5 +1,5 @@
 import { indicator } from './indicator.js';
-import { depart, restorePart } from './passage.js';
+import { depart, fromWild, restorePart } from './passage.js';
 
 const icons = {
   'top-nav':'M3 6h18M3 18h18M4 12h2m4 0h5m4 0h1',
@@ -184,7 +184,7 @@ function mount() {
     const row = rowFor(key);
     if (!row || !g || $('.device-motion',root)) return hide();
     id=key;
-    const scale = sample.hidden ? box(host).width/360 : box(screen).width/sample.offsetWidth;
+    const scale = sample.hidden ? box(host).width/parseFloat(host.dataset.screen) : box(screen).width/sample.offsetWidth;
     draw(row, g, scale, lanes, animate);
   }
   function mode(on) {
@@ -194,7 +194,10 @@ function mount() {
     ft.dataset.inspect=on?'on':'off';
     for(const el of controls.querySelectorAll('button')) el.setAttribute('aria-pressed',el.dataset.inspect===ft.dataset.inspect);
     hover=null;
-    if (live) hide();
+    if (live) {
+      delete host.dataset.slot;
+      hide();
+    }
     else point(pinned);
   }
   function enter(event) {
@@ -260,7 +263,7 @@ function mount() {
     depart(link,focus,$('span',link),root);
   });
   listen(document,'keydown',e=>{
-    if (e.key==='Escape' && !live && !$('dialog[open], :popover-open')) {
+    if (e.key==='Escape' && !live && !fromWild() && !$('dialog[open], :popover-open')) {
       e.preventDefault(); mode(false);
     }
     if (e.target.closest?.('.ana-list') && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)) {

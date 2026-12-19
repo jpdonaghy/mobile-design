@@ -33,3 +33,7 @@ Documented how [custom previews](guides/features.md#supply-device-layouts) keep 
 ## [2026-12-19] ingest | Gallery selection and presentation controls
 
 Added a [shared segmented control guide](chrome/overview.md#segmented-controls) with a working example, keyboard behavior, styling options and [Chrome checks](../tools/gallery-desktop.test.mjs) for interrupted slides and the presentation menu.
+
+## [2026-12-19] ingest | In the wild
+
+Documented how [registered feature screens](guides/features.md#connect-a-screen-to-its-components) populate the [component page](decisions/component-page.md), how conditional slots choose a sample state and how to [verify the links](guides/verification.md#diagnose-a-missing-section).

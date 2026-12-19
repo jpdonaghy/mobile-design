@@ -6,6 +6,26 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ||
 let pending, here, returning, trip;
 const props = b => ({left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
 
+// Nested visits keep only the return path, never a phone or its image.
+const parentVisit = () => here && {from:here.from,path:here.path,id:here.id,title:here.title,
+  example:here.example,variant:here.variant,wild:here.wild,parent:here.parent};
+
+export function departWild(link, wild) {
+  pending = {
+    path:link.pathname, from:location.pathname, title:$('#room-name').textContent,
+    wild, parent:parentVisit(),
+  };
+}
+
+export function restoreWild() {
+  if (!returning?.wild) return;
+  const {wild} = returning;
+  returning = null;
+  return wild;
+}
+
+export const fromWild = () => !!here?.wild;
+
 export function depart(link, focus, mark, device) {
   const id=link.dataset.part;
   const image=new Image();
@@ -15,13 +35,10 @@ export function depart(link, focus, mark, device) {
   const visible = bounds.width>0 && bounds.height>0 && bounds.top<innerHeight && bounds.bottom>0;
   const sample=$('.device-example:not([hidden])',device);
   const room=$('[data-room-view=stage]',device);
-  // Nested visits keep only the return path, never a phone or its image.
-  const parent=here && {from:here.from,path:here.path,id:here.id,title:here.title,
-    example:here.example,variant:here.variant,parent:here.parent};
   pending={
     path:link.pathname, from:location.pathname, id, image,
     title:$('.ft__title, #room-name').textContent, example:sample?.preview?.save?.(),
-    variant:room?.dataset.variant, parent,
+    variant:room?.dataset.variant, parent:parentVisit(),
     label:mark.getBoundingClientRect(), bounds:visible?bounds:link.getBoundingClientRect(),
     animate:!calm() && visible,
   };
@@ -93,6 +110,23 @@ async function arrive(visit) {
     if(here===visit) stop();
   }
 }
+// Let the browser carry one phone snapshot across the swap, in either direction.
+let crossing;
+document.addEventListener('astro:before-preparation',e=>{
+  const back=e.navigationType==='traverse' && here?.wild && here.from===e.to.pathname;
+  const forward=pending?.wild && pending.from===e.from.pathname && pending.path===e.to.pathname;
+  if ((!forward && !back) || calm() || !document.startViewTransition || $('.device-motion')) return;
+  const rect=$(back ? '.device-body' : '.wild-phone')?.getBoundingClientRect();
+  if (!rect || rect.bottom < 0 || rect.top > innerHeight) return;
+  crossing=e.signal;
+  document.documentElement.dataset.wildTrip='';
+  e.signal.addEventListener('abort',()=>endCrossing(e.signal),{once:true});
+});
+function endCrossing(signal) {
+  if (signal !== crossing) return;
+  crossing=null;
+  delete document.documentElement.dataset.wildTrip;
+}
 document.addEventListener('astro:before-swap',e=>{
   stop();
   $('.ana-back')?.remove();
@@ -100,6 +134,10 @@ document.addEventListener('astro:before-swap',e=>{
   returning=here && here.from===e.to.pathname && e.navigationType==='traverse'?here:null;
   here=entry ?? returning?.parent ?? null;
   pending=null;
+  if (crossing===e.signal) {
+    e.newDocument.documentElement.dataset.wildTrip='';
+    e.viewTransition.finished.then(()=>endCrossing(e.signal),()=>endCrossing(e.signal));
+  }
   if(!entry?.animate || calm()) return;
   e.viewTransition.ready.catch(()=>{});
   e.viewTransition.skipTransition();

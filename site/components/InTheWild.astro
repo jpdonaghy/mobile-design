@@ -1,0 +1,43 @@
+---
+import { appearancesOf } from '../lib/features.ts';
+import { asset } from '../lib/paths.ts';
+import { title } from '../lib/specs.ts';
+import '../styles/in-the-wild.css';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const screens = appearancesOf(id);
+const first = screens[0];
+---
+{first && (
+  <section id="in-the-wild" class="wild" aria-labelledby="wild-title" data-wild-component={id}>
+    <div class="wild-index">
+      <p>{title(id)} <span>·</span> {screens.length} {screens.length === 1 ? 'screen' : 'screens'}</p>
+      <h2 id="wild-title">In the wild</h2>
+      <nav class="wild-list" aria-label={title(id) + ' in features'}>
+        {screens.map(screen => (
+          <a href={screen.href} data-wild-scene={screen.scene} data-wild-slot={screen.slot}
+              data-wild-device={screen.device}>
+            <span class="wild-art" aria-hidden="true" style={{
+              '--afterlight': 'url(' + asset('art/afterlight-' + screen.feature + '.webp') + ')',
+              '--draft': 'url(' + asset('art/draft-' + screen.feature + '.webp') + ')',
+            }} />
+            <span>{screen.name}<small>{screen.label}</small></span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg>
+          </a>
+        ))}
+      </nav>
+    </div>
+    <div class="wild-canvas">
+      <a class="wild-phone reel-phone" href={first.href} tabindex="-1" aria-hidden="true">
+        <div class="wild-screen" inert>
+          <div data-aura-view data-aura-lazy data-inspectable data-scene={first.scene} data-slot={first.slot}
+            data-mode="tile" data-screen="360x720 full" data-material="glass" data-wash="0"></div>
+        </div>
+      </a>
+    </div>
+  </section>
+)}
+<script>
+  import '../lib/preview/in-the-wild.js';
+</script>

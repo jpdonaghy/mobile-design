@@ -11,6 +11,7 @@ import '../styles/chip.css';
 import '../styles/doc.css';
 import Dock from './Dock.astro';
 import Exploded from './Exploded.astro';
+import InTheWild from './InTheWild.astro';
 import Room from './Room.astro';
 import SpecRows from './SpecRows.astro';
 import UseReel from './UseReel.astro';
@@ -61,6 +62,8 @@ const line = (pieces: Piece[]) => pieces;
   {model && <Exploded model={model} section />}
 
   {phone && <UseReel id={id} screen={phone} />}
+
+  {info && <InTheWild id={id} />}
 
   <div id={related ? 'related' : undefined} class:list={['cp-foot', info && 'cp-foot--room']}>
     {
