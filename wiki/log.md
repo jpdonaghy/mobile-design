@@ -37,3 +37,7 @@ Added a [shared segmented control guide](chrome/overview.md#segmented-controls) 
 ## [2026-12-19] ingest | In the wild
 
 Documented how [registered feature screens](guides/features.md#connect-a-screen-to-its-components) populate the [component page](decisions/component-page.md), how conditional slots choose a sample state and how to [verify the links](guides/verification.md#diagnose-a-missing-section).
+
+## [2026-12-19] ingest | Gallery choreography
+
+Added the [gallery motion guide](chrome/overview.md#gallery-choreography) for shared labels, press feedback, focus, content changes and preview loading. Linked the [Motion foundation](../specs/foundations/motion.md), [implementation](../site/lib/choreography.ts) and [desktop checks](../tools/gallery-desktop.test.mjs) for interruption and reduced motion.

@@ -56,13 +56,31 @@
   border-radius:11px;
   font-size:15px;
   color:#c3c9d9;
-  transition:color .15s ease,background-color .15s ease;
+  transition:color var(--aura-dur-reveal) var(--aura-ease-out),background-color var(--aura-dur-reveal) var(--aura-ease-out);
 }
 .ana-row svg { width:20px; height:20px; color:#a1abbf; }
 .ana-row i { display:none; }
-.ana-row[data-lit-part] {
-  color:#fff;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--beam) 13%,#121524) 0%,color-mix(in srgb,var(--beam) 5%,#12152461) 94%,transparent);
+.ana-row[data-lit-part] { color:#fff; }
+.ana-next .ana-row[data-lit-part] { background:var(--row-light); }
+.ana-list, .ana-next, .wild-list {
+  --row-light:linear-gradient(90deg,color-mix(in srgb,var(--beam) 13%,#121524) 0%,color-mix(in srgb,var(--beam) 5%,#12152461) 94%,transparent);
+}
+:is(.ana-list,.wild-list) { position:relative; isolation:isolate; }
+@media (width >= 1000px) {
+  .ana-list:has([data-lit-part])::before,
+  .wild-list:has([data-preview])::before {
+    content:'';
+    position:absolute;
+    z-index:-1;
+    pointer-events:none;
+    inset:0 0 auto;
+    height:var(--row-h);
+    translate:0 var(--row-y);
+    transition:none;
+    border-radius:var(--row-radius,11px);
+    background:var(--row-light);
+  }
+  [data-presentation=draft] :is(.ana-list,.wild-list) { --row-radius:3px; }
 }
 .ana-row[data-lit-part] svg { color:var(--beam); }
 .ana-row:focus-visible, .ana-mode button:focus-visible,.ana-back:focus-visible {
@@ -99,7 +117,10 @@
 }
 [data-pointing] :is(.ana-wire,.ana-focus) { opacity:1; }
 @media (prefers-reduced-motion:no-preference) {
-  :root:not([data-motion=reduced]) :is(.ft,.wild)[data-pointing] :is(.ana-wire,.ana-focus) { transition:opacity .16s ease-out; }
+  :root:not([data-motion=reduced]) :is(.ft,.wild)[data-pointing] :is(.ana-wire,.ana-focus) { transition:opacity var(--aura-dur-reveal) var(--aura-ease-out); }
+  :root:not([data-motion=reduced]) :is(.wild-list,.ana-list)::before {
+    transition:translate var(--aura-segmented-control-thumb) var(--aura-decelerate);
+  }
 }
 .ana-wire path { stroke:currentColor; stroke-width:1.2; fill:none; stroke-linecap:round; }
 .ana-wire .ana-under { stroke:#070a1559; stroke-width:3px; }
@@ -155,6 +176,7 @@
   [data-inspect=on] .ana-nav .ana-row:not([data-lit-part]):hover { color:white; }
 }
 @media (width < 1000px) {
+  .wild-list a[data-preview] { background:var(--row-light); }
   .ft:has(.ana-nav) .ana-nav {
     max-width:100%;
     grid-template-columns:auto auto;
@@ -175,3 +197,4 @@
 @media (prefers-reduced-motion:reduce) {
   .ana-row { transition:none; }
 }
+[data-motion=reduced] .ana-row { transition:none; }

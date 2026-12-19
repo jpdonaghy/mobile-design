@@ -198,7 +198,7 @@ function open(trigger: HTMLElement): void {
   out.type = 'button';
   out.className = 'reel-zoom-out glass glass--capsule';
   out.setAttribute('aria-label', 'Zoom out');
-  out.title = 'Zoom out';
+  out.dataset.hint = 'Zoom out';
   out.innerHTML = OUT_ICON;
   out.dataset.side = beside ? 'end' : 'top';
   card.append(out);

@@ -102,8 +102,8 @@
   cursor: pointer;
 }
 .phone-nav[data-step-by="1"] { inset-inline-start: auto; inset-inline-end: clamp(22px,3vw,64px); }
-.phone-nav[data-step-by="-1"] svg, [dir=rtl] .phone-nav[data-step-by="1"] svg { scale: -1 1; }
-[dir=rtl] .phone-nav[data-step-by="-1"] svg { scale: 1; }
+.phone-nav[data-step-by="-1"] svg, [dir=rtl] .phone-nav[data-step-by="1"] svg { transform: scaleX(-1); }
+[dir=rtl] .phone-nav[data-step-by="-1"] svg { transform: none; }
 .phone-nav:disabled { visibility: hidden; }
 @media (hover:hover) {
   .phone-nav:hover { background-color: #45546a80; }

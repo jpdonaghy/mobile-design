@@ -364,13 +364,14 @@
 .gc-pager__progress::after {
   content: '';
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  inline-size: calc(var(--p, 0) * 100%);
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
   border-radius: inherit;
   background: var(--chrome-ink);
-  transition: inline-size var(--chrome-dur-slow) var(--chrome-ease-emph);
+  transition: transform var(--chrome-dur-slow) var(--chrome-ease-emph);
 }
+.gc-pager__progress:dir(rtl)::after { transform-origin: right; }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
@@ -378,14 +379,13 @@
     --chrome-search-rise: 0px;
   }
 
-  .gc-field::backdrop {
-    transition-duration: var(--chrome-dur-fast);
-  }
-
-  .gc-pager__progress::after {
-    transition-duration: var(--chrome-dur-fast);
-  }
+  :root .gc-field::backdrop,
+  :root .gc-toggle__icon,
+  :root .gc-pager__progress::after { transition: none; }
 }
+:root[data-motion='reduced'] .gc-field::backdrop,
+:root[data-motion='reduced'] .gc-toggle__icon,
+:root[data-motion='reduced'] .gc-pager__progress::after { transition: none; }
 
 /* ------------------------------------------------------------ search field */
 

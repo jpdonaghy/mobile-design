@@ -29,7 +29,7 @@ const font = asset('flutter/assets/fonts/MaterialIcons-Regular.otf');
   </div>
   <div class="ex-icon-grid" role="group" aria-label="Choose a glyph">
     {icons.map((icon, i) =>
-      <button title={icon.name} aria-label={icon.name} aria-pressed={i===initial} data-glyph={icon.name} data-group={icon.group} data-filled={icon.filled} data-mirror={icon.mirrors || undefined}>
+      <button aria-label={icon.name} aria-pressed={i===initial} data-glyph={icon.name} data-group={icon.group} data-filled={icon.filled} data-mirror={icon.mirrors || undefined}>
         {icon.path ? <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d={icon.path}/></svg> :
           <i style={icon.turn ? `transform:rotate(${icon.turn}deg)` : undefined} aria-hidden="true">{icon.glyph}</i>}
       </button>)}

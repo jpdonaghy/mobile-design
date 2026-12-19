@@ -1,4 +1,5 @@
 // Shared by the feature and component inspectors. Geometry is in viewport pixels.
+import { followRow, play } from '../choreography.ts';
 const $ = (selector, host) => host.querySelector(selector);
 const box = el => el.getBoundingClientRect();
 let serial = 0;
@@ -21,7 +22,6 @@ export function indicator(ft, screen, section) {
     <circle class="ana-end" r="5"/><circle class="ana-dot" r="1.9"/>`;
   ft.append(line);
   const px = n => n.toFixed(2)+'px';
-  const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion==='reduced';
 
   function point(row, g, scale, lanes = [], animate = true) {
     const key = g.key;
@@ -31,6 +31,7 @@ export function indicator(ft, screen, section) {
     if (old!==row) { old?.removeAttribute('data-lit-part'); row.dataset.litPart=''; }
     const origin=box(row);
     const clip=box(section);
+    followRow(section,row);
     line.style.visibility = origin.top+origin.height/2 < clip.top || origin.top+origin.height/2 > clip.bottom ? 'hidden' : 'visible';
     const x=Math.max(2,g.x-a.x), y=Math.max(2,g.y-a.y);
     const w=Math.min(a.width-2-x,g.w), h=Math.min(a.height-2-y,g.h);
@@ -70,9 +71,9 @@ export function indicator(ft, screen, section) {
       el.setAttribute('cy',source?startY:endY);
     }
     ft.dataset.pointing=key;
-    if(changed && animate && !quiet()) {
-      $('.ana-trace',line).animate([{strokeDashoffset:1.13,opacity:0},{opacity:1,offset:.19},{strokeDashoffset:0,opacity:0}],{duration:475,easing:'ease-out'});
-      focus.animate([{opacity:.62},{opacity:1}],{duration:180});
+    if(changed && animate) {
+      play($('.ana-trace',line),[{strokeDashoffset:1.13,opacity:0},{opacity:1,offset:.19},{strokeDashoffset:0,opacity:0}],{duration:475,easing:'ease-out'});
+      play(focus,[{opacity:.62},{opacity:1}],{duration:180});
     }
   }
   return { point, focus, lens };

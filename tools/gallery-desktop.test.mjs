@@ -47,6 +47,74 @@ async function session(t) {
   return {errors,page,root};
 }
 
+test('gallery choreography follows the pointer and keyboard without moving the target', async t => {
+  const {page,root,errors}=await session(t);
+  await page.goto(root+'components/step-indicator/index.html');
+  await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  const next=page.locator('.room-words__pager [data-step="1"]');
+  const icon=next.locator('svg');
+  const hint=page.locator('.gallery-hint[data-on]');
+  const dial=name=>page.locator('[data-dock-dial="'+name+'"] [data-dock-face]');
+  await next.hover();
+  await hint.waitFor();
+  assert.equal(await hint.textContent(),'Next variant');
+  const hit=await next.boundingBox();
+  await page.mouse.down();
+  assert.equal(await icon.evaluate(el=>getComputedStyle(el).scale),'0.97');
+  assert.deepEqual(await next.boundingBox(),hit);
+  await page.mouse.up();
+  assert.equal(await hint.count(),0);
+  assert.equal(await page.locator('.room-words__pager [data-act-no]').textContent(),'02');
+
+  await dial('density').hover();
+  await hint.waitFor();
+  // Reverse direction while the bubble is still travelling.
+  await dial('textScale').hover();
+  await dial('radius').hover();
+  assert.equal(await hint.textContent(),'Corners');
+  await hint.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+  const bubble=await hint.boundingBox(), face=await dial('radius').boundingBox();
+  assert.ok(Math.abs(bubble.x+bubble.width/2-face.x-face.width/2)<1);
+  await page.keyboard.press('Escape');
+  assert.equal(await hint.count(),0);
+  await dial('density').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await dial('radius').evaluate(el=>el.matches(':focus-visible')),true);
+  assert.equal(await hint.textContent(),'Corners');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.keyboard.press('Tab');
+  assert.equal(await hint.textContent(),'Card');
+  assert.equal(await hint.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+  assert.equal(await page.locator('.gallery-hint').count(),1);
+  await next.click();
+  assert.equal(await next.evaluate(el=>el.closest('.gc-pager').getAnimations({subtree:true}).length),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('gallery choreography marks a slow preview once and clears the status on the first frame', async t => {
+  const {page,root,errors}=await session(t);
+  let release;
+  const hold=new Promise(resolve=>{release=resolve;});
+  t.after(release);
+  await page.route('**/flutter/flutter_bootstrap.js',async route=>{await hold; await route.continue();});
+  await page.goto(root+'components/step-indicator/index.html?motion=reduced',{waitUntil:'domcontentloaded'});
+  const stage=page.locator('[data-room-view=stage]');
+  const status=stage.locator('[role=status]');
+  await page.locator('[data-room-view=stage][aria-busy=true]').waitFor();
+  assert.equal(await status.count(),0);
+  await status.waitFor();
+  assert.equal(await page.locator('.preview-wait').count(),1);
+  assert.equal(await status.evaluate(el=>el.getAnimations().length),0);
+  release();
+  await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  assert.equal(await status.count(),0);
+  assert.equal(await stage.getAttribute('aria-busy'),null);
+  assert.equal(await stage.locator('[data-aura-surface]').count(),1);
+  await page.locator('.room-words__pager [data-step="1"]').click();
+  assert.equal(await page.locator('.room-words__pager').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+  assert.deepEqual(errors,[]);
+});
+
 test('segmented controls retarget in flight, follow the keyboard and respect motion preferences', async t => {
   const {page,root,errors} = await session(t);
   const aligned = async selector => page.waitForFunction(selector => {
@@ -481,6 +549,13 @@ test('component previews share one lazy phone and return from the selected featu
   const schedule = row('schedule', 'schedule-day');
   await schedule.focus();
   await preview('schedule-day').waitFor();
+  await page.waitForFunction(() => {
+    const list = document.querySelector('.wild-list');
+    const row = list.querySelector('[data-preview]');
+    const light = getComputedStyle(list,'::before');
+    return row.matches(':focus') && Math.abs(parseFloat(light.translate.split(' ')[1])-row.offsetTop)<1 &&
+      Math.abs(parseFloat(light.height)-row.offsetHeight)<1;
+  });
   assert.equal(await surface.count(), 1);
   assert.ok(await first.evaluate(el => el === document.querySelector('.wild [data-aura-surface]')));
   const position = () => page.locator('.wild').evaluate(el => el.getBoundingClientRect().top);

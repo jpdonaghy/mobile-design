@@ -107,6 +107,16 @@ The highlight follows the selected element through size changes and interruption
 
 The [presentation menu](../../site/components/Presentation.astro) uses a native popover. Its [transitions](../../site/styles/presentation.css) follow the open state, so Escape, outside clicks and theme selection share the same exit. After a build, run `node --test --test-name-pattern="segmented controls|presentation menu" tools/gallery-desktop.test.mjs` to check both interactions in Chrome.
 
+## Gallery choreography
+
+The [Motion foundation](../../specs/foundations/motion.md) supplies the timings. [Shared styles](../../site/styles/choreography.css) give the gallery controls immediate contact, a short release and a visible keyboard focus ring. The glyph can move while the hit area and Prism glass stay in place. Both presentations use the same timing.
+
+- Give an icon button an accessible name. Add `data-hint` for the [shared label](../../site/lib/hints.ts) to show that name on hover and keyboard focus. Use `data-hint="…"` for a shorter visual label or a shortcut. Leave off the native `title` to avoid two tooltips.
+- When replacing content, call [`reveal(element)`](../../site/lib/choreography.ts) after the new content is ready. Use `'label'` for a short caption or `'screen'` to fade a live surface in place. Repeat inputs retarget the current animation. The [inspector](../../site/lib/preview/indicator.js) moves a single highlight behind the selected row.
+- Stage, feature and In the wild previews automatically show a status after one visible second. The first `aura:ready` clears it. Keep the same Flutter host and let the [view pool](../../site/lib/aura-views.ts) manage its surface.
+
+Check with both the operating system's reduced motion preference and `?motion=reduced`. After building, run `node --test --test-name-pattern="gallery choreography|component previews" tools/gallery-desktop.test.mjs` for [Chrome coverage](../../tools/gallery-desktop.test.mjs).
+
 ## Using the material
 
 ```html

@@ -1,4 +1,5 @@
 import { asset } from './paths';
+import { reveal } from './choreography';
 import type { Entry, Finding, State } from './quality';
 
 const labels = { artwork: 'Artwork', anatomy: 'Anatomy', usage: 'Usage', accessibility: 'Accessibility', performance: 'Performance' };
@@ -48,7 +49,6 @@ function mount() {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const list = get('[data-list]');
   const map = get('[data-map]');
-  const tip = get('.q-readout');
   const detail = get('.q-detail');
   const input = get<HTMLInputElement>('input');
   const kind = get<HTMLSelectElement>('select');
@@ -86,6 +86,7 @@ function mount() {
   }
 
   function show(row?: Row) {
+    const changed = detail.dataset.page && detail.dataset.page !== row?.id;
     selected = row?.id ?? '';
     remember();
     for (const item of list.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item.dataset.id === selected));
@@ -95,6 +96,8 @@ function mount() {
     }
     detail.hidden = !row;
     if (!row) return;
+    detail.dataset.page = row.id;
+    if (changed) reveal(detail);
     get('[data-group]').textContent = (row.kind === 'component' ? 'Component · ' : '') + row.group;
     get('[data-title]').textContent = row.name;
     get<HTMLAnchorElement>('[data-open]').href = row.href;
@@ -144,6 +147,7 @@ function mount() {
         const state = row[key].state;
         mark.dataset.state = state;
         mark.dataset.index = String(strip.childElementCount);
+        mark.dataset.hint = row.name + ' · ' + status[state];
         if (state !== 'na') total++;
         if (state === 'pass') clear++;
         if (flagged(state)) flaggedCount++;
@@ -224,20 +228,6 @@ function mount() {
     if (check && !scope.some(row => flagged(row[check!].state))) mode = scope.some(row => row[check!].state === 'pending') ? 'pending' : 'all';
     update();
   }, { signal });
-  map.addEventListener('pointerover', event => {
-    const mark = (event.target as HTMLElement).closest<HTMLElement>('i');
-    const row = mark && scope[Number(mark.dataset.index)];
-    if (!row || !mark) { tip.hidden = true; return; }
-    const key = mark.closest('button')!.dataset.check as Check;
-    tip.textContent = row.name + ' · ' + status[row[key].state];
-    const rect = mark.getBoundingClientRect();
-    tip.style.left = Math.min(innerWidth - 155, Math.max(155, rect.left + rect.width / 2)) + 'px';
-    tip.style.top = rect.top - 6 + 'px';
-    tip.hidden = false;
-  }, { signal });
-  const hide = () => { tip.hidden = true; };
-  map.addEventListener('pointerleave', hide, { signal });
-  window.addEventListener('scroll', hide, { signal, passive: true });
   list.addEventListener('click', event => {
     const button = (event.target as Element).closest('button');
     if (button) show(visible.find(row => row.id === button.dataset.id));

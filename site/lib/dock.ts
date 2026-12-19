@@ -14,20 +14,17 @@
 import { refreshAdapt } from '../../chrome/scripts/adapt.ts';
 import { holdLens, releaseLens } from '../../chrome/scripts/lens.ts';
 import { href } from './paths.ts';
+import { hideHint, resumeHints } from './hints.ts';
+import { still as calm } from './choreography.ts';
 
 const html = document.documentElement;
 /** How long "Saved" stays before the bar folds back. */
 const SAID_MS = 1600;
-/** How long the pointer rests on something before the label first comes up. Once it is up it
-    follows the pointer at once. */
-const TIP_MS = 320;
 /** The root attributes the dials show. */
 const WATCHED = ['data-density', 'data-radius', 'data-card', 'data-material', 'data-text-scale', 'dir'];
 
 let controller: AbortController | null = null;
 let stop: (() => void) | null = null;
-
-const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches || html.dataset.motion === 'reduced';
 
 /** The dock's clock: the kit's slow duration, half again and a little more, and its long curve. */
 function clock(): KeyframeAnimationOptions {
@@ -96,9 +93,11 @@ function setup(): void {
       releaseLens(dock!);
       refreshAdapt();
       then?.();
-      retip();
+      delete dock!.dataset.dockMoving;
+      if (!signal.aborted) resumeHints(dock!);
     };
-    untip();
+    hideHint();
+    dock!.dataset.dockMoving = '';
     if (calm()) {
       finish();
       return;
@@ -414,103 +413,13 @@ function setup(): void {
   unpress.observe(dock, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   for (const radio of dock.querySelectorAll('[role="radio"][aria-pressed]')) radio.removeAttribute('aria-pressed');
 
-  /* ------------------------------------------------------------------ label */
-
-  // The bar's words. The label names what the pointer is on, or what the keyboard has reached,
-  // and stands over the middle of it. It waits a moment before it first comes up, then follows.
-  const tip = document.querySelector<HTMLElement>('[data-dock-tipper]');
-  let tipTimer = 0;
-  let at: { x: number; y: number } | null = null;
-  const named = (from: EventTarget | Element | null): HTMLElement | null => {
-    const el = from instanceof Element ? from.closest<HTMLElement>('[data-dock-tip]') : null;
-    return el && dock!.contains(el) ? el : null;
-  };
-
-  function tipOn(el: HTMLElement): void {
-    if (!tip) return;
-    clearTimeout(tipTimer);
-    const up = (): void => {
-      const fresh = !tip.hasAttribute('data-on');
-      tip.textContent = el.dataset.dockTip ?? '';
-      const box = el.getBoundingClientRect();
-      const wide = tip.offsetWidth;
-      const x = Math.min(Math.max(box.left + box.width / 2 - wide / 2, 8), innerWidth - wide - 8);
-      tip.toggleAttribute('data-fresh', fresh);
-      tip.style.setProperty('--x', `${Math.round(x)}px`);
-      if (fresh) void tip.offsetWidth;
-      tip.removeAttribute('data-fresh');
-      tip.setAttribute('data-on', '');
-    };
-    if (tip.hasAttribute('data-on')) up();
-    else tipTimer = window.setTimeout(up, TIP_MS);
-  }
-
-  function untip(): void {
-    clearTimeout(tipTimer);
-    tip?.removeAttribute('data-on');
-  }
-
-  /** After the bar has changed shape: what is under the pointer now, or what has the keyboard. */
-  function retip(): void {
-    const under = at ? named(document.elementFromPoint(at.x, at.y)) : null;
-    const focused = document.activeElement instanceof HTMLElement && document.activeElement.matches(':focus-visible') ? named(document.activeElement) : null;
-    const el = under ?? focused;
-    if (el) tipOn(el);
-    else untip();
-  }
-
-  dock.addEventListener(
-    'pointermove',
-    (event) => {
-      if (event.pointerType === 'touch') return;
-      at = { x: event.clientX, y: event.clientY };
-    },
-    { passive: true, signal },
-  );
-  dock.addEventListener(
-    'pointerover',
-    (event) => {
-      if (event.pointerType === 'touch' || running.length) return;
-      at = { x: event.clientX, y: event.clientY };
-      const el = named(event.target);
-      if (el) tipOn(el);
-      else untip();
-    },
-    { signal },
-  );
-  dock.addEventListener(
-    'pointerleave',
-    () => {
-      at = null;
-      untip();
-    },
-    { signal },
-  );
-  dock.addEventListener(
-    'focusin',
-    (event) => {
-      const el = named(event.target);
-      if (el && !running.length && el.matches(':focus-visible')) tipOn(el);
-    },
-    { signal },
-  );
-  dock.addEventListener(
-    'focusout',
-    () => {
-      if (!at) untip();
-    },
-    { signal },
-  );
-  addEventListener('scroll', untip, { passive: true, signal });
-
   // The values, from wherever they are set: the dock, the sandbox, a navigation.
   const watch = new MutationObserver(show);
   watch.observe(html, { attributes: true, attributeFilter: WATCHED });
   show();
 
   stop = () => {
-    clearTimeout(tipTimer);
-    untip();
+    hideHint();
     clearTimeout(saidTimer);
     settle();
     unpress.disconnect();

@@ -1,4 +1,5 @@
 // Each exhibit lives only for its page. No ambient animation loop or second Flutter app.
+import { reveal } from './choreography.ts';
 const one = (el, selector) => el.querySelector(selector);
 const all = (el, selector) => [...el.querySelectorAll(selector)];
 function select(root, attr, fn) {
@@ -118,16 +119,20 @@ function icons(root) {
   const copy = one(root,'[data-copy]');
   const solid = one(root,'[data-fill=solid]');
   const preview = one(root,'[data-large-glyph]');
-  let current, filled = false;
+  let current, shown, filled = false;
   function render() {
     const {glyph,group,mirror} = current.dataset;
     solid.disabled = !current.dataset.filled;
     if (solid.disabled) filled = false;
     solid.ariaPressed = String(filled);
     one(root,'[data-fill=outline]').ariaPressed = String(!filled);
+    const key = glyph + ':' + filled;
+    if (shown === key) return;
     const shape = current.firstElementChild.cloneNode(true);
     if (filled) shape.textContent = current.dataset.filled;
     preview.replaceChildren(shape);
+    if (shown) reveal(preview);
+    shown = key;
     one(root,'[data-icon-name]').textContent = glyph;
     one(root,'[data-icon-group]').textContent = group;
     one(root,'[data-icon-detail]').textContent = '24 × 24  ·  ' + (mirror ? 'Mirrors in RTL' : 'Fixed direction');

@@ -56,7 +56,7 @@ function mount() {
     for (const button of picker) button.setAttribute('aria-pressed', button.dataset.device === family());
     pose.hidden = !spec.action;
     pose.querySelector('span').textContent = spec.action || '';
-    pose.title = spec.action ? spec.action + (family() === 'ipad' ? ' iPad' : ' iPhone Duo') : '';
+    pose.dataset.hint = spec.action ? spec.action + (family() === 'ipad' ? ' iPad' : ' iPhone Duo') : '';
     find('.phone-width').textContent = spec.width;
     find('.phone-height').textContent = spec.height;
     fit();

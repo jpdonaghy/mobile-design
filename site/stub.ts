@@ -5,6 +5,7 @@
  */
 
 import { ACTS } from './lib/acts.ts';
+import { reveal, still } from './lib/choreography.ts';
 import { refreshAdapt, startAdapt } from '../chrome/scripts/adapt.ts';
 import { refreshLens } from '../chrome/scripts/lens.ts';
 
@@ -110,7 +111,7 @@ function loadActs(): void {
   act = Math.max(0, Math.min(acts.length - 1, act));
 }
 
-function showAct(): void {
+function showAct(animate = false): void {
   const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-step]')];
   if (!steps.length) return;
   const now = acts[act] ?? acts[0];
@@ -127,6 +128,10 @@ function showAct(): void {
   for (const el of document.querySelectorAll('[data-act-label], [data-demo-act-label]')) el.textContent = now.label;
   for (const el of document.querySelectorAll('[data-act-context]')) el.textContent = now.context;
   for (const el of document.querySelectorAll('[data-act-caption]')) el.textContent = now.caption;
+  if (animate) {
+    reveal(document.querySelector('.room-words__pager [data-act-no]'), 'label');
+    for (const line of document.querySelectorAll('.room-phone__card :is(.gc-tile__label, .gc-tile__note)')) reveal(line);
+  }
   for (const el of document.querySelectorAll<HTMLElement>('[data-demo-specs]')) el.hidden = el.dataset.demoSpecs !== String(act);
   for (const step of steps) {
     const to = act + Number(step.dataset.step);
@@ -142,7 +147,7 @@ function step(by: number): void {
   if (to === act) return;
   calls.step++;
   act = to;
-  showAct();
+  showAct(true);
 }
 
 /**
@@ -225,8 +230,7 @@ function flipTheme(origin: Element): void {
     root.dataset.theme = next;
     sync();
   };
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (calm || typeof document.startViewTransition !== 'function') {
+  if (still() || typeof document.startViewTransition !== 'function') {
     apply();
     return;
   }

@@ -1,4 +1,5 @@
 import { indicator } from './indicator.js';
+import { reveal, followRow } from '../choreography.ts';
 import { departWild, restoreWild } from './passage.js';
 import { fitDevice, profiles } from './profiles.js';
 // Fit the destination frame before the browser takes its transition snapshot.
@@ -17,7 +18,7 @@ function mount() {
   const { point } = indicator(root, screen, list);
   const abort = new AbortController();
   const { signal } = abort;
-  let selected, frame;
+  let selected, frame, rendered;
   const schedule = () => { frame ||= requestAnimationFrame(measure); };
   function measure() {
     frame = 0;
@@ -28,6 +29,8 @@ function mount() {
     }
     const [x,y,w,h] = boxes[host.dataset.slot];
     const b = host.getBoundingClientRect();
+    if (rendered && rendered !== scene) reveal(host, 'screen');
+    rendered = scene;
     point(selected, {
       key: root.dataset.wildComponent,
       x: b.x + x*b.width, y: b.y + y*b.height, w: w*b.width, h: h*b.height,
@@ -45,6 +48,7 @@ function mount() {
     selected?.removeAttribute('data-lit-part');
     selected = row;
     selected.dataset.preview = '';
+    followRow(list, selected);
     phone.href = row.href;
     delete root.dataset.pointing;
     if (resize) {

@@ -1,0 +1,149 @@
+/* Responses use the Motion foundation clocks. Keep a control's hit box,
+   the glass itself and all the inspector's measurements at their real size. */
+.gallery-hint {
+  position: fixed;
+  z-index: 245;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-content: center;
+  overflow: clip;
+  pointer-events: none;
+  border-radius: var(--chrome-radius-pill);
+  color: var(--chrome-ink);
+  background: color-mix(in srgb, var(--prism-source, var(--chrome-accent)) 9%, var(--chrome-surface-raised));
+  box-shadow: 0 0 0 1px #eef7ff30, inset 0 .85px 0 #fff3, 0 5px 16px #04071a66;
+  translate: var(--hint-x) calc(var(--hint-y) + var(--hint-direction) * var(--aura-action-menu-enter-rise));
+  opacity: 0;
+  visibility: hidden;
+  /* Explicitly drop in-flight transitions when the motion preference changes. */
+  transition: none;
+}
+.gallery-hint span {
+  display: block;
+  width: max-content;
+  font: 560 var(--chrome-text-xs)/1.35 var(--chrome-font);
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.gallery-hint[data-on] {
+  translate: var(--hint-x) var(--hint-y);
+  opacity: 1;
+  visibility: visible;
+}
+[data-presentation=draft] .gallery-hint {
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #9bd6ff75, 0 5px 16px #04071a66;
+}
+
+.preview-wait {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  pointer-events: none;
+  font: 500 var(--chrome-text-sm)/1.4 var(--chrome-font);
+  color: var(--chrome-ink);
+}
+/* Stage follows the specimen palette. Device and feature wells stay dark. */
+[data-room-view=stage] .preview-wait { color: var(--aura-ink-secondary); }
+.preview-wait::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: -12px 0 var(--prism-secondary, var(--chrome-accent)), 12px 0 var(--prism-source, var(--chrome-accent));
+}
+[data-presentation=draft] .preview-wait::before { border-radius: 0; }
+.gc-pager__no { display: inline-block; }
+@keyframes preview-arrive {
+  from { opacity: 0; translate: 0 var(--aura-step-travel); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* The outline is there immediately. Only its offset settles. Keep the ring
+   inside controls that live against the clipping edge of a track. */
+:root :is(.dock__face, .dock__act, .dock__choice, .ana-row, .wild-list a,
+  .presentation-picker button, [data-glyph], aura-segments > :is(button, a)):focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: -2px;
+}
+@keyframes focus-settle { from { outline-offset: -5px; } to { outline-offset: -2px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) {
+    & .gallery-hint:not([data-place]) {
+      transition:
+        translate var(--aura-dur-base) var(--aura-ease-out),
+        width var(--aura-dur-base) var(--aura-ease-out),
+        opacity var(--aura-dur-fast) var(--aura-ease-out),
+        visibility 0s var(--aura-dur-fast);
+    }
+    & .gallery-hint[data-on]:not([data-place]) { transition-delay: 0s; }
+    & .preview-wait { animation: preview-arrive var(--aura-dur-reveal) var(--aura-settle) both; }
+
+    & :is(.dock__face, .dock__act, .dock__choice, .ana-row, .wild-list a,
+      .presentation-picker button, [data-glyph], aura-segments > :is(button, a)):focus-visible {
+      animation: focus-settle var(--aura-dur-base) var(--aura-ease-out);
+    }
+
+    /* Instant contact. Release only moves the control's ink. */
+    & :is(.gc-pager__step, .phone-nav, .reel-zoom, .reel-zoom-out, .device-pose,
+      .room-inspect__toggle, .demo-config__toggle, .ex-play, .gc-field__close,
+      .dock__choice, [data-glyph], .dock__act:not(.dock__theme)) > :is(svg, i, .dock__icon),
+    & .dock__value > .dock__icon,
+    & .presentation-picker button img {
+      transition: scale var(--aura-dur-fast) var(--aura-ease-out);
+      transform-origin: center;
+    }
+    & :is(.gc-pager__step, .phone-nav, .reel-zoom, .reel-zoom-out, .device-pose,
+      .room-inspect__toggle, .demo-config__toggle, .ex-play, .gc-field__close,
+      .dock__choice, [data-glyph], .dock__act:not(.dock__theme)):enabled:active > :is(svg, i, .dock__icon),
+    & .dock__face:active + .dock__value > .dock__icon,
+    & .presentation-picker button:active img {
+      scale: var(--aura-press-scale);
+      transition-duration: 0s;
+    }
+    & :is(.wild-list a, .cp-spec) svg {
+      transition: translate var(--aura-dur-base) var(--aura-ease-out), opacity var(--aura-dur-base) var(--aura-ease-out);
+    }
+    & :is(.wild-list a, .cp-spec):is(:hover, :focus-visible) svg { translate: 2px -2px; }
+    & :is(.wild-list a, .cp-spec):active svg { translate: 0 0; transition-duration: 0s; }
+
+    /* The popover keeps native dismissal, with the contents arriving just
+       behind the shell. Interrupting the open reverses the same transition. */
+    & .presentation-picker button {
+      transition-property: background-color, opacity, translate;
+      transition-duration: var(--aura-dur-fast), var(--aura-dur-reveal), var(--aura-dur-reveal);
+      transition-timing-function: var(--aura-ease-out), var(--aura-settle), var(--aura-settle);
+    }
+    & .presentation-picker:popover-open button {
+      transition-delay: 0s, var(--aura-stagger), var(--aura-stagger);
+    }
+    & .presentation-picker:not(:popover-open) button {
+      opacity: 0;
+      translate: 0 var(--aura-action-menu-exit-rise);
+    }
+    @starting-style {
+      & .presentation-picker:popover-open button { opacity: 0; translate: 0 var(--aura-step-travel); }
+    }
+
+    & .demo-controls {
+      transition: opacity var(--aura-dur-base) var(--aura-ease-out),
+        translate var(--aura-dur-medium) var(--aura-decelerate), display var(--aura-dur-base) allow-discrete;
+    }
+    & .demo-controls[hidden] {
+      pointer-events: none;
+      opacity: 0;
+      translate: calc(-1 * var(--aura-step-travel)) 0;
+    }
+    @starting-style {
+      & .demo-controls:not([hidden]) { opacity: 0; translate: calc(-1 * var(--aura-step-travel)) 0; }
+    }
+  }
+}

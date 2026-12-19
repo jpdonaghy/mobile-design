@@ -195,7 +195,7 @@
         box-sizing: border-box;
         opacity: var(--prism-opacity);
         background: var(--prism-light);
-        transition: opacity var(--chrome-dur-base) var(--chrome-ease-out);
+        transition: opacity var(--prism-response, var(--chrome-dur-base)) var(--chrome-ease-out);
         @supports (background-clip: border-area) {
           border: var(--prism-h) solid transparent;
           background-image: var(--prism-rim), var(--prism-light);
@@ -242,7 +242,12 @@
             inset 1px 2px 6px color-mix(in srgb, var(--prism-white) 16%, transparent),
             inset -1px -1px 3px color-mix(in srgb, var(--prism-b) 11%, transparent);
         }
+        &:is(button, a) {
+          --prism-response: var(--aura-dur-fast);
+          transition-duration: var(--prism-response);
+        }
         &:active:not(:disabled) {
+          --prism-response: 0s;
           --prism-opacity: 0.56;
           --glass-rims:
             inset 0 0 0 var(--prism-h) #d2eaff2e, inset 0 3px 7px #020a204d,
@@ -258,6 +263,7 @@
         transition-duration: 1s;
       }
       &:is([data-motion='reduced'] *) {
+        &,
         &::before,
         &::after {
           transition: none !important;
