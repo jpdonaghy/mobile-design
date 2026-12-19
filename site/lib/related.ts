@@ -1,5 +1,6 @@
 import { asset } from './paths.ts';
 import { printId } from './print-id.ts';
+import { reveal } from './choreography.ts';
 
 let stop: (() => void) | undefined;
 
@@ -34,6 +35,7 @@ function mount() {
       print.replaceChildren(image);
       label.textContent = selected.textContent?.trim() ?? '';
       note.textContent = selected.dataset.summary ?? '';
+      reveal(preview);
     };
     void image.decode().then(draw, () => {
       if (!signal.aborted && current === url) print.replaceChildren();

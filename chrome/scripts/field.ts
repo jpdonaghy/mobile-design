@@ -125,7 +125,7 @@ let dragged = false;
 let loop: { period: number; origin: number; middle: number; mids: number[]; turns: number[] } | undefined;
 
 function calm(): boolean {
-  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced';
 }
 
 function editable(target: EventTarget | null): boolean {

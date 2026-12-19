@@ -83,8 +83,9 @@
   stroke-linejoin: round;
   opacity: .42;
 }
-.wild-list a[data-preview] {
-  background: linear-gradient(92deg, color-mix(in srgb,var(--beam) 15%, #111624bd), transparent);
+.wild .wild-list {
+  --row-radius: 15px;
+  --row-light: linear-gradient(92deg, color-mix(in srgb,var(--beam) 15%, #111624bd), transparent);
 }
 .wild-list a[data-preview] svg { color: var(--beam); opacity: 1; }
 .wild-list a:focus-visible { outline: 2px solid var(--beam); outline-offset: -2px; }

@@ -16,16 +16,15 @@
   --dock-clear: calc(var(--dock-h) / 2);
 }
 
-/* The solid sheet: under the chosen key, and the label's. */
-.dock,
-.dock-tip {
+/* The solid sheet under the chosen key. */
+.dock {
   --dock-sheet: var(--chrome-surface-raised);
   --dock-sheet-shadow:
     0 0 0 var(--glass-hairline) color-mix(in srgb, var(--chrome-shadow) 12%, transparent),
     0 1px 3px color-mix(in srgb, var(--chrome-shadow) 16%, transparent);
 }
 
-:root:is([data-theme='dark'], [data-chrome-theme='dark']) :is(.dock, .dock-tip) {
+:root:is([data-theme='dark'], [data-chrome-theme='dark']) .dock {
   --dock-sheet: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
 }
 
@@ -385,66 +384,17 @@
   opacity: 0.6;
 }
 
-/* --------------------------------------------------------------------- label */
-
-/* The bar's words: one small label over whatever the pointer or the keyboard is on, two gaps
-   above the bar. lib/dock.ts writes it and sets where it stands (--x). It is the solid sheet the
-   chosen key has, so it reads over anything, and it slides from one thing to the next. */
-.dock-tip {
-  position: fixed;
-  inset-block-end: calc(var(--dock-inset) + var(--dock-h) + var(--chrome-space-2));
-  left: 0;
-  z-index: 91;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  block-size: var(--chrome-space-6);
-  padding-inline: calc(var(--chrome-space-2) + var(--chrome-space-1) / 2);
-  border-radius: var(--chrome-radius-pill);
-  background: var(--dock-sheet);
-  box-shadow: var(--dock-sheet-shadow);
-  translate: var(--x, 0) var(--chrome-space-1);
-  opacity: 0;
-  visibility: hidden;
-  color: var(--chrome-ink);
-  font: 600 var(--chrome-text-xs) / 1 var(--chrome-font);
-  white-space: nowrap;
-  pointer-events: none;
-  transition:
-    opacity var(--chrome-dur-base) var(--chrome-ease-out),
-    translate var(--chrome-dur-base) var(--chrome-ease-out),
-    visibility 0s var(--chrome-dur-base);
-}
-
-.dock-tip[data-on] {
-  translate: var(--x, 0) 0;
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-
-/* Coming up where nothing was: it does not slide in from where it last stood. */
-.dock-tip[data-fresh] {
-  transition: none;
-}
-
 /* ----------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
   .dock {
     --dock-dur: 0s;
   }
-  .dock-tip {
-    transition: none;
-  }
+  .dock__theme .dock__icon { transition: none; }
 }
 
 :root[data-motion='reduced'] .dock {
   --dock-dur: 0s;
-}
-
-:root[data-motion='reduced'] .dock-tip {
-  transition: none;
 }
 
 :root.is-theming .dock :is(.dock__dial, .dock__choice) {

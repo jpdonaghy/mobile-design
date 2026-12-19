@@ -21,7 +21,11 @@ function set(next: boolean): void {
   const button = document.querySelector<HTMLElement>('[data-demo-config]');
   const strip = document.getElementById(button?.getAttribute('aria-controls') ?? '');
   button?.setAttribute('aria-expanded', String(next));
-  if (strip) strip.hidden = !next;
+  if (strip) {
+    // The closing strip can still be painting its exit.
+    strip.inert = !next;
+    strip.hidden = !next;
+  }
   try {
     if (next) localStorage.setItem(KEY, '1');
     else localStorage.removeItem(KEY);

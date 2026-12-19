@@ -1,4 +1,5 @@
 import { indicator } from './indicator.js';
+import { reveal } from '../choreography.ts';
 import { depart, fromWild, restorePart } from './passage.js';
 
 const icons = {
@@ -134,6 +135,7 @@ function mount() {
     measure();
   });
 
+  let rendered;
   function measure() {
     frame = 0;
     if ($('.device-motion',root)) return;
@@ -144,6 +146,9 @@ function mount() {
     }
     const measured = positions();
     if (!measured) return suspend();
+    const scene = sample.hidden && host.dataset.scene;
+    if (scene && rendered && rendered !== scene) reveal(host, 'screen');
+    rendered = scene;
     geometry = measured;
     section.inert=!geometry.length;
     if (!geometry.length) {

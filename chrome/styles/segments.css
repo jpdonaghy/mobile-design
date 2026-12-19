@@ -34,8 +34,10 @@ aura-segments:not(:defined) > :is([aria-pressed=true], [aria-current]:not([aria-
   background: var(--segment-fill);
   box-shadow: var(--segment-shadow);
 }
-aura-segments > :is(a, button, label) {
-  transition: color var(--aura-segmented-control-label) var(--aura-ease-out);
+@media (prefers-reduced-motion: no-preference) {
+  :where(:root:not([data-motion=reduced])) aura-segments > :is(a, button, label) {
+    transition: color var(--aura-segmented-control-label) var(--aura-ease-out);
+  }
 }
 aura-segments[role] > :is(a, button, label):is([aria-pressed=true], [aria-current]:not([aria-current=false]), :has(:checked)) {
   color: var(--segment-ink);
