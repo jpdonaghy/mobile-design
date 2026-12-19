@@ -80,7 +80,7 @@ const { model, section = false } = Astro.props;
       <span class="xv__hidden">Pull apart</span>
       <input type="range" min="0" max="1" step="0.001" value="1" data-xv-pull />
     </label>
-    <div class="xv__states" role="group" aria-label="State">
+    <aura-segments class="xv__states" role="group" aria-label="State">
       {
         model.states.map((state, index) => (
           <button class="xv__state glass glass--capsule" type="button" data-xv-state={state.id} aria-pressed={index === 0 ? 'true' : 'false'}>
@@ -88,7 +88,7 @@ const { model, section = false } = Astro.props;
           </button>
         ))
       }
-    </div>
+    </aura-segments>
   </div>
   </div>
   </div>

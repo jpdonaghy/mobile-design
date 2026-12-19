@@ -9,6 +9,7 @@ import '../styles/presentation.css';
 import '../styles/prism.css';
 import '../styles/continuity.css';
 import '../styles/phones.css';
+import '../../chrome/styles/segments.css';
 import Presentation from '../components/Presentation.astro';
 // The design system's tokens, on every page: the word's dots can be made of them (lib/palette.ts).
 import '../styles/aura-tokens.css';
@@ -174,7 +175,7 @@ const backdrop = backdropOf(Astro.url.pathname);
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 2 10l6 6M2 10h16" /></svg>
       </button>
       <span slot="mark" class="head-fan" data-head-fan={LOGO} set:html={mark} />
-      <nav slot="back" class="phone-view glass glass--capsule" aria-label="Component sections" hidden>
+      <aura-segments role="navigation" slot="back" class="phone-view glass glass--capsule" aria-label="Component sections" hidden>
         {[
           ['stage', 'Stage', 'M7.5 2h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM9 15.5h2'],
           ['variants', 'Variants', 'M8 2h4q1.5 0 1.5 2v12q0 2-1.5 2H8q-1.5 0-1.5-2V4Q6.5 2 8 2ZM3.5 5H3Q1 5 1 7v6q0 2 2 2h.5m13-10h.5q2 0 2 2v6q0 2-2 2h-.5'],
@@ -189,7 +190,7 @@ const backdrop = backdropOf(Astro.url.pathname);
           </a>
         ))}
         <i class="room-progress" aria-hidden="true"></i>
-      </nav>
+      </aura-segments>
       <Presentation slot="controls" />
     </Masthead>
     <main class="demo-main" data-demo-word={word} data-demo-hue={hue} data-demo-backdrop={backdrop} data-head-name={name}>
@@ -247,6 +248,7 @@ const backdrop = backdropOf(Astro.url.pathname);
       import '../lib/head-logo.ts';
       import '../lib/continuity.ts';
       import '../lib/preview/phones.js';
+      import '../../chrome/scripts/segments.ts';
     </script>
   </body>
 </html>

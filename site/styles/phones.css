@@ -23,6 +23,9 @@
 .gc-masthead[data-has-view] > .gc-search-trigger :is(.gc-search-trigger__label,.gc-kbd) { display: none; }
 .gc-masthead :is(.phone-view,.phone-compare)[hidden] { display: none; }
 .phone-view {
+  --segment-ink: var(--glass-ink);
+  --segment-fill: color-mix(in srgb,var(--glass-ink) 12%,transparent);
+  --segment-shadow: inset 0 .6px 0 #ffffff36, 0 1px 4px #03071d35;
   position:absolute;
   left:50%;
   translate:-50% 0;
@@ -54,10 +57,9 @@
   border-radius: 99px;
   color: var(--glass-ink-quiet);
 }
-.phone-view a[aria-current],.phone-view a:hover {
+.phone-view a:not([aria-current]):hover {
   color: var(--glass-ink);
-  background: color-mix(in srgb,var(--glass-ink) 12%,transparent);
-  box-shadow: inset 0 .6px 0 #ffffff36, 0 1px 4px #03071d35;
+  background: color-mix(in srgb,var(--glass-ink) 6%,transparent);
 }
 .gc-masthead .phone-compare[aria-pressed=true] { color: #121524; background: #e3efff; }
 :is(.phone-view, .phone-compare, .phone-nav) svg {
@@ -121,7 +123,7 @@
   .phone-nav { top: auto; bottom: calc(var(--reel-dock) + 16px); }
 }
 @media (width < 740px) {
-  .phone-view { position:static; translate:none; grid-area:1/2; }
+  .phone-view { position:relative; left:auto; translate:none; grid-area:1/2; }
   .gc-masthead[data-has-view] { grid-template-columns: minmax(0,1fr) auto auto auto; }
   .gc-masthead[data-has-view] > .gc-search-trigger { grid-area:1/3; }
   .gc-masthead[data-has-view] .gc-masthead__toggles { grid-area:1/4; }
@@ -338,10 +340,9 @@
     background: #141c2ad1;
     box-shadow: inset 0 0 0 1px #d3e5ff24;
   }
-  & .room-card__state[aria-pressed=true] {
-    color: white;
-    background: color-mix(in srgb, var(--prism-source) 15%, #172136);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--prism-source) 49%,transparent);
+  & .room-card__states {
+    --segment-fill: color-mix(in srgb, var(--prism-source) 15%, transparent);
+    --segment-shadow: inset 0 0 0 1px color-mix(in srgb,var(--prism-source) 49%,transparent);
   }
   & .room-card__state:not([aria-pressed=true]):hover { background:#2b354b; }
   & .room-phone__card[data-lifted=up] > .reel-phone__words,

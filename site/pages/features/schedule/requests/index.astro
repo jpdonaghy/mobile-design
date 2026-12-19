@@ -87,10 +87,10 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
 
     <section class="bn__bench" aria-label="The bench">
       <div class="bn__bar">
-        <div class="bn-seg" role="group" aria-label="Kind">
+        <aura-segments class="bn-seg" role="group" aria-label="Kind">
           <button type="button" class="bn-seg__one" data-kind="swap" aria-pressed="true">Swap</button>
           <button type="button" class="bn-seg__one" data-kind="cover" aria-pressed="false">Cover</button>
-        </div>
+        </aura-segments>
         <ol class="bn-steps" aria-label="Jump to a moment">
           {
             MOMENTS.map(([id, label]) => (
@@ -138,10 +138,10 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
 
         <aside class="bn__rail" aria-label="Conditions">
           <div class="bn-others" data-others hidden />
-          <div class="bn-seg bn-seg--wide" role="group" aria-label="What is built">
+          <aura-segments class="bn-seg bn-seg--wide" role="group" aria-label="What is built">
             <button type="button" class="bn-seg__one" data-built-all="true" aria-pressed="true">As designed</button>
             <button type="button" class="bn-seg__one" data-built-all="false" aria-pressed="false">Buildable today</button>
-          </div>
+          </aura-segments>
 
           <label class="bn-switch bn-switch--lead">
             <span>Callouts</span>
@@ -185,7 +185,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
             <p class="bn-fold__head">Its rules</p>
             <div class="bn-pick">
               <span>The most that may be asked</span>
-              <div class="bn-seg" role="group">
+              <aura-segments class="bn-seg" role="group" aria-label="The most that may be asked">
                 {
                   [1, 3, 50].map((n) => (
                     <label class="bn-seg__one">
@@ -194,15 +194,15 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
                     </label>
                   ))
                 }
-              </div>
+              </aura-segments>
             </div>
             <label class="bn-switch"><span>Another team may be searched</span><input type="checkbox" data-env="limit.otherTeam" checked /></label>
             <div class="bn-pick">
               <span>Lane</span>
-              <div class="bn-seg" role="group">
+              <aura-segments class="bn-seg" role="group" aria-label="Lane">
                 <label class="bn-seg__one"><input type="radio" name="lane" data-env="lane" value="new" checked />New</label>
                 <label class="bn-seg__one"><input type="radio" name="lane" data-env="lane" value="old" />Old</label>
-              </div>
+              </aura-segments>
             </div>
             <p class="bn-fold__head">Its answers</p>
             {
@@ -215,14 +215,14 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
               ).map(([path, label, values]) => (
                 <div class="bn-pick">
                   <span>{label}</span>
-                  <div class="bn-seg" role="group">
+                  <aura-segments class="bn-seg" role="group" aria-label={label}>
                     {values.map((value) => (
                       <label class="bn-seg__one">
                         <input type="radio" name={path} data-env={path} value={value} checked={value === values[0]} />
                         {value === 'late' ? 'Too late' : value[0]!.toUpperCase() + value.slice(1)}
                       </label>
                     ))}
-                  </div>
+                  </aura-segments>
                 </div>
               ))
             }

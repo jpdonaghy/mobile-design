@@ -70,6 +70,7 @@ kit itself loads no font: its text follows `--chrome-font`.
 tokens/chrome.placeholder.css   the token contract, with placeholder values
 styles/glass.css                the material: .glass, and bar, capsule, panel, chip
 styles/chrome.css               the components' own styles
+styles/segments.css             shared selection surface and label states
 components/                     Masthead, SearchTrigger, SearchField, Toggle, Kbd, Pager,
                                 Loupe, SpecList, Callout, BentoGrid, BentoTile, Kicker,
                                 Colophon
@@ -77,6 +78,7 @@ scripts/lens.ts                 edge refraction, where the engine can draw it
 scripts/adapt.ts                light or dark glass, from what is behind it
 scripts/field.ts, morph.ts      the search field, and its opening morph
 scripts/masthead.ts             the header's behaviour
+scripts/segments.ts             selection motion and keyboard handling
 scripts/rank.ts                 matching and ranking, with tests
 scripts/lens-field.ts           the maths behind the lens, with tests
 ../site/                        the gallery and docs site that uses the kit
@@ -87,6 +89,23 @@ screenshots/                    what to look at first. 01c and 02-header-floatin
 
 [Chrome contract](contract.md) lists what the kit reads from the gallery and the one place it departs from
 the brief. [Chrome decisions](decisions.md) gives the reasons.
+
+## Segmented controls
+
+Use `<aura-segments>` for a single selection in the gallery. The [gallery layout](../../site/layouts/Demo.astro) loads the [controller](../../chrome/scripts/segments.ts) and [styles](../../chrome/styles/segments.css) once. Keep the choices as direct children. Give the group an accessible name and have the page update `aria-pressed` when the selection changes.
+
+```html
+<aura-segments role="group" aria-label="Preview device" class="glass glass--capsule">
+  <button type="button" aria-pressed="true">iPhone</button>
+  <button type="button" aria-pressed="false">iPad</button>
+</aura-segments>
+```
+
+The [device picker](../../site/components/FeaturePage.astro) and [device handler](../../site/lib/preview/devices.js) show how to keep the page in control of the selected value. The element gives the selected button one tab stop. Arrow keys wrap and respect reading direction. Home and End choose the first and last enabled buttons. For section navigation use links with `aria-current`, and for forms use labels containing native radio inputs. Both retain their native keyboard behavior.
+
+The highlight follows the selected element through size changes and interruptions. Customize its appearance with `--segment-fill`, `--segment-shadow`, `--segment-radius` and `--segment-ink`. Keep the track positioned so the highlight can measure from its padding edge. Motion uses the [segmented control tokens](../../specs/components/02-inputs-and-forms/segmented-control.md#motion). Reduced motion skips the slide.
+
+The [presentation menu](../../site/components/Presentation.astro) uses a native popover. Its [transitions](../../site/styles/presentation.css) follow the open state, so Escape, outside clicks and theme selection share the same exit. After a build, run `node --test --test-name-pattern="segmented controls|presentation menu" tools/gallery-desktop.test.mjs` to check both interactions in Chrome.
 
 ## Using the material
 

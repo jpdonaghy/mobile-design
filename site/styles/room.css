@@ -115,6 +115,11 @@
 
 /* Beside the phone: the component's states. */
 .room-card__states {
+  --segment-layer: 1;
+  --segment-radius: var(--room-control-r);
+  --segment-fill: color-mix(in srgb, var(--glass-ink) 10%, transparent);
+  --segment-shadow: var(--room-sheet-shadow);
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -162,12 +167,6 @@
   .room-card__state:not([aria-pressed='true']):hover {
     background: var(--room-flat-hover);
   }
-}
-
-.room-card__state[aria-pressed='true'] {
-  background: var(--room-sheet);
-  box-shadow: var(--room-sheet-shadow);
-  color: var(--chrome-ink);
 }
 
 .room-card__state:focus-visible {

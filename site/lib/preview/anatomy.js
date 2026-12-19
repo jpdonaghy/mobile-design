@@ -38,7 +38,7 @@ function mount() {
   const sceneRows = Math.max(0,...Object.values(catalog).map(scene=>distinct(scene.slots.map(s=>s.component)).length));
   const section = document.createElement('div');
   section.className = 'ana-list';
-  const controls = document.createElement('div');
+  const controls = document.createElement('aura-segments');
   controls.className = 'ana-mode glass glass--capsule';
   controls.setAttribute('role','group');
   controls.setAttribute('aria-label','Device interaction');
@@ -192,7 +192,7 @@ function mount() {
     sample.inert=on;
     screen.style.cursor='';
     ft.dataset.inspect=on?'on':'off';
-    for(const el of controls.children) el.setAttribute('aria-pressed',el.dataset.inspect===ft.dataset.inspect);
+    for(const el of controls.querySelectorAll('button')) el.setAttribute('aria-pressed',el.dataset.inspect===ft.dataset.inspect);
     hover=null;
     if (live) hide();
     else point(pinned);

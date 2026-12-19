@@ -146,7 +146,7 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
       {
         states.length > 0 && (
           <div class="room-phone__side">
-            <div class="room-card__states" role="group" aria-label="State" data-room-states>
+            <aura-segments class="room-card__states" role="group" aria-label="State" data-room-states>
               <button class="room-card__state" type="button" data-room-state-set="" aria-pressed="true">
                 Rest
               </button>
@@ -155,7 +155,7 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
                   {s.label}
                 </button>
               ))}
-            </div>
+            </aura-segments>
           </div>
         )
       }

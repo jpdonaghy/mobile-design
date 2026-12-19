@@ -80,6 +80,7 @@
 }
 
 .bn-seg {
+  gap: 0;
   display: inline-flex;
   padding: 3px;
   border-radius: var(--chrome-radius-pill);
@@ -117,12 +118,6 @@
   border-radius: inherit;
   opacity: 0;
   cursor: pointer;
-}
-
-.bn-seg__one[aria-pressed='true'],
-.bn-seg__one:has(input:checked) {
-  background: var(--chrome-ink);
-  color: var(--chrome-surface);
 }
 
 .bn-seg__one:has(input:focus-visible) {

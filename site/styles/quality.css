@@ -86,10 +86,9 @@
 .quality .q-message { margin-top: 16px; font-size: 14px; color: var(--chrome-ink-2); }
 .q-work { margin-top: 30px; }
 .q-controls { gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
-.q-tabs { padding: 4px; background: var(--q-panel); border-radius: 30px; border: 1px solid var(--q-line); }
+.q-tabs { --segment-fill: #38425b; padding: 4px; background: var(--q-panel); border-radius: 30px; border: 1px solid var(--q-line); }
 .quality .q-tabs button, .quality .q-reset { border-radius: 24px; padding: 8px 16px; color: var(--q-muted); font-size: 14px; font-weight: 500; }
 .quality .q-reset { color: var(--chrome-accent); background: var(--chrome-accent-soft); }
-.quality .q-tabs [aria-pressed=true] { background: #38425b; color: white; }
 .q-tools { gap: 12px; margin-left: auto; }
 .quality .q-tools select, .q-search { color: var(--chrome-ink-2); padding: 0 16px; border: 1px solid var(--q-line); height: 44px; border-radius: 24px; background: var(--q-panel); font-size: 14px; color-scheme: dark; }
 .q-search { gap: 9px; }

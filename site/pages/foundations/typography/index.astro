@@ -28,10 +28,10 @@ const guides = [
   <div slot="specimen" class="type-proof" data-type-proof>
     <div class="type-proof__top">
       <span data-type-face>Typeface</span>
-      <div class="type-glyphs" aria-label="Letter pair" role="group">
+      <aura-segments class="type-glyphs" aria-label="Letter pair" role="group">
         {['Ag','Qy','Rj','08'].map((pair,i) =>
           <button type="button" aria-pressed={i === 0 ? 'true':'false'} data-pair={pair}>{pair}</button>)}
-      </div>
+      </aura-segments>
     </div>
     <svg viewBox="0 0 720 400" class="type-art" role="img" aria-label="A and g with typeface measurements">
       <defs>
@@ -58,12 +58,12 @@ const guides = [
       </g>
       <text class="type-pair" x="296" y="290" font-size="330" font-weight="500" text-anchor="middle" fill="url(#type-wash)">Ag</text>
     </svg>
-    <div class="ex-choices type-weights" role="group" aria-label="Font weight">
+    <aura-segments class="ex-choices type-weights" role="group" aria-label="Font weight">
       {weights.map(w =>
         <button type="button" aria-pressed={w === 500 ? 'true':'false'} data-weight={w}>
           {weightName(w)} <span>{w}</span>
         </button>)}
-    </div>
+    </aura-segments>
   </div>
 
   <style is:inline set:html={styleSheet([...roles,...slots])}></style>
@@ -92,9 +92,9 @@ const guides = [
     </div>
     <div class="type-list">
       <div class="type-switch">
-        <div class="ex-choices" role="group" aria-label="Text styles">
+        <aura-segments class="ex-choices" role="group" aria-label="Text styles">
           {groups.map(({name,rows},i) => <button type="button" aria-pressed={i ? 'false':'true'} data-type-group={i}>{name} <span>{rows.length}</span></button>)}
-        </div>
+        </aura-segments>
         <small>Size / line</small>
       </div>
       {groups.map(({name,rows},i) =>

@@ -47,6 +47,93 @@ async function session(t) {
   return {errors,page,root};
 }
 
+test('segmented controls retarget in flight, follow the keyboard and respect motion preferences', async t => {
+  const {page,root,errors} = await session(t);
+  const aligned = async selector => page.waitForFunction(selector => {
+    const item = document.querySelector(selector);
+    const track = item?.closest('aura-segments');
+    const thumb = track?.querySelector('[data-segment-thumb]');
+    if (!thumb || thumb.hidden || thumb.getAnimations().length) return false;
+    const a = item.getBoundingClientRect(), b = thumb.getBoundingClientRect();
+    return a.width && ['x','y','width','height'].every(key => Math.abs(a[key]-b[key]) < 1);
+  },selector);
+  await page.goto(root+'features/schedule/index.html?device=duo');
+  await page.evaluate(()=>document.fonts.ready);
+  await aligned('[data-device=duo]');
+  const picker=page.locator('.device-picker');
+  const result=await picker.evaluate(async track=>{
+    const thumb=track.querySelector('[data-segment-thumb]');
+    const x=()=>thumb.getBoundingClientRect().left;
+    const start=x();
+    track.querySelector('[data-device=ipad]').click();
+    await Promise.resolve();
+    const slide=thumb.getAnimations()[0];
+    slide.pause();
+    slide.currentTime=slide.effect.getTiming().duration/4;
+    const mid=x();
+    const end=track.querySelector('[data-device=ipad]').getBoundingClientRect().left;
+    track.querySelector('[data-device=duo]').click();
+    await Promise.resolve();
+    return {start,mid,end,restart:x(),count:thumb.getAnimations().length};
+  });
+  assert.ok(result.start<result.mid && result.mid<result.end,JSON.stringify(result));
+  assert.ok(Math.abs(result.restart-result.mid)<1 && result.count===1,JSON.stringify(result));
+  await aligned('[data-device=duo]');
+  await page.locator('[data-device=duo]').focus();
+  await page.keyboard.press('End');
+  await aligned('[data-device=ipad]');
+  assert.equal(await picker.locator('button[aria-pressed=true]:focus').count(),1);
+  assert.equal(await picker.locator('button[tabindex="0"]').count(),1);
+  await page.evaluate(()=>document.documentElement.dir='rtl');
+  await page.keyboard.press('ArrowRight');
+  await aligned('[data-device=duo]');
+  await page.setViewportSize({width:1080,height:760});
+  await aligned('[data-device=duo]');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.keyboard.press('Home');
+  assert.equal(await picker.locator('[data-segment-thumb]').evaluate(el=>el.getAnimations().length),0);
+  await aligned('[data-device=iphone]');
+  await aligned('.device-views [aria-pressed=true]');
+  await page.goto(root+'components/date-picker/index.html');
+  await page.locator('[data-look=parts]').click();
+  await aligned('[data-look=parts][aria-current]');
+  await page.goto(root+'features/schedule/requests/index.html');
+  await page.getByText('The server',{exact:true}).click();
+  await page.locator('[name=lane][value=old]').check();
+  await aligned('label:has([name=lane][value=old]:checked)');
+  assert.deepEqual(errors,[]);
+});
+
+test('the presentation menu animates in both directions and stays interruptible', async t => {
+  const {page,root,errors}=await session(t);
+  await page.goto(root+'foundations/motion/index.html?presentation=afterlight');
+  const trigger=page.locator('[data-presentation-trigger]');
+  const menu=page.locator('#presentation-picker');
+  const effects=()=>menu.evaluate(el=>el.getAnimations().map(a=>a.transitionProperty));
+  await page.evaluate(()=>document.fonts.ready);
+  const before=await trigger.boundingBox();
+  await trigger.click();
+  assert.ok((await effects()).includes('transform'));
+  await page.keyboard.press('Escape');
+  await menu.waitFor({state:'hidden'});
+  await trigger.click();
+  await menu.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await page.keyboard.press('Escape');
+  assert.ok((await effects()).includes('opacity'));
+  assert.ok(await trigger.evaluate(el=>el===document.activeElement));
+  await trigger.click();
+  await page.locator('[data-presentation-choice=draft]').click();
+  await menu.waitFor({state:'hidden'});
+  assert.equal(await trigger.getAttribute('aria-label'),'Presentation theme, Draft');
+  assert.equal((await trigger.boundingBox()).width,before.width);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await trigger.click();
+  assert.deepEqual(await effects(),[]);
+  await page.mouse.click(12,290);
+  await menu.waitFor({state:'hidden'});
+  assert.deepEqual(errors,[]);
+});
+
 test('feature screens survive direct loads, a component visit, history and refresh', async t => {
   const {page,root,errors} = await session(t);
   const check = async () => {

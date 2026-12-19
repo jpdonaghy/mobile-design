@@ -9,9 +9,9 @@ const acts = [
 const n = (length: number) => Array.from({ length }, (_, i) => i);
 ---
 <div class="motion-study" data-motion-study data-curves={JSON.stringify(curves)}>
-  <div class="ex-choices" aria-label="Movement" role="group">
+  <aura-segments class="ex-choices" aria-label="Movement" role="group">
     {acts.map(([name, key, duration], i) => <button data-curve={key} data-duration={durations[duration]} aria-pressed={i === 0}>{name}</button>)}
-  </div>
+  </aura-segments>
   <svg class="ex-plot" viewBox="0 0 600 376" role="img" aria-label="Easing curve with time along the bottom and progress up the side">
     <defs>
       <linearGradient id="ex-path" x1="0%" x2="100%"><stop stop-color="var(--ex-warm)"/><stop offset=".56" stop-color="var(--ex-tone)"/><stop offset="1" stop-color="#efffff"/></linearGradient>
@@ -34,7 +34,7 @@ const n = (length: number) => Array.from({ length }, (_, i) => i);
   <div class="ex-run">
     <button class="ex-play" data-play><svg viewBox="0 0 16 16" width="14" aria-hidden="true"><path d="M3 1.8v12.4L14 8z" fill="currentColor"/></svg> Replay</button>
     <input type="range" min="0" max="1000" value="375" aria-label="Scrub motion" />
-    <div class="ex-choices" role="group" aria-label="Playback speed"><button data-speed="1" aria-pressed="true">1×</button><button data-speed=".25" aria-pressed="false">¼×</button></div>
+    <aura-segments class="ex-choices" role="group" aria-label="Playback speed"><button data-speed="1" aria-pressed="true">1×</button><button data-speed=".25" aria-pressed="false">¼×</button></aura-segments>
   </div>
   <output class="ex-code" data-timing></output>
 </div>

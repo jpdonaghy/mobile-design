@@ -9,9 +9,9 @@ const layers = specimenOf('foundation-surfaces')!.variants;
 ---
 {id==='glass-material' ? (
   <div class="ex-material" data-pane="glass">
-    <div class="ex-choices" role="group" aria-label="Material">
+    <aura-segments class="ex-choices" role="group" aria-label="Material">
       <button data-pane-choice="flat" aria-pressed="false">Flat</button><button data-pane-choice="glass" aria-pressed="true">Glass</button>
-    </div>
+    </aura-segments>
     <div class="ex-lens-field">
       <svg viewBox="0 0 640 390" aria-hidden="true">
         <defs>
@@ -23,17 +23,17 @@ const layers = specimenOf('foundation-surfaces')!.variants;
           {Array.from({length:72},(_,i) => <path stroke-width="1.6" opacity={.25+Math.sin(i/72*Math.PI)*.72} d={`M30 ${130+i*2.9}C214 ${-132+i*2.8} 322 ${536-i*3.6} 606 ${80+i*2.5}`}/>)}
         </g>
       </svg>
-      <div class="ex-pane glass glass--capsule" role="group" aria-label="Sample navigation">
-        <i></i>{['Day','Week','Month'].map((key,i)=><button data-lens={i} aria-pressed={i===1}>{key}</button>)}
-      </div>
+      <aura-segments class="ex-pane glass glass--capsule" role="group" aria-label="Sample navigation">
+        {['Day','Week','Month'].map((key,i)=><button data-lens={i} aria-pressed={i===1}>{key}</button>)}
+      </aura-segments>
     </div>
     <output class="ex-code">Glass pane · Week selected</output>
   </div>
 ) : id==='overlays' ? (
   <div class="ex-overlays">
-    <div class="ex-choices" role="group" aria-label="Overlay">
+    <aura-segments class="ex-choices" role="group" aria-label="Overlay">
       {layers.map(v => <button data-plane={v.id} data-caption={v.caption} aria-pressed={v.id==='sheet'}>{v.label}</button>)}
-    </div>
+    </aura-segments>
     <div class="ex-overlay-body">
       <div class="ex-frame"><div data-aura-view data-specimen="foundation-surfaces" data-variant="sheet" data-mode="tile" data-screen="360x720 full"></div></div>
       <div class="ex-overlay-note"><span class="ex-code">Stack order</span>
@@ -44,9 +44,9 @@ const layers = specimenOf('foundation-surfaces')!.variants;
   </div>
 ) : (
   <div class="ex-surfaces" data-radii={JSON.stringify(radius.lg)}>
-    <div class="ex-choices" aria-label="Corner style" role="group">
+    <aura-segments class="ex-choices" aria-label="Corner style" role="group">
       {Object.keys(radius.lg).map(k => <button data-corner={k} aria-pressed={k==='soft'}>{k}</button>)}
-    </div>
+    </aura-segments>
     <div class="ex-papers">
       {styles.map(([k,v],i) => <div class="ex-paper" style={`--depth:${shade(v.shadow)};--edge:${v.borderColor==='transparent'?'transparent':'#ccd3df'}`}>
         <div><small>0{i+1}</small><strong>{k}</strong><span>{v.shadow.replace('level','Level ')}</span></div>

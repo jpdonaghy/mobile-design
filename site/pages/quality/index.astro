@@ -40,11 +40,11 @@ import '../../styles/quality.css';
     <p class="q-message" data-wiki role="status" hidden>The wiki catalog is out of date. Run <code>npm run gallery:sync</code> to check references and refresh it.</p>
     <section class="q-work" aria-label="Page review">
       <div class="q-controls">
-        <div class="q-tabs" role="group" aria-label="Filter by status">
+        <aura-segments class="q-tabs" role="group" aria-label="Filter by status">
           <button data-mode="review">To review</button>
           <button data-mode="pending">Pending</button>
           <button data-mode="all">All pages</button>
-        </div>
+        </aura-segments>
         <button class="q-reset" hidden></button>
         <div class="q-tools">
           <label class="q-search">

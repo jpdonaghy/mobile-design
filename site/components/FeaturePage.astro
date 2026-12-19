@@ -74,7 +74,7 @@ const parts = madeOf(self).flatMap((id) => {
 
 <section class="devices" aria-label="Device preview" data-feature={self.id} data-scenes={JSON.stringify(catalog)} data-layouts={JSON.stringify(layouts)}>
   <div class="device-tools">
-    <div class="device-picker glass glass--capsule" role="group" aria-label="Preview device">
+    <aura-segments class="device-picker glass glass--capsule" role="group" aria-label="Preview device">
       <button type="button" data-device="iphone">
         <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3.5"/><path d="M11 5h2"/></svg>iPhone
       </button>
@@ -84,7 +84,7 @@ const parts = madeOf(self).flatMap((id) => {
       <button type="button" data-device="ipad">
         <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="1.5" width="17" height="21" rx="3"/><path d="M10 19.5h4"/></svg>iPad
       </button>
-    </div>
+    </aura-segments>
     <button class="device-pose gc-toggle glass glass--capsule" type="button" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path class="fold-mark" d="M12 4v16l-9-3V7zM12 4l9 3v10l-9 3"/><path class="turn-mark" d="M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 5l-2-2m0 5v-5h5"/></svg>
       <span></span>
@@ -108,7 +108,7 @@ const parts = madeOf(self).flatMap((id) => {
     </div>
   </div>
   <div class="device-footer">
-    <div class="device-views" role="group" aria-label="Feature scene">{screens.map(screen => <button type="button" data-view={screen.scene}>{screen.label}</button>)}</div>
+    <aura-segments class="device-views" role="group" aria-label="Feature scene">{screens.map(screen => <button type="button" data-view={screen.scene}>{screen.label}</button>)}</aura-segments>
     <span class="device-note" aria-live="polite"></span>
   </div>
 </section>
