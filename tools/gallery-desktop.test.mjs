@@ -88,6 +88,75 @@ test('feature screens survive direct loads, a component visit, history and refre
   assert.deepEqual(errors,[]);
 });
 
+test('feature screens keep Made of steady through folding, reversal and interrupted turns', async t => {
+  const {page,root,errors} = await session(t);
+  await page.goto(root+'features/schedule/index.html?device=duo');
+  const pose = page.locator('.device-pose');
+  const settled = async (profile, part) => {
+    await page.waitForFunction(([profile,part])=>{
+      const list=document.querySelector('.ana-list');
+      return document.querySelector('.devices').dataset.profile===profile &&
+        !document.querySelector('.device-motion, .ana-next') && list && !list.inert &&
+        list.querySelector('[data-part="'+part+'"]');
+    },[profile,part]);
+    return page.locator('.ana-list a').evaluateAll(rows=>rows.map(row=>row.dataset.part));
+  };
+  const startTurn = async () => {
+    await pose.click();
+    await page.waitForFunction(()=>document.querySelector('.duo-hinge')?.getAnimations()[0]?.currentTime>200);
+  };
+  const open = await settled('duo','step-indicator');
+  await page.evaluate(async ()=>{
+    await document.fonts.ready;
+    const q=s=>document.querySelector(s);
+    const markers=['.ft__title','#ft-made','.ana-list','#ft-flows','.device-pose'].map(q);
+    const top=el=>el.getBoundingClientRect().top;
+    const starts=markers.map(top);
+    const trace=window.foldTrace={frames:0,shift:0,badges:false,stale:false};
+    function record() {
+      trace.shift=Math.max(trace.shift,...markers.map((el,i)=>Math.abs(top(el)-starts[i])));
+      trace.badges ||= !!q('.ana-nav .ft__parts').getClientRects().length;
+      if (q('.device-motion')) {
+        trace.frames++;
+        trace.stale ||= !!q('.ft[data-pointing]') || !q('.ana-list').inert;
+      }
+      window.foldFrame=requestAnimationFrame(record);
+    }
+    record();
+  });
+  await pose.click();
+  const day = await settled('cover','step-indicator');
+  assert.ok(day.length < open.length && !day.includes('timeline'));
+  await pose.click();
+  assert.deepEqual(await settled('duo','timeline'),open);
+  await startTurn();
+  await pose.click();
+  assert.deepEqual(await settled('duo','timeline'),open);
+  await pose.click();
+  assert.deepEqual(await settled('cover','step-indicator'),day);
+  await page.locator('[data-inspect=off]').click();
+  await page.locator('.device-example [data-action=back]').click();
+  const week=await settled('cover','timeline');
+  await startTurn();
+  await pose.click();
+  assert.deepEqual(await settled('cover','timeline'),week);
+  assert.equal(await page.locator('.sc-detail').count(),0);
+  const trace=await page.evaluate(()=>{cancelAnimationFrame(window.foldFrame);return window.foldTrace;});
+  assert.ok(trace.frames>0 && trace.shift<1 && !trace.badges && !trace.stale, JSON.stringify(trace));
+
+  await startTurn();
+  await page.locator('[data-device=ipad]').click();
+  await settled('ipad','week-picker');
+  await page.locator('[data-device=duo]').click();
+  await startTurn();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.deepEqual(await settled('cover','step-indicator'),day);
+  await pose.click();
+  assert.equal(await page.locator('.device-motion').count(),0);
+  assert.deepEqual(await settled('duo','timeline'),open);
+  assert.deepEqual(errors,[]);
+});
+
 test('foundation controls use the live catalog and release resources across navigation',async t=>{
   const {page,root,errors}=await session(t);
   const go=async name=>{

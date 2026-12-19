@@ -43,6 +43,8 @@ Map only the screens with a purpose-built layout. Use registered scene IDs in th
 
 [Device controls](../../site/lib/preview/devices.js) handle the frame, transitions and fallback. With no mapping or dedicated preview, the gallery identifies the iPhone fallback. Schedule also has a [custom preview](../../features/schedule/preview.js). An explicit scene wins. Confirm selection, fold, rotation, inspection and return navigation with the [desktop checks](verification.md#desktop-checks).
 
+For a custom preview, list the slots available across both poses of each device. The [Made of inspector](../../site/lib/preview/anatomy.js) reserves room for those rows on desktop and shows the ones visible on the current screen. Include the current subview in `save()` and `restore()` so reversing a fold returns to the same content. To check this on [Schedule](http://localhost:4321/sub/path/features/schedule/index.html?device=cover), choose Live, go back to the week, start unfolding and immediately fold again. The week and its component list should stay together throughout.
+
 ## Explore a flow before implementation
 
 Use the [feature design bench](../reference/feature-designs.md) for requirements, permissions, state transitions and missing data. Follow [Swap and cover](../../features/schedule/requests/screens.ts), register the design in [the design index](../../features/index.ts) and wire the [bench page](../../site/pages/features/schedule/requests/index.astro). Run `npm run designs` and `node tools/designs.mjs --check`. Keep external source names and private material out of the repository.
