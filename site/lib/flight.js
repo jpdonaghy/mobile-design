@@ -193,7 +193,7 @@ export function journey({ card, mark, host, phone, title, layer, sky, bars, info
   const secondary = prism.getPropertyValue('--prism-secondary').trim() || '#c4afff';
   const paper = prism.getPropertyValue('--flight-paper').trim() || getComputedStyle(image.parentElement).backgroundColor;
   const surface = makeSurface(layer, from, dest);
-  const duration = !phone ? 525 : draft ? 760 : 820;
+  const duration = !phone ? 656 : draft ? 950 : 1025;
   const changed = new Map();
   function pose(el, opacity, transform, origin) {
     if (!changed.has(el)) changed.set(el, [el.style.opacity, el.style.transform, el.style.transformOrigin]);
