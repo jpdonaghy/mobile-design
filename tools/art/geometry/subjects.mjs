@@ -38,10 +38,11 @@ const ticks = (x, y, w, n) =>
 // Capture the actual ink of the initials, readout and rating glyphs. Body text
 // and dates can become ticks or broken rules. The geometry stays in host space.
 const cache = new Map();
-export function measuredGeometry(id) {
+export function measuredGeometry(id, stamp) {
   if (!Object.hasOwn(specs, id)) throw Error('Unknown specimen ' + id);
-  if (!cache.has(id)) cache.set(id, build(id));
-  return cache.get(id);
+  if (!cache.has(id) || (stamp !== undefined && cache.get(id).stamp !== stamp))
+    cache.set(id, { stamp, plate: build(id) });
+  return cache.get(id).plate;
 }
 export async function component(id) {
   const geometry = await measuredGeometry(id);

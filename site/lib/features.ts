@@ -3,32 +3,12 @@ import { href } from './paths.ts';
 import { sceneOf } from './scenes.ts';
 import { spec } from './specs.ts';
 
-export interface FeatureScreen {
-  scene: string;
-  label: string;
-  layouts?: Partial<Record<'duo' | 'cover' | 'ipad' | 'portrait', string>>;
-}
-export interface Feature {
-  id: string;
-  name: string;
-  summary: string;
-  screens: FeatureScreen[];
-  previewParts?: string[];
-}
+import { featureDefinition, type Feature } from './authoring.ts';
+export type { Feature, FeatureScreen } from './authoring.ts';
+
 const definitions = import.meta.glob<Omit<Feature, 'id'>>('../../features/*/feature.json', { eager: true, import: 'default' });
 export const features: Feature[] = Object.entries(definitions).map(([path, data]) => {
-  const id = path.split('/').at(-2)!;
-  if (!/^[a-z][a-z0-9-]*$/.test(id) || !data.name || !data.summary || !data.screens?.length)
-    throw Error(path + ' needs a valid folder id, name, summary and at least one screen');
-  const ids = new Set<string>();
-  for (const screen of data.screens) {
-    if (!screen.label || !screen.scene || ids.has(screen.scene)) throw Error(path + ' needs a label and unique scene for each screen');
-    ids.add(screen.scene);
-    for (const key of Object.keys(screen.layouts ?? {})) {
-      if (!['duo', 'cover', 'ipad', 'portrait'].includes(key)) throw Error(path + ' has an unknown layout ' + key);
-    }
-  }
-  const feature = { ...data, id };
+  const feature = featureDefinition(path, data);
   madeOf(feature);
   return feature;
 });

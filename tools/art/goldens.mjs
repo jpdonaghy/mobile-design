@@ -86,8 +86,12 @@ const crops = {
   week_picker: [18, 30, 394, 187],
 };
 
+export function goldenPath(id) {
+  if (!/^[a-z0-9-]+$/.test(id)) throw Error('Invalid golden id ' + id);
+  return 'packages/aura/test/goldens/' + id.replaceAll('-', '_') + '_dark.png';
+}
 export function hasGolden(id) {
-  return /^[a-z0-9-]+$/.test(id) && existsSync('packages/aura/test/goldens/' + id.replaceAll('-', '_') + '_dark.png');
+  return /^[a-z0-9-]+$/.test(id) && existsSync(goldenPath(id));
 }
 const blue = '#93c4ee',
   chalk = '#e1f2ff',
@@ -160,7 +164,7 @@ function lettering(tones, w, h, scale) {
 }
 export async function golden(id) {
   const key = id.replaceAll('-', '_');
-  const image = sharp('packages/aura/test/goldens/' + key + '_dark.png');
+  const image = sharp(goldenPath(id));
   // A crop is an optional art direction override. A new golden already has geometry.
   const { width, height } = await image.metadata();
   const [x, y, right, bottom] = crops[key] ?? [0, 0, width, height];

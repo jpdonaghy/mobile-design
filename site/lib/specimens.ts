@@ -18,6 +18,7 @@ export interface SpecimenState {
 export interface SpecimenInfo {
   variants: SpecimenVariant[];
   states: SpecimenState[];
+  layers?: boolean;
 }
 
 type Raw = Record<string, Partial<SpecimenInfo> | undefined>;
@@ -39,5 +40,5 @@ export function specimenOf(id: string): SpecimenInfo | undefined {
   const states = (Array.isArray(raw.states) ? raw.states : [])
     .filter((s) => s && text(s.id))
     .map((s) => ({ id: text(s.id), label: text(s.label) || text(s.id) }));
-  return { variants, states };
+  return { variants, states, layers: raw.layers === true };
 }

@@ -1,6 +1,7 @@
 ---
 import Demo from '../layouts/Demo.astro';
 import { spec, specDocHref, specHref, foundations, document, title } from '../lib/specs.ts';
+import { lessonFor } from '../lib/foundation-lessons.ts';
 import Motion from './foundations/Motion.astro';
 import Icons from './foundations/Icons.astro';
 import Measure from './foundations/Measure.astro';
@@ -8,28 +9,20 @@ import Materials from './foundations/Materials.astro';
 import Practice from './foundations/Practice.astro';
 import '../styles/exhibits.css';
 
-interface Props { id: string; lead?: string; rule?: string; examples?: string[]; redlines?: boolean }
+interface Props { id: string; redlines?: boolean }
 const { id } = Astro.props;
 const self = spec(id)!;
-const show: Record<string, [string, string, string, string[], typeof Motion]> = {
-  motion: ['Motion', 'A surface arrives quickly and settles softly. Try the same movement at different speeds.', 'Press feedback starts immediately. Only the release eases back.', ['switch','sheet','pressable'], Motion],
-  'spacing-and-layout': ['Spacing and layout', 'Density changes the space around a control. Some measurements stay fixed.', 'Keep the switch at its designed size. Give its row more room as density increases.', ['switch','card','group'], Measure],
-  'composition-and-containment': ['Composition', 'The closer two things belong together, the less space they need.', 'Choose a relationship first. Aura calculates the distance for the current density.', ['group','screen','section-header'], Measure],
-  iconography: ['Iconography', 'One family of marks, drawn on a common grid. Pick a glyph to see its construction.', 'Use a filled glyph for a selected destination when one exists. Only directional glyphs mirror.', ['icon','nav-pill','icon-button'], Icons],
-  'glass-material': ['Glass', 'A pane lets the page show through. A lens follows your selection.', 'Glass belongs on floating surfaces and moving selections. Keep reading surfaces solid.', ['nav-pill','segmented-control','glass'], Materials],
-  'radii-elevation-surfaces': ['Surface and depth', 'Corners describe the shape. A fine edge and a shadow describe where it sits.', 'The card style controls its shadow and edge independently of its corner shape.', ['card','sheet','toast'], Materials],
-  overlays: ['Overlays', 'Follow the layers from the page to the surface that needs your attention.', 'A scrim separates a modal surface from its page. A toast stays above both.', ['sheet','confirm-dialog','toast'], Materials],
-  'interaction-and-accessibility': ['Interaction and access', 'A small mark can have a generous target. Try the control with a pointer or the Tab key.', 'A visible focus ring and a written state keep feedback clear without relying on color alone.', ['focus-and-keyboard','pressable','switch'], Practice],
-  theming: ['Theming', 'Change one setting at a time and watch the same screen respond.', 'The component theme controls the example. Afterlight and Draft change how the gallery presents it.', ['screen','card','segmented-control'], Practice],
-};
-const entry = show[id];
-const [name, lead, rule, examples] = entry ?? [self.name, Astro.props.lead ?? self.summary, Astro.props.rule ?? '', Astro.props.examples ?? []];
-const Exhibit = entry?.[4];
+const lesson = lessonFor(id);
+const name = lesson?.title ?? self.name;
+const lead = lesson?.lead ?? self.summary;
+const { rule, examples = [] } = self.practice ?? {};
+const Exhibit = lesson?.exhibit && { Motion, Icons, Measure, Materials, Practice }[lesson.exhibit];
+const hasExhibit = !!Exhibit || Astro.slots.has('specimen');
 const source = specDocHref(id)!;
 const sections = document(id).headings.filter(h => !/appendix|reconciliation|porting notes/i.test(h.text));
 const index = foundations.indexOf(self);
 const next = foundations[(index + 1) % foundations.length]!;
-const short = (key: string) => show[key]?.[0] ?? spec(key)?.name ?? title(key);
+const short = (key: string) => lessonFor(key)?.title ?? spec(key)?.name ?? title(key);
 const count = (n: number) => String(n).padStart(2, '0');
 ---
 <Demo title={name} word="field" redlines={Astro.props.redlines}>
@@ -44,24 +37,31 @@ const count = (n: number) => String(n).padStart(2, '0');
       </header>
       <div class="ex-work">
         <slot name="specimen">
-          {Exhibit ? <Exhibit id={id}/> : <nav class="ex-sections">{sections.map(s => <a href={source + '#' + s.slug}>{s.text}</a>)}</nav>}
+          {Exhibit ? <Exhibit id={id}/> : !rule && sections.length > 0 && (
+            <nav class="ex-sections" aria-label="Specification sections">{sections.map(s => <a href={source + '#' + s.slug}>{s.text} ↗</a>)}</nav>
+          )}
+          {!Exhibit && rule && <div id="practice" class="ex-practice">
+            <h2>In practice</h2>
+            <p>{rule}</p>
+            <div class="ex-links">{examples.map(key => <a href={specHref(key)!}>{title(key)} ↗</a>)}</div>
+          </div>}
         </slot>
       </div>
     </section>
     <slot />
-    <section class="ex-reference">
-      <div>
+    {(hasExhibit || (rule && sections.length > 0)) && <section class="ex-reference">
+      {hasExhibit && rule && <div id="practice">
         <h2>In practice</h2>
-        <p>{rule || self.summary}</p>
-        <div class="ex-links">{examples.map(key => specHref(key) && <a href={specHref(key)!}>{title(key)} ↗</a>)}</div>
-      </div>
-      <div>
+        <p>{rule}</p>
+        <div class="ex-links">{examples.map(key => <a href={specHref(key)!}>{title(key)} ↗</a>)}</div>
+      </div>}
+      {sections.length > 0 && <div>
         <h2>Reference</h2>
         <nav class="ex-sections" aria-label="Specification sections">
           {sections.map(h => <a href={source + '#' + h.slug}>{h.text.replace(/^\d+\. /,'')} <span aria-hidden="true">↗</span></a>)}
         </nav>
-      </div>
-    </section>
+      </div>}
+    </section>}
     <footer><a href={specHref(next.id)!}>Next foundation <b>{short(next.id)} →</b></a></footer>
   </article>
 </Demo>

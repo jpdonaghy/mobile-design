@@ -64,6 +64,11 @@ const columns = [{ name: 'Foundations', specs: foundations }, ...layers.map((l) 
     <div class="bd-panel glass glass--panel">
       <Kicker>Yours</Kicker>
       <ul class="bd-list">
+        <li class="bd-row">
+          <span class="bd-dot" aria-hidden="true"></span>
+          <a href={href('quality')}>Gallery quality</a>
+          <span class="bd-said" aria-hidden="true">↗</span>
+        </li>
         <li class="bd-row" data-state={open ? 'ready' : 'next'}>
           <span class="bd-dot" aria-hidden="true"></span>
           {exists('decide') ? <a href={href('decide')}>Decide</a> : <span>Decide</span>}

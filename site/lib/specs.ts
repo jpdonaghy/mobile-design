@@ -5,6 +5,8 @@
  */
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { href } from './paths.ts';
+import { validateSpec, type Practice } from './authoring.ts';
+import { lessonFor } from './foundation-lessons.ts';
 
 export type Status = 'spec' | 'built' | 'review' | 'certified';
 
@@ -13,6 +15,7 @@ export interface Spec {
   kind: 'foundation' | 'primitive' | 'component';
   /** The folder's name, as in the front matter: "inputs-and-forms". */
   family?: string;
+  practice?: Practice;
   galleryScreen?: { w: number; h: number };
   /** The class name: "AuraButton". */
   name: string;
@@ -51,18 +54,16 @@ const all = new Map<string, Spec>();
 const bodies = new Map<string, Doc>();
 for (const [path, doc] of Object.entries(docs)) {
   const meta = doc.frontmatter ?? {};
-  const id = text(meta.id);
-  const kind = text(meta.kind);
-  if (!id || !kind) continue;
+  validateSpec(path, meta);
+  const id = meta.id as string;
+  const kind = meta.kind as Spec['kind'];
   if (all.has(id)) throw Error('Duplicate spec id ' + id + ' at ' + path);
-  const screen = meta.galleryScreen;
-  if (screen !== undefined && (!Array.isArray(screen) || screen.length !== 2 || !screen.every(v => Number.isInteger(v) && v > 0))) {
-    throw Error(path + ' needs galleryScreen as [width, height] in logical pixels');
-  }
+  const screen = meta.galleryScreen as [number, number] | undefined;
   const tier = /^\|\s*Tier\s*\|\s*(.+?)\s*\|\s*$/m.exec(raws[path] ?? '')?.[1];
   all.set(id, {
     id,
-    kind: kind as Spec['kind'],
+    kind,
+    practice: kind === 'foundation' ? (meta.practice as Practice | undefined) ?? lessonFor(id) : undefined,
     family: text(meta.family),
     galleryScreen: screen ? { w: screen[0], h: screen[1] } : undefined,
     name: text(meta.name) ?? id,
@@ -85,7 +86,12 @@ function layerOf(id: string, trail: string[] = []): number {
   if (spec.layer < 0) spec.layer = spec.deps.length ? 1 + Math.max(...spec.deps.map((d) => layerOf(d, [...trail, id]))) : 0;
   return spec.layer;
 }
-for (const spec of all.values()) if (spec.kind !== 'foundation') layerOf(spec.id);
+for (const spec of all.values()) {
+  for (const id of [...spec.deps, ...(spec.practice?.examples ?? [])]) {
+    if (all.get(id)?.kind === 'foundation' || !all.has(id)) throw Error(spec.file + ' references unknown component ' + id);
+  }
+  if (spec.kind !== 'foundation') layerOf(spec.id);
+}
 
 export const foundations = [...all.values()].filter((s) => s.kind === 'foundation').sort((a, b) => a.id.localeCompare(b.id));
 export const components = [...all.values()].filter((s) => s.kind !== 'foundation').sort((a, b) => a.layer - b.layer || a.id.localeCompare(b.id));

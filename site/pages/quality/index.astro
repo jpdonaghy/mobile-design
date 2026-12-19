@@ -1,0 +1,92 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import { href } from '../../lib/paths';
+import '../../styles/quality.css';
+---
+<Demo title="Gallery quality" word="field" theme={false}>
+  <div class="quality" data-quality>
+    <header class="q-head">
+      <div>
+        <a class="q-back" href={href('board')}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 8H3m5-5L3 8l5 5" /></svg> Board</a>
+        <h1>Gallery quality</h1>
+      </div>
+      <div class="q-totals" aria-live="polite">
+        <span><strong data-total>–</strong> pages</span>
+        <span><strong data-review>–</strong> to review</span>
+      </div>
+    </header>
+    <section class="q-map" aria-label="Coverage by check and page">
+      <div class="q-toolbar">
+        <div class="q-legend">
+          <span data-state="pass">Clear</span><span data-state="review">Review</span>
+          <span data-state="issue">Issue</span><span data-state="pending">Pending</span><span data-state="na">N/A</span>
+        </div>
+        <details class="q-info">
+          <summary><span data-fresh>Reading the catalog…</span> <span class="q-info-icon" aria-hidden="true">i</span></summary>
+          <div>
+            <h2>How checks update</h2>
+            <p data-version></p>
+            <p>Choose a check name to filter the list or a mark to inspect a page. Each column represents one page. The totals count clear checks out of those that apply.</p>
+            <p>Chrome checks the main page with axe at desktop size. It cannot verify Flutter semantics or replace a keyboard review.</p>
+            <p>Performance tracks compressed HTML, page elements and eager Flutter views against the first local measurement. It doesn’t measure frame rate.</p>
+            <p>Run <code>npm run verify</code> or <code>npm run quality</code> to refresh browser results.</p>
+          </div>
+        </details>
+      </div>
+      <div data-map></div>
+      <div class="q-readout" aria-hidden="true" hidden></div>
+    </section>
+    <p class="q-message" role="status" hidden></p>
+    <p class="q-message" data-wiki role="status" hidden>The wiki catalog is out of date. Run <code>npm run gallery:sync</code> to check references and refresh it.</p>
+    <section class="q-work" aria-label="Page review">
+      <div class="q-controls">
+        <div class="q-tabs" role="group" aria-label="Filter by status">
+          <button data-mode="review">To review</button>
+          <button data-mode="pending">Pending</button>
+          <button data-mode="all">All pages</button>
+        </div>
+        <button class="q-reset" hidden></button>
+        <div class="q-tools">
+          <label class="q-search">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="8.4" cy="8.4" r="5.8"/><path d="m12.8 12.8 4.7 4.7"/>
+            </svg>
+            <input type="search" placeholder="Find a page" aria-label="Filter pages by name or family" />
+          </label>
+          <select aria-label="Page type">
+            <option value="">All types</option><option value="component">Components</option>
+            <option value="feature">Features</option><option value="foundation">Foundations</option>
+          </select>
+        </div>
+      </div>
+      <div class="q-split">
+        <div class="q-queue">
+          <h2 aria-live="polite" data-count>Pages</h2>
+          <div data-list></div>
+        </div>
+        <aside class="q-detail" aria-label="Selected page" hidden>
+          <div class="q-focus">
+            <div>
+              <span data-group></span>
+              <h2 data-title></h2>
+              <div class="q-links"><a data-open>Open page <span aria-hidden="true">↗</span></a><a data-doc>Read spec <span aria-hidden="true">↗</span></a></div>
+            </div>
+            <img width="300" height="180" alt="" data-print />
+          </div>
+          <details class="q-files">
+            <summary>Source files</summary>
+            <div data-files></div>
+          </details>
+          <div data-findings></div>
+        </aside>
+      </div>
+      <div class="q-empty" hidden>
+        <h2></h2><button>Show all pages</button>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to filter and inspect the gallery checks.</noscript>
+  </div>
+</Demo>
+<script>
+  import '../../lib/quality-ui';
+</script>

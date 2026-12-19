@@ -9,19 +9,31 @@ Start with the change a reader should understand. An edit to the full reference,
 | Change | Source | What to check |
 |---|---|---|
 | Correct a rule, explanation or table | [Foundation spec](../catalog.md#foundations) | Read the full reference. Follow its links and try searching for the changed term. |
-| Improve the headline, short rule or example links | [Shared Foundation exhibit](../../site/components/Foundation.astro) | Check the introduction, In practice links and next Foundation. |
+| Improve the headline, short rule or example links | The spec’s optional `practice` block or the [custom lesson defaults](../../site/lib/foundation-lessons.ts) | Check the introduction, In practice links and next Foundation. |
 | Change an interaction | [Exhibit components](../../site/components/foundations/) and [exhibit behavior](../../site/lib/exhibits.js) | Exercise the control with keyboard and pointer, change themes and respect reduced motion. |
 | Edit the color wheel or type explorer | [Color](../../site/pages/foundations/color/index.astro) or [Typography](../../site/pages/foundations/typography/index.astro) | Verify the visualization against the generated tokens. Check text scaling. |
 | Change a token or icon | The relevant Markdown table in the spec | Regenerate the outputs and check affected components. |
 
-For example, changing a sentence in [Motion](../../specs/foundations/motion.md) only updates the reference. The explanatory sentence on the exhibit is in the shared template. A duration change flows into Flutter and CSS after regeneration.
+For example, changing a body paragraph in [Motion](../../specs/foundations/motion.md) only updates the reference. Its exhibit introduction lives in the lesson defaults. A duration change flows into Flutter and CSS after regeneration.
 
 ## Add a Foundation
 
 1. Create `specs/foundations/<id>.md` with `id`, `kind: foundation`, `name`, a plain-language `summary` and `status: spec`. Keep the ID distinct from component and feature IDs. Use meaningful second-level headings. A filename and an ID can differ, as in [Glass](../../specs/foundations/glass.md).
-2. The [route collector](../../site/lib/specs.ts) builds the default exhibit, the reference page and its search record. The shared template uses the summary and links to sections. Start there. Run `npm run wiki:sync` and preview the result.
-3. For an interactive lesson, give the reader one choice with a visible consequence. Reuse an exhibit when possible. Register the short title, lead, practice rule, real component IDs and exhibit in the shared template. A dedicated `site/pages/foundations/<id>/index.astro` takes precedence when an original layout is warranted. The full spec remains available.
+2. The [route collector](../../site/lib/specs.ts) builds the default exhibit, reference page and search record. The shared template shows the summary and links to sections once. Run `npm run gallery:sync` and preview the result in [Gallery quality](quality.md).
+3. Add a practice rule in the spec when it helps. For an interactive lesson, reuse an exhibit in the [lesson defaults](../../site/lib/foundation-lessons.ts) or add a dedicated `site/pages/foundations/<id>/index.astro`. The full spec remains available.
 4. Run `npm run build` and the [Foundation checks](verification.md#desktop-checks). Follow links to the reference and examples, then return through search.
+
+## Show a practice rule
+
+Add this optional block to the YAML front matter. The [shared exhibit](../../site/components/Foundation.astro) renders the rule and links to the named components. It replaces the default practice rule and example list for that lesson. A standalone custom page such as Color controls its own content.
+
+```yaml
+practice:
+  rule: Keep the control the same size while changing the space around it.
+  examples: [switch, card, group]
+```
+
+The examples must be component or primitive IDs. The catalog checks them, includes them in removal impact reports and keeps them separate from build dependencies.
 
 ## Regenerate a token or icon
 

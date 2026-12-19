@@ -6,7 +6,8 @@
  * head shows those), and rewrites links between spec files to the site's routes.
  * hast: wraps every table so a wide one scrolls sideways inside itself.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { specHeader } from '../../tools/spec-header.mjs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,33 +15,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const specsDir = join(root, 'specs');
 
 
-/** Every .md file under a folder. */
-function walk(dir) {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? walk(path) : name.endsWith('.md') ? [path] : [];
-  });
-}
-
-let known = null;
-let knownAt = 0;
-
-/** Absolute path of a spec file -> its route, for the files that are pages. Cached for a second. */
-function routes() {
-  if (known && Date.now() - knownAt < 1000) return known;
-  const map = new Map();
-  for (const path of walk(specsDir)) {
-    const block = /^---\n([\s\S]*?)\n---/.exec(readFileSync(path, 'utf8'))?.[1];
-    if (!block) continue;
-    const id = /^id:\s*"?([^"\n]+?)"?\s*$/m.exec(block)?.[1];
-    const kind = /^kind:\s*"?([^"\n]+?)"?\s*$/m.exec(block)?.[1];
-    if (!id || !kind) continue;
-    // The written document of each spec: a link between specs lands there.
-    map.set(path, kind === 'foundation' ? `foundations/${id}/spec` : `components/${id}/spec`);
-  }
-  known = map;
-  knownAt = Date.now();
-  return map;
+/** Resolve only the linked file, including a spec added during this dev session. */
+function routeFor(path) {
+  if (!path.startsWith(specsDir + sep) || !existsSync(path)) return;
+  const { id, kind } = specHeader(path, readFileSync(path, 'utf8'));
+  return (kind === 'foundation' ? 'foundations/' : 'components/') + id + '/spec';
 }
 
 const isEmptyRow = (table) => {
@@ -67,7 +46,7 @@ export function mdastSpecs({ base = '' } = {}) {
       const m = /^([^:#?]+\.md)(#.*)?$/.exec(node.url ?? '');
       if (!m) return;
       const from = ctx.fileURL ? dirname(fileURLToPath(ctx.fileURL)) : specsDir;
-      const route = routes().get(resolve(from, m[1].split('/').join(sep)));
+      const route = routeFor(resolve(from, m[1].split('/').join(sep)));
       if (route) ctx.setField(node, 'url', `${prefix}/${route}/index.html${m[2] ?? ''}`);
       else ctx.replaceNode(node, node.children);
     },

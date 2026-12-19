@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import devEndpoints from './tools/dev-endpoints.mjs';
+import qualityWatch from './tools/quality-watch.mjs';
 import { hastSpecs, mdastSpecs } from './site/lib/spec-markdown.mjs';
 
 // The site lives in ./site. The glass chrome kit (components, styles, scripts, tokens)
@@ -21,7 +22,9 @@ export default defineConfig({
   // The spec documents are Markdown pages: see site/lib/spec-markdown.mjs.
   markdown: { syntaxHighlight: false, processor: satteri({ mdastPlugins: [mdastSpecs({ base: '/sub/path' })], hastPlugins: [hastSpecs()] }) },
   server: { port: 4321 },
-  // The pinned Flutter SDK and Dart's build folders are large and are never the site's source.
-  vite: { server: { watch: { ignored: ['**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**'] } } },
-  integrations: [devEndpoints()],
+  // Keep generated builds, including the dashboard's isolated preview, out of the watcher.
+  vite: { server: { watch: { ignored: [
+    '**/.quality/**', '**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**',
+  ] } } },
+  integrations: [devEndpoints(), qualityWatch()],
 });

@@ -8,7 +8,7 @@
 
 | I want to change | Edit | Then |
 |---|---|---|
-| Name, summary, dependencies or usage text | The component’s linked Markdown spec in the [catalog](../catalog.md#components) | Refresh the catalog if a listing changed. Check the page and search. |
+| Name, summary, dependencies or usage text | The component’s linked Markdown spec in the [catalog](../catalog.md#components) | Run `npm run gallery:sync`. Check the page, search and [Gallery quality](quality.md). |
 | A variant, state or caption | The Dart specimen | Run `npm run gallery:refresh`. Confirm the variant anchors and states. |
 | Behavior, layout or accessibility | The spec, Flutter widget and test | Run its test, rebuild the live gallery and review both themes. |
 | Which example appears in a phone | A scene pick or usage picture mapping | Run `node tools/gates.mjs scenes pieces`. Check the affected examples. |
@@ -20,7 +20,7 @@ For a certified component, record the reason for the change and return it to rev
 
 1. Pick a stable hyphenated ID such as `date-picker`. Check the [catalog](../catalog.md) for conflicts. Choose the family folder and start with the [Date picker spec](../../specs/components/03-calendars-and-time/date-picker.md). Set `kind`, `family`, `name`, `summary`, `status: spec`, `size` and direct `deps`. See [front matter](../reference/specs.md#front-matter) for optional fields. Declare an ID once. Search and routing discover it.
 2. Under `## Purpose` write a short `**Use when**` list and a `**Don't use when**` list. Link to the better component in each alternative when one exists. The gallery reads those links and draws the first referenced component with a specimen. The phone reel needs at least two examples in total.
-3. Build the [widget](../../packages/aura/lib/src/components/date_picker/date_picker.dart), [specimen](../../packages/aura_gallery/lib/specimens/date_picker.dart) and [test](../../packages/aura/test/date_picker_test.dart). Replace hyphens with underscores in Dart paths. The public class is `AuraDatePicker` and the specimen file declares a top-level `specimen`. Choose the first variant deliberately. It is also the default illustration for usage examples. If you are only adding a spec, run `npm run wiki:sync`, review [unbuilt names](verification.md#diagnose-a-missing-section) and preview the text page with `npm run dev`.
+3. Build the [widget](../../packages/aura/lib/src/components/date_picker/date_picker.dart), [specimen](../../packages/aura_gallery/lib/specimens/date_picker.dart) and [test](../../packages/aura/test/date_picker_test.dart). Replace hyphens with underscores in Dart paths. The public class is `AuraDatePicker` and the specimen file declares a top-level `specimen`. Choose the first variant deliberately. It is also the default illustration for usage examples. If you are only adding a spec, run `npm run gallery:sync`, review [unbuilt names](verification.md#diagnose-a-missing-section) and preview the text page with `npm run dev`.
 4. Run the commands below from the repository root. Substitute the Dart filename and gallery ID for your component.
 
 ```sh

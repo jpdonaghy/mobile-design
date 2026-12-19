@@ -20,10 +20,10 @@ Start with [Schedule](../../features/schedule/feature.json). A new feature folde
 ```
 
 1. Pick a lowercase hyphenated folder ID. Use a different ID from existing search entries. Find scene names in the [scene list](../../site/lib/scenes.g.json). Use a unique base scene per screen, a short label and the order readers should see.
-2. Run `node tools/catalog.mjs`, `npm run wiki:sync` and `npm run dev`. With a current Flutter bundle, a definition-only change needs no Flutter rebuild.
+2. Run `npm run gallery:sync` and `npm run dev`. With a current Flutter bundle, a definition-only change needs no Flutter rebuild. The [shared validator](../../site/lib/authoring.ts) checks required fields, repeated scenes and device layout names.
 3. Find the feature in search. Switch between screens. Check that inspection recognizes the visible components. Open [Schedule](http://localhost:4321/sub/path/features/schedule/index.html) as a worked example.
 
-To update a feature, edit its existing definition. Keep the folder ID stable to preserve links. The [loader](../../site/lib/features.ts) reads all feature folders. `features/index.ts` is for separate design flows.
+To update a feature, edit its existing definition. Keep the folder ID stable to preserve links. The [loader](../../site/lib/features.ts) reads all feature folders. `features/index.ts` is for separate design flows. In [Gallery quality](quality.md), select the feature and expand **Source files** to find the definition, preview and scene implementations.
 
 ## Create a real scene
 

@@ -35,6 +35,7 @@ const GATES = [
   { name: 'chrome', what: "the chrome kit's script tests", run: ['npm', 'test', '--silent'] },
   { name: 'build', what: 'astro build', run: ['npx', 'astro', 'build'], slow: true },
   { name: 'layout', what: 'built component sections, navigation and variant links', run: ['node', 'tools/component-layout.mjs'], slow: true },
+  { name: 'quality', what: 'gallery quality measurements in Chrome', run: ['node', 'tools/quality-scan.mjs'], slow: true },
 ];
 
 const args = process.argv.slice(2);

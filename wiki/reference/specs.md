@@ -28,6 +28,7 @@ Every spec file opens with these fields.
 | `logic` | `true` when the component has logic that needs its own test: formatters, date policy, thresholds | people only; no script reads it |
 | `glass` | `true` when the component has a glass form. Left out otherwise | the site |
 | `deps` | The ids this spec builds on, which set its layer | `tools/registry.mjs`, the site |
+| `practice` | Optional Foundation rule and related component examples | [Foundation exhibits and impact checks](../guides/foundations.md#show-a-practice-rule) |
 
 `npm run board` prints every spec by layer, size and status, and the counts.
 

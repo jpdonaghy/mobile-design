@@ -17,6 +17,9 @@ export const STUDY: string[] = ['button', 'switch', 'date-picker'];
     own. The date picker went to its own page on 2026-12-10, and is still on the study's. */
 const STUDY_ONLY: string[] = ['button', 'switch'];
 
+export const modelStatus = (id: string) => !files[`./exploded-models/${id}.ts`] ? 'none'
+  : STUDY_ONLY.includes(id) ? 'study' : 'published';
+
 /** A component's model, if it has one. */
 export async function modelOf(id: string): Promise<Model | undefined> {
   const load = files[`./exploded-models/${id}.ts`];
@@ -24,4 +27,4 @@ export async function modelOf(id: string): Promise<Model | undefined> {
 }
 
 /** The model a component's own page shows, if it has one. */
-export const modelFor = async (id: string): Promise<Model | undefined> => (STUDY_ONLY.includes(id) ? undefined : modelOf(id));
+export const modelFor = async (id: string): Promise<Model | undefined> => (modelStatus(id) === 'published' ? modelOf(id) : undefined);

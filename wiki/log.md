@@ -17,3 +17,11 @@ The shared layout reads a spec and a live specimen. Documented [optional compone
 ## [2026-12-19] lint | Migration and workflow checks
 
 Checked the [catalog](catalog.md) against all 96 specs, four feature definitions and one design. Verified that added sources are discoverable after sync and that stale listings, unindexed pages and broken links fail the check. The [layout gate](decisions/component-page.md) covered 85 component pages. The [gallery archive](guides/verification.md#gallery-archive) contains all wiki pages and excludes local configuration.
+
+## [2026-12-19] ingest | Gallery quality
+
+Documented the [live dashboard](guides/quality.md), how coverage follows the gallery catalog, when Chrome rechecks pages and how to interpret local performance comparisons.
+
+## [2026-12-19] lint | Gallery authoring and generated files
+
+Checked additions, edits and removals in an isolated static build and dev server. Connected [Foundation examples](guides/foundations.md#show-a-practice-rule) to impact checks, corrected the missing Iconography example and documented [source paths and stale previews](guides/quality.md). The Board, catalog, wiki and Markdown links now use the same YAML metadata rules. Verified that an added or removed golden refreshes both artwork styles.
