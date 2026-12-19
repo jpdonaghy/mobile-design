@@ -1,8 +1,11 @@
-# aura
+[Aura wiki](../index.md)
+
+# Aura Flutter package
+
+Paths here are relative to `packages/aura/`. See [release notes](releases.md) and [component maintenance](../guides/components.md).
 
 Aura's Flutter reference implementation: the theme and its tokens, and a widget for each
-component the specification describes. The specification is in `../../specs`. The live gallery
-is `../aura_gallery`. The package is pre-release and is not published (`publish_to: 'none'`).
+component the specification describes. See the [specifications](specs.md) and [live gallery](gallery.md). The package is pre-release and is not published (`publish_to: 'none'`).
 
 ```dart
 import 'package:aura/aura.dart';
@@ -27,7 +30,7 @@ An app that uses the package needs `uses-material-design: true` in its pubspec, 
 
 ## Tests
 
-From this folder:
+Run from `packages/aura/`.
 
 ```sh
 ../../tools/flutter.sh test                     # every test

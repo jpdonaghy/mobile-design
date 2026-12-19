@@ -45,7 +45,7 @@
 /// 4. Every scene has one more slot, [Scene.overlay], over the whole screen and empty. Do not
 ///    add it. A sheet, dialog, menu or toast stands there, and brings its own scrim; a menu can
 ///    stand against one of your slots, and its panel is marked lit with [SceneLit]. How a
-///    specimen draws itself there is in the gallery's README, under Overlays.
+///    specimen draws itself there is in wiki/reference/gallery.md under Overlays.
 /// 5. Draw the whole screen. [SceneView] lays the scene on the phone's screen and paints the
 ///    `paper` behind it; a page with a bar floating over its foot (a navigation pill) is a
 ///    [ScenePage], which keeps the page's floating button above the bar. The bar and the

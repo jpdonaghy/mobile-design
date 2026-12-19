@@ -6,7 +6,6 @@
  * settings a reviewer flips. Without one it keeps its words alone. The written spec is one link away.
  */
 import Demo from '../layouts/Demo.astro';
-import Colophon from '../../chrome/components/Colophon.astro';
 import '../../chrome/styles/glass.css';
 import '../styles/chip.css';
 import '../styles/doc.css';
@@ -18,7 +17,7 @@ import UseReel from './UseReel.astro';
 import { modelFor } from '../lib/exploded-models.ts';
 import { phoneOf } from '../lib/screens.ts';
 import { specimenOf } from '../lib/specimens.ts';
-import { familyOf, spec, specDocHref, title, useLists, type Piece } from '../lib/specs.ts';
+import { familyOf, spec, specDocHref, title, useLists, usedBy, type Piece } from '../lib/specs.ts';
 import { hueOf } from '../lib/hues.ts';
 
 interface Props {
@@ -30,6 +29,7 @@ const self = spec(id)!;
 const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
 const info = specimenOf(id);
 const lists = useLists(id);
+const related = info && (self.deps.some(key => spec(key)) || usedBy(id).length > 0);
 const model = info ? await modelFor(id) : undefined;
 // Its cases are on phones, in a row, as its variants are.
 const phone = info ? phoneOf(id) : undefined;
@@ -62,7 +62,7 @@ const line = (pieces: Piece[]) => pieces;
 
   {phone && <UseReel id={id} screen={phone} />}
 
-  <div class:list={['cp-foot', info && 'cp-foot--room']}>
+  <div id={related ? 'related' : undefined} class:list={['cp-foot', info && 'cp-foot--room']}>
     {
       !info && columns.length > 0 && (
         <section class="cp-use">
@@ -84,18 +84,23 @@ const line = (pieces: Piece[]) => pieces;
       )
     }
 
-    <section class:list={['cp-rows', info && 'glass glass--panel']} data-rise={info ? '' : undefined}>
-      <SpecRows id={id} />
+    <section class="cp-rows">
+      {related && <h2>Related</h2>}
+      <SpecRows id={id} preview={!!related} />
+      {info && <a class="cp-spec" href={specDocHref(id)}>
+        Full spec
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg>
+      </a>}
     </section>
-
+    {related && (
+      <div class="cp-preview" aria-hidden="true">
+        <div class="cp-print"></div>
+        <strong></strong>
+        <p></p>
+      </div>
+    )}
     {
-      info ? (
-        <Colophon class="cp-full">
-          <a slot="end" href={specDocHref(id)}>
-            Full spec
-          </a>
-        </Colophon>
-      ) : (
+      !info && (
         <p class="cp-full">
           <a href={specDocHref(id)}>Full spec</a>
         </p>
@@ -105,3 +110,7 @@ const line = (pieces: Piece[]) => pieces;
 
   {info && <Dock id={id} name={title(id)} status={self.status} />}
 </Demo>
+
+<script>
+  import '../lib/related.ts';
+</script>

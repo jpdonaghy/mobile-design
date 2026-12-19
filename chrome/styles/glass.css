@@ -1,7 +1,7 @@
 /*
  * glass.css — the glass material.
  *
- * Reads only --chrome-* tokens (see CONTRACT.md) and the --glass-* variables derived
+ * Reads only --chrome-* tokens (see wiki/chrome/contract.md) and the --glass-* variables derived
  * from them below. No literal colours, sizes or durations; no gradients.
  *
  * How the material is built:

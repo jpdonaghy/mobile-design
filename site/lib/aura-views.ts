@@ -117,7 +117,8 @@ async function mount(): Promise<void> {
   nearby?.disconnect();
   // What is watched, and the views that wait on it.
   const waiting = new Map<Element, HTMLElement[]>();
-  // Within a window's height of the screen, above or below.
+  // Keep the next row warm, without mounting a whole row of Flutter views
+  // while the exploded view is opening. Percent margins scale with width.
   nearby = new IntersectionObserver(
     (entries, observer) => {
       if (observer !== nearby) return;
@@ -130,7 +131,7 @@ async function mount(): Promise<void> {
       }
       if (views.size !== before) syncViews();
     },
-    { rootMargin: '100% 0px' },
+    { rootMargin: '300px 0px' },
   );
   for (const host of hosts) {
     if (!host.hasAttribute('data-aura-lazy')) {

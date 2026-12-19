@@ -1,3 +1,5 @@
+[Aura wiki](../index.md) · [Gallery](../reference/site.md)
+
 # Afterlight
 
 Four collections of experimental particle drawings for Aura. The approved collection lives in the gallery under `site/lib/afterlight`. This directory keeps the independent review versions.

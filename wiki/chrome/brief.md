@@ -1,6 +1,8 @@
+[Aura wiki](../index.md) · [Chrome overview](overview.md)
+
 > **Note.** This is the record from when the kit was first built. The demo folder `demo/` has
 > since become `site/`, and `SearchPalette` is now `SearchField`. Where this file disagrees with
-> `chrome/README.md` or the code, those win.
+> [Chrome overview](overview.md) or the code, those win.
 
 # Brief: Liquid Glass chrome for a live component gallery
 
@@ -97,7 +99,7 @@ variables you derive from them. **No literal colors, sizes or durations in compo
 
 Put placeholder values in `tokens/chrome.placeholder.css`. The gallery replaces that file with an
 adapter that maps each name to its real design tokens, so **don't add, rename or remove names**
-without listing the change in `CONTRACT.md`.
+without listing the change in [Chrome contract](contract.md).
 
 Theme switching works through attributes on `<html>`: `data-theme="light" | "dark"`. Define dark
 values under `:root[data-theme='dark']`.
@@ -361,8 +363,8 @@ Return one folder, `gallery-chrome/`, zipped, with no `node_modules` or build ou
 
 ```
 gallery-chrome/
-  README.md              how to run the demo; integration notes for each component
-  CONTRACT.md            the token list (section 3) and hooks (section 4), plus any changes you made, with reasons
+  wiki/chrome/overview.md  how to run the demo; integration notes for each component
+  wiki/chrome/contract.md  the token list (section 3) and hooks (section 4), plus any changes you made, with reasons
   tokens/chrome.placeholder.css
   styles/glass.css
   styles/chrome.css      component styles (or one file per component, imported by each component)
@@ -401,4 +403,4 @@ gallery-chrome/
   grid.
 - When you have to choose between two good options, build both small and show them side by side
   rather than guessing.
-- Keep a short `DECISIONS.md` log: what you chose, what you rejected, and why.
+- Keep a short [Chrome decisions](decisions.md) log: what you chose, what you rejected, and why.

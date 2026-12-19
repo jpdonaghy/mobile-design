@@ -1,3 +1,5 @@
+[Aura wiki](../index.md) · [Gallery](../reference/site.md)
+
 # Aura · Continuity
 
 Run `node studies/continuity/serve.mjs` from the repository root and open

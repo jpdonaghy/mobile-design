@@ -45,14 +45,20 @@ function bind(reel: HTMLElement, signal: AbortSignal): void {
 
   function measure(): void {
     from = reel.getBoundingClientRect().top + scrollY;
-    step = Math.max(1, (reel.offsetHeight - stage!.offsetHeight) / last);
-    pitch = items[1]!.offsetLeft - items[0]!.offsetLeft;
+    step = Math.max(1, (reel.getBoundingClientRect().height - stage!.getBoundingClientRect().height) / last);
+    // offsetLeft rounds both ends independently. Preserve fractional phone
+    // widths, or a long reel drifts several pixels away from the centre.
+    const style = getComputedStyle(row!);
+    const distance = parseFloat(getComputedStyle(items[0]!).width) + parseFloat(style.columnGap);
+    pitch = style.direction === 'rtl' ? -distance : distance;
     shown = -1;
   }
 
   function draw(): void {
     request = 0;
-    const at = clamp((scrollY - from) / step, 0, last);
+    const position = clamp((scrollY - from) / step, 0, last);
+    const stop = Math.round(position);
+    const at = Math.abs(position - stop) * step < 1 ? stop : position;
     if (at === shown) return;
     shown = at;
     row!.style.translate = `${(-at * pitch).toFixed(2)}px 0`;

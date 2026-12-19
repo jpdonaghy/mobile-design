@@ -727,7 +727,7 @@
    glass lifts and dark glass dims, and it opens at both ends by the same share, so a card
    is as clear in one scheme as in the other. At 1 a card is the glass as it is everywhere.
    The full tone holds text at 4.5:1 over anything. Less of it holds text over a ground
-   that suits the ink: measured over the demo's grounds in CONTRACT.md. */
+   that suits the ink: measured over the demo's grounds in wiki/chrome/contract.md. */
 :root {
   --chrome-tile-frost: 0.5;
   --chrome-tile-blur: calc(var(--chrome-space-3) / 8);

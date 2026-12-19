@@ -5,6 +5,7 @@ import { spec, specHref, title, usedBy, type Spec } from '../lib/specs.ts';
 
 interface Props {
   id: string;
+  preview?: boolean;
 }
 
 const self = spec(Astro.props.id)!;
@@ -23,7 +24,7 @@ const rows = [
           <ul class="doc-chips">
             {row.specs.map((s) => (
               <li>
-                <a class="bd-chip" href={specHref(s.id) ?? undefined} data-status={s.status} title={s.name}>
+                <a class="bd-chip" href={specHref(s.id) ?? undefined} data-status={s.status} data-summary={Astro.props.preview ? s.summary : undefined} title={s.name}>
                   <span class="bd-chip__name">{title(s.id)}</span>
                 </a>
               </li>

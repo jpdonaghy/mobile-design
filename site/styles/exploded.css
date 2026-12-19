@@ -796,3 +796,12 @@
     transition: none;
   }
 }
+
+/* Preserve the stage's exact scroll extent and selection while releasing
+   its drawing layers outside the viewport. */
+.xv[data-xv-away] :is(.xv__plane, .xv__names li) {
+  will-change: auto;
+}
+.xv[data-xv-away] .xv__bench {
+  content-visibility: hidden;
+}

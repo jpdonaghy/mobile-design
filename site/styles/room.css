@@ -402,3 +402,46 @@
   transition: none;
 }
 
+
+/* The same lens and leader used to inspect a feature, on the live stage. */
+.room-inspect {
+  margin-block-start: clamp(18px, 4svh, 40px);
+  width: min(100%, 300px);
+}
+.room-inspect [hidden] { display: none; }
+.room-inspect__toggle {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  font: 550 14px/1 var(--chrome-font);
+  color: var(--chrome-ink);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 15px;
+}
+.room-inspect__toggle svg {
+  fill: none;
+  stroke: var(--beam);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.room-inspect__toggle:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+.room-inspect .ana-list {
+  margin-block-start: 14px;
+  max-height: 30svh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.room-inspect .ana-row { justify-content: space-between; }
+.room-inspect .ana-row svg { width: 15px; height:15px; }
+.room-stage[data-pointing] .room-phone__card .ana-lens { pointer-events:auto; touch-action:pan-y; }
+@media (height < 770px) and (width > 52em) {
+  .room-stage:has(.room-inspect:not([hidden])) .room-words { padding-block-start:12px; }
+  .room-stage:has(.room-inspect:not([hidden])) .room-words__name { font-size:min(var(--room-name), 60px); }
+  .room-stage:has(.room-inspect:not([hidden])) .room-words__pager { margin-block-start: 20px; }
+  .room-inspect { margin-block-start:20px; }
+  .room-inspect .ana-list { max-height:clamp(104px, 100svh - 510px, 220px); }
+}
+.room-stage:has([data-lifted]) :is(.ana-wire, .ana-lens) { display:none; }

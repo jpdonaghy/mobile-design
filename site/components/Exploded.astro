@@ -21,7 +21,7 @@ interface Props {
 const { model, section = false } = Astro.props;
 ---
 
-<section class:list={['xv', section && 'xv--section']} id={section ? 'parts' : undefined} data-head-part={section ? 'Parts' : undefined} data-xv={section ? 'section' : 'page'} data-model={model.id} data-state={model.states[0]!.id} aria-labelledby="xv-title">
+<section class:list={['xv', section && 'xv--section']} data-head-part={section ? 'Parts' : undefined} data-xv={section ? 'section' : 'page'} data-model={model.id} data-state={model.states[0]!.id} aria-labelledby="xv-title">
   {
     section ? (
       <Kicker id="xv-title" class="head-part-label">
@@ -36,7 +36,7 @@ const { model, section = false } = Astro.props;
 
   {/* On a component's page the stage holds the window: the hold is a little taller than the
       stage, and the stage keeps to the window's top while the page passes over that much. */}
-  <div class="xv__hold" data-xv-hold>
+  <div class="xv__hold" id={section ? 'parts' : undefined} data-xv-hold>
   <div class="xv__pin" data-xv-pin>
   {/* The drawing is laid out left to right whatever way the page reads: the model is. */}
   <div class="xv__bench" dir="ltr" data-xv-bench tabindex="0" role="application" aria-label={`${model.name}, taken apart`}>

@@ -1,14 +1,18 @@
-# aura_gallery
+[Aura wiki](../index.md)
+
+# Flutter gallery
+
+Paths in this guide are relative to `packages/aura_gallery/` unless a repository path is given. Start with [Components](../guides/components.md) or [Features](../guides/features.md).
 
 The gallery's live renders: one Flutter web engine per page visit, one view per host element.
 Web only, multi-view. See `lib/main.dart` for the contract and `web/flutter_bootstrap.js` for the
 page side.
 
 From the repository root, `npm run gallery` builds the bundle (the first command below) and copies
-it to `site/public/flutter`, where the site serves it. By hand, in this folder (no CDN, everything
+it to `site/public/flutter`, where the site serves it. By hand, from `packages/aura_gallery/` (no CDN, everything
 relative to the bootstrap script's URL):
 
-    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --no-tree-shake-icons
+    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
     flutter build web --release --wasm --no-web-resources-cdn --no-tree-shake-icons   # skwasm + CanvasKit fallback
 
 Needs Flutter 3.50.2 or later: 3.47.x draws every view at the size of the last view rendered in

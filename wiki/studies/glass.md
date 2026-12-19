@@ -1,3 +1,5 @@
+[Aura wiki](../index.md) · [Gallery](../reference/site.md)
+
 # Aura · Prism
 
 Start the local study with `node studies/glass/serve.mjs` from the repository root

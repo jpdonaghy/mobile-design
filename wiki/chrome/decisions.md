@@ -1,6 +1,8 @@
+[Aura wiki](../index.md) · [Chrome overview](overview.md)
+
 > **Note.** This is the record from when the kit was first built. The demo folder `demo/` has
 > since become `site/`, and `SearchPalette` is now `SearchField`. Where this file disagrees with
-> `chrome/README.md` or the code, those win.
+> [Chrome overview](overview.md) or the code, those win.
 
 # Decisions
 
@@ -123,7 +125,7 @@ minimal). The stage shows through between the islands and takes pointer events t
 
 Floating needs one change to the contract, because the header root cannot carry
 `view-transition-name: masthead` with glass inside it (decision 3). Each island carries its
-own name and they share `view-transition-class: masthead`. See `CONTRACT.md`.
+own name and they share `view-transition-class: masthead`. See [Chrome contract](contract.md).
 
 During a page change the browser draws each island's glass on a plain rectangle;
 `::view-transition-group(*.masthead)` is given the capsule radius so the corners stay round.
@@ -362,7 +364,7 @@ it, and the palette of decision 11 is gone.
   with results and with none. Right-to-left, reduced motion (nothing moves; the veil still
   fades), solid glass and a 390-wide window were each run and looked at, before the lens
   was changed.
-- **Departures from the brief.** Listed in `CONTRACT.md`.
+- **Departures from the brief.** Listed in [Chrome contract](contract.md).
 - **For the gallery.** 150 live renders at once is not possible. A card's host wants a
   picture of the artifact, or a live render only for the few cards near the middle.
 - **Not done.** The ends of a line of results stop a drag dead (no give); the renders in
@@ -571,7 +573,7 @@ its spec list and callout, the bento grid and tile, the kicker and the colophon.
   the paddings are all even and balanced. Measured before: the loupe's text was 16 from the top, 20 from
   the sides and 12 from the bottom; a tile's caption had a 10 corner, 12 in from a 28 one;
   text under a well sat 11 below it and 20 above the edge. Now seven variables on `:root`
-  (`--chrome-card-*`, in `CONTRACT.md`) hold it for the loupe, both tiles and search's
+  (`--chrome-card-*`, in [Chrome contract](contract.md)) hold it for the loupe, both tiles and search's
   cards: a well is 8 in with a 20 corner inside the card's 28; a caption capsule is 14 in
   with a 14 corner; text is 16 from every edge and 16 from a well. Text is trimmed to its
   capitals and its baseline, so the 16 is to the letters and not to an invisible line box,

@@ -14,13 +14,25 @@ export function depart(link, focus, mark, device) {
   const bounds=focus.getBoundingClientRect();
   const visible = bounds.width>0 && bounds.height>0 && bounds.top<innerHeight && bounds.bottom>0;
   const sample=$('.device-example:not([hidden])',device);
+  const room=$('[data-room-view=stage]',device);
+  // Nested visits keep only the return path, never a phone or its image.
+  const parent=here && {from:here.from,path:here.path,id:here.id,title:here.title,
+    example:here.example,variant:here.variant,parent:here.parent};
   pending={
     path:link.pathname, from:location.pathname, id, image,
-    title:$('.ft__title').textContent, example:sample?.preview?.save?.(),
+    title:$('.ft__title, #room-name').textContent, example:sample?.preview?.save?.(),
+    variant:room?.dataset.variant, parent,
     label:mark.getBoundingClientRect(), bounds:visible?bounds:link.getBoundingClientRect(),
     animate:!calm() && visible,
   };
   if (pending.animate) image.decode().then(()=>prepareInk(image)).catch(()=>{});
+}
+
+export function restoreComponent() {
+  if (!returning?.variant) return;
+  const {id,variant}=returning;
+  returning=null;
+  return {id,variant};
 }
 
 export function restorePart() {
@@ -86,7 +98,7 @@ document.addEventListener('astro:before-swap',e=>{
   $('.ana-back')?.remove();
   const entry=pending?.path===e.to.pathname && pending.from===e.from.pathname ? pending : null;
   returning=here && here.from===e.to.pathname && e.navigationType==='traverse'?here:null;
-  here=entry;
+  here=entry ?? returning?.parent ?? null;
   pending=null;
   if(!entry?.animate || calm()) return;
   e.viewTransition.ready.catch(()=>{});
@@ -98,7 +110,7 @@ document.addEventListener('astro:page-load',async()=>{
   // Room mounts its variant list on this same event.
   await Promise.resolve();
   if(!here || here.path!==location.pathname) return;
-  if (here.id==='step-indicator' && here.bounds.height>80) {
+  if (here.id==='step-indicator' && here.bounds?.height>80) {
     document.dispatchEvent(new CustomEvent('room:go',{detail:{id:'list'}}));
   }
   const button=$('[data-search-return]').cloneNode(true);

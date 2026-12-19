@@ -1,3 +1,5 @@
+[Aura wiki](../index.md) · [Gallery](../reference/site.md)
+
 # Aura Anatomy
 
 Run `node studies/anatomy/build.mjs` after the regular gallery build, with the local Flutter SDK and gallery packages available offline. Then run `node studies/anatomy/serve.mjs` and open [Schedule](http://127.0.0.1:4601/). The gallery now measures scene slots directly. The study keeps its separate copy of the source and web bundle in the ignored `.build` directory. The study server reads the static gallery from `dist` and serves its own bundle only on its review port.

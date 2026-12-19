@@ -4,7 +4,7 @@
 /// of reusable engine surfaces. State flows in through
 /// attributes (`<html>` for the environment, the host for the view's own); what
 /// flows out is bubbling `aura:*` events on the host. The whole contract is in
-/// README.md.
+/// wiki/reference/gallery.md.
 library;
 
 import 'dart:js_interop';

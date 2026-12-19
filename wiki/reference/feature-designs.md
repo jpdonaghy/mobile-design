@@ -1,4 +1,8 @@
+[Aura wiki](../index.md)
+
 # Feature designs
+
+For a live feature page, start with [Develop a feature](../guides/features.md). The optional design bench below is for exploring a flow before implementing its screens.
 
 A feature design works a flow out before anything is built: who does what, on which screen,
 from which data, under which rules. It is written as data, drawn as wires on phones, and
@@ -12,7 +16,7 @@ ours (`request.replyBy`). The name its source gives it is kept beside the catalo
 
 ## A design is a folder
 
-`features/<feature>/<id>/`, listed in `features/index.ts`. Its page is
+`features/<feature>/<id>/`, listed in [the design registry](../../features/index.ts). Its page is
 `site/pages/features/<feature>/<id>/`.
 
 | File | Holds |

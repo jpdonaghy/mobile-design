@@ -69,7 +69,7 @@ async function contrast() {
   }
   console.table(rows);
   console.log(`worst case ${worst.toFixed(2)}:1 — ${worst >= 4.5 ? 'PASS' : 'FAIL'} (AA needs 4.5:1)`);
-  console.log(`the search hint, over the same backdrops: worst ${hint.toFixed(2)}:1${hint >= 4.5 ? '' : ' (under 4.5:1; see DECISIONS.md, section 2)'}`);
+  console.log(`the search hint, over the same backdrops: worst ${hint.toFixed(2)}:1${hint >= 4.5 ? '' : ' (under 4.5:1; see wiki/chrome/decisions.md, section 2)'}`);
   await instance.close();
 }
 

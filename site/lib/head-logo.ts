@@ -63,6 +63,8 @@ function setup(): void {
   section.textContent = '';
   section.hidden = true;
 
+  // The component navigator already tracks the section in this header.
+  if (main?.querySelector('[data-room] .room-stage')) return;
   const parts = [...document.querySelectorAll<HTMLElement>('main [data-head-part]')];
   if (parts.length === 0) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');

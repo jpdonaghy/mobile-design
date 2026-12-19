@@ -1,4 +1,8 @@
+[Aura wiki](../index.md)
+
 # The site
+
+Paths in this guide are relative to `site/` unless they start from the repository root. See the [maintenance guides](../index.md) for task instructions and the [component layout decision](../decisions/component-page.md) for the approved structure.
 
 The gallery and the documents of Aura, built with Astro. Every page is static.
 Run it from the repository root with `npm run dev`.
@@ -48,6 +52,18 @@ one on the page; `node tools/pieces.mjs --check`, one of the gates, fails on it.
 A full-screen specimen can declare its logical size in the component spec's front matter,
 for example `galleryScreen: [360, 640]`. Other specimens use the common frame. A new
 family automatically uses the blue ramp unless it has a custom hue.
+
+The section navigator reads the stops on the page. Link to `#stage`, `#variants`,
+`#variant-<id>`, `#parts`, `#use`, `#avoid` or `#related` where available.
+An exploded model waits until its section approaches the viewport.
+
+**Inspect anatomy** shows the components in the current variant. The stage
+matches the spec's direct component dependencies against Flutter widgets inside
+the specimen. The surrounding scene and hidden widgets are excluded. A new
+public widget following the `AuraExampleName` and `example_name.dart` convention
+is picked up by `node tools/specimens.mjs`. Rebuild with `npm run gallery` after
+changing the generated Dart index. No screen coordinates are needed. The
+Related section still lists every declared dependency and reverse dependency.
 
 ## Gallery publishing
 
@@ -102,7 +118,7 @@ Both themes follow the same scene order and holds. Draft fades between two stati
 
 Prism is the gallery finish for both presentations. Each subject has two reflected colors and a light direction in `styles/prism.css`. Afterlight rounds the reflection around the rim. Draft cuts the same highlight into shorter, straighter strokes. The gallery keeps the shared chrome kit's lens, contrast protection and solid mode. The moving search tiles stay opaque. Phone frames keep the backdrop behind the live render.
 
-`lib/prism.ts` updates the lighting when the scene changes or crosses the threshold between Signature and the subject. Draft shares its existing animation timing and pause controls with the highlights. No extra render loop or canvas sampling is needed. The [glass study](../studies/glass/README.md) compares the built site with the earlier treatments.
+`lib/prism.ts` updates the lighting when the scene changes or crosses the threshold between Signature and the subject. Draft shares its existing animation timing and pause controls with the highlights. No extra render loop or canvas sampling is needed. The [glass study](../studies/glass.md) compares the built site with the earlier treatments.
 
 The static route `pages/art/[file].ts` builds the drawings and both 2× WebP prints for each result. Only the selected presentation's nearby cards request images. New pages use their summary and automatically trace an available dark Flutter golden. A geometric illustration covers an entry without a golden. Captions, crops and custom emblems are optional overrides. The full description remains searchable. Seven controls use measured variants from `tools/art/geometry/reference`. Run `node tools/art/geometry/capture.mjs` after a gallery build to refresh those references. Check against the visual study when a specimen or reference sheet changes.
 
@@ -114,7 +130,7 @@ Choose a search result to see its drawing settle into the live phone. Afterlight
 
 Use the back arrow, Escape or browser Back to return to the same query, group and tile. Reversing mid-flight follows the same path. The gallery remembers up to 32 recent search positions in the current tab, cleared on reload. Direct links keep their usual starting state. Reduced motion skips the animation.
 
-`lib/continuity.ts` coordinates the existing search dialog, Astro history and Flutter's reported bounds. `lib/flight.js` samples just the selected print and draws on one temporary canvas cropped to the path. Only the last drawing is cached for the return. The [Continuity study](../studies/continuity/README.md) shares that renderer and adds slow motion and replay for review.
+`lib/continuity.ts` coordinates the existing search dialog, Astro history and Flutter's reported bounds. `lib/flight.js` samples just the selected print and draws on one temporary canvas cropped to the path. Only the last drawing is cached for the return. The [Continuity study](../studies/continuity.md) shares that renderer and adds slow motion and replay for review.
 
 Run `node --test tools/continuity.test.mjs` after building the gallery with Flutter. This exercises both presentations, interrupted navigation, keyboard search, mobile layout and reduced motion in Chrome.
 

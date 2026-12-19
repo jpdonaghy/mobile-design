@@ -18,6 +18,7 @@ const flutter = join(root, 'tools/flutter.sh');
 // In order: the cheap ones that catch the most first. The guard is always first.
 const GATES = [
   { name: 'guard', what: 'no origin name anywhere', run: ['node', 'tools/guard.mjs'] },
+  { name: 'wiki', what: 'wiki links, source catalog and maintenance log', run: ['node', 'tools/wiki.mjs', '--check'] },
   { name: 'tokens', what: 'token files match the foundation specs', run: ['node', 'tools/tokens.mjs', '--check'] },
   { name: 'icons', what: 'the icon enum matches the iconography spec', run: ['node', 'tools/icons.mjs', '--check'] },
   { name: 'exports', what: "the package's export list is current", run: ['node', 'tools/exports.mjs', '--check'] },
@@ -33,6 +34,7 @@ const GATES = [
   { name: 'site', what: 'astro check', run: ['npx', 'astro', 'check'] },
   { name: 'chrome', what: "the chrome kit's script tests", run: ['npm', 'test', '--silent'] },
   { name: 'build', what: 'astro build', run: ['npx', 'astro', 'build'], slow: true },
+  { name: 'layout', what: 'built component sections, navigation and variant links', run: ['node', 'tools/component-layout.mjs'], slow: true },
 ];
 
 const args = process.argv.slice(2);
