@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-chrome-theme="dark" data-presentation="afterlight" data-view="compare">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Prism · Aura</title>
+  <link rel="icon" href="data:,">
+  <!--kit-->
+  <link rel="stylesheet" href="/study.css">
+  <link rel="stylesheet" href="/material.css">
+  <script type="module" src="/study.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="left" d="m14.5 5-7 7 7 7"/>
+      <path id="enter" d="M5 19 19 5M6 5h13v13"/>
+      <path id="expand" d="M14.5 4H20v5.5M9.5 20H4v-5.5M20 4l-6.5 6.5M4 20l6.5-6.5"/>
+      <g id="reset"><circle cx="12" cy="12" r="7.2"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></g>
+      <g id="difference"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/></g>
+      <path id="drop" d="m6 9 6 6 6-6"/>
+    </defs>
+  </svg>
+  <header>
+    <h1><span class="fan"><!--mark--></span>Aura <i></i><span>Prism</span></h1>
+    <nav class="pair" aria-label="Study view">
+      <button data-mode="compare" aria-pressed="true">Compare</button>
+      <button data-mode="live" aria-pressed="false">In Aura</button>
+    </nav>
+    <div class="pair themes" role="group" aria-label="Presentation">
+      <button data-theme-choice="afterlight" aria-pressed="true">
+        <svg class="symbol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="8" stroke-width="2.8" stroke-dasharray=".02 4.17"/></svg>Afterlight
+      </button>
+      <button data-theme-choice="draft" aria-pressed="false">
+        <svg class="symbol" viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.3"/><path d="M11 8 5 20M13 8l6 12M5 12Q12 19 19 12M12 1.5v2"/></svg>Draft
+      </button>
+    </div>
+  </header>
+  <main>
+    <section class="tools" aria-label="Preview settings">
+      <div class="subject">
+        <label class="pick">
+          <span id="subject-name">Moon Jelly</span>
+          <svg class="symbol" viewBox="0 0 24 24"><use href="#drop"/></svg>
+          <select id="scene" aria-label="Artwork"></select>
+        </label>
+        <div class="arrows">
+          <button data-step="-1" aria-label="Previous artwork"><svg class="symbol" viewBox="0 0 24 24"><use href="#left"/></svg></button>
+          <button data-step="1" aria-label="Next artwork"><svg class="symbol right" viewBox="0 0 24 24"><use href="#left"/></svg></button>
+          <button id="cycle" aria-label="Play Signature transitions" title="Play Signature transitions" aria-pressed="false">
+            <svg class="symbol" viewBox="0 0 24 24"><path d="M8 5.5v13L19 12Z" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="live-only finishes pair" role="group" aria-label="Glass finish"></div>
+      <label class="live-only pick surface">
+        <span id="page-name">Home</span>
+        <svg class="symbol" viewBox="0 0 24 24"><use href="#drop"/></svg>
+        <select id="page" aria-label="Gallery page">
+          <option value="home">Home</option><option value="search">Search results</option>
+          <option value="time-off">Time Off art</option><option value="switch">Switch</option><option value="button">Button</option>
+        </select>
+      </label>
+      <button class="baseline" aria-pressed="false" title="Toggle the glass used before Prism, or hold Space to compare">
+        <svg class="symbol" viewBox="0 0 24 24"><use href="#difference"/></svg><span>Pre-Prism</span><kbd>Space</kbd>
+      </button>
+    </section>
+    <div id="compare">
+      <section class="panes" aria-label="Glass finishes"></section>
+      <p class="hint"><svg class="symbol" viewBox="0 0 24 24"><path d="M12 3v18m-4-14 4-4 4 4M8 17l4 4 4-4"/></svg>Drag either search bar to move both. <span>Hover or press to see the light change.</span></p>
+      <p class="hint original-hint" hidden>Both panes are showing the glass used before Prism.</p>
+    </div>
+    <div id="gallery" class="live-only"></div>
+  </main>
+  <template id="pane">
+    <article>
+      <div class="window">
+        <div class="paper"><img alt="" draggable="false"></div>
+        <div class="top">
+          <button class="gc-wordmark glass glass--capsule" data-home>
+            <span class="gc-wordmark__mark"><!--mark--></span><span class="gc-wordmark__title">Aura</span>
+          </button>
+          <button class="gc-toggle glass glass--capsule" data-open>
+            <svg class="symbol" viewBox="0 0 24 24"><use href="#expand"/></svg>
+          </button>
+        </div>
+        <button class="gc-search-trigger glass glass--capsule gc-search-trigger--lg" data-search><!--search--></button>
+        <div class="mini-dock glass glass--capsule" role="group" aria-label="Artwork controls">
+          <button data-step="-1" aria-label="Previous artwork" title="Previous artwork"><svg class="symbol" viewBox="0 0 24 24"><use href="#left"/></svg></button>
+          <button data-reset aria-label="Center the search bars" title="Center the search bars"><svg class="symbol" viewBox="0 0 24 24"><use href="#reset"/></svg></button>
+          <button data-step="1" aria-label="Next artwork" title="Next artwork"><svg class="symbol right" viewBox="0 0 24 24"><use href="#left"/></svg></button>
+        </div>
+      </div>
+      <button class="caption" data-open>
+        <span class="name"></span>
+        <span class="description"></span>
+        <span class="go"><svg class="symbol" viewBox="0 0 24 24"><use href="#enter"/></svg></span>
+      </button>
+    </article>
+  </template>
+</body>
+</html>

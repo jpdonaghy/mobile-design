@@ -1,5 +1,6 @@
 ---
 id: date-picker
+galleryScreen: [360, 720]
 kind: component
 family: calendars-and-time
 name: "AuraDatePicker"

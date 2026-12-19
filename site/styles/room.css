@@ -299,26 +299,30 @@
 @media (max-width: 52em) {
   .room-stage {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: 20px;
     min-block-size: 0;
+    padding-block-start: calc(var(--chrome-masthead-h) + 12px);
     padding-block-end: 0;
   }
 
   /* One column: the phone first, narrower than the window, with its states under it, and the
      words after. */
   .room-phone {
-    /* Under the phone: the states, in a row. With the phone they stand clear of the dock when
-       the page opens, on a short window too. */
-    --room-under: calc(var(--room-control-h) + var(--chrome-space-3));
+    /* Keep space for the name and any state controls above the dock. */
+    --room-under: 0px;
     --reel-well-h: min(
       58svh,
-      100svh - var(--chrome-masthead-h) - 24px - 90px - var(--room-under) - var(--room-dock-band),
+      max(220px, 100svh - var(--chrome-masthead-h) - 12px - var(--reel-words) - 36px - var(--room-under) - var(--room-dock-band)),
       (72vw - 2 * var(--reel-bezel)) / var(--reel-screen),
       var(--reel-screen-h)
     );
     order: -1;
     display: grid;
     gap: var(--chrome-space-3);
+  }
+
+  .room-phone:has(.room-phone__side) {
+    --room-under: calc(var(--room-control-h) + var(--chrome-space-3));
   }
 
   /* The controls may be wider than the phone: they take the stage's width, centred on it. */
@@ -355,6 +359,30 @@
 
   .room-words {
     padding-block-start: 0;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Land the name directly beneath the phone, clear of the floating dock. */
+  .room-words__name {
+    order: -1;
+    margin: 0;
+    font-size: clamp(27px, 8.6vw, 46px);
+  }
+
+  .room-words__head {
+    margin-block-start: 16px;
+  }
+
+  .room-words__pager {
+    inline-size: 100%;
+  }
+}
+
+@media (max-width: 52em) and (orientation: portrait) {
+  /* The status travels with the description below the first screen. */
+  .room-words__head {
+    margin-block-start: max(calc(var(--room-dock-band) + var(--chrome-space-8)), 16svh);
   }
 }
 

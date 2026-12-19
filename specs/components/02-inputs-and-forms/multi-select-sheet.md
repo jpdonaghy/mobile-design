@@ -1,5 +1,6 @@
 ---
 id: multi-select-sheet
+galleryScreen: [360, 720]
 kind: component
 family: inputs-and-forms
 name: "AuraMultiSelectSheet"

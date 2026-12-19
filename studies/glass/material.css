@@ -1,0 +1,78 @@
+/* A palette per scene. Neither plate needs to sample live canvas pixels. */
+:root { --bounce: #91bbff; --return: #baa8ff; }
+:root[data-scene="moon-jelly"]      { --bounce: #72cdff; --return: #b49aff; }
+:root[data-scene="event-horizon"]   { --bounce: #ffc276; --return: #fa846a; }
+:root[data-scene="northern-lights"] { --bounce: #61efc3; --return: #8f9dff; }
+:root[data-scene="totality"]        { --bounce: #e4eeff; --return: #aebfe7; }
+:root[data-scene="passage"]         { --bounce: #ffe3ad; --return: #a9bcff; }
+:root[data-scene="willow"]          { --bounce: #c8e396; --return: #74cec7; }
+:root[data-scene="shorebreak"]      { --bounce: #72f3ef; --return: #679aff; }
+:root[data-scene="wish"]            { --bounce: #ffdc91; --return: #ffacb9; }
+
+/* Retain the first Prism for a matched comparison. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  @supports (backdrop-filter: blur(1px)) {
+    [data-finish="first"] {
+      --key: color-mix(in srgb, var(--bounce) 48%, white);
+      --wash:
+        radial-gradient(ellipse 65% 110% at 15% -7%, color-mix(in srgb, var(--bounce) 22%, transparent), transparent 85%),
+        radial-gradient(ellipse 55% 92% at 104% 112%, color-mix(in srgb, var(--return) 19%, transparent), transparent),
+        linear-gradient(167deg, #718eb120, #0c162629 55%, #26365826);
+      --rim: color-mix(in srgb, var(--key) 33%, transparent);
+      --lip: #ffffff25;
+      --base: color-mix(in srgb, var(--return) 15%, transparent);
+      --flare: 88%;
+      --glint: 64%;
+      --lift: 7px;
+      --spread: 16px;
+      --shade: #02051691;
+    }
+    :root[data-presentation="draft"] [data-finish="first"],
+    :root[data-presentation="draft"][data-finish="first"] {
+      --bounce: #a2caff;
+      --return: #cfddf5;
+      --wash: linear-gradient(153deg, #a7d8ff32, #84b4e510 40%, #0e22363d 40.5%, #aac4ef1c);
+      --rim: #b4d7ff68;
+    }
+    :root:not([data-glass="solid"],[data-original]) [data-finish="first"] .glass,
+    :root[data-finish="first"]:not([data-glass="solid"],[data-original]) .glass {
+      &:is(.gc-search-trigger, .gc-wordmark, .gc-toggle, .gc-field__bar, .gc-field__group,
+          .presentation-picker, .mini-dock, .dock, .reel-phone, .ft-phone,
+          .gc-pager__step):not([data-glass-scheme="light"], [data-glass-scheme="light"] *) {
+        --fire: color-mix(in srgb, var(--key) var(--flare), transparent);
+        --echo: color-mix(in srgb, var(--return) var(--glint), transparent);
+        --hair: var(--glass-hairline);
+        --ridge: linear-gradient(96deg, transparent 1%, var(--fire) 17%, transparent 71%, var(--echo) 91%, transparent);
+        --foot: linear-gradient(96deg, transparent 19%, var(--echo) 73%, transparent 99%);
+        --glass-fill:
+          var(--ridge) top center / 100% var(--hair) no-repeat,
+          var(--foot) bottom center / 100% var(--hair) no-repeat,
+          var(--wash);
+        --glass-ink-faint: #f2f6ffda;
+        --glass-rims:
+          inset 0 0 0 var(--hair) var(--rim),
+          inset 0 var(--hair) 0 var(--lip),
+          inset 0 calc(-1 * var(--hair)) 0 var(--base);
+        --glass-shadows: 0 1px 2px #03061752, 0 var(--lift) var(--spread) -5px var(--shade);
+        &:is([data-presentation="draft"] *) {
+          --ridge: linear-gradient(90deg, transparent 4%, var(--fire) 6% 29%, transparent 33% 75%, var(--echo) 85%, transparent 98%);
+          --foot: linear-gradient(90deg, transparent 15%, var(--echo) 63% 85%, transparent 92%);
+          --shade: #040a204a;
+          --spread: 9px;
+          --lift: 5px;
+        }
+        &:is(a,button):is(:hover,:focus-visible), &:is(.mini-dock,.dock):hover {
+          --lip: #f4faff47;
+          --rim: color-mix(in srgb, var(--key) 40%, transparent);
+          --flare: 100%;
+        }
+        &:is(a,button):active, &:is(.mini-dock,.dock):active {
+          --glass-shadows: 0 1px 2px #05071d4a, inset 0 2px 6px #080b2066;
+          --flare: 28%;
+          --lip: #ffffff0a;
+        }
+        &:is(.reel-phone,.ft-phone) { --spread: 30px; --lift: 12px; }
+      }
+    }
+  }
+}

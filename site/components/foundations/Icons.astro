@@ -1,0 +1,37 @@
+---
+import icons from '../../lib/icons.g.json';
+import { asset } from '../../lib/paths.ts';
+interface Props { id: string }
+const initial = icons.findIndex(i => i.name === 'home');
+const font = asset('flutter/assets/fonts/MaterialIcons-Regular.otf');
+---
+<style is:inline set:html={`@font-face{font-family:AuraGlyphs;src:url("${font}") format("opentype");font-display:block}`}></style>
+<div class="ex-icons" data-icons>
+  <div class="ex-focus-icon">
+    <div class="ex-grid-glyph">
+      <svg viewBox="0 0 240 240" aria-hidden="true" fill="none" stroke="currentColor">
+        {Array.from({length:25},(_,i)=><path stroke-width=".5" opacity={i%6?'.22':'.6'} d={`M${i*10} 0v240M0 ${i*10}h240`}/>)}
+        <circle cx="120" cy="120" r="100"/><rect x="30" y="30" width="180" height="180" rx="20"/><path stroke-dasharray="3 4" d="M0 0l240 240M0 240 240 0"/>
+      </svg>
+      <div data-large-glyph aria-hidden="true"></div>
+    </div>
+    <div class="ex-glyph-info">
+      <span class="ex-code" data-icon-group></span>
+      <strong data-icon-name aria-live="polite"></strong>
+      <small data-icon-detail></small>
+      <div class="ex-choices" role="group" aria-label="Icon style"><button data-fill="outline" aria-pressed="true">Outline</button><button data-fill="solid" aria-pressed="false">Filled</button></div>
+      <button class="ex-spec" data-copy>Copy name</button>
+    </div>
+  </div>
+  <div class="ex-icon-find">
+    <input aria-label="Find an icon" placeholder="Find an icon" type="search" autocomplete="off"/>
+    <output aria-live="polite">{icons.length} icons</output>
+  </div>
+  <div class="ex-icon-grid" role="group" aria-label="Choose a glyph">
+    {icons.map((icon, i) =>
+      <button title={icon.name} aria-label={icon.name} aria-pressed={i===initial} data-glyph={icon.name} data-group={icon.group} data-filled={icon.filled} data-mirror={icon.mirrors || undefined}>
+        {icon.path ? <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d={icon.path}/></svg> :
+          <i style={icon.turn ? `transform:rotate(${icon.turn}deg)` : undefined} aria-hidden="true">{icon.glyph}</i>}
+      </button>)}
+  </div>
+</div>

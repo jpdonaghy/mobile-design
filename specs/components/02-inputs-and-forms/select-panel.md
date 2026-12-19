@@ -1,5 +1,6 @@
 ---
 id: select-panel
+galleryScreen: [360, 720]
 kind: component
 family: inputs-and-forms
 name: "AuraSelectPanel"

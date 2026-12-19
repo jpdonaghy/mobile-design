@@ -337,18 +337,29 @@ function generate() {
     tracers.join('\n\n'),
     '',
   ].join('\n');
-  return { text, count: rows.length, disagreements, version };
+  const catalog = rows.map(({name, group, mirrors, solid, outline}) => {
+    const [key, angle] = outline.split(' rotated ');
+    const point = glyphs.get(key)?.codePoint;
+    return {name, group, mirrors, path: VENDORED[name]?.d, turn: angle ? parseInt(angle) : undefined,
+      glyph: point ? String.fromCodePoint(Number(point)) : undefined,
+      filled: solid ? String.fromCodePoint(Number(glyphs.get(solid).codePoint)) : undefined};
+  });
+  return { text, count: rows.length, disagreements, version, catalog };
 }
 
-const { text, count, disagreements, version } = generate();
+const { text, count, disagreements, version, catalog } = generate();
+const web = join(root, 'site/lib/icons.g.json');
+const json = JSON.stringify(catalog, null, 2) + '\n';
 const target = join(root, OUT);
 if (process.argv.includes('--check')) {
+  if (!existsSync(web) || readFileSync(web, 'utf8') !== json) fail('Gallery icons are stale. Run node tools/icons.mjs');
   if (!existsSync(target) || readFileSync(target, 'utf8') !== text) {
     fail(`${relative(root, target)} is stale; run \`node tools/icons.mjs\``);
   }
   console.log(`icons: up to date, ${count} names`);
 } else {
   writeFileSync(target, text);
+  writeFileSync(web, json);
   console.log(`icons: ${count} names written to ${OUT} (Flutter ${version})`);
   if (disagreements.length) {
     console.log(`icons: mirroring follows the table; the SDK's own direction flag differs for ${disagreements.length}:`);

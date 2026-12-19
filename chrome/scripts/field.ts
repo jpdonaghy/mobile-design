@@ -822,12 +822,88 @@ function coverTriggers(f: Field): void {
   }
 }
 
-export function openField(source?: HTMLElement | null): void {
+/** A visit can remember a position without keeping any nodes from the old page.
+ * Anchor to the chosen tile, since resizing can change how many rows fit. */
+export interface FieldPosition {
+  href: string;
+  text: string;
+  group: string;
+  center: number;
+  walking: boolean;
+  lead: boolean;
+  caret: [number, number];
+}
+
+export function fieldPosition(href: string): FieldPosition | undefined {
+  const f = field;
+  if (!f || state !== 'open') return;
+  const card = f.cards.find(el => el.getAttribute('href') === href);
+  if (!card || card.hidden || card.hasAttribute('data-leaving')) return;
+  hold(f);
+  const box = card.getBoundingClientRect();
+  const center = (box.left + box.width / 2) / innerWidth;
+  return {
+    href, text: f.input.value, group,
+    center: onScreen(card) ? center : 0.5,
+    walking, lead: !!opener && large(opener),
+    caret: [f.input.selectionStart ?? 0, f.input.selectionEnd ?? 0],
+  };
+}
+
+/** Lay out a remembered field. The host can display it inert for an animation
+ * before opening the actual modal, without taking focus or starting the drift. */
+export function placeField(position: FieldPosition): HTMLElement | undefined {
+  const f = field;
+  if (!f) return;
+  const index = f.cards.findIndex(el => el.getAttribute('href') === position.href);
+  const card = f.cards[index];
+  if (!card) return;
+  f.input.value = position.text;
+  query = position.text.trim();
+  setGroup(f, position.group);
+  f.track.style.removeProperty('--chrome-field-x');
+  apply(f, false);
+  if (card.hidden) return;
+  const b = card.getBoundingClientRect();
+  nudge(f, innerWidth * position.center - b.left - b.width / 2);
+  setActive(f, index);
+  walking = position.walking;
+  f.input.setSelectionRange(...position.caret);
+  return card;
+}
+
+/** The persistent search dialog only needs its card DOM after the first opening. */
+function materialize(f: Field): void {
+  if (f.cards.length) return;
+  const template = f.track.querySelector<HTMLTemplateElement>('[data-field-tile]');
+  if (!template) return;
+  const batch = document.createDocumentFragment();
+  for (const [i, item] of f.items.entries()) {
+    const el = template.content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
+    el.id = 'gc-field-' + i;
+    el.dataset.index = String(i);
+    if (item.href) el.setAttribute('href', item.href);
+    else { el.removeAttribute('href'); el.setAttribute('aria-disabled', 'true'); }
+    el.classList.replace('gc-tile--1x1', 'gc-tile--' + (item.size ?? '1x1'));
+    el.querySelector<HTMLElement>('[data-tile-host]')!.dataset.item = item.name;
+    el.querySelector('[data-tile-label]')!.textContent = item.name;
+    el.querySelector('.gc-tile__note')!.textContent = item.note ?? item.summary;
+    f.cards.push(el);
+    batch.append(el);
+    f.watcher.observe(el);
+  }
+  f.track.append(batch);
+  f.dialog.dispatchEvent(new CustomEvent('field:cards', { bubbles: true }));
+}
+
+export function openField(source?: HTMLElement | null, position?: FieldPosition): void {
   const f = field;
   if (!f || state !== 'closed') return;
+  materialize(f);
   clearTimeout(shut);
   // A keyboard shortcut opens it from the first trigger on screen.
-  opener = source ?? triggers().find((trigger) => onScreen(trigger) && !stoodDown(trigger)) ?? null;
+  const saved = position && triggers().find(trigger => large(trigger) === position.lead && onScreen(trigger));
+  opener = source ?? saved ?? triggers().find((trigger) => onScreen(trigger) && !stoodDown(trigger)) ?? null;
   const from = opener && onScreen(opener) ? opener : null;
   // The field opens out of its trigger, so it is the same glass: light or dark as the
   // trigger is now, and it stays that way while it is open. The cards are solid, on the
@@ -849,16 +925,19 @@ export function openField(source?: HTMLElement | null): void {
   typing = 0;
   f.dialog.showModal();
   state = 'open';
-  f.track.style.removeProperty('--chrome-field-x');
-  apply(f, false);
+  if (!position || !placeField(position)) {
+    f.track.style.removeProperty('--chrome-field-x');
+    apply(f, false);
+  }
   for (const trigger of triggers()) trigger.setAttribute('aria-expanded', 'true');
   f.input.focus({ preventScroll: true });
 
   // Flush, so the veil has a starting point to fade from.
   void f.dialog.offsetWidth;
   f.dialog.dataset.state = 'open';
-  if (calm() || transitionRunning()) {
+  if (position || calm() || transitionRunning()) {
     coverTriggers(f);
+    if (position && !query) resume = window.setTimeout(() => startDrift(f), REST);
     return;
   }
 
@@ -970,6 +1049,8 @@ function go(card: HTMLElement | undefined): void {
 function unmount(): void {
   if (!field) return;
   finishClose(false);
+  // A persisted field must not adopt a group's placeholder as its default.
+  field.input.placeholder = field.placeholder;
   field.watcher.disconnect();
   field.abort.abort();
   field = undefined;
@@ -1012,7 +1093,8 @@ function mount(): void {
     },
     { signal },
   );
-  dialog.addEventListener('close', () => finishClose(true), { signal });
+  // A persisted dialog may have reopened before its old close event arrives.
+  dialog.addEventListener('close', () => { if (!dialog.open) finishClose(true); }, { signal });
   dialog.addEventListener(
     'click',
     (event) => {

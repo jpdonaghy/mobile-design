@@ -1,611 +1,175 @@
-/*
- * The Type page. Literal sizes are fine here; colours come from --chrome-* (the page) or
- * --aura-* (the system's own). Everything that moves uses --foundation-dur and
- * --foundation-ease, from foundation.css.
- */
-
-/* A style's numbers, from its .type-r-<id> class (written by the page from the tokens), in
-   the system's own face. The gallery's own words stay in --chrome-font. */
+/* Use the gallery face for controls, the current Aura face for every specimen. */
 .type-set {
-  font-family: var(--aura-type-family);
-  font-size: var(--r-size);
-  font-weight: var(--r-weight);
-  line-height: var(--r-line);
-  letter-spacing: var(--r-track);
-  font-variant-numeric: lining-nums proportional-nums;
-}
-
-/* ------------------------------------------------------------------- stage */
-
-/*
- * The stage's numbers are the role's, written by lib/type.ts on room:act:
- *   --type-scale   its size over the largest role's     --type-size, --type-line   its own
- *   --type-weight  its weight                           --type-track               its tracking
- */
-/* The stage is one column, the full width between the page's gutters. */
-.demo-stage.type-stage--full {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* In redlines the loupe takes the same place, at the same width. */
-.type-stage--full .gc-loupe {
-  --chrome-loupe-w: 100%;
-}
-
-.type-words {
-  container-type: inline-size;
-  /* Display's size, as large as the column allows, every role in true proportion to it. The
-     widest name at its share of this is "Headline small" (24/40 of it): 3.914 times it in
-     Figtree, so at 23.5cqi it fills 92% of the column. On a short, wide window the second term
-     keeps the pager on the first screen (the ladder is 1.04 of this tall). Read by
-     .type-ladder, inside, so cqi is this block's width. */
-  --type-top: min(23.5cqi, max(48px, (100vh - 380px) * 0.96));
-}
-
-/* As tall as the largest role's capitals, with room under them for its descenders (0.215em
-   in Figtree). Every role stands on its baseline, so the caption and the pager never move. */
-.type-ladder {
-  position: relative;
-  /* The system's face: the name, its letters and the probe that measures it. */
-  font-family: var(--aura-type-family);
-  /* Air under the heading that grows with the name, and holds the name's hit area. */
-  margin-block-start: 0.1em;
-  font-size: var(--type-top);
-  block-size: 1cap;
-  padding-block-end: 0.24em;
-}
-
-.type-ladder__role {
-  position: absolute;
-  inset-inline-start: 0;
-  /* Padded so the smallest name is still easy to take: a little above, short of the heading,
-     and more below. The padding is taken off the offset, so the baseline stays put. */
-  inset-block-end: calc(var(--type-top) * 0.24 - 0.25em);
-  margin: 0;
-  padding-block: 0.08em 0.25em;
-  font-size: calc(var(--type-top) * var(--type-scale));
-  font-weight: var(--type-weight);
-  line-height: 1;
-  letter-spacing: var(--type-track);
-  white-space: nowrap;
-  text-box: trim-both cap alphabetic;
-  /* The hand can take it and walk the scale (lib/type.ts). */
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  /* Only the size travels. The name, its weight and its tracking change at once, together. */
-  transition: font-size var(--foundation-dur) var(--foundation-ease);
-}
-
-/* While it is held, the size is the hand's. */
-.type-stage[data-type-held] .type-ladder__role {
-  cursor: grabbing;
-  transition: none;
-}
-
-/* Measures a name at 100px, unseen, so the hand never pushes one past the column. */
-.type-ladder__probe {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  font-size: 100px;
-  line-height: 1;
-  white-space: nowrap;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* The name waits, unseen, until its letters are ready to rise. Without script, or with
-   motion reduced, it is simply there. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .type-stage[data-type-still] .type-ladder__role {
-    visibility: hidden;
-  }
-}
-
-.type-words__caption {
-  display: grid;
-}
-
-.type-words__caption > * {
-  grid-area: 1 / 1;
-}
-
-.type-words__caption > [data-type-ghost] {
-  visibility: hidden;
-}
-
-/* The loupe's lists, one a role, lie in one place too: one with longer tokens, which wrap
-   in a narrow loupe, would otherwise make it taller and move the pager. */
-.type-stage .gc-loupe__specs {
-  display: grid;
-}
-
-.type-stage .gc-loupe__specs > .gc-spec {
-  grid-area: 1 / 1;
-}
-
-.type-stage .gc-loupe__specs > .gc-spec[hidden] {
-  display: grid;
-  visibility: hidden;
-}
-
-/* The loupe has five rows of numbers to the room's four. */
-@media (min-width: 52.01em) {
-  .type-stage .gc-loupe {
-    --chrome-loupe-stage-h: clamp(176px, 100vh - 432px, 325px);
-  }
-}
-
-/* Nothing travels until the page is drawn, so a page opened on its tenth role opens there. */
-.type-stage[data-type-still] :is(.type-ladder__role, .type-loupe__figure) {
-  transition: none;
-}
-
-/*
- * Letters that rise into place (lib/type.ts splits a word into these). Each letter has a box
- * as wide as its advance in the plain word, so the boxes lie where the plain letters lie. The
- * box is trimmed to the capitals and the baseline and clipped a little under it, below the
- * descenders; the letter starts under that edge and rises.
- */
-.type-rise-word {
-  white-space: nowrap;
-}
-
-.type-rise {
-  display: inline-block;
-  text-box: trim-both cap alphabetic;
-  clip-path: inset(-0.6em -0.6em -0.3em -0.6em);
-}
-
-.type-rise__in {
-  display: inline-block;
-  animation: type-rise var(--chrome-dur-medium) var(--chrome-ease-emph) var(--rise-delay, 0ms) both;
-}
-
-/* Laid out and waiting below the fold: the letters hold under their edge until it is seen. */
-[data-type-wait] .type-rise__in {
-  animation-play-state: paused;
-}
-
-@keyframes type-rise {
-  from {
-    translate: 0 1.2em;
-  }
-}
-
-/* ------------------------------------------------------------------- loupe */
-
-/* One line of the role, enlarged: its line box between two hairlines, its baseline a third,
-   and the size and the line height measured beside it. lib/type.ts sets --zoom, the largest
-   whole number up to 8 at which the line fits the loupe; 3, or 2 on a narrow loupe, without
-   script. */
-.type-loupe {
-  container-type: inline-size;
-  display: grid;
-  align-content: center;
-}
-
-.type-loupe__figure {
-  --zoom: 3;
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 14px;
-  color: var(--chrome-ink);
-  font-family: var(--aura-type-family);
-  font-size: calc(var(--type-size) * var(--zoom));
-  font-weight: var(--type-weight);
-  line-height: calc(var(--type-line) * var(--zoom));
-  letter-spacing: var(--type-track);
-  transition:
-    font-size var(--foundation-dur) var(--foundation-ease),
-    line-height var(--foundation-dur) var(--foundation-ease),
-    letter-spacing var(--foundation-dur) var(--foundation-ease);
-}
-
-/* Two times on a narrow loupe, so the largest role still fits. */
-@container (max-width: 400px) {
-  .type-loupe__figure {
-    --zoom: 2;
-  }
-}
-
-/* The line box: its top and its bottom, across the well. */
-.type-loupe__figure::before,
-.type-loupe__figure::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  border-block-start: 1px dashed color-mix(in srgb, var(--chrome-alert) 70%, transparent);
-}
-
-.type-loupe__figure::before {
-  inset-block-start: 0;
-}
-
-.type-loupe__figure::after {
-  inset-block-end: 0;
-}
-
-/* The baseline. An empty item sits with its bottom on the text's baseline; the line it draws
-   takes its height from there and its width from the figure. */
-.type-loupe__baseline {
-  align-self: baseline;
-  inline-size: 0;
-  block-size: 0;
-  margin-inline-start: -14px;
-}
-
-.type-loupe__baseline::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  border-block-start: 1px solid var(--chrome-alert);
-}
-
-/* A measurement: a line with a tick at each end, and its number beside it. */
-.type-loupe__dim {
-  position: relative;
-  flex: none;
-  box-sizing: border-box;
-  inline-size: 9px;
-  border-block: 1px solid var(--chrome-alert);
-}
-
-.type-loupe__dim::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 4px;
-  inline-size: 1px;
-  background: var(--chrome-alert);
-}
-
-.type-loupe__dim--line {
-  align-self: stretch;
-}
-
-.type-loupe__dim--size {
-  align-self: center;
-  block-size: 1em;
-}
-
-.type-loupe__dim > span {
-  position: absolute;
-  inset-block-start: 50%;
-  translate: 0 -50%;
-  color: var(--chrome-alert);
-  font: 600 var(--chrome-text-xs) / 1 var(--chrome-font);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-.type-loupe__dim--size > span {
-  inset-inline-end: calc(100% + 6px);
-}
-
-.type-loupe__dim--line > span {
-  inset-inline-start: calc(100% + 6px);
-}
-
-.type-loupe__text {
-  white-space: nowrap;
-}
-
-/* --------------------------------------------------------------- the tiles */
-
-/* What every tile's well holds: the card's inset on every side, and the render in the middle. */
-.type-well {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  display: grid;
-  place-content: center;
-  padding: var(--chrome-card-inset);
-  color: var(--chrome-ink);
-}
-
-/* A tile that answers the pointer can be reached from the keyboard too. */
-.type-tile:focus-visible {
-  outline: var(--chrome-focus-w) solid var(--chrome-accent);
-  outline-offset: var(--chrome-focus-gap);
-}
-
-/* The scale: one word at each size, on one start edge, its size beside it. */
-.type-scale {
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  column-gap: 20px;
-  row-gap: 18px;
-}
-
-.type-scale__step {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-}
-
-.type-scale__size {
-  justify-self: end;
-  color: var(--chrome-ink-2);
-  font: 400 12px / 16px var(--chrome-font);
-  font-variant-numeric: tabular-nums;
-}
-
-.type-scale__word {
-  font-weight: 700;
-}
-
-/* Three weights: the same two letters, side by side. */
-.type-weights {
-  grid-auto-flow: column;
-  align-items: baseline;
-  gap: 18px;
-}
-
-.type-weights__aa {
-  font: var(--r-weight) 40px / 44px var(--aura-type-family);
-}
-
-/* Tracking: the display word tightens to its own tracking while the pointer is on it, and
-   once by itself, the first time the tile is seen (data-type-breath, for one transition). */
-.type-well .type-tracking__word {
-  --r-track: 0em;
-  transition: letter-spacing var(--foundation-dur) var(--foundation-ease);
-}
-
-.type-tracking:is(:hover, :focus-visible, [data-type-breath]) .type-well .type-tracking__word {
-  --r-track: var(--aura-type-display-tracking, -0.02em);
-}
-
-/* Figures: the same amount twice. The hairline at each end shows which one jitters. */
-.type-figures {
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  justify-content: center;
-  gap: 18px 20px;
-}
-
-.type-figures__name {
-  justify-self: end;
-  color: var(--chrome-ink-2);
-  font: 400 12px / 16px var(--chrome-font);
-}
-
-.type-figures__amount {
-  justify-self: start;
-  white-space: nowrap;
-}
-
-.type-figures__amount::after {
-  content: '';
-  display: inline-block;
-  inline-size: 1px;
-  block-size: 1em;
-  margin-inline-start: 6px;
-  vertical-align: -0.12em;
-  background: var(--chrome-alert);
-}
-
-/* Text size: a row in the system's roles, and the reader's setting under it. */
-.type-textsize {
-  --type-text-scale: 1;
-  grid-template-rows: minmax(0, 1fr) auto;
-  place-content: stretch;
-  gap: 16px;
-}
-
-.type-textsize__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  align-self: center;
-  column-gap: 16px;
-}
-
-.type-textsize__row .type-set {
-  font-size: calc(var(--r-size) * var(--type-text-scale));
-  line-height: calc(var(--r-line) * var(--type-text-scale));
-}
-
-.type-textsize__lines {
-  display: grid;
-  min-inline-size: 0;
-}
-
-.type-textsize__sub {
-  color: var(--chrome-ink-2);
-}
-
-/* At one and a half times and up, the value goes under the words, as the spec has rows do. */
-.type-textsize__row[data-stacked] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.type-textsize__control {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.type-range {
-  flex: 1;
-  min-inline-size: 0;
-  margin: 0;
-  accent-color: var(--chrome-ink);
-}
-
-.type-range:focus-visible {
-  outline: var(--chrome-focus-w) solid var(--chrome-accent);
-  outline-offset: var(--chrome-focus-gap);
-}
-
-.type-textsize__out {
-  min-inline-size: 4ch;
-  text-align: end;
-  color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
-}
-
-/* As written: a kicker and a badge, in the case their strings have. */
-.type-written {
-  justify-items: start;
-  gap: 12px;
-}
-
-.type-written__kicker {
-  color: var(--chrome-ink-2);
-}
-
-.type-written__badge {
-  padding: 2px 8px;
-  border-radius: var(--chrome-radius-pill);
-  background: var(--aura-info-soft);
-  color: var(--aura-info-color);
-}
-
-/* Try it: the reader's words, drawn in the role they pick. */
-.type-try {
-  grid-template-rows: minmax(0, 1fr) auto;
-  place-content: stretch;
-  gap: 16px;
-}
-
-/* One line of words, wrapped where the well ends: as tall as what is in it. */
-.type-try__field {
-  align-self: center;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-inline-size: 0;
-  max-block-size: 100%;
-  field-sizing: content;
-  resize: none;
-  overflow-y: auto;
-  margin: 0;
-  padding: 0 0 10px;
-  border: 0;
-  border-block-end: 1px solid var(--chrome-line-strong);
-  border-radius: 0;
-  background: none;
-  color: var(--chrome-ink);
-  caret-color: var(--chrome-accent);
-  outline: 0;
-  transition:
-    font-size var(--foundation-dur) var(--foundation-ease),
-    line-height var(--foundation-dur) var(--foundation-ease),
-    letter-spacing var(--foundation-dur) var(--foundation-ease),
-    border-color var(--foundation-dur) var(--foundation-ease);
-}
-
-.type-try__field:focus-visible {
-  border-block-end-color: var(--chrome-accent);
-}
-
-.type-try__roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* A flat chip: a hairline, and the ink fills it when it is on. Its weight never changes. */
-.type-chip {
-  box-sizing: border-box;
-  block-size: 30px;
-  margin: 0;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--chrome-radius-pill);
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--chrome-line-strong);
-  color: var(--chrome-ink);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
-  cursor: pointer;
-  transition:
-    background-color var(--foundation-dur) var(--foundation-ease),
-    color var(--foundation-dur) var(--foundation-ease),
-    box-shadow var(--foundation-dur) var(--foundation-ease);
-}
-
-.type-chip[aria-pressed='true'] {
-  background: var(--chrome-ink);
-  box-shadow: inset 0 0 0 1px var(--chrome-ink);
-  color: var(--chrome-surface-raised);
-}
-
-.type-chip:focus-visible {
-  outline: var(--chrome-focus-w) solid var(--chrome-accent);
-  outline-offset: var(--chrome-focus-gap);
-}
-
-/* Slots: each name in its own style, in rows of the ones that share a geometry. */
-.type-slots {
-  grid-template-columns: auto minmax(0, auto);
-  align-items: baseline;
-  column-gap: 20px;
-  row-gap: 10px;
-}
-
-.type-slots__group {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-}
-
-.type-slots__geometry {
-  justify-self: end;
-  color: var(--chrome-ink-2);
-  font: 400 12px / 16px var(--chrome-font);
-  white-space: nowrap;
-}
-
-.type-slots__names {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 18px;
-}
-
-/* On a phone the grid is one column: the setting needs the height of two rows, the slots
-   three, and each amount goes under its name. */
-@container (max-width: 26em) {
-  .type-grow {
-    grid-row: span 2;
-  }
-
-  .type-tall {
-    grid-row: span 3;
-  }
-
-  .type-figures {
-    grid-template-columns: auto;
-    gap: 6px;
-  }
-
-  .type-figures__name {
-    justify-self: start;
-  }
-
-  .type-figures__amount + .type-figures__name {
-    margin-block-start: 14px;
-  }
-}
-
-/* ----------------------------------------------------------- reduced motion */
-
-/* With motion reduced the page is still: sizes change at once and no letter rises. */
-@media (prefers-reduced-motion: reduce) {
-  .type-ladder__role,
-  .type-loupe__figure,
-  .type-well .type-tracking__word,
-  .type-try__field {
-    transition: none;
-  }
-
-  .type-rise__in {
-    animation: none;
-  }
+  font-family:var(--aura-type-family);
+  font-size:calc(var(--r-size) * var(--text-scale, 1));
+  line-height:calc(var(--r-line) * var(--text-scale, 1));
+  font-weight:var(--r-weight);
+  letter-spacing:var(--r-track);
+  font-variant-numeric:lining-nums proportional-nums;
+  overflow-wrap:anywhere;
+}
+.type-digits {font-variant-numeric:lining-nums tabular-nums}
+.exhibit[data-exhibit=typography] .ex-intro h1 {font-size:clamp(48px,5.44vw,106px)}
+.type-jump {margin-right:26px}
+.type-proof {container-type:inline-size}
+.type-proof__top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  color:var(--ex-muted);
+  font:500 15px/1.4 var(--chrome-font-mono);
+}
+.type-glyphs {display:flex;gap:8px}
+.type-proof .type-glyphs button {
+  font:500 18px/1 var(--aura-type-family);
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--ex-muted);
+  border-radius:11px;
+  padding:10px 12px;
+}
+.type-glyphs button:hover {background:#c1e9ff0c}
+.type-glyphs button[aria-pressed=true] {color:var(--ex-tone);background:#b6ddff12;border-color:#cae6ff40}
+.type-art {width:100%;max-height:52vh;overflow:visible}
+.type-pair {font-family:var(--aura-type-family);font-kerning:normal}
+.type-guides {color:var(--ex-muted);font:500 14px/1 var(--chrome-font-mono);fill:currentColor}
+.type-guides line {stroke:currentColor;opacity:.52;stroke-dasharray:4 5}
+.type-guides [data-guide=base] {color:var(--ex-tone)}
+.type-guides [data-guide=base] line {stroke-dasharray:none;opacity:.78}
+.type-grid,.type-measurement,.type-bearings {opacity:0}
+.type-bearings {fill:none;stroke:currentColor;stroke-opacity:.55;stroke-width:1}
+.type-measurement {font-size:12px}
+[data-presentation=draft] .type-pair {stroke:var(--ex-tone);stroke-width:1.35;fill:#94ceff24}
+[data-presentation=draft] .type-grid {opacity:.72;color:var(--ex-tone)}
+[data-presentation=draft] .type-bearings {opacity:.9}
+[data-redlines=on] .type-guides {color:var(--ex-warm)}
+[data-redlines=on] :is(.type-measurement,.type-bearings) {opacity:1}
+[data-redlines=on] :is(.type-line,.type-shift) .type-set {
+  outline:1px dashed color-mix(in srgb,var(--ex-warm) 60%,transparent);
+  background:#ffd3910c;
+}
+:is(.type-weights,.type-switch) button span {margin-left:5px;color:var(--ex-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.type-weights button[aria-pressed=true] span {color:var(--ex-tone)}
+.type-chapter {
+  display:grid;
+  grid-template-columns:minmax(0,.82fr) minmax(0,1.32fr);
+  gap:5.5vw;
+  align-items:center;
+  padding:clamp(72px,8vw,144px) 6vw;
+  box-sizing:border-box;
+  border-top:1px solid var(--ex-line);
+  background:#121524f2;
+  max-width:2000px;
+  margin:auto;
+}
+.type-chapter h2 {font-size:clamp(36px,3.6vw,64px);letter-spacing:-.045em;line-height:1.06;margin:25px 0 20px}
+.type-chapter p {font-size:clamp(17px,1.38vw,22px);line-height:1.45;max-width:34ch;color:#d2dbec;margin:0;text-wrap:pretty}
+.type-scale {align-items:start;scroll-margin-block-start:20px}
+.type-side {position:sticky;top:calc(var(--chrome-masthead-h) + 5vh);max-width:420px}
+.type-entry {position:relative;margin:32px 0;max-width:100%}
+.type-entry input {
+  padding:13px 36px 13px 0;
+  box-sizing:border-box;
+  width:100%;
+  background:transparent;
+  border:none;
+  border-bottom:1px solid #a8d7ed73;
+  font:400 clamp(18px,1.6vw,24px)/1.4 var(--aura-type-family);
+  color:white;
+  caret-color:var(--ex-tone);
+  border-radius:0;
+}
+.type-entry :focus-visible {outline-offset:2px}
+.type-entry input::placeholder {color:#96a4ba}
+.type-entry button {background:none;border:none;position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:24px}
+.type-copy-line,.type-switch,.type-adjust {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.type-details {padding:24px 0 0}
+.type-details code {color:var(--ex-tone);font:500 18px/1.5 var(--chrome-font-mono);overflow-wrap:anywhere}
+.type-copy-line button {padding:6px 0;border:none;border-bottom:1px solid var(--ex-line);background:none;font-size:14px}
+.type-copy-line button:hover {color:var(--ex-tone)}
+.type-details p {font-size:16px;min-height:3em;margin-top:12px}
+.type-details dl {display:grid;grid-template-columns:1fr 1fr;gap:20px 12px;margin:25px 0 0}
+.type-details dt {font-size:14px;color:var(--ex-muted)}
+.type-details dd {margin:4px 0 0;font:500 15px/1.4 var(--chrome-font-mono)}
+.type-list {min-width:0}
+.type-switch {margin:0 0 22px;padding-right:18px}
+.type-switch small,.type-line__num {font:400 13px/1.5 var(--chrome-font-mono);color:var(--ex-muted);white-space:nowrap}
+.type-line {
+  padding:18px;
+  min-height:68px;
+  display:grid;
+  grid-template-columns:clamp(120px,11vw,175px) minmax(0,1fr) auto;
+  text-align:start;
+  gap:16px;
+  align-items:center;
+  width:100%;
+  border:none;
+  border-top:1px solid var(--ex-line);
+  background:transparent;
+}
+.type-line__label {font-size:14px;color:var(--ex-muted)}
+.type-line__num {text-align:end}
+.type-line:hover {background:#d9f1ff09}
+.type-line[aria-pressed=true] {
+  background:linear-gradient(100deg,#92d9fc19,#89b1ff0a);
+  box-shadow:inset 2px 0 var(--ex-tone);
+}
+.type-line[aria-pressed=true] :is(.type-line__label,.type-line__num) {color:var(--ex-tone)}
+.type-reading {background:#161a29f2}
+/* Keep the slider under the pointer as the sample grows. */
+@media (min-width:1041px) {
+  .type-reading>div:first-child {align-self:start;padding-top:clamp(45px,5vw,90px)}
+}
+.type-adjust,.type-reading input {width:min(100%,345px);margin:28px 0 0;display:flex}
+.type-adjust output {color:var(--ex-tone);font:500 15px var(--chrome-font-mono)}
+.type-reading input {margin-top:16px;accent-color:var(--ex-tone);cursor:pointer}
+.type-shift {
+  width:min(100%,640px);
+  box-sizing:border-box;
+  justify-self:center;
+  background:#202637;
+  padding:clamp(28px,3.2vw,54px);
+  border-radius:28px;
+  box-shadow:0 22px 55px -35px #050917b3,inset 0 1px 1px #d9f1ff30;
+}
+.type-shift span {display:block}
+.type-shift :is(.type-r-kicker,.type-r-bodySmall) {color:var(--ex-muted);margin-block:4px}
+.type-shift__day {margin-top:32px}
+.type-shift__row {display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-top:16px;margin-top:12px;border-top:1px solid var(--ex-line)}
+.type-shift[data-stacked] .type-shift__row {flex-direction:column}
+.type-numbers button {margin-top:30px}
+.type-numbers button span {color:var(--ex-tone);margin-left:8px}
+.type-amounts {width:min(100%,560px);justify-self:center}
+.type-amounts>div {display:grid;align-items:baseline;gap:20px;grid-template-columns:1fr 1.5fr;border-top:1px solid var(--ex-line);padding:28px 0}
+.type-amounts>div>span:first-child {color:var(--ex-muted)}
+.type-amounts .type-set {justify-self:start;position:relative;white-space:nowrap}
+.type-amounts .type-set::after {content:'';position:absolute;inset:-6px -12px -6px auto;border-right:1px solid var(--ex-tone)}
+.type-amounts>div:first-child .type-set::after {border-color:var(--ex-warm)}
+@media (max-height:760px) {
+  .type-side {top:calc(var(--chrome-masthead-h) + 18px)}
+  .type-entry {margin:16px 0}
+  .type-details {padding-top:10px}
+  .type-details dl {gap:12px;margin-top:14px}
+}
+@media (max-width:1040px) {
+  .type-chapter {grid-template-columns:1fr;gap:50px}
+  .type-side {position:static;max-width:none}
+  .type-chapter p {max-width:50ch}
+  .type-details dl {grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:640px) {
+  .type-line {grid-template-columns:1fr auto;gap:8px;padding:14px}
+  .type-line .type-set {grid-row:2;grid-column:1/-1}
+  .type-details dl {grid-template-columns:repeat(2,1fr)}
+  .type-amounts>div {grid-template-columns:1fr}
+  .type-switch small {display:none}
+  .type-glyphs {gap:1px}
+  .type-proof .type-glyphs button {padding:8px}
+  .type-proof__top {font-size:13px}
+  .type-weights button span {display:none}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .type-chapter {background:var(--ex-base)}
+  .type-pair {fill:currentColor;stroke:none}
 }

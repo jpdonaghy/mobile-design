@@ -1,0 +1,26 @@
+---
+import { spacing } from '../../../tokens/aura.tokens.json';
+interface Props { id: string }
+const composition = Astro.props.id === 'composition-and-containment';
+const rows = [['Shift reminders','15 minutes before'],['Schedule changes','As they happen'],['Time off','When approved']];
+const { ladder, density, constants } = spacing;
+---
+<div class="ex-measure" data-metrics={JSON.stringify({ ladder, density })} data-compose-study={composition || undefined}>
+  <div class="ex-choices" role="group" aria-label="Density">
+    {Object.keys(density.gapList).map(k => <button aria-pressed={k==='comfortable'} data-density-choice={k}>{k}</button>)}
+  </div>
+  <div class="ex-drawing" style={`--track:${constants.switchTrackWidth}px;--track-h:${constants.switchTrackHeight}px;--thumb:${constants.switchThumb}px;--inset:${constants.switchInset}px`}>
+    <div class="ex-blueprint">
+      <div class="ex-sheet">
+        <div class="ex-overline">Preferences</div>
+        <strong>Notifications</strong>
+        <div class="ex-sample-rows">
+          {rows.map(([label,caption],i) => <div class="ex-setting"><div>{label}<small>{caption}</small></div><i class:list={['ex-track', {on:i!==1}]}></i></div>)}
+        </div>
+        {composition && <div class="ex-after"><strong>Privacy</strong></div>}
+      </div>
+      <div class="ex-rulers" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="ex-reading" aria-live="polite"></div>
+</div>

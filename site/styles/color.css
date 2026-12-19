@@ -516,3 +516,10 @@
     transition: none;
   }
 }
+
+.color-pairs {display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:22px;}
+.color-pair {display:grid;gap:8px;min-width:0}
+.color-pair__states {display:grid;overflow:hidden;border-radius:20px;border:1px solid #b4dafe38;margin-bottom:10px}
+.color-pair__states span {padding:34px 20px;text-align:center;font-size:19px;font-weight:600}
+.color-pair strong {font-size:18px}
+.color-pair code {font:500 13px/1.5 var(--chrome-font-mono);color:var(--chrome-ink-2)}

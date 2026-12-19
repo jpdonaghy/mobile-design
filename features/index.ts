@@ -4,7 +4,7 @@
  * How one is written and checked: features/README.md.
  */
 export interface Design {
-  /** The feature it belongs to: an id in site/lib/features.ts. */
+  /** The feature it belongs to: the folder containing feature.json. */
   feature: string;
   id: string;
   name: string;

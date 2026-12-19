@@ -2,7 +2,7 @@
 id: theming
 kind: foundation
 name: "Theming"
-summary: "Five settings shape every value: palette, density, corners, card style and light or dark."
+summary: "Choose a palette, density, corner shape, card style, brightness and material."
 status: spec
 ---
 # Theming

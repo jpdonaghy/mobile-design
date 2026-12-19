@@ -1,0 +1,69 @@
+/* Exactly one field. During a crossing it is inert and laid out over the
+   destination, then becomes either a real modal or a closed dialog. */
+.gc-masthead [data-search-return] {
+  position: absolute;
+  inset-inline-start: var(--chrome-masthead-inset);
+  cursor: pointer;
+}
+.gc-masthead:has([data-search-return]:not([hidden])) > .gc-wordmark {
+  margin-inline-start: calc(var(--chrome-control-h) + var(--chrome-space-2));
+  max-width: calc(100% - var(--chrome-control-h) - var(--chrome-space-2));
+}
+[dir="rtl"] [data-search-return] svg { scale: -1 1; }
+[data-field-veil], [data-field-flight] { display: none; }
+[data-field-transit] {
+  overflow: clip;
+}
+[data-field-transit] [data-gallery-field] {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow: clip;
+  pointer-events: none;
+}
+[data-field-transit] :is([data-field-veil], [data-field-flight]) {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+[data-field-transit] [data-field-veil] {
+  background: color-mix(in srgb, var(--chrome-surface) 67%, transparent);
+}
+[data-field-transit] [data-field-flight] {
+  z-index: 1;
+  overflow: hidden;
+}
+[data-field-flight] canvas { position: absolute; }
+[data-field-transit] dialog[data-search-field]:not([open]) { display: block; }
+[data-field-transit] .demo-main { pointer-events: none; }
+[data-field-transit] .gc-masthead [data-search-trigger] { transition: none; }
+:root:is([data-field-transit="prepare"],[data-field-transit="covered"]) :is(.demo-main, .gc-masthead [data-search-trigger]) { visibility: hidden; }
+/* Don't spin up a row of Flutter views behind the arriving phone. The
+   gallery observer will mount them as soon as the crossing finishes. */
+[data-field-transit] [data-room-view="tile"][data-aura-lazy]:not(:has([data-aura-surface])) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) [data-field-lift] {
+    z-index: 1;
+    animation: field-lift 360ms cubic-bezier(.23,.8,.26,1) both;
+  }
+}
+@keyframes field-lift {
+  from { scale: 1; }
+  to { scale: 1.04; }
+}
+
+/* Anatomy travels from a feature onto the destination component. */
+[data-ana-landing] .demo-main { visibility:hidden; }
+.ana-trip,.ana-flight,.ana-veil { position:fixed; inset:0; pointer-events:none; overflow:clip; }
+.ana-trip { z-index:105; }
+.ana-veil { background:#101523af; }
+.ana-print,.ana-mark { position:absolute; font-size:15px; visibility:hidden; border-radius:14px; }
+.ana-print img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.ana-flight canvas { position:absolute; }
+.gc-masthead .ana-back { position:absolute; inset-inline-start:var(--chrome-masthead-inset); cursor:pointer; }
+.gc-masthead:has(.ana-back) > .gc-wordmark {
+  margin-inline-start:calc(var(--chrome-control-h) + var(--chrome-space-2));
+  max-width:calc(100% - var(--chrome-control-h) - var(--chrome-space-2));
+}

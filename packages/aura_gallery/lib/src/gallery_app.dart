@@ -1,3 +1,4 @@
+import 'dart:convert' show jsonEncode;
 import 'dart:js_interop';
 import 'dart:ui' show FlutterView, ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 import 'dart:ui_web' as ui_web;
@@ -601,7 +602,9 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
           margin: 0,
           screen: size,
           child: SceneView(
-            key: ValueKey<String>('${shown.id}/${slot ?? ''}/${_anchorId ?? ''}'),
+            key: ValueKey<String>(
+              '${shown.id}/${slot ?? ''}/${_anchorId ?? ''}/${_host?.hasAttribute('data-inspectable')}',
+            ),
             scene: shown,
             screen: size,
             slot: slot,
@@ -619,6 +622,13 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
             wheelMayBegin: () => _WheelTurns.beganOn(_host),
             onSettled: _announceReady,
             onLit: _tellLit,
+            onAnatomy: _host?.hasAttribute('data-inspectable') != true
+                ? null
+                : (boxes) {
+                    if (mounted && _host?.getAttribute('data-scene') == shown.id) {
+                      _host?.setAttribute('data-part-boxes', jsonEncode({'scene': shown.id, 'boxes': boxes}));
+                    }
+                  },
           ),
         ),
       );

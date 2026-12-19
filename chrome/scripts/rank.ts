@@ -12,6 +12,7 @@ export interface SearchItem {
   group: string;
   /** One line. */
   summary: string;
+  note?: string;
   /** Lowercased search text: name, summary, variant labels, prop names. */
   terms: string;
   /** The shape of its card in the search field, in cells: wide things wide, tall things tall. Default 1x1. */

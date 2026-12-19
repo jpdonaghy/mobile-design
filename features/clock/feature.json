@@ -1,0 +1,14 @@
+{
+  "name": "Clock",
+  "summary": "Start a shift, take a meal or a break, and see the day so far.",
+  "screens": [
+    {
+      "scene": "clock-shift",
+      "label": "A shift"
+    },
+    {
+      "scene": "time-dashboard",
+      "label": "Today"
+    }
+  ]
+}

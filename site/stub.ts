@@ -5,7 +5,6 @@
  */
 
 import { ACTS } from './lib/acts.ts';
-import { artwork } from './lib/artwork.ts';
 import { refreshAdapt, startAdapt } from '../chrome/scripts/adapt.ts';
 import { refreshLens } from '../chrome/scripts/lens.ts';
 
@@ -14,12 +13,13 @@ const root = document.documentElement;
 /**
  * The design system's axes, as attributes on the root: `data-palette`, `data-density` and so
  * on. Its generated styles and its live views read them from there. The first value of each
- * is the default, and is what an absent attribute means. The gallery shows the one palette,
- * the default, so the palette is no axis here. A `data-demo-set="density:compact"`
+ * is the default, and is what an absent attribute means. A `data-demo-set="density:compact"`
  * button anywhere on a page sets one, and is marked pressed while its value holds. The same
  * buttons set `dir:rtl`, `glass:solid` and `redlines:on`.
  */
 const AXES: Record<string, readonly string[]> = {
+  palette: ['cool', 'black'],
+  theme: ['light', 'dark'],
   density: ['comfortable', 'compact', 'spacious'],
   radius: ['soft', 'sharp', 'pill'],
   card: ['soft', 'flat', 'elevated'],
@@ -315,14 +315,6 @@ document.addEventListener('astro:before-swap', (event) => {
     if (value) incoming.style.setProperty(name, value);
   }
 });
-
-// Stand-ins for the renders the gallery would mount into each card.
-function mountArtwork(): void {
-  for (const host of document.querySelectorAll<HTMLElement>('[data-tile-host][data-item]:empty')) host.innerHTML = artwork(host.dataset.item ?? '');
-}
-
-document.addEventListener('astro:page-load', mountArtwork);
-mountArtwork();
 
 document.addEventListener('astro:page-load', () => {
   loadActs();

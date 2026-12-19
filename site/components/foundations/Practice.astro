@@ -1,0 +1,32 @@
+---
+import { axes, affordance } from '../../../tokens/aura.tokens.json';
+interface Props { id: string }
+const labels: Record<string,string> = {radius:'Corners', card:'Card style', palette:'Palette', material:'Material', density:'Density', brightness:'Brightness'};
+---
+{Astro.props.id === 'theming' ? (
+  <div class="ex-themes">
+    <div class="ex-frame"><div data-aura-view data-scene="time-dashboard" data-mode="tile" data-scene-scroll data-screen="360x720 full"></div></div>
+    <div class="ex-axes">
+      {Object.entries(axes).map(([key, axis])=><div><span>{labels[key] ?? key}</span><div class="ex-choices" role="group" aria-label={labels[key] ?? key}>
+        {axis.values.map(value=><button data-demo-set={`${key === 'brightness' ? 'theme' : key}:${value}`}>{value}</button>)}
+      </div></div>)}
+    </div>
+  </div>
+) : (
+  <div class="ex-access">
+    <div class="ex-choices" role="group" aria-label="Show the target or keyboard focus">
+      <button data-access="target" aria-pressed="true">Target</button>
+      <button data-access="focus" aria-pressed="false">Focus</button>
+      <button data-access="large" aria-pressed="false">Large text</button>
+    </div>
+    <div class="ex-access-art" data-size="target" style={`--target:${affordance.standardTapTarget}px`}>
+      <div class="ex-access-sample">
+        <button type="button" aria-pressed="false" aria-label="Save shift">
+          <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-4-7 4Z"/></svg>
+        </button>
+        <div><strong>Friday shift</strong><span aria-live="polite">Save for later</span></div>
+      </div>
+    </div>
+    <output class="ex-code">24 px mark · {affordance.standardTapTarget} px target</output>
+  </div>
+)}

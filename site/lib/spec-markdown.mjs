@@ -6,13 +6,13 @@
  * head shows those), and rewrites links between spec files to the site's routes.
  * hast: wraps every table so a wide one scrolls sideways inside itself.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const specsDir = join(root, 'specs');
-const foundationPages = join(root, 'site/pages/foundations');
+
 
 /** Every .md file under a folder. */
 function walk(dir) {
@@ -20,11 +20,6 @@ function walk(dir) {
     const path = join(dir, name);
     return statSync(path).isDirectory() ? walk(path) : name.endsWith('.md') ? [path] : [];
   });
-}
-
-/** A foundation has a hand-built page when a static file stands where its route would. */
-function handBuilt(id) {
-  return !id.startsWith('[') && existsSync(join(foundationPages, id, 'index.astro'));
 }
 
 let known = null;
@@ -41,7 +36,7 @@ function routes() {
     const kind = /^kind:\s*"?([^"\n]+?)"?\s*$/m.exec(block)?.[1];
     if (!id || !kind) continue;
     // The written document of each spec: a link between specs lands there.
-    map.set(path, kind === 'foundation' ? (handBuilt(id) ? `foundations/${id}/spec` : `foundations/${id}`) : `components/${id}/spec`);
+    map.set(path, kind === 'foundation' ? `foundations/${id}/spec` : `components/${id}/spec`);
   }
   known = map;
   knownAt = Date.now();

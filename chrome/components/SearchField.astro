@@ -8,6 +8,8 @@ import type { SearchGroup, SearchItem } from '../scripts/rank.ts';
 interface Props {
   /** Everything in the collection, in the order it should drift past. Nothing is fetched. */
   items: SearchItem[];
+  /** A host may display a shorter caption and its own art size without changing the search index. */
+  tile?: (item: SearchItem) => { note: string; span: SearchItem['size'] };
   /** What the field can be narrowed to: a round button each, at the end of the search box. None, and there are no buttons. */
   groups?: SearchGroup[];
   /** The buttons' name as a set, for assistive technology. */
@@ -28,6 +30,7 @@ interface Props {
 
 const {
   items,
+  tile = item => ({ note: item.summary, span: item.size }),
   groups = [],
   groupsLabel = 'Show only',
   label = 'Search',
@@ -44,7 +47,10 @@ const circle = 'arc by var(--gc-group) 0 of var(--gc-group-r) cw, arc by calc(-1
 const cut = `shape(from 0 var(--gc-group-r), ${groups.map(() => circle).join(', move by var(--gc-group-step) 0, ')})`;
 
 // Safe inside a script element: no "<" survives.
-const json = JSON.stringify(items).replace(/</g, '\\u003c');
+const json = JSON.stringify(items.map(item => {
+  const { note, span } = tile(item);
+  return { ...item, note: note || item.summary, size: span ?? '1x1' };
+})).replace(/</g, '\\u003c');
 ---
 
 <dialog class="gc-field" aria-label={label} data-search-field data-empty-text={emptyText} data-count-one={countOne} data-count-many={countMany}>
@@ -90,22 +96,9 @@ const json = JSON.stringify(items).replace(/</g, '\\u003c');
   }
   <div class="gc-field__view" data-field-view>
     <div class="gc-field__track" id="gc-field-list" role="listbox" aria-label={listLabel} data-field-track>
-      {
-        items.map((item, index) => (
-          <BentoTile
-            id={`gc-field-${index}`}
-            label={item.name}
-            note={item.summary}
-            href={item.href}
-            span={item.size}
-            aria-disabled={item.href ? undefined : 'true'}
-            role="option"
-            aria-selected="false"
-            tabindex="-1"
-            data-index={index}
-          />
-        ))
-      }
+      <template data-field-tile>
+        <BentoTile label="" note=" " href="#" role="option" aria-selected="false" tabindex="-1" />
+      </template>
     </div>
     <p class="gc-field__empty glass glass--panel" data-field-empty hidden></p>
   </div>

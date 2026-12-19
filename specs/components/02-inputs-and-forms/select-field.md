@@ -1,5 +1,6 @@
 ---
 id: select-field
+galleryScreen: [360, 640]
 kind: component
 family: inputs-and-forms
 name: "AuraSelectField"

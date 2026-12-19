@@ -1,5 +1,6 @@
 import { backdrop, type Backdrop } from './catalog.ts';
 import { SearchCycle } from './cycle.ts';
+import { lightPrism, revealPrism } from '../prism.ts';
 import { webgl, still, type Drawing, type Renderer } from './renderer.ts';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,7 +83,10 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
   }
 
   function request() {
-    if (stopped || lost || document.hidden || search?.open || frame || !active || !renderer) return;
+    if (stopped || lost || document.hidden || frame || !active || !renderer) return;
+    // Back can restore the modal before the new page's drawing is ready.
+    // Allow that first still behind the results, then stay asleep.
+    if (search?.open && surface.style.opacity !== '0') return;
     // A resize or fresh drawing can interrupt a long Signature hold.
     clearTimeout(timer);
     timer = 0;
@@ -135,7 +139,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : interval / 1000;
     last = now;
-    const fade = frozen !== undefined || !start ? 1 : clamp((now - start) / 420);
+    const fade = search?.open || frozen !== undefined || !start ? 1 : clamp((now - start) / 420);
     if (cycle) current = fade < 1 ? 0 : cycle.advance(now);
     else if (frozen !== undefined || simple) current = target;
     else {
@@ -144,6 +148,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       if (Math.abs(target - current) < 0.0005) current = target;
     }
     const progress = active.from ? current : 1;
+    if (cycle || hero) revealPrism(current);
     const level = field
       ? current * current * (3 - 2 * current) * opacity
       : active.name === 'signature'
@@ -160,6 +165,11 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       dirty = false;
     }
     if (fade === 1) start = 0;
+    if (search?.open) {
+      cycle?.pause(now);
+      last = 0;
+      return;
+    }
     // Only replace the drawing after all its particles have returned home.
     // The completed Signature stays on screen while the worker builds the next subject.
     if (cycle && cycle.subject !== active.name) {
@@ -189,6 +199,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     }
     const betweenScenes = !!cycle && !!active;
     active = result;
+    if (betweenScenes) lightPrism(result.name, 0);
     if (!lost) renderer?.upload(result);
     surface.dataset.scene = result.name;
     surface.dataset.dots = String(result.points.length / 12);
@@ -233,7 +244,8 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     cycle = undefined;
     search = null;
     const main = document.querySelector<HTMLElement>('[data-demo-backdrop]');
-    const override = backdrop(new URLSearchParams(location.search).get('backdrop') ?? '');
+    const query = new URLSearchParams(location.search);
+    const override = backdrop(query.get('backdrop') ?? '');
     const name = override ?? backdrop(main?.dataset.demoBackdrop);
     if (!name) return;
     const useGPU = gpu && root.dataset.fxDots !== 'canvas';
@@ -253,10 +265,10 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     const mainSearch = !!main?.querySelector('[data-demo-cycle]');
     opacity = mainSearch ? searchOpacity : galleryOpacity;
     if (mainSearch && !override && frozen === undefined && root.dataset.fxRelease !== 'off') {
-      cycle = new SearchCycle();
-      search = document.querySelector<HTMLDialogElement>('dialog[data-search-field]');
-      if (search) searchState.observe(search, { attributes: true, attributeFilter: ['open'] });
+      cycle = new SearchCycle(query.get('startScene'));
     }
+    search = document.querySelector<HTMLDialogElement>('dialog[data-search-field]');
+    if (search) searchState.observe(search, { attributes: true, attributeFilter: ['open'] });
     field = main?.dataset.demoWord === 'field';
     full = main?.dataset.demoWord === 'full';
     hero = name === 'signature' ? null : (main?.querySelector<HTMLElement>('[data-demo-hero]') ?? null);
@@ -270,6 +282,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     time = 0;
     scroll();
     current = target;
+    lightPrism(wanted.name, cycle || hero ? current : undefined);
     resize();
     observer.observe(surface);
     if (hero) observer.observe(hero);
@@ -333,6 +346,11 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       cancel();
       worker?.terminate();
       gpu?.dispose();
+      // A theme change keeps the two DOM nodes, but not their full-size drawing buffers.
+      canvas.width = fallback.width = 1;
+      canvas.height = fallback.height = 1;
+      delete surface.dataset.scene;
+      delete surface.dataset.dots;
     },
   };
 }
@@ -341,8 +359,8 @@ document.addEventListener('astro:before-swap', () => {
   ramp = null;
   gallery?.cancel();
 });
-document.addEventListener('astro:page-load', () => {
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-afterlight]');
+export function mountAfterlight(enabled: boolean) {
+  const canvas = enabled && document.querySelector<HTMLCanvasElement>('[data-afterlight]');
   const fallback = document.querySelector<HTMLCanvasElement>('[data-afterlight-still]');
   if (gallery && canvas !== gallery.canvas) {
     gallery.dispose();
@@ -351,4 +369,4 @@ document.addEventListener('astro:page-load', () => {
   if (!canvas || !fallback) return;
   gallery ??= createGallery(canvas, fallback);
   gallery.show();
-});
+}

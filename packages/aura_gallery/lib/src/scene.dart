@@ -86,6 +86,8 @@ import 'package:flutter/widgets.dart';
 
 import 'status_bar.dart';
 
+part 'geometry.dart';
+
 /// One place in a scene: its id, and the id of the component that stands there.
 typedef SceneSlotInfo = ({String id, String component});
 
@@ -237,6 +239,7 @@ class SceneSlot extends StatelessWidget implements AuraSectionHeaderMarker, Aura
       'Scene "${scope.scene.id}" builds a slot "$id" that its slots list does not have.',
     );
     if (scope == null) return child;
+    scope.link.anatomy?.slots[id] = context;
     // The slot the overlay stands against carries the scene's key, so the scene can find it.
     if (scope.slot != id) {
       final Widget own = scope.anchor == id ? KeyedSubtree(key: scope.link.anchorKey, child: child) : child;
@@ -540,6 +543,7 @@ class SceneView extends StatefulWidget {
     this.wheelMayBegin,
     this.onSettled,
     this.onLit,
+    this.onAnatomy,
   });
 
   /// How far the rest of the scene is washed toward the ground when a slot is spotted: 0 not at
@@ -573,6 +577,9 @@ class SceneView extends StatefulWidget {
   /// and bottom from its top. Null: nothing lit.
   final ValueChanged<Rect?>? onLit;
 
+  /// Visible slot bounds as fractions of the view, for the feature inspector.
+  final ValueChanged<Map<String, List<double>>>? onAnatomy;
+
   @override
   State<SceneView> createState() => _SceneViewState();
 }
@@ -598,7 +605,8 @@ class _SceneViewState extends State<SceneView> {
     canRequestFocus: false,
     skipTraversal: true,
   );
-  final _SpotLink _link = _SpotLink();
+  late final _SpotLink _link = _SpotLink()
+    ..anatomy = widget.onAnatomy == null ? null : _Anatomy(widget.onAnatomy!);
   late final Widget _screen = Builder(builder: widget.scene.builder);
   late final Listenable _underOverlay = Listenable.merge(<Listenable>[_link.edge, _link.anchorRect]);
   int _frames = 0;
@@ -651,6 +659,7 @@ class _SceneViewState extends State<SceneView> {
     final Rect? now = _anchor == null ? null : _link.anchorNow();
     if (now != _link.anchorRect.value) _link.anchorRect.value = now;
     if (_shown) _tellLit();
+    if (_shown) _link.anatomy?.measure(_link.root);
     SchedulerBinding.instance.addPostFrameCallback(_follow);
   }
 
@@ -939,6 +948,7 @@ class _SceneViewState extends State<SceneView> {
 /// much of the screen's foot a floating bar covers and how far up it is drawn, where the
 /// overlay's anchor is, and what floats over the page.
 class _SpotLink {
+  _Anatomy? anatomy;
   _RenderSceneRoot? root;
 
   /// The boxes of the scene's live slots ([Scene.live]), while the scene is shown plain.

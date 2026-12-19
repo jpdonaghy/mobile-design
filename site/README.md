@@ -45,12 +45,39 @@ when" and "Not when". The shape is at the top of `lib/use-rows.ts`. Without a fi
 first variant is drawn. A variant name that does not exist falls back to the first
 one on the page; `node tools/pieces.mjs --check`, one of the gates, fails on it.
 
-**Two lists to keep.**
-- `lib/screens.ts`, `OWN`: a specimen that draws a whole screen of its own needs a
-  line with its size. Without it the phone is the common size and the screen is drawn
-  at the wrong size.
-- `lib/hues.ts`, `FAMILIES`: a new family folder in `specs/components` needs a line.
-  Without it the page takes the blue ramp.
+A full-screen specimen can declare its logical size in the component spec's front matter,
+for example `galleryScreen: [360, 640]`. Other specimens use the common frame. A new
+family automatically uses the blue ramp unless it has a custom hue.
+
+## Gallery publishing
+
+A component spec creates the route and search entry. Add the Flutter specimen and run
+`node tools/specimens.mjs` when it is ready. The same page then offers Stage and Variants.
+A Foundation spec gets a gallery page and a separate full reference. Its headings and
+token names are searchable. Dedicated exhibits can use the shared Foundation layout.
+
+Each feature lives in `features/<id>/feature.json`. A minimal example using an existing scene is
+
+```json
+{
+  "name": "My week",
+  "summary": "Review the week ahead.",
+  "screens": [{ "scene": "schedule", "label": "The week" }]
+}
+```
+
+To use a different scene for a form factor, add a `layouts` object to the screen.
+Its optional keys are `duo`, `cover`, `ipad` and `portrait`, each naming a registered
+Flutter scene. Reuse the same scene ID to combine views on a wider device. The gallery
+supplies the frame, rotation, fold, fallback and inspection from scene slots.
+After adding scene files run `node tools/scenes.mjs` and rebuild the Flutter bundle.
+Schedule's optional web illustration lives beside its definition. A real layout wins
+over the illustration for its profile.
+
+Run `node tools/catalog.mjs --impact <id>` before a removal to see incoming dependencies.
+Update the listed references, remove the source, and regenerate any affected indexes.
+Run `node tools/catalog.mjs` and `npm run build` to check the result. The desktop checks
+in `tools/gallery-desktop.test.mjs` exercise the built site with the Flutter bundle.
 
 ## Decide
 
@@ -65,9 +92,35 @@ a card of their own (`components/DotColoursCard.astro`). A decision with no file
 left out with no message, and the Board counts only the ones that have a file. A pick
 is written to the record by the dev endpoints, so it works under `npm run dev` only.
 
-## Particle artwork
+## Presentation themes
 
-The gallery uses the eight approved Afterlight subjects. The order in `lib/afterlight/catalog.ts` follows the search index. The written spec has the same subject as its component. The Lab retains its own experiments.
+Choose **Afterlight** or **Draft** in the masthead. On small screens use the dotted sun or compass button. The choice applies to the gallery art and all search cards. It is independent of the theme of the live components. The gallery remembers the choice in `aura.presentation` when local storage is available. Afterlight is the default. A direct link with `?presentation=draft` or `?presentation=afterlight` previews that choice without changing the saved preference.
+
+Both themes follow the same scene order and holds. Draft fades between two static SVG drawings on the main search page. It has no particle worker, WebGL drawing or per-frame script. The gallery pauses the rotation while hidden or searching. Reduced motion keeps the word still on the main page and switches directly between the scroll endpoints on other pages. The Lab keeps its own experimental backgrounds.
+
+### Prism glass
+
+Prism is the gallery finish for both presentations. Each subject has two reflected colors and a light direction in `styles/prism.css`. Afterlight rounds the reflection around the rim. Draft cuts the same highlight into shorter, straighter strokes. The gallery keeps the shared chrome kit's lens, contrast protection and solid mode. The moving search tiles stay opaque. Phone frames keep the backdrop behind the live render.
+
+`lib/prism.ts` updates the lighting when the scene changes or crosses the threshold between Signature and the subject. Draft shares its existing animation timing and pause controls with the highlights. No extra render loop or canvas sampling is needed. The [glass study](../studies/glass/README.md) compares the built site with the earlier treatments.
+
+The static route `pages/art/[file].ts` builds the drawings and both 2× WebP prints for each result. Only the selected presentation's nearby cards request images. New pages use their summary and automatically trace an available dark Flutter golden. A geometric illustration covers an entry without a golden. Captions, crops and custom emblems are optional overrides. The full description remains searchable. Seven controls use measured variants from `tools/art/geometry/reference`. Run `node tools/art/geometry/capture.mjs` after a gallery build to refresh those references. Check against the visual study when a specimen or reference sheet changes.
+
+Run `node --test tools/presentation.test.mjs` after `npm run build` to check the artwork and try switching, navigating and searching in Chrome.
+
+### Continuity
+
+Choose a search result to see its drawing settle into the live phone. Afterlight carries the print in a short trail of particles. Draft uses the drawing's construction lines. Pages without a visible phone use a shorter transition to their heading. Switch opens on On and Rating opens on Rated to match their prints.
+
+Use the back arrow, Escape or browser Back to return to the same query, group and tile. Reversing mid-flight follows the same path. The gallery remembers up to 32 recent search positions in the current tab, cleared on reload. Direct links keep their usual starting state. Reduced motion skips the animation.
+
+`lib/continuity.ts` coordinates the existing search dialog, Astro history and Flutter's reported bounds. `lib/flight.js` samples just the selected print and draws on one temporary canvas cropped to the path. Only the last drawing is cached for the return. The [Continuity study](../studies/continuity/README.md) shares that renderer and adds slow motion and replay for review.
+
+Run `node --test tools/continuity.test.mjs` after building the gallery with Flutter. This exercises both presentations, interrupted navigation, keyboard search, mobile layout and reduced motion in Chrome.
+
+### Afterlight
+
+The gallery chooses a random subject from the eight in `lib/afterlight/catalog.ts` on each page visit. It remembers the last choice in the tab to avoid an immediate repeat. Switching presentation or changing a device keeps the current subject. The Lab retains its own experiments.
 
 The main search page holds Signature for five seconds, moves into a scene over 3.75 seconds, holds the moving scene for seven seconds, then reverses the transition. Each return to Signature starts the next five-second hold. The loop follows gallery order, pausing while the search dialog is open or the tab is hidden. Reduced motion, the still renderer and `?release=off` keep Signature in place. A `?backdrop=` override pins one drawing.
 
@@ -85,6 +138,7 @@ These go in the address. The first block is read by an inline script in
 | Switch | What it does | Read in |
 |---|---|---|
 | `?theme=light\|dark` | theme of the components | `layouts/Demo.astro` |
+| `?presentation=afterlight\|draft` | gallery art and search illustrations | `lib/presentation.ts` |
 | `?dir=rtl` | reading direction | `layouts/Demo.astro` |
 | `?glass=solid` | glass off | `layouts/Demo.astro` |
 | `?adapt=off` | glass keeps the page theme | `layouts/Demo.astro` |
@@ -101,7 +155,8 @@ These go in the address. The first block is read by an inline script in
 | `?wheel=off` | the page's own wheel | `lib/wheel.ts` |
 | `?hue=one` | one ramp for the water in the motion Lab | `lib/particles.ts` |
 | `?shoot=off\|often` | shooting stars in the motion Lab | `lib/dots.ts` |
-| `?backdrop=<subject>` | override a gallery page's subject | `lib/afterlight/catalog.ts` |
+| `?startScene=event-horizon` | start the main search loop with Signature, then Event Horizon, then continue in gallery order | `lib/afterlight/cycle.ts` |
+| `?backdrop=<subject>` | pin a drawing for still review on Search or select a subject on a gallery page | `lib/afterlight/catalog.ts` |
 | `?edge=off` | no light round what is lit on a phone | `lib/edge-aura.ts` |
 | `?size=<n>` | dot size in the motion Lab | `lib/dots.ts` |
 | `?colours=<name>` | the dots' colours in the motion Lab | `lib/particles.ts` |

@@ -1,0 +1,14 @@
+{
+  "name": "Time off",
+  "summary": "What is left to take, what was asked for, and a request step by step.",
+  "screens": [
+    {
+      "scene": "time-off-balances",
+      "label": "Balances"
+    },
+    {
+      "scene": "time-off-request",
+      "label": "A request"
+    }
+  ]
+}
