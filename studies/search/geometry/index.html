@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Aura · Presentation studies</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/study.css">
+  <link rel="stylesheet" href="/themes.css">
+</head>
+<body>
+  <header>
+    <h1><!--fan--><strong>Aura</strong><span>Presentation studies</span></h1>
+    <nav class="options" aria-label="Study">
+      <button id="components">Components</button>
+      <button id="scenes">Scenes</button>
+    </nav>
+    <div class="actions" id="blend"><label for="opacity">Overlay Flutter</label><input type="range" id="opacity" min="0" max="100" value="0"><output for="opacity">0%</output></div>
+    <div class="actions" id="sceneStyle" hidden>
+      <div class="options" role="group" aria-label="Theme"><button>Draft</button><button>Afterlight</button></div>
+    </div>
+  </header>
+  <main id="sheet">
+    <div class="columns key">
+      <div class="options" id="round" role="group" aria-label="Version"><button>First pass</button><button aria-pressed="true">Measured</button></div>
+      <span>Flutter</span>
+      <a href="/sub/path/index.html?study=Draft&measured=1" target="_blank" rel="noopener" aria-label="Preview Draft in search">Draft <span>In search ↗</span></a>
+      <a href="/sub/path/index.html?study=Afterlight&measured=1" target="_blank" rel="noopener" aria-label="Preview Afterlight in search">Afterlight <span>In search ↗</span></a>
+    </div>
+    <section id="examples" aria-label="Component drawings"></section>
+  </main>
+  <section id="room" aria-label="Scene preview" hidden>
+    <iframe title="Aura search preview"></iframe>
+    <div class="scene-controls">
+      <button id="prev" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 5 8 12 15 19"/></svg></button>
+      <select id="subject" aria-label="Scene"></select>
+      <button id="next" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="M9 5 16 12 9 19"/></svg></button>
+    </div>
+  </section>
+  <script type="application/json" id="data">/*catalog*/</script>
+  <script type="module" src="/themes.js"></script>
+</body>
+</html>

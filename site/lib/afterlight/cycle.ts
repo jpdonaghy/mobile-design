@@ -1,9 +1,9 @@
 import { rotation } from './catalog.ts';
 
-const signatureHold = 5000;
-const sceneHold = 7000;
+export const signatureHold = 5000;
+export const sceneHold = 7000;
 // The study's stagger and easing are already built into the particle shader.
-const travel = 3750;
+export const travel = 3750;
 const period = signatureHold + 2 * travel + sceneHold;
 
 /** One trip out and back per subject. Only visible time advances the clock. */

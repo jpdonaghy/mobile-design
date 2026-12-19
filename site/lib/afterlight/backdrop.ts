@@ -252,11 +252,9 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     frozen = Number.isFinite(t) ? t : simple ? 0 : undefined;
     const mainSearch = !!main?.querySelector('[data-demo-cycle]');
     opacity = mainSearch ? searchOpacity : galleryOpacity;
-    if (mainSearch && !override && frozen === undefined && root.dataset.fxRelease !== 'off') {
-      cycle = new SearchCycle();
-      search = document.querySelector<HTMLDialogElement>('dialog[data-search-field]');
-      if (search) searchState.observe(search, { attributes: true, attributeFilter: ['open'] });
-    }
+    if (mainSearch && !override && frozen === undefined && root.dataset.fxRelease !== 'off') cycle = new SearchCycle();
+    search = document.querySelector<HTMLDialogElement>('dialog[data-search-field]');
+    if (search) searchState.observe(search, { attributes: true, attributeFilter: ['open'] });
     field = main?.dataset.demoWord === 'field';
     full = main?.dataset.demoWord === 'full';
     hero = name === 'signature' ? null : (main?.querySelector<HTMLElement>('[data-demo-hero]') ?? null);
@@ -333,6 +331,11 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       cancel();
       worker?.terminate();
       gpu?.dispose();
+      // A theme change keeps the two DOM nodes, but not their full-size drawing buffers.
+      canvas.width = fallback.width = 1;
+      canvas.height = fallback.height = 1;
+      delete surface.dataset.scene;
+      delete surface.dataset.dots;
     },
   };
 }
@@ -341,8 +344,8 @@ document.addEventListener('astro:before-swap', () => {
   ramp = null;
   gallery?.cancel();
 });
-document.addEventListener('astro:page-load', () => {
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-afterlight]');
+export function mountAfterlight(enabled: boolean) {
+  const canvas = enabled && document.querySelector<HTMLCanvasElement>('[data-afterlight]');
   const fallback = document.querySelector<HTMLCanvasElement>('[data-afterlight-still]');
   if (gallery && canvas !== gallery.canvas) {
     gallery.dispose();
@@ -351,4 +354,4 @@ document.addEventListener('astro:page-load', () => {
   if (!canvas || !fallback) return;
   gallery ??= createGallery(canvas, fallback);
   gallery.show();
-});
+}

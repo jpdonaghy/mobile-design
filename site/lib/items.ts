@@ -71,7 +71,7 @@ export const groups: SearchGroup[] = [
 ];
 
 const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
-  name: title(s.id),
+  name: s.id === 'radii-elevation-surfaces' ? 'Radii, elevation and surfaces' : title(s.id),
   href: specHref(s.id),
   group: groupOf(s),
   summary: s.summary,

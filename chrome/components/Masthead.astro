@@ -33,6 +33,7 @@ const { homeHref, searchHref, title = 'Gallery', subtitle, redlines = false, the
   </a>
   <SearchTrigger href={searchHref} />
   <div class="gc-masthead__toggles">
+    <slot name="controls" />
     <Toggle kind="redlines" label="Redlines" hidden={!redlines} />
     <Toggle kind="theme" label="Dark" hidden={!theme} />
   </div>

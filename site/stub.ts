@@ -5,7 +5,6 @@
  */
 
 import { ACTS } from './lib/acts.ts';
-import { artwork } from './lib/artwork.ts';
 import { refreshAdapt, startAdapt } from '../chrome/scripts/adapt.ts';
 import { refreshLens } from '../chrome/scripts/lens.ts';
 
@@ -315,14 +314,6 @@ document.addEventListener('astro:before-swap', (event) => {
     if (value) incoming.style.setProperty(name, value);
   }
 });
-
-// Stand-ins for the renders the gallery would mount into each card.
-function mountArtwork(): void {
-  for (const host of document.querySelectorAll<HTMLElement>('[data-tile-host][data-item]:empty')) host.innerHTML = artwork(host.dataset.item ?? '');
-}
-
-document.addEventListener('astro:page-load', mountArtwork);
-mountArtwork();
 
 document.addEventListener('astro:page-load', () => {
   loadActs();

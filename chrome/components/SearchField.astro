@@ -8,6 +8,8 @@ import type { SearchGroup, SearchItem } from '../scripts/rank.ts';
 interface Props {
   /** Everything in the collection, in the order it should drift past. Nothing is fetched. */
   items: SearchItem[];
+  /** A host may display a shorter caption and its own art size without changing the search index. */
+  tile?: (item: SearchItem) => { note: string; span: SearchItem['size'] };
   /** What the field can be narrowed to: a round button each, at the end of the search box. None, and there are no buttons. */
   groups?: SearchGroup[];
   /** The buttons' name as a set, for assistive technology. */
@@ -28,6 +30,7 @@ interface Props {
 
 const {
   items,
+  tile = item => ({ note: item.summary, span: item.size }),
   groups = [],
   groupsLabel = 'Show only',
   label = 'Search',
@@ -95,9 +98,8 @@ const json = JSON.stringify(items).replace(/</g, '\\u003c');
           <BentoTile
             id={`gc-field-${index}`}
             label={item.name}
-            note={item.summary}
+            {...tile(item)}
             href={item.href}
-            span={item.size}
             aria-disabled={item.href ? undefined : 'true'}
             role="option"
             aria-selected="false"

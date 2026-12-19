@@ -5,11 +5,15 @@ import '../styles/chrome-tokens.css';
 import '../demo.css';
 import '../styles/rise.css';
 import '../styles/head-logo.css';
+import '../styles/presentation.css';
+import Presentation from '../components/Presentation.astro';
 // The design system's tokens, on every page: the word's dots can be made of them (lib/palette.ts).
 import '../styles/aura-tokens.css';
 import Masthead from '../../chrome/components/Masthead.astro';
 import SearchField from '../../chrome/components/SearchField.astro';
 import { groups, items } from '../lib/items.ts';
+import { printId } from '../lib/print-id.ts';
+import { captions } from '../lib/search-captions.ts';
 import { LETTER, RINGS } from '../lib/palette.ts';
 import { fan, LOGO, RAMPS, STEPS } from '../lib/logo-fan.ts';
 import { pickedDots, pickedDotsCss, pickedDotValues } from '../lib/dot-pick.ts';
@@ -111,6 +115,12 @@ const backdrop = backdropOf(Astro.url.pathname);
       (() => {
         const q = new URLSearchParams(location.search);
         const root = document.documentElement;
+        // Apply the gallery art independently of light/dark on the specimens.
+        let art = q.get('presentation');
+        if (art !== 'draft' && art !== 'afterlight') {
+          try { art = localStorage.getItem('aura.presentation'); } catch {}
+        }
+        root.dataset.presentation = art === 'draft' ? 'draft' : 'afterlight';
         if (q.get('theme')) root.dataset.theme = q.get('theme');
         if (q.get('dir')) root.dir = q.get('dir');
         if (q.get('glass')) root.dataset.glass = q.get('glass');
@@ -145,6 +155,7 @@ const backdrop = backdropOf(Astro.url.pathname);
       <>
         <canvas class="demo-dust" data-demo-dots data-afterlight aria-hidden="true" transition:persist="afterlight"></canvas>
         <canvas class="demo-dust" data-afterlight-still aria-hidden="true" hidden transition:persist="afterlight-still"></canvas>
+        <div class="demo-dust draft-paper" data-draft aria-hidden="true" transition:persist="draft"></div>
       </>
     ) : (
       <>
@@ -154,11 +165,15 @@ const backdrop = backdropOf(Astro.url.pathname);
     )}
     <Masthead homeHref={href()} searchHref={href()} title={name} redlines={redlines} theme={theme}>
       <span slot="mark" class="head-fan" data-head-fan={LOGO} set:html={mark} />
+      <Presentation slot="controls" />
     </Masthead>
     <main class="demo-main" data-demo-word={word} data-demo-hue={hue} data-demo-backdrop={backdrop} data-head-name={name}>
       <slot />
     </main>
-    <SearchField items={items} groups={groups} />
+    <SearchField items={items} groups={groups} tile={item => ({
+      note: (item.href && captions[printId(item.href)]) || item.summary,
+      span: '1x1',
+    })} />
     <aside class="demo-config" aria-label="Sandbox" transition:persist="demo-controls">
       <button class="demo-config__toggle" type="button" data-demo-config aria-expanded="false" aria-controls="demo-controls" aria-label="Sandbox controls">
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">
@@ -196,7 +211,7 @@ const backdrop = backdropOf(Astro.url.pathname);
       document.addEventListener('astro:page-load', () => {
         if (document.querySelector('[data-demo-canvas]')) void import('../lib/canvases.ts').then(({ mount }) => mount());
       });
-      import '../lib/afterlight/backdrop.ts';
+      import '../lib/presentation.ts';
       import '../lib/gauge.ts';
       import '../lib/aura-views.ts';
       import '../lib/wheel.ts';

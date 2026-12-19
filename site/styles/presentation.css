@@ -1,0 +1,207 @@
+/* Presentation belongs to the gallery. Specimen theme and redlines are independent. */
+:root[data-presentation='draft'] :is([data-art-name='afterlight'], [data-afterlight], [data-afterlight-still]),
+:root:not([data-presentation='draft']) :is([data-art-name='draft'], [data-draft]) {
+  display: none;
+}
+
+.gc-masthead .presentation-trigger {
+  gap: var(--chrome-space-2);
+  inline-size: auto;
+  padding-inline: var(--chrome-space-3);
+  view-transition-name: masthead-presentation;
+}
+.presentation-trigger span {
+  font-weight: 600;
+}
+.presentation-chevron {
+  opacity: 0.7;
+}
+.presentation-trigger:has(+ :popover-open) .presentation-chevron {
+  rotate: 180deg;
+}
+.presentation-picker {
+  position: fixed;
+  inset: auto;
+  inset-block-start: var(--chrome-masthead-h);
+  inset-inline-end: var(--chrome-masthead-inset);
+  margin: 0;
+  border: 0;
+  padding: var(--chrome-space-2);
+  inline-size: min(16.5rem, 90vw);
+  box-sizing: border-box;
+  max-block-size: calc(100dvh - var(--chrome-masthead-h) - var(--chrome-space-3));
+  overflow: auto;
+  background-color: color-mix(in srgb, var(--chrome-surface) 88%, transparent);
+  color: var(--chrome-ink);
+}
+.presentation-picker p {
+  font: 600 var(--chrome-text-sm)/1.35 var(--chrome-font);
+  margin: var(--chrome-space-2) var(--chrome-space-3) var(--chrome-space-3);
+  opacity: 0.75;
+}
+.presentation-picker button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--chrome-space-3);
+  inline-size: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: var(--chrome-card-well-r);
+  text-align: start;
+  padding: var(--chrome-space-2) var(--chrome-space-3) var(--chrome-space-2) var(--chrome-space-2);
+  cursor: pointer;
+  color: inherit;
+  font: 600 var(--chrome-text-md)/1.3 var(--chrome-font);
+}
+.presentation-picker button[aria-pressed='true'] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.presentation-picker button[aria-pressed='false'] svg {
+  visibility: hidden;
+}
+.presentation-picker img {
+  border-radius: var(--chrome-radius-md);
+  background: var(--chrome-surface);
+  object-fit: contain;
+}
+.presentation-picker button:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.presentation-picker button:focus-visible {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+.gc-masthead .gc-wordmark {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.gc-masthead .gc-wordmark__title,
+.gc-masthead .head-section {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 58em) {
+  .gc-masthead .presentation-trigger {
+    inline-size: var(--chrome-control-h);
+    padding: 0;
+  }
+  .presentation-trigger span,
+  .presentation-chevron {
+    display: none;
+  }
+}
+@media (max-width: 40em) {
+  .gc-masthead .head-section {
+    display: none;
+  }
+}
+@media (max-width: 23em) {
+  .gc-masthead .gc-wordmark {
+    padding-inline: var(--chrome-space-2);
+  }
+  .gc-masthead .gc-wordmark__mark:has([data-head-on='page']) {
+    display: none;
+  }
+}
+
+.gc-field .gc-tile__stage {
+  background: #111524;
+}
+:root[data-presentation='draft'] .gc-field .gc-tile__stage {
+  background: #131e32;
+}
+.gc-field .gc-tile__stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* One word and one subject, composited over a single continuous paper grid. */
+.draft-paper {
+  overflow: hidden;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Ccircle cx='18' cy='18' r='.82' fill='%238ebef2' opacity='.2'/%3E%3C/svg%3E")
+    center repeat;
+}
+.draft-paper img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 76% center;
+}
+.draft-paper img[data-scene='signature'] {
+  object-position: center 36%;
+}
+.draft-paper img[data-landscape] {
+  object-fit: cover;
+  object-position: center;
+}
+@media (max-aspect-ratio: 1/1) {
+  .draft-paper img {
+    width: 192%;
+    left: -76.36%;
+  }
+  .draft-paper img[data-landscape] {
+    width: 164%;
+    left: -43.52%;
+    object-fit: contain;
+    object-position: 50% 45%;
+  }
+  .draft-paper img[data-scene='willow'] {
+    left: -64%;
+  }
+  .draft-paper img[data-scene='signature'] {
+    width: 126%;
+    left: -13%;
+    object-position: center 27%;
+  }
+}
+
+/* Match the optical frame of the two print collections at every track size. */
+.gc-field .gc-tile {
+  container-type: inline-size;
+}
+.gc-field .gc-tile :is(.gc-tile__label, .gc-tile__note) {
+  white-space: normal;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.gc-field .gc-tile__note {
+  color: color-mix(in srgb, currentColor 78%, transparent);
+}
+.gc-field .gc-tile__text {
+  align-content: start;
+  min-block-size: calc(var(--chrome-text-md) * 3);
+}
+@container (max-width: 156px) {
+  .gc-field .gc-tile__note {
+    display: none;
+  }
+  .gc-field .gc-tile__label {
+    font-size: var(--chrome-text-sm);
+  }
+  .gc-field .gc-tile__text {
+    min-block-size: calc(var(--chrome-text-sm) * 2);
+  }
+}
+@media (max-height: 58em) {
+  :root[data-presentation] {
+    --chrome-field-rows: 3;
+  }
+}
+@media (max-height: 44em) {
+  :root[data-presentation] {
+    --chrome-field-rows: 2;
+  }
+}
+@media (max-height: 32em) {
+  :root[data-presentation] {
+    --chrome-field-rows: 1;
+  }
+}

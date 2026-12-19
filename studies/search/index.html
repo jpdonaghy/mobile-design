@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Aura · Search studies</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="preload" as="font" type="font/ttf" href="/font.ttf" crossorigin>
+  <link rel="stylesheet" href="/study.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><!--fan--><strong>Aura</strong><span>Search studies</span></h1>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="7.1"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" autocomplete="off" aria-label="Search 20 subjects" placeholder="Search 20 subjects" aria-keyshortcuts="/ Meta+K Control+K">
+        <kbd>/</kbd>
+      </label>
+      <a id="preview" class="control" target="_blank" rel="noopener">In Aura <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6H18V18"/></svg></a>
+    </header>
+    <div class="tools">
+      <div class="options" role="group" aria-label="Illustration style" id="styles"></div>
+      <button class="control" id="compare" aria-label="Compare directions">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="5" height="14" rx="1.3"/><rect x="9.5" y="5" width="5" height="14" rx="1.3"/><rect x="17" y="5" width="5" height="14" rx="1.3"/></svg>
+        Compare
+      </button>
+    </div>
+    <div id="grid" aria-label="Study subjects"></div>
+    <p id="empty" hidden>No matching subjects. <button id="reset">Clear search</button></p>
+    <p id="count" class="sr" role="status"></p>
+  </main>
+  <dialog id="detail" aria-labelledby="subject">
+    <div class="inspect">
+      <div class="row">
+        <div><h2 id="subject"></h2><p id="summary"></p></div>
+        <button class="circle" id="close" aria-label="Close comparison" autofocus><svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6"/></svg></button>
+      </div>
+      <div id="plates"></div>
+      <div class="row foot">
+        <div class="arrows">
+          <button class="circle" id="prev" aria-label="Previous subject"><svg viewBox="0 0 24 24"><path d="M15 6 9 12 15 18"/></svg></button>
+          <span id="position"></span>
+          <button class="circle" id="next" aria-label="Next subject"><svg viewBox="0 0 24 24"><path d="M9 6 15 12 9 18"/></svg></button>
+        </div>
+        <a id="actual" class="control" target="_blank" rel="noopener">Open page <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6H18V18"/></svg></a>
+      </div>
+    </div>
+  </dialog>
+  <script id="model" type="application/json">/*catalog*/</script>
+  <script type="module" src="/study.js"></script>
+</body>
+</html>

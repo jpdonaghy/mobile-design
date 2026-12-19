@@ -65,7 +65,17 @@ a card of their own (`components/DotColoursCard.astro`). A decision with no file
 left out with no message, and the Board counts only the ones that have a file. A pick
 is written to the record by the dev endpoints, so it works under `npm run dev` only.
 
-## Particle artwork
+## Presentation themes
+
+Choose **Afterlight** or **Draft** in the masthead. On small screens use the dotted sun or compass button. The choice applies to the gallery art and all search cards. It is independent of the theme of the live components. The gallery remembers the choice in `aura.presentation` when local storage is available. Afterlight is the default. A direct link with `?presentation=draft` or `?presentation=afterlight` previews that choice without changing the saved preference.
+
+Both themes follow the same scene order and holds. Draft fades between two static SVG drawings on the main search page. It has no particle worker, WebGL drawing or per-frame script. The gallery pauses the rotation while hidden or searching. Reduced motion keeps the word still on the main page and switches directly between the scroll endpoints on other pages. The Lab keeps its own experimental backgrounds.
+
+The static route `pages/art/[file].ts` builds the drawings and both 2× WebP prints for each result. Only the selected presentation's nearby cards request images. For a new page, give its print ID a short caption in `lib/search-captions.ts` and artwork in `tools/art/prints.mjs` or a crop of its Flutter reference sheet in `tools/art/goldens.mjs`. Keep the full description in the index for ranking. Seven controls use measured variants from `tools/art/geometry/reference`. Run `node tools/art/geometry/capture.mjs` after a gallery build to refresh those references. Check against the visual study when a specimen or reference sheet changes.
+
+Run `node --test tools/presentation.test.mjs` after `npm run build` to check the artwork and try switching, navigating and searching in Chrome.
+
+### Afterlight
 
 The gallery uses the eight approved Afterlight subjects. The order in `lib/afterlight/catalog.ts` follows the search index. The written spec has the same subject as its component. The Lab retains its own experiments.
 
@@ -85,6 +95,7 @@ These go in the address. The first block is read by an inline script in
 | Switch | What it does | Read in |
 |---|---|---|
 | `?theme=light\|dark` | theme of the components | `layouts/Demo.astro` |
+| `?presentation=afterlight\|draft` | gallery art and search illustrations | `lib/presentation.ts` |
 | `?dir=rtl` | reading direction | `layouts/Demo.astro` |
 | `?glass=solid` | glass off | `layouts/Demo.astro` |
 | `?adapt=off` | glass keeps the page theme | `layouts/Demo.astro` |
