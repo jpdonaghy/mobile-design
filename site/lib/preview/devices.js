@@ -1,4 +1,4 @@
-import { profiles } from './profiles.js';
+import { profiles, fitDevice } from './profiles.js';
 const examples = import.meta.glob('../../../features/*/preview.js');
 
 let detach;
@@ -36,15 +36,7 @@ function mount() {
   // scale. Only the illustrated example uses a fixed logical coordinate space.
   function fit() {
     const { width, height } = profiles[profile];
-    const tablet = family() === 'ipad';
-    const short = Math.min(width, height);
-    const bezel = tablet ? 28 : profile === 'duo' ? 12 : 11;
-    const corners = short * (tablet ? .047 : profile === 'duo' ? .073 : profile === 'cover' ? .112 : .153);
-    const scale = Math.min(canvas.clientWidth / (width + 2 * bezel), canvas.clientHeight / (height + 2 * bezel), 1.18);
-    shell.style.setProperty('--reel-bezel', bezel * scale + 'px');
-    shell.style.setProperty('--reel-r', corners * scale + 'px');
-    shell.style.setProperty('--reel-well-h', height * scale + 'px');
-    shell.style.width = (width + 2 * bezel) * scale + 'px';
+    const scale = fitDevice(canvas, shell, profile);
     sample.style.width = width + 'px';
     sample.style.height = height + 'px';
     sample.style.transform = 'scale(' + scale + ')';
@@ -70,6 +62,7 @@ function mount() {
     fit();
     host.hidden = demo;
     sample.hidden = !demo;
+    delete host.dataset.slot;
     let label = '';
     if (demo) {
       label = example.show(profile);
@@ -81,6 +74,15 @@ function mount() {
       const size = real ? spec : profiles.iphone;
       host.dataset.screen = size.width + 'x' + size.height + ' full';
       host.dataset.scene = real || current.dataset.view;
+      // Bring a linked part into view even if it starts below the fold.
+      if (!save && query.has('part') && query.get('inspect') !== 'off') {
+        const slots = JSON.parse(root.dataset.scenes)[host.dataset.scene].slots;
+        const part = slots.find(s => s.component === query.get('part'));
+        if (part) {
+          host.dataset.slot = part.id;
+          host.dataset.wash = '0';
+        }
+      }
     }
     const unique = new Set();
     for (const button of choices) {
@@ -97,6 +99,7 @@ function mount() {
     }
     if (!save) return;
     const url = new URL(location.href);
+    url.searchParams.delete('part');
     url.searchParams.set('device', profile);
     if (current === choices[0]) url.searchParams.delete('scene');
     else url.searchParams.set('scene', current.dataset.view);
@@ -161,6 +164,9 @@ function mount() {
   show(false);
 }
 document.addEventListener('astro:before-swap', () => detach?.());
+document.addEventListener('astro:after-swap', () => {
+  if (document.documentElement.hasAttribute('data-wild-trip')) mount();
+});
 document.addEventListener('astro:page-load', mount);
 mount();
 

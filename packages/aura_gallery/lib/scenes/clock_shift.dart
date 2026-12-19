@@ -39,7 +39,20 @@ final Scene scene = Scene(
   ],
   live: const <String>['punches', 'slide', 'next', 'close'],
   // On a navigator of its own, so the toast shows inside the phone.
-  builder: (BuildContext context) => LocalOverlay(page: (BuildContext context) => const ClockShift()),
+  builder: (BuildContext context) => LocalOverlay(
+    page: (BuildContext context) {
+      // The punch list and the next actions only exist after clocking in. Show a
+      // still of that state for inspection, without starting a background timer.
+      final String? target = Scene.targetOf(context);
+      if (target == 'punches' || target == 'next') {
+        return ClockPage(
+          punches: <Punched>[(punch: ClockPunch.clockIn, at: Persona.shiftStart)],
+          now: Persona.shiftStart.add(const Duration(minutes: 42)),
+        );
+      }
+      return const ClockShift();
+    },
+  ),
 );
 
 /// What the clock records.

@@ -442,6 +442,73 @@ test('Draft holds Signature and the Prism rim while the next scene loads, and sk
   assert.deepEqual(errors,[]);
 });
 
+test('every In the wild link reveals its registered component, including conditional controls', async t => {
+  const {page,root,errors} = await session(t);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for (const item of items.filter(i => i.tags.includes('component'))) {
+    const html = await readFile('dist/' + item.href.slice('/sub/path/'.length), 'utf8');
+    if (!html.includes('id="in-the-wild"')) continue;
+    await page.goto(new URL(item.href + '#in-the-wild', root).href);
+    for (const row of await page.locator('.wild-list a').all()) {
+      await row.focus();
+      const scene = await row.getAttribute('data-wild-scene');
+      const slot = await row.getAttribute('data-wild-slot');
+      await page.locator(`.wild[data-pointing] [data-scene="${scene}"][data-slot="${slot}"][data-lit]`).waitFor();
+      const box = await page.locator('.wild .ana-focus').boundingBox();
+      assert.ok(box?.width > 0 && box.height > 0, item.name + ' in ' + scene + '/' + slot);
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('component previews share one lazy phone and return from the selected feature screen', async t => {
+  const {page,root,errors} = await session(t);
+  const path = root + 'components/step-indicator/index.html';
+  await page.goto(path);
+  await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  const surface = page.locator('.wild [data-aura-surface]');
+  assert.equal(await surface.count(), 0);
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('room:go', {detail:{id:'list'}})));
+  await page.locator('[data-look=in-the-wild]').click();
+  const preview = scene => page.locator('.wild[data-pointing=step-indicator] [data-scene="' + scene + '"][data-part-boxes]');
+  // Different features can reuse a scene, and a new one can sort ahead of Clock.
+  const row = (feature, scene) => page.locator(`.wild-list a[href*="/features/${feature}/"][data-wild-scene="${scene}"]`);
+  await page.locator('.wild[data-pointing=step-indicator]').waitFor();
+  const first = await surface.elementHandle();
+  await row('timecard', 'timecard-fix').hover();
+  await row('time-off', 'time-off-request').hover();
+  await preview('time-off-request').waitFor();
+  const schedule = row('schedule', 'schedule-day');
+  await schedule.focus();
+  await preview('schedule-day').waitFor();
+  assert.equal(await surface.count(), 1);
+  assert.ok(await first.evaluate(el => el === document.querySelector('.wild [data-aura-surface]')));
+  const position = () => page.locator('.wild').evaluate(el => el.getBoundingClientRect().top);
+  const before = await position();
+  await page.keyboard.press('Enter');
+  await page.locator('.ft[data-pointing=step-indicator] [data-scene=schedule-day]').waitFor();
+  await page.locator('.ana-back').waitFor();
+  assert.equal(page.url(),root+'features/schedule/index.html?scene=schedule-day&part=step-indicator');
+  await page.keyboard.press('Escape');
+  await preview('schedule-day').waitFor();
+  await page.locator('[data-room-view=stage][data-variant=list]').waitFor();
+  assert.equal(await page.locator('.wild-list [data-preview]').count(), 1);
+  assert.ok(await schedule.evaluate(el => el === document.activeElement));
+  assert.ok(Math.abs(await position() - before) < 2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(root+'components/list-row/index.html?presentation=draft#in-the-wild');
+  await row('clock', 'clock-shift').focus();
+  await page.locator('.wild[data-pointing=list-row] [data-scene=clock-shift]').waitFor();
+  await page.locator('.wild-phone').click();
+  await page.locator('.ft[data-pointing=list-row] [data-slot=punches]').waitFor();
+  assert.equal(await page.locator('[data-wild-trip]').count(), 0);
+  await page.getByRole('button',{name:'Live',exact:true}).click();
+  await page.locator('.ft [data-scene=clock-shift]:not([data-slot])').waitFor();
+  await page.goBack();
+  await page.locator('.wild[data-pointing=list-row]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
 test('component sections skip unused views and preserve an exploded selection', async t => {
   const {page, root, errors} = await session(t);
   const path = root + 'components/date-picker/index.html';

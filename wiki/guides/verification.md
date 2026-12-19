@@ -19,7 +19,7 @@ Run commands from the repository root. [Setup](../start.md#run-it) covers the tw
 
 ## Desktop checks
 
-After a build, `node tools/component-layout.mjs` checks every component page against the search index, specimen variants and available sections. The full `npm run verify` also updates [Gallery quality](quality.md). Use `npm run quality` to refresh the dashboard alone.
+After a build, `node tools/component-layout.mjs` checks every component page against the search index, specimen variants, available sections and registered feature screens. The component browser checks below also focus every **In the wild** link and verify that the scene reveals its target. The full `npm run verify` also updates [Gallery quality](quality.md). Use `npm run quality` to refresh the dashboard alone.
 
 When changing discovery, metadata or templates, run `node --test tools/gallery-authoring.test.mjs`. This [isolated test](../../tools/gallery-authoring.test.mjs) adds, edits and removes all three page types. It checks the static build and a running development server without adding test pages to the checkout.
 
@@ -44,6 +44,7 @@ Use `node --test tools/gallery-desktop.test.mjs` for the whole desktop suite. Ru
 - **Only text appears.** Check the matching ID in the [specimen list](../../site/lib/specimens.g.json). A published spec may precede its live specimen.
 - **A phone is empty or stale.** Confirm the Flutter bundle exists and matches the specimen. Rebuild it, then rebuild any static preview.
 - **An anchor is missing.** Check the [section rules](../decisions/component-page.md) and the spec’s Purpose list formatting.
+- **A screen is missing from In the wild.** Check the [feature registration and scene slots](features.md#connect-a-screen-to-its-components), then run `npm run build` and `node tools/component-layout.mjs` to check every link.
 - **A feature shows the iPhone layout.** Confirm the requested [device mapping](features.md#supply-device-layouts) references a registered scene.
 - **A class is missing.** Inspect `npm run specnames`. Only use `node tools/specnames.mjs --write` after confirming each new unbuilt class is intentional. Review the diff.
 

@@ -1,6 +1,7 @@
 // Shared by the feature and component inspectors. Geometry is in viewport pixels.
 const $ = (selector, host) => host.querySelector(selector);
 const box = el => el.getBoundingClientRect();
+let serial = 0;
 
 export function indicator(ft, screen, section) {
   const lens = document.createElement('div');
@@ -11,7 +12,9 @@ export function indicator(ft, screen, section) {
   const line = document.createElementNS('http://www.w3.org/2000/svg','svg');
   line.classList.add('ana-wire');
   line.setAttribute('aria-hidden','true');
-  line.innerHTML = `<defs><linearGradient id="beam-light" gradientUnits="userSpaceOnUse" x1="0%" x2="100%">
+  const beam = 'beam-light-' + ++serial;
+  line.style.setProperty('--ana-beam', 'url(#' + beam + ')');
+  line.innerHTML = `<defs><linearGradient id="${beam}" gradientUnits="userSpaceOnUse" x1="0%" x2="100%">
     <stop stop-color="var(--prism-secondary)"/><stop offset=".55" stop-color="var(--beam)"/>
     <stop offset="1" stop-color="var(--prism-source)"/></linearGradient></defs><path class="ana-under"/><path class="ana-stroke" pathLength="1"/>
     <path class="ana-trace" pathLength="1"/><circle class="ana-source" r="2.6"/>
@@ -39,7 +42,8 @@ export function indicator(ft, screen, section) {
     label.style.top = y>25 ? '-20px' : 'calc(100% + 4px)';
     label.style.right = w<80 && x<90 ? 'auto' : '0';
     const startX=origin.right-b.x-10, startY=origin.y-b.y+origin.height/2;
-    const endX=a.left-b.x+x, endY=a.top-b.y+y+h/2;
+    // Set the five-pixel marker against the outside edge so it never masks the first letter.
+    const endX=a.left-b.x+x-5, endY=a.top-b.y+y+h/2;
     const gap=Math.max(20,endX-startX);
     const glow=$('linearGradient',line);
     glow.setAttribute('x1',startX);

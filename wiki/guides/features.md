@@ -31,6 +31,14 @@ Start from [the Schedule scene](../../packages/aura_gallery/lib/scenes/schedule.
 
 Run `npm run gallery:refresh`, then add the scene ID to the feature and run the catalog check again. Verify the slots in [the scene lab](http://localhost:4321/sub/path/lab/scenes/index.html). A [component page](components.md) can also point at one of those slots.
 
+## Connect a screen to its components
+
+The [feature loader](../../site/lib/features.ts) reads the component IDs in registered scene slots. Every matching live component gains an **In the wild** link for this screen. Repeated slots count once. The preview uses the first matching slot, preferring the iPhone scene and then the first matching registered device layout. Illustrated `previewParts` alone supply no scene coordinates and do not create links.
+
+Try [Step indicator](http://localhost:4321/sub/path/components/step-indicator/index.html#in-the-wild). Hover or focus **Schedule · A day**, open the link and check that **Made of** highlights the same component. Press Escape or Back to return. Check a second screen in Draft as well.
+
+For a control that only appears after an interaction, use `Scene.targetOf(context)` to show an appropriate sample state during inspection. [Clock](../../packages/aura_gallery/lib/scenes/clock_shift.dart) shows a recorded punch for its punch list and next actions. Opening the live feature normally still starts with an empty shift.
+
 ## Supply device layouts
 
 Map only the screens with a purpose-built layout. Use registered scene IDs in the screen’s `layouts` object. For instance, `"layouts": { "ipad": "week-wide" }` requires a registered `week-wide` scene.

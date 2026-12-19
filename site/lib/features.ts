@@ -2,19 +2,23 @@
 import { href } from './paths.ts';
 import { sceneOf } from './scenes.ts';
 import { spec } from './specs.ts';
-
 import { featureDefinition, type Feature } from './authoring.ts';
 export type { Feature, FeatureScreen } from './authoring.ts';
 
-const definitions = import.meta.glob<Omit<Feature, 'id'>>('../../features/*/feature.json', { eager: true, import: 'default' });
-export const features: Feature[] = Object.entries(definitions).map(([path, data]) => {
-  const feature = featureDefinition(path, data);
-  madeOf(feature);
-  return feature;
-});
+interface Appearance {
+  feature: string;
+  name: string;
+  label: string;
+  scene: string;
+  device: string;
+  slot: string;
+  href: string;
+}
 
-export const feature = (id: string) => features.find(f => f.id === id);
 export const featureHref = (id: string) => href('features/' + id);
+const definitions = import.meta.glob<Omit<Feature, 'id'>>('../../features/*/feature.json', { eager: true, import: 'default' });
+export const features = Object.entries(definitions).map(([path, data]) => featureDefinition(path, data));
+export const feature = (id: string) => features.find(f => f.id === id);
 export const featurePaths = () => features.map(f => ({ params: { id: f.id } }));
 
 export function scenesOf(feature: Feature) {
@@ -26,18 +30,40 @@ export function scenesOf(feature: Feature) {
   });
 }
 
-export function madeOf(feature: Feature): string[] {
+// Build Made of and In the wild together. Each component page can now look up its
+// own screens without walking every feature, layout and slot again.
+const byFeature = new Map<string, string[]>();
+const byComponent = new Map<string, Appearance[]>();
+for (const feature of features) {
+  const scenes = new Map(scenesOf(feature).map(scene => [scene.id, scene]));
   const parts = new Set<string>();
-  for (const scene of scenesOf(feature)) {
-    for (const { component } of scene.slots) {
-      if (!component) continue;
-      if (!spec(component)) throw Error('Feature ' + feature.id + ' / ' + scene.id + ' references missing component ' + component);
-      parts.add(component);
+  for (const screen of feature.screens) {
+    // One destination per screen. Prefer the phone, then the first matching layout.
+    const linked = new Set<string>();
+    for (const [device, scene] of Object.entries({ iphone: screen.scene, ...screen.layouts })) {
+      for (const { id: slot, component } of scenes.get(scene)!.slots) {
+        if (!component || linked.has(component)) continue;
+        if (!spec(component)) throw Error('Feature ' + feature.id + ' / ' + scene + ' references missing component ' + component);
+        linked.add(component);
+        parts.add(component);
+        const query = new URLSearchParams({ scene: screen.scene, part: component });
+        if (device !== 'iphone') query.set('device', device);
+        const rows = byComponent.get(component) ?? [];
+        rows.push({
+          feature: feature.id, name: feature.name, label: screen.label, scene, device, slot,
+          href: featureHref(feature.id) + '?' + query,
+        });
+        byComponent.set(component, rows);
+      }
     }
   }
+  // Illustrated previews have no registered slot geometry for the reverse link.
   for (const id of feature.previewParts ?? []) {
     if (!spec(id)) throw Error('Unknown preview component ' + id + ' in ' + feature.id);
     parts.add(id);
   }
-  return [...parts];
+  byFeature.set(feature.id, [...parts]);
 }
+
+export const madeOf = (feature: Feature) => byFeature.get(feature.id) ?? [];
+export const appearancesOf = (component: string) => byComponent.get(component) ?? [];

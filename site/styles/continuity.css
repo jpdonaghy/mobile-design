@@ -1,3 +1,16 @@
+/* The real scene is shared by the component preview and the feature inspector. */
+:root[data-wild-trip] :is(.wild-phone, .device-canvas > .device-body) { view-transition-name: wild-phone; }
+/* The search button changes from a circle to a wide field. Keep its icon at native size. */
+:root[data-wild-trip] .gc-masthead .gc-search-trigger { view-transition-name: none; }
+::view-transition-group(wild-phone) {
+  animation-duration: 540ms;
+  animation-timing-function: cubic-bezier(.22,.78,.21,1);
+}
+::view-transition-old(wild-phone) { animation: wild-depart 540ms both; mix-blend-mode: normal; }
+::view-transition-new(wild-phone) { animation: wild-arrive 540ms both; mix-blend-mode: normal; }
+@keyframes wild-depart { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes wild-arrive { 0%, 42% { opacity: 0; } 85%, 100% { opacity: 1; } }
+
 /* Exactly one field. During a crossing it is inert and laid out over the
    destination, then becomes either a real modal or a closed dialog. */
 .gc-masthead [data-search-return] {

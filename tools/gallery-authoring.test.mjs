@@ -128,9 +128,24 @@ Label this panel.
 `.replaceAll('\n', '\r\n'));
     write(feature, JSON.stringify({
       name: change + ' week', summary: change + ' feature summary.',
-      screens: [{ label: change + ' screen', scene: 'schedule', ...(edited && { layouts: { ipad: 'schedule-day' } }) }],
+      screens: [{ label: change + ' screen', scene: 'schedule',
+        layouts: { ipad: edited ? 'schedule-day' : 'clock-shift', portrait: 'schedule' } }],
     }));
   };
+  // One row per screen, including when two layouts have the same component.
+  // A replacement layout should remove the previous component's link too.
+  const checkAppearances = (id, html, change) => {
+    const query = {timeline:'', 'step-indicator':'&device=ipad', 'slide-confirm':'&device=ipad'};
+    const shown = change && (id === 'timeline' || (id === 'step-indicator' ? change === 'Edited' : change === 'New'));
+    const list = html.match(/<nav class="wild-list"[^>]*>(.*?)<\/nav>/s)?.[1] ?? '';
+    const rows = [...list.matchAll(/<a href="[^"]*\/features\/authoring-week\/index.html\?([^"]+)"[^>]*>(.*?)<\/a>/gs)];
+    assert.equal(rows.length, shown ? 1 : 0, id + ' / ' + change);
+    if (shown) {
+      assert.equal(rows[0][1].replaceAll('&amp;', '&'), 'scene=schedule&part=' + id + query[id]);
+      assert.ok(rows[0][2].includes(change + ' week') && rows[0][2].includes(change + ' screen'));
+    }
+  };
+  const affected = ['timeline','step-indicator','slide-confirm'];
   const built = () => {
     run('build');
     const search = JSON.parse(read('dist/index.html').match(/data-search-items[^>]*>(.*?)<\/script>/s)[1]);
@@ -168,12 +183,14 @@ Label this panel.
     const week = rows.find(row => row.id === ids[2]);
     assert.ok(week.files.some(f => f.path.endsWith('schedule_day.dart')) === edited);
     assert.ok(main(week.href).includes(change + ' screen'));
+    for (const id of affected) checkAppearances(id, main(source.base + '/components/' + id + '/index.html'), change);
   }
   for (const name of files) rmSync(path(name));
   run('gallery:sync');
   const { search, source, rows } = built();
   assert.equal(rows.length, 0);
   assert.ok(source.wiki);
+  for (const id of affected) checkAppearances(id, read('dist/components/' + id + '/index.html'), null);
   for (const [i, id] of ids.entries()) {
     assert.ok(!search.some(item => item.href.includes('/' + id + '/')));
     assert.ok(!read('wiki/catalog.md').includes(files[i]));
@@ -189,7 +206,7 @@ Label this panel.
   try {
     const [port] = await Promise.race([once(server, 'message'), once(server, 'exit').then(() => { throw Error('Test server stopped'); })]);
     const get = route => fetch('http://127.0.0.1:' + port + source.base + '/' + route);
-    const live = async expected => {
+    const catalog = async expected => {
       let found;
       for (let i = 0; i < 25; i++) {
         const response = await get('quality/source.json');
@@ -210,11 +227,41 @@ Label this panel.
       }
       assert.fail('Live catalog expected ' + (expected || 'removal') + ', found ' + found?.map(r => r.name));
     };
+    const live = async expected => {
+      await catalog(expected);
+      for (const id of affected) {
+        const response = await get('components/' + id + '/index.html');
+        assert.equal(response.status, 200);
+        checkAppearances(id, await response.text(), expected);
+      }
+    };
     await live(null);
     save(false);
     await live('New');
     save(true);
     await live('Edited');
+    // Regenerating the scene index alone can change which components use this feature.
+    const index = 'site/lib/scenes.g.json';
+    const original = read(index);
+    const scenes = JSON.parse(original);
+    scenes.schedule.slots = scenes.schedule.slots.filter(slot => slot.component !== 'timeline');
+    write(index, JSON.stringify(scenes));
+    const timeline = async present => {
+      for (let i = 0; i < 20; i++) {
+        await delay(200);
+        const response = await get('components/timeline/index.html');
+        if (!response.ok) continue;
+        const html = await response.text();
+        if (html.includes('/features/authoring-week/index.html?scene=') === present) {
+          assert.equal(html.includes('id="in-the-wild"'), present || html.includes('data-wild-scene='));
+          return;
+        }
+      }
+      assert.fail('Component links did not follow the regenerated scene index');
+    };
+    await timeline(false);
+    write(index, original);
+    await timeline(true);
     for (const name of files) rmSync(path(name));
     await live(null);
   } finally {
