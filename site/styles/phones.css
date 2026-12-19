@@ -94,6 +94,11 @@
   background:color-mix(in srgb,var(--prism-source,var(--chrome-accent)) 68%,white);
 }
 [dir=rtl] .room-progress::before { transform-origin:right; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) .phone-view[data-travel] .room-progress::before {
+    transition: transform var(--aura-step-reveal) var(--aura-decelerate);
+  }
+}
 .phone-nav {
   position: absolute;
   z-index: 1;

@@ -224,6 +224,12 @@ function rest(): void {
   root.removeAttribute('data-gliding');
 }
 
+/** Give a section link control even if a trackpad glide is still settling. */
+export function stopGlide(): void {
+  rest();
+  turn.way = 0;
+}
+
 function step(now: number): void {
   glide.request = 0;
   const passed = clamp((now - glide.seen) / 1000, 0, 0.05);

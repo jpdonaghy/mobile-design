@@ -41,3 +41,7 @@ Documented how [registered feature screens](guides/features.md#connect-a-screen-
 ## [2026-12-19] ingest | Gallery choreography
 
 Added the [gallery motion guide](chrome/overview.md#gallery-choreography) for shared labels, press feedback, focus, content changes and preview loading. Linked the [Motion foundation](../specs/foundations/motion.md), [implementation](../site/lib/choreography.ts) and [desktop checks](../tools/gallery-desktop.test.mjs) for interruption and reduced motion.
+
+## [2026-12-19] ingest | Component section navigation
+
+Documented [short scrolls and longer jumps](decisions/component-page.md#section-navigation), including how the [navigation code](../site/lib/preview/section-travel.js) and [view pool](../site/lib/aura-views.ts) keep skipped previews idle. Added [Chrome checks](../tools/gallery-desktop.test.mjs) for rapid navigation, manual interruption and reduced motion.

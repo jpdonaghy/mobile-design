@@ -3,7 +3,7 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const still = () => reduced.matches || document.documentElement.dataset.motion === 'reduced' || document.hidden;
 
-function milliseconds(name: string): number {
+export function milliseconds(name: string): number {
   const value = getComputedStyle(document.documentElement).getPropertyValue('--aura-' + name).trim();
   return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
 }

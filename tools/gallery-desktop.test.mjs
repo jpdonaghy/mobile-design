@@ -47,6 +47,32 @@ async function session(t) {
   return {errors,page,root};
 }
 
+test('the home title never captures a second glass search bar', async t => {
+  const {page,root,errors}=await session(t);
+  for (const suffix of ['', '?presentation=draft']) {
+    await page.goto(root+'index.html'+suffix);
+    const header = page.locator('.gc-masthead [data-search-trigger]');
+    await page.waitForSelector('html[data-search-lead=in]');
+    assert.equal(await header.evaluate(el=>getComputedStyle(el).viewTransitionName),'none');
+    // The hidden control used to generate a frosted capsule in the transition
+    // even though the control itself stayed at zero opacity the whole time.
+    await page.evaluate(()=>{
+      document.addEventListener('astro:before-swap',({viewTransition})=>{
+        viewTransition.ready.then(()=>{
+          window.searchLayers = document.getAnimations()
+            .filter(a=>a.effect.pseudoElement?.includes('masthead-search')).length;
+        });
+      },{once:true});
+    });
+    await page.locator('.gc-wordmark').click();
+    await page.waitForFunction(()=>window.searchLayers!==undefined);
+    assert.equal(await page.evaluate(()=>window.searchLayers),0);
+    await page.locator('main [data-search-trigger]').click();
+    await page.locator('dialog[open] [data-field-input]:focus').waitFor();
+  }
+  assert.deepEqual(errors,[]);
+});
+
 test('gallery choreography follows the pointer and keyboard without moving the target', async t => {
   const {page,root,errors}=await session(t);
   await page.goto(root+'components/step-indicator/index.html');
@@ -582,6 +608,56 @@ test('component previews share one lazy phone and return from the selected featu
   await page.goBack();
   await page.locator('.wild[data-pointing=list-row]').waitFor();
   assert.deepEqual(errors, []);
+});
+
+test('section navigation animates only the endpoints and honours the latest input', async t => {
+  const {page,root,errors}=await session(t);
+  await page.goto(root+'components/step-indicator/index.html');
+  await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  const link = id => page.locator('[data-look="'+id+'"]');
+  const settled = id => page.waitForFunction(id => {
+    const nav = document.querySelector('.phone-view');
+    return !nav.hasAttribute('data-travel') && nav.querySelector('[aria-current]')?.dataset.look === id &&
+      Math.abs(document.getElementById(id).getBoundingClientRect().top) < 1;
+  },id);
+  const initial = await page.evaluate(()=>history.length);
+  const leaving = await link('in-the-wild').evaluate(el=>{
+    el.click();
+    return [el.parentElement.dataset.travel,scrollY,document.querySelector('#stage').getAnimations().length];
+  });
+  assert.deepEqual(leaving,['out',0,1]);
+  await page.waitForFunction(()=>document.querySelector('.phone-view[data-travel=in]') &&
+    document.querySelector('.wild').getAnimations().some(a=>a.effect.getKeyframes()[0].opacity==='0'));
+  await settled('in-the-wild');
+  await page.locator('.wild [data-aura-ready]').waitFor();
+  assert.equal(await page.locator('.use-reel [data-aura-surface], .xv__plane').count(),0);
+
+  // A different destination requested during departure wins without visiting the first.
+  await page.evaluate(()=>{
+    document.querySelector('[data-look=parts]').click();
+    document.querySelector('[data-look=stage]').click();
+  });
+  await settled('stage');
+  assert.equal(await page.locator('.xv__plane').count(),0);
+  await link('variants').click();
+  await page.waitForFunction(()=>scrollY>0 && scrollY<innerHeight);
+  await link('related').click();
+  await settled('related');
+  assert.equal(await page.evaluate(()=>location.hash),'#related');
+  await link('stage').evaluate(el=>{
+    el.click();
+    window.dispatchEvent(new WheelEvent('wheel',{deltaY:0}));
+  });
+  assert.equal(await page.locator('.phone-view[data-travel]').count(),0);
+  assert.equal(await page.evaluate(()=>location.hash),'#related');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await link('stage').click();
+  await settled('stage');
+  assert.equal(await page.locator('.phone-view[data-travel]').count(),0);
+  assert.equal(await page.evaluate(()=>history.length),initial);
+  await link('avoid').click();
+  await page.locator('.use-reel [data-kind=not][data-centre] [data-aura-ready]').waitFor();
+  assert.deepEqual(errors,[]);
 });
 
 test('component sections skip unused views and preserve an exploded selection', async t => {

@@ -18,6 +18,12 @@ Approved on 2026-12-19 for the desktop gallery in Afterlight and Draft. The shar
 
 A spec without a specimen keeps a text page. Usage cards form a single reel when at least two cases exist. The masthead reflects the visible sections and tracks scroll progress. A jump should keep Back useful and avoid waking every skipped view.
 
+## Section navigation
+
+Nearby links scroll through the page, including between the two halves of a usage reel. On a [longer jump](../../site/lib/preview/section-travel.js), the visible content eases out, the page moves once and the destination settles into place. The [view pool](../../site/lib/aura-views.ts) prepares the requested screen during the exit and defers neighbouring reels outside the viewport. The fixed controls and artwork stay in place. Reduced motion goes straight to the target.
+
+Use the shared sections when adding a component. The [masthead](../../site/lib/preview/phones.js) discovers its links from their anchors. The latest click wins, manual input takes over and each selected anchor replaces the current hash. Run the [section navigation tests](../guides/verification.md#desktop-checks) after changing the shared layout.
+
 ## What to preserve
 
 - Keep the component central. The selected example, backdrop and label share the canvas. The phone rim ends at the screen and the caption sits below it.

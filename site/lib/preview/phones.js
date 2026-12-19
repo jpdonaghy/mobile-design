@@ -1,5 +1,8 @@
 // The real gallery owns focus, Flutter, Prism, zoom, the pager and scroll.
 // This layer only supplies the finishes and controls for navigating the component sections.
+import { stopGlide } from '../wheel.ts';
+import { sectionTravel } from './section-travel.js';
+
 const root = document.documentElement;
 const find = (selector, host = document) => host.querySelector(selector);
 const all = (selector, host = document) => [...host.querySelectorAll(selector)];
@@ -79,16 +82,15 @@ function chapters(stage, signal) {
   view.hidden = !links.length;
   masthead.toggleAttribute('data-has-view', !view.hidden);
   if (!links.length) return;
+  const travel = sectionTravel(view, signal, go);
   view.addEventListener('click', event => {
     const link = event.target.closest('a[data-look]');
     if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = document.getElementById(link.hash.slice(1));
     if (!target) return;
-    // Keep Back and Escape a single hop to search or the parent feature.
-    // Crossing several reels in a smooth scroll would also wake every view.
     event.preventDefault();
-    history.replaceState(history.state, '', link.hash);
-    go(target, Math.abs(target.getBoundingClientRect().top) > innerHeight * 1.25);
+    stopGlide();
+    travel(target);
   }, { signal });
   const targets = links.map(link => document.getElementById(link.dataset.look));
   let current, boundaries, end, frame = 0;
