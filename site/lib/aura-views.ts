@@ -115,24 +115,46 @@ async function mount(): Promise<void> {
     if (!reused) app.addView({ hostElement: surface });
   }
   nearby?.disconnect();
-  // What is watched, and the views that wait on it.
   const waiting = new Map<Element, HTMLElement[]>();
-  // Keep the next row warm, without mounting a whole row of Flutter views
-  // while the exploded view is opening. Percent margins scale with width.
-  nearby = new IntersectionObserver(
-    (entries, observer) => {
-      if (observer !== nearby) return;
-      const before = views.size;
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer.unobserve(entry.target);
-        for (const host of waiting.get(entry.target) ?? []) add(host);
-        waiting.delete(entry.target);
+  const chapters = document.querySelector('.phone-view');
+  function load(target: Element) {
+    if (!waiting.has(target)) return;
+    watch.unobserve(target);
+    visible?.unobserve(target);
+    target.removeEventListener('aura:prepare', prepare);
+    for (const host of waiting.get(target)!) add(host);
+    waiting.delete(target);
+  }
+  function prepare(event: Event) {
+    if (nearby !== watch) return;
+    load(event.currentTarget as Element);
+    syncViews();
+  }
+  // A direct jump can put a whole neighbouring reel inside the usual warm-up
+  // margin. Leave it asleep until it is actually visible or explicitly chosen.
+  let visible: IntersectionObserver | undefined;
+  const observe: IntersectionObserverCallback = (entries, observer) => {
+    if (nearby !== watch) return;
+    const before = views.size;
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const box = entry.boundingClientRect;
+      if (observer === visible && !entry.intersectionRatio) continue;
+      if (observer === watch && chapters?.hasAttribute('data-travel') && (box.bottom <= 1 || box.top >= innerHeight - 1)) {
+        watch.unobserve(entry.target);
+        visible ??= new IntersectionObserver(observe, {threshold:0.001});
+        visible.observe(entry.target);
+        continue;
       }
-      if (views.size !== before) syncViews();
-    },
-    { rootMargin: '300px 0px' },
-  );
+      load(entry.target);
+    }
+    if (views.size !== before) syncViews();
+  };
+  const watch = nearby = new IntersectionObserver(observe, { rootMargin: '300px 0px' });
+  document.addEventListener('astro:before-swap', () => {
+    visible?.disconnect();
+    for (const target of waiting.keys()) target.removeEventListener('aura:prepare', prepare);
+  }, {once:true});
   for (const host of hosts) {
     if (!host.hasAttribute('data-aura-lazy')) {
       add(host);
@@ -143,7 +165,8 @@ async function mount(): Promise<void> {
     const watched = host.closest('[data-aura-near]') ?? host;
     if (!waiting.has(watched)) {
       waiting.set(watched, []);
-      nearby.observe(watched);
+      watch.observe(watched);
+      watched.addEventListener('aura:prepare', prepare);
     }
     waiting.get(watched)!.push(host);
   }

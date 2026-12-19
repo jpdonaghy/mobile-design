@@ -251,6 +251,8 @@
 /* The header's comes up from where the large one was heading. */
 :root[data-search-lead='in'] .gc-masthead .gc-search-trigger {
   translate: 0 var(--chrome-search-rise);
+  /* A named transition can still paint the hidden trigger's glass backdrop. */
+  view-transition-name: none;
 }
 
 /* Before the script has looked, a page that leads with search is taken to be at its top. */
@@ -259,6 +261,7 @@
     opacity: 0;
     visibility: hidden;
     translate: 0 var(--chrome-search-rise);
+    view-transition-name: none;
   }
 }
 
