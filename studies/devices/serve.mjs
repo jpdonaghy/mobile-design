@@ -35,41 +35,51 @@ async function preview(html, id) {
     .replace('</head>', layer + '</head>').replace(pages, () => frame);
 }
 
-const server = createServer(async (req, res) => {
-  const send = (type, data, status = 200) => {
-    res.writeHead(status, { 'Content-Type': mime[type] || 'text/plain', 'Cache-Control': 'no-store' });
-    res.end(data);
-  };
-  try {
-    const url = new URL(req.url, 'http://localhost');
-    const path = decodeURIComponent(url.pathname);
-    if (path === '/') {
-      const q = url.searchParams;
-      for (const [key, value] of Object.entries({ theme: 'dark', presentation: 'afterlight', device: 'duo' })) {
-        if (!q.has(key)) q.set(key, value);
+// Other studies can reuse the same device page and supply a separate
+// Flutter build without replacing the gallery's release files.
+export async function serveStudy({ port = 4600, title = 'Aura devices', files = {}, flutter, enhance = html => html } = {}) {
+  const bundle = flutter && await realpath(flutter);
+  const server = createServer(async (req, res) => {
+    const send = (type, data, status = 200) => {
+      res.writeHead(status, { 'Content-Type': mime[type] || 'text/plain', 'Cache-Control': 'no-store' });
+      res.end(data);
+    };
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const path = decodeURIComponent(url.pathname);
+      if (path === '/') {
+        const q = url.searchParams;
+        for (const [key, value] of Object.entries({ theme: 'dark', presentation: 'afterlight', device: 'duo' })) {
+          if (!q.has(key)) q.set(key, value);
+        }
+        res.writeHead(302, { Location: base + 'features/schedule/index.html?' + q });
+        return res.end();
       }
-      res.writeHead(302, { Location: base + 'features/schedule/index.html?' + q });
-      return res.end();
+      if (Object.hasOwn(files,path)) return send(extname(path), await readFile(files[path]));
+      if (assets.has(path)) return send(extname(path), await readFile(resolve(here, assets.get(path))));
+      if (!path.startsWith(base)) return send('', 'Not found', 404);
+      const useBundle = bundle && path.startsWith(base+'flutter/');
+      const root = useBundle ? bundle : dist;
+      const file = await realpath(resolve(root, path.slice(useBundle ? (base+'flutter/').length : base.length)));
+      if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) return send('', 'Not found', 404);
+      const ext = extname(file);
+      if (ext === '.html') {
+        const html = await readFile(file, 'utf8');
+        const feature = path.match(/^\/sub\/path\/features\/([\w-]+)\/index\.html$/);
+        return send(ext, enhance(feature ? await preview(html, feature[1]) : html, feature?.[1]));
+      }
+      res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream', 'Cache-Control': 'private, max-age=600' });
+      createReadStream(file).on('error', () => res.destroy()).pipe(res);
+    } catch (error) {
+      if (error.code === 'ENOENT' || error instanceof URIError) return send('', 'Not found', 404);
+      console.error(error);
+      send('', 'Unable to render the device study', 500);
     }
-    if (assets.has(path)) return send(extname(path), await readFile(resolve(here, assets.get(path))));
-    if (!path.startsWith(base)) return send('', 'Not found', 404);
-    const file = await realpath(resolve(dist, path.slice(base.length)));
-    if (!file.startsWith(dist + sep) || !(await stat(file)).isFile()) return send('', 'Not found', 404);
-    const ext = extname(file);
-    if (ext === '.html') {
-      const html = await readFile(file, 'utf8');
-      const feature = path.match(/^\/sub\/path\/features\/([\w-]+)\/index\.html$/);
-      return send(ext, feature ? await preview(html, feature[1]) : html);
-    }
-    res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream', 'Cache-Control': 'private, max-age=600' });
-    createReadStream(file).on('error', () => res.destroy()).pipe(res);
-  } catch (error) {
-    if (error.code === 'ENOENT' || error instanceof URIError) return send('', 'Not found', 404);
-    console.error(error);
-    send('', 'Unable to render the device study', 500);
-  }
-});
-await stat(resolve(dist, 'features/schedule/index.html'));
-server.listen(Number(process.env.PORT || 4600), '127.0.0.1', () => {
-  console.log('Aura devices · http://127.0.0.1:' + server.address().port + '/');
-});
+  });
+  await stat(resolve(dist, 'features/schedule/index.html'));
+  server.listen(Number(process.env.PORT || port), '127.0.0.1', () => {
+    console.log(title+' · http://127.0.0.1:' + server.address().port + '/');
+  });
+}
+
+if (import.meta.main) await serveStudy();

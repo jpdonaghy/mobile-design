@@ -99,6 +99,7 @@ function detail(d, cover) {
 export function createSchedule(host) {
   let selected = 11, week = 0, profile, showDay = true;
   function draw(focus) {
+    host.dataset.selectedDay = selected;
     const cover = profile === 'cover';
     const grid = profile === 'ipad' || profile === 'portrait';
     host.innerHTML = status + `<div class="sc-layout">
