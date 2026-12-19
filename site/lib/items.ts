@@ -10,7 +10,7 @@ import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/ran
 import { designs } from '../../features/index.ts';
 import { featureHref, features } from './features.ts';
 import { href } from './paths.ts';
-import { familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
+import { document, familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
 
 /** A card the shape of the thing, only where its name or the start of its summary makes the shape plain. */
 function sizeOf(s: Spec): TileSize {
@@ -70,18 +70,28 @@ export const groups: SearchGroup[] = [
   },
 ];
 
+const sources = import.meta.glob<string>('../../specs/foundations/*.md', { query: '?raw', import: 'default', eager: true });
+function topics(spec: Spec) {
+  if (spec.kind !== 'foundation') return '';
+  const body = sources['../../' + spec.file] ?? '';
+  // Section headings and identifiers, excluding prose and implementation notes.
+  const keys = [...body.matchAll(/^\| *`([\w.-]+)` *\|/gm)].map(match => match[1]);
+  const headings = document(spec.id).headings.map(h => h.text);
+  return [...new Set([...headings, ...keys])].join(' ');
+}
+
 const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
-  name: s.id === 'radii-elevation-surfaces' ? 'Radii, elevation and surfaces' : title(s.id),
+  name: s.kind === 'foundation' ? (s.id === 'glass-material' ? 'Glass material' : s.name) : title(s.id),
   href: specHref(s.id),
   group: groupOf(s),
   summary: s.summary,
-  terms: [title(s.id), s.name, s.summary, familyOf(s), ...s.deps].join(' ').toLowerCase(),
+  terms: [title(s.id), s.name, s.summary, familyOf(s), ...s.deps, topics(s)].join(' ').toLowerCase(),
   size: sizeOf(s),
   tags: tagsOf(s),
 }));
 
 // The gallery's own pages. Decide only once its page exists.
-const pages = import.meta.glob('../pages/*/index.astro');
+const pages = import.meta.glob('../pages/*/index.astro', { query: '?raw', import: 'default' });
 const has = (route: string): boolean => `../pages/${route}/index.astro` in pages;
 
 const gallery: [name: string, route: string, summary: string][] = [
@@ -112,7 +122,7 @@ const featureItems: SearchItem[] = features.map((f) => ({
   href: featureHref(f.id),
   group: 'Features',
   summary: f.summary,
-  terms: `${f.name} ${f.summary} feature`.toLowerCase(),
+  terms: [f.name, f.summary, 'feature', ...f.screens.map(s => s.label)].join(' ').toLowerCase(),
   size: '1x2',
   tags: ['feature'],
 }));

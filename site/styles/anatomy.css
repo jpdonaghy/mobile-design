@@ -1,0 +1,164 @@
+/* Keep the instrument in the negative space between the legend and the glass. */
+.ft:has(.ana-nav) {
+  position:relative;
+  --beam:color-mix(in srgb, var(--prism-source) 68%, #f6fbff);
+  --ink:#111524;
+  --wash:rgb(5 9 22 / .53);
+  --draft-blue:#9bd6ff;
+  --draft-gold:#ffc18b;
+}
+.ft .ana-nav {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  column-gap:10px;
+  row-gap:12px;
+  max-width:320px;
+  padding-top:3px;
+}
+.ana-nav .ft__made-head { color:var(--chrome-ink-2); font-weight:550; }
+.ana-mode { display:flex; align-items:center; padding:3px; gap:1px; }
+.ana-mode button,.ana-row {
+  appearance:none;
+  color:#c5cbda;
+  border:none;
+  background:none;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
+  font:550 13px/1 var(--chrome-font);
+  text-decoration:none;
+}
+.ana-mode button { border-radius:32px; padding:0 13px; height:29px; }
+.ana-mode button[aria-pressed=true] {
+  background:#cedbff25;
+  color:white;
+  box-shadow:inset 0 0 0 .75px #eaf4ff38, inset 0 .85px 0 #ffffff3b,0 1px 4px #060b1c4a;
+}
+.ana-mode button:hover { color:#fff; }
+.ana-mode svg,.ana-row svg {
+  flex:none; width:16px; height:16px; fill:none;
+  stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round;
+}
+.ana-list,.ana-nav .ft__parts { grid-column:1/-1; }
+.ana-list { display:grid; gap:2px; margin-left:-11px; }
+[data-has-parts] .ana-nav .ft__parts { display:none; }
+.ana-row {
+  box-sizing:border-box;
+  position:relative;
+  gap:13px;
+  min-height:clamp(32px,4.35svh,44px);
+  padding:0 28px 0 11px;
+  border-radius:11px;
+  font-size:15px;
+  color:#c3c9d9;
+  transition:color .15s ease,background-color .15s ease;
+}
+.ana-row svg { width:20px; height:20px; color:#a1abbf; }
+.ana-row i { display:none; }
+.ana-row[data-lit-part] {
+  color:#fff;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--beam) 13%,#121524) 0%,color-mix(in srgb,var(--beam) 5%,#12152461) 94%,transparent);
+}
+.ana-row[data-lit-part] svg { color:var(--beam); }
+.ana-row:focus-visible, .ana-mode button:focus-visible,.ana-back:focus-visible {
+  outline:2px solid var(--beam,#acd7ff); outline-offset:2px;
+}
+.ana-lens {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  overflow:clip;
+  border-radius:inherit;
+}
+[data-inspect=on] .device-screen { touch-action:pan-y; }
+.ana-focus {
+  position:absolute;
+  pointer-events:none;
+  color:var(--beam);
+  opacity:0;
+  box-shadow:0 0 0 1.2px currentColor,0 0 17px 1px color-mix(in srgb,currentColor 30%,transparent),
+    inset 0 0 19px color-mix(in srgb,currentColor 8%, transparent),0 0 0 1800px var(--wash);
+}
+.ana-focus :is(i,span) { display:none; }
+.ana-wire {
+  position:absolute;
+  inset:0;
+  height:100%;
+  width:100%;
+  overflow:visible;
+  pointer-events:none;
+  color:var(--beam);
+  opacity:0;
+  z-index:4;
+}
+[data-pointing] :is(.ana-wire,.ana-focus) { opacity:1; }
+.ana-wire path { stroke:currentColor; stroke-width:1.2; fill:none; stroke-linecap:round; }
+.ana-wire .ana-under { stroke:#070a1559; stroke-width:3px; }
+[data-presentation=afterlight] .ana-wire .ana-stroke { stroke:url(#beam-light); }
+[data-presentation=afterlight] .ana-wire .ana-source { fill:var(--prism-secondary); }
+.ana-wire .ana-trace { stroke:#fff; stroke-width:2; stroke-dasharray:.13 1; opacity:0; }
+.ana-wire .ana-end { fill:var(--ink); stroke:currentColor; stroke-width:1.25; }
+.ana-wire .ana-dot,.ana-wire .ana-source { fill:currentColor; }
+[data-presentation=draft] .ft:has(.ana-nav) { --beam:var(--draft-gold); }
+[data-presentation=draft] .ana-focus {
+  color:var(--draft-blue);
+  border-radius:0 !important;
+  box-shadow:0 0 0 1px currentColor, 0 0 0 1800px var(--wash);
+}
+[data-presentation=draft] .ana-focus i {
+  position:absolute; display:block; width:8px; height:8px;
+  top:-4px; left:-4px;
+  background:linear-gradient(var(--beam),var(--beam)) center/100% 1.4px no-repeat,
+    linear-gradient(var(--beam),var(--beam)) center/1.4px 100% no-repeat;
+}
+[data-presentation=draft] .ana-focus i:nth-child(even) { left:auto; right:-4px; }
+[data-presentation=draft] .ana-focus i:nth-child(n+3) { top:auto; bottom:-4px; }
+[data-presentation=draft] .ana-focus span {
+  display:block;
+  position:absolute;
+  white-space:nowrap;
+  background:#0e172b;
+  color:var(--beam);
+  font:500 10px/15px var(--chrome-font-mono,monospace);
+  padding-inline:4px;
+}
+[data-presentation=draft] .ana-row i {
+  margin-left:auto;
+  font:500 11px/1 var(--chrome-font-mono,monospace);
+  color:var(--draft-blue);
+  display:block;
+}
+[data-presentation=draft] .ana-row[data-lit-part] i { color:var(--beam); }
+[data-presentation=draft] .ana-row[data-lit-part] { border-radius:3px; }
+@media (width >= 1000px) {
+  [data-devices] .ft:has(.ana-nav) .ft__head { gap:clamp(18px,2.85vh,32px); padding:0; top:auto; }
+  [data-devices] .ft:has(.ana-nav) .ft__made + .ft__made { padding-top:0; }
+  .ft:has(.ana-nav) .ft__head::before { background:radial-gradient(ellipse closest-side,#121524fa 15%,#121524a1 60%,transparent); }
+  .ft:has(.ana-nav) .ft__head { text-shadow:0 1px 8px #101626; }
+  .ft:has(.ana-nav) .ana-list { max-height:46svh; overflow:auto; scrollbar-width:thin; scrollbar-color:#515b7444 transparent; }
+  [data-inspect=on] .ana-nav .ana-row:not([data-lit-part]):hover { color:white; }
+}
+@media (width < 1000px) {
+  .ft:has(.ana-nav) .ana-nav {
+    max-width:100%;
+    grid-template-columns:auto auto;
+    justify-content:center;
+    justify-items:center;
+    width:100%;
+    padding-top:0;
+    gap:12px 18px;
+  }
+  .ana-list { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin:0 auto; }
+  .ana-row { padding:0 12px; background:#22293deb; border-radius:22px; font-size:13px; min-height:35px; gap:7px; }
+  .ana-row svg { width:16px; height:16px; }
+  .ana-row[data-lit-part]::after { content:"›"; font-size:17px; }
+  .ana-row[data-lit-part] { background:#35425c; color:var(--beam); box-shadow:inset 0 0 0 .8px currentColor; }
+  .ana-wire,.ana-row i { display:none !important; }
+  .ana-focus span { font-size:9px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ana-row { transition:none; }
+}

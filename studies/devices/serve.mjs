@@ -1,4 +1,4 @@
-// Run from a built checkout. Only this loopback server adds the review layer.
+// Serve integrated builds directly and add the review layer to older builds.
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readFile, realpath, stat } from 'node:fs/promises';
@@ -65,6 +65,8 @@ export async function serveStudy({ port = 4600, title = 'Aura devices', files = 
       const ext = extname(file);
       if (ext === '.html') {
         const html = await readFile(file, 'utf8');
+        // The integrated gallery already provides the device and inspection controls.
+        if (html.includes('data-phones="framed"')) return send(ext, html);
         const feature = path.match(/^\/sub\/path\/features\/([\w-]+)\/index\.html$/);
         return send(ext, enhance(feature ? await preview(html, feature[1]) : html, feature?.[1]));
       }

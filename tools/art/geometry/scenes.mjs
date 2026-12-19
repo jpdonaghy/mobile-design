@@ -217,52 +217,99 @@ function totality(r) {
   );
 }
 function horizon(r) {
-  let ink = orbit(0, 0, 260) + ring(0, 0, 203, 0.35) + ring(0, 0, 187, 0.48);
-  ink += seq(72, (i) => {
-    const k = i / 71,
-      w = 335 + 113 * k,
-      rad = 125 + k * 107,
-      depth = 12 + k * 47;
-    return pen(
-      poly(146, (t) => {
-        const z = 2 * t - 1,
-          x = w * z;
-        return [x, -depth * sqrt(1 - z * z) - rad * 0.8 * exp(-((abs(x) / rad) ** 2.9))];
-      }),
-      i % 7 ? 0.75 : 1.42,
-      0.24 + r() * 0.65,
-      i % 8 ? milk : copper,
-    );
+  // A plate with extra paper either side of the shadow. The rim and both
+  // images of the far side run out to the same vanishing points.
+  const shadow = 158;
+  const gradient = (id, stops) =>
+    '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="-1040" x2="1040" y1="0" y2="0">' +
+    stops.map(([x, color, alpha]) =>
+      '<stop offset="' + ((x + 1040) / 2080).toFixed(4) + '" stop-color="' + color + '" stop-opacity="' + alpha + '"/>',
+    ).join('') + '</linearGradient>';
+  const glint = '#fff4dc', white = '#f6fcff';
+  const silver = 'url(#h-silver)', amber = 'url(#h-amber)', frost = 'url(#h-frost)';
+  const inks = '<defs>' +
+    gradient('h-silver', [
+      [-1040,blue,0], [-830,blue,.11], [-460,milk,.49], [-220,white,.92], [-153,glint,1],
+      [-90,white,1], [0,milk,.94], [165,milk,.76], [380,blue,.45], [820,blue,.06], [1040,blue,0],
+    ]) +
+    gradient('h-amber', [
+      [-1040,copper,0], [-645,copper,.14], [-300,copper,.69], [-162,glint,1], [-80,copper,.96],
+      [30,copper,.75], [194,copper,.46], [630,copper,.04], [1040,copper,0],
+    ]) +
+    gradient('h-frost', [
+      [-1040,blue,0], [-638,blue,.14], [-310,blue,.67], [-150,milk,.96], [50,blue,.74],
+      [210,blue,.5], [650,blue,.11], [1040,blue,0],
+    ]) + '</defs>';
+
+  // The upper image widens away from the photon ring. The lower image
+  // turns back tightly under it. Cubic tangents meet at the crown.
+  const far = (u, lower) => {
+    const side = lower ? 1 : -1;
+    const height = lower ? 164 + 43 * u : 170 + 165 * u;
+    const turn = lower ? 163 + u * 39 : 168 + u * 133;
+    const fall = lower ? 3 + u * 8 : -4 + u * 49;
+    const rise = height - fall;
+    const flank = (d) => [
+      [1040, 0], [658, fall * .56], [turn * 1.82, fall], [turn * 1.36, fall + rise * .055],
+      [turn * 1.13, fall + rise * .0825], [turn * 1.034, fall + rise * .12], [turn * .928, fall + rise * .38],
+      [turn * .769, fall + rise * .77], [turn * .43, height], [0, height],
+    ].map(([x,y]) => coords(d*x, side*y));
+    const left = flank(-1), right = flank(1).reverse();
+    return 'M' + left[0] + 'C' + left.slice(1).join(' ') + ' ' + right.slice(1).join(' ');
+  };
+  // The foreground cuts across the shadow in one stroke. All of its
+  // neighbours thin out toward the wings instead of stopping at a chord.
+  const front = u => 'M-1040 0C' + [
+    [-720, 2 + 16*u], [-370, 4 + 27*u], [-163, 10 + 37*u],
+    [-59.5, 13 + 42*u], [83, 9 + 43*u], [205, 6 + 37*u],
+    [449, 0 + 25*u], [750, 1 + 12*u], [1040, 0],
+  ].map(p => coords(...p)).join(' ');
+
+  // Broken graduations stay outside the disk, with two sight marks
+  // locating the tangents. No crosshair or grid pierces the shadow.
+  let ink = seq(2, i => {
+    const a = i ? .47 : PI + .42, b = i ? PI - .51 : tau - .51, radius = i ? 261 : 306;
+    return faint(arc(0,0,radius,a,b),.9,.44) +
+      dash(arc(0,0,radius+13,a+.19,b-.19),.42,'2 8') +
+      seq(61, j => pen(radial(0,0,radius,radius+(j%10 ? j%5 ? 4 : 8 : 15),a+(b-a)*j/60),
+        j%10 ? .8 : 1.1,j%5 ? .39 : .7,j%30 ? blue : copper)) +
+      pin(...at(0,0,radius,i ? 2.14 : 5.36),3.2);
   });
-  ink += seq(36, (i) =>
-    pen(
-      poly(110, (t) => {
-        const x = 418 * (2 * t - 1);
-        return [x, 16 + i * 0.72 + (125 + i * 0.53) * exp(-((abs(x) / 134) ** 2.45))];
-      }),
-      0.94,
-      0.26 + r() * 0.54,
-      i % 6 ? blue : copper,
-    ),
-  );
-  ink += circle(0, 0, 120, black, milk, 1.7) + ring(0, 0, 124, 0.93, copper, 1.5) + ring(0, 0, 129, 0.7);
-  ink +=
-    seq(84, (i) => {
-      const k = i / 84,
-        w = 148 + 302 * k,
-        d = 14 + 62 * k;
-      return pen(
-        poly(96, (t) => [w * cos(t * PI), d * sin(t * PI) + 12 * (1 - k)]),
-        1,
-        0.25 + r() * 0.64,
-        i % 4 ? blue : milk,
-      );
-    }) +
-    pen(arc(0, 0, 123, PI, 1.98 * PI), 2, 0.91) +
-    plus(0, 0, 8, dim) +
-    pin(0, -123) +
-    pin(260, 0);
-  return g('translate(958 449) rotate(-12)', ink);
+  ink += dash('M0 -393V-198M0 200V310',.42) + plus(0,-367,6) +
+    dash('M-666 0H-260M238 0H586',.48,'8 6');
+  for (const lower of [false,true]) {
+    const count = lower ? 21 : 42;
+    ink += seq(count, i => {
+      const t = (i + .68*r()) / count, u = t**2.4;
+      const accent = i % 9 === 1;
+      return pen(far(u,lower), accent ? 1.25 : .83,
+        (.96 - .79*t) * (lower ? .74 : 1), accent ? amber : i%3 ? frost : silver);
+    });
+    ink += pen(far(0,lower),lower ? 1.4 : 2.3,.98,silver);
+  }
+  ink += circle(0,0,shadow,'#000109',silver,1.8) + ring(0,0,shadow+3.2,.87,amber,1.15) +
+    ring(0,0,shadow+6,.51,frost,.9) + pen(arc(0,0,shadow+.3,2.55,4.66),2.25,.94,glint);
+  // Fine, foreshortened highlights gather on the approaching limb.
+  ink += seq(85, () => {
+    const a = PI + (r() - .36) * 2.25;
+    return pen(arc(0,0,shadow + .5 + 7*r()**2,a,a + .012 + r()*.17),
+      .5 + r()*.93,.18+.58*r(),r() < .25 ? copper : glint);
+  });
+
+  // A fine copper seam and short irregular strokes give the approaching
+  // side more light. This is all static ink, including the fine hatching.
+  ink += seq(39,i => {
+    const u = ((i + .66*r()) / 39) ** 1.82;
+    return pen(front(u), i%9 ? .94 : 1.7, .91 - .64*sqrt(u),i%5===0 ? amber : i%3===0 ? silver : frost);
+  });
+  ink += pen(front(-.07),1.25,.96,amber) + pen(front(.015),2.6,1,silver) + pen(front(.13),1.2,.88,amber);
+  ink += seq(98, i => {
+    const t = (i + r()*.5)/98, x = -471 + 560*t;
+    const y = 13 + 4*sin(t*2.3), heat = exp(-(((x+156)/126)**2));
+    const length = (7+32*heat)*(.45+.55*r());
+    return pen('M' + coords(x,y) + 'l' + coords(-length*.65,length),.8,.1+.63*heat,i%4 ? milk : copper);
+  });
+  return inks + g('translate(1080 450) rotate(-16.3)',ink);
 }
 function wish(r) {
   let ink = orbit(0, 0, 212) + faint('M0 0Q-177 210-113 640', 3, 0.72) + pen('M7 3Q-166 207-105 630', 1.3);
@@ -643,10 +690,11 @@ export function sheet(name) {
     const r = random(24076 + scenes.indexOf(name) * 73);
     const body = plates[name](r);
     const full = ['shorebreak', 'northern-lights', 'passage', 'willow'].includes(name);
-    const sky = full ? '720' : '990';
+    const width = name === 'event-horizon' ? 2160 : 1440;
+    const sky = name === 'event-horizon' ? 1080 : full ? 720 : 990;
     drawings.set(
       name,
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" fill="none" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd" preserveAspectRatio="xMidYMid meet">
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 900" fill="none" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd" preserveAspectRatio="xMidYMid meet">
     <defs>${defs}</defs><ellipse cx="${sky}" cy="415" rx="800" ry="570" fill="url(#sky)"/>
     ${body}</svg>`,
     );

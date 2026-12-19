@@ -45,12 +45,39 @@ when" and "Not when". The shape is at the top of `lib/use-rows.ts`. Without a fi
 first variant is drawn. A variant name that does not exist falls back to the first
 one on the page; `node tools/pieces.mjs --check`, one of the gates, fails on it.
 
-**Two lists to keep.**
-- `lib/screens.ts`, `OWN`: a specimen that draws a whole screen of its own needs a
-  line with its size. Without it the phone is the common size and the screen is drawn
-  at the wrong size.
-- `lib/hues.ts`, `FAMILIES`: a new family folder in `specs/components` needs a line.
-  Without it the page takes the blue ramp.
+A full-screen specimen can declare its logical size in the component spec's front matter,
+for example `galleryScreen: [360, 640]`. Other specimens use the common frame. A new
+family automatically uses the blue ramp unless it has a custom hue.
+
+## Gallery publishing
+
+A component spec creates the route and search entry. Add the Flutter specimen and run
+`node tools/specimens.mjs` when it is ready. The same page then offers Stage and Variants.
+A Foundation spec gets a gallery page and a separate full reference. Its headings and
+token names are searchable. Dedicated exhibits can use the shared Foundation layout.
+
+Each feature lives in `features/<id>/feature.json`. A minimal example using an existing scene is
+
+```json
+{
+  "name": "My week",
+  "summary": "Review the week ahead.",
+  "screens": [{ "scene": "schedule", "label": "The week" }]
+}
+```
+
+To use a different scene for a form factor, add a `layouts` object to the screen.
+Its optional keys are `duo`, `cover`, `ipad` and `portrait`, each naming a registered
+Flutter scene. Reuse the same scene ID to combine views on a wider device. The gallery
+supplies the frame, rotation, fold, fallback and inspection from scene slots.
+After adding scene files run `node tools/scenes.mjs` and rebuild the Flutter bundle.
+Schedule's optional web illustration lives beside its definition. A real layout wins
+over the illustration for its profile.
+
+Run `node tools/catalog.mjs --impact <id>` before a removal to see incoming dependencies.
+Update the listed references, remove the source, and regenerate any affected indexes.
+Run `node tools/catalog.mjs` and `npm run build` to check the result. The desktop checks
+in `tools/gallery-desktop.test.mjs` exercise the built site with the Flutter bundle.
 
 ## Decide
 
@@ -77,7 +104,7 @@ Prism is the gallery finish for both presentations. Each subject has two reflect
 
 `lib/prism.ts` updates the lighting when the scene changes or crosses the threshold between Signature and the subject. Draft shares its existing animation timing and pause controls with the highlights. No extra render loop or canvas sampling is needed. The [glass study](../studies/glass/README.md) compares the built site with the earlier treatments.
 
-The static route `pages/art/[file].ts` builds the drawings and both 2× WebP prints for each result. Only the selected presentation's nearby cards request images. For a new page, give its print ID a short caption in `lib/search-captions.ts` and artwork in `tools/art/prints.mjs` or a crop of its Flutter reference sheet in `tools/art/goldens.mjs`. Keep the full description in the index for ranking. Seven controls use measured variants from `tools/art/geometry/reference`. Run `node tools/art/geometry/capture.mjs` after a gallery build to refresh those references. Check against the visual study when a specimen or reference sheet changes.
+The static route `pages/art/[file].ts` builds the drawings and both 2× WebP prints for each result. Only the selected presentation's nearby cards request images. New pages use their summary and automatically trace an available dark Flutter golden. A geometric illustration covers an entry without a golden. Captions, crops and custom emblems are optional overrides. The full description remains searchable. Seven controls use measured variants from `tools/art/geometry/reference`. Run `node tools/art/geometry/capture.mjs` after a gallery build to refresh those references. Check against the visual study when a specimen or reference sheet changes.
 
 Run `node --test tools/presentation.test.mjs` after `npm run build` to check the artwork and try switching, navigating and searching in Chrome.
 
@@ -128,7 +155,8 @@ These go in the address. The first block is read by an inline script in
 | `?wheel=off` | the page's own wheel | `lib/wheel.ts` |
 | `?hue=one` | one ramp for the water in the motion Lab | `lib/particles.ts` |
 | `?shoot=off\|often` | shooting stars in the motion Lab | `lib/dots.ts` |
-| `?backdrop=<subject>` | override a gallery page's subject | `lib/afterlight/catalog.ts` |
+| `?startScene=event-horizon` | start the main search loop with Signature, then Event Horizon, then continue in gallery order | `lib/afterlight/cycle.ts` |
+| `?backdrop=<subject>` | pin a drawing for still review on Search or select a subject on a gallery page | `lib/afterlight/catalog.ts` |
 | `?edge=off` | no light round what is lit on a phone | `lib/edge-aura.ts` |
 | `?size=<n>` | dot size in the motion Lab | `lib/dots.ts` |
 | `?colours=<name>` | the dots' colours in the motion Lab | `lib/particles.ts` |

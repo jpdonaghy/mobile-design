@@ -120,8 +120,21 @@ function emblem(id, technical) {
         seq(5, (k) => circle(...at(103, 134, k * 22 + 12, -1.57 + i * 0.29), 4 + k * 0.65, k === 4 ? focus : secondary)),
       );
     default:
-      throw Error('Missing search artwork for ' + id);
+      // Pre-implementation pieces and new features get a schematic made from
+      // their own stable identifier. Both treatments share exactly the same lines.
+      return signaturePlate(id, box, fine, ring, secondary, focus);
   }
+}
+
+function signaturePlate(id, box, fine, ring, ink, accent) {
+  const seed = [...id].reduce((h,c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const n = 3 + seed % 3;
+  const w = 152 / n;
+  return box(60, 36, 180, 108, 15) + ring(83, 56, 4, accent) + fine('M99 56h52', 2, ink) +
+    fine('M74 71h152', 1, ink) + seq(n, i => {
+      const h = 14 + ((seed >>> (i * 5)) & 31);
+      return box(75 + i * w, 131 - h, w - 7, h, 5, i === seed % n ? accent : 'none');
+    });
 }
 
 const cache = new Map();

@@ -72,6 +72,8 @@ function chooseBackdrop(page: Document, url: URL) {
   } catch { /* The in-memory choice still covers client navigation. */ }
 }
 
+document.addEventListener('field:cards', () => showPrints(root.dataset.presentation === 'draft' ? 'draft' : 'afterlight'));
+
 function show() {
   chooseBackdrop(document, new URL(location.href));
   const style = root.dataset.presentation === 'draft' ? 'draft' : 'afterlight';

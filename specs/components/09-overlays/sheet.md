@@ -1,5 +1,6 @@
 ---
 id: sheet
+galleryScreen: [360, 720]
 kind: component
 family: overlays
 name: "AuraSheet"

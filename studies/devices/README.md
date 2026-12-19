@@ -1,6 +1,6 @@
 # Feature device study
 
-From the repository root with the gallery already built, run `node studies/devices/serve.mjs` and open [Schedule](http://127.0.0.1:4600/). The loopback server reads the gallery from `dist` and replaces the screen list in the response for each top-level Feature page. It leaves the build and the other studies alone.
+From the repository root with the gallery already built, run `node studies/devices/serve.mjs` and open [Schedule](http://127.0.0.1:4600/). The server uses the built gallery in `dist`. Choose **Live** to interact with Schedule, or **Inspect** to explore the parts of a scene.
 
 - Switch between iPhone, iPhone Duo and iPad. Fold and Unfold switch between Duo displays. Rotate turns the iPad. Direct links accept `?device=iphone`, `duo`, `cover`, `ipad` or `portrait`. The current device and phone scene survive a reload.
 - Schedule uses the gallery's live iPhone scenes. Its other displays are an interactive HTML sketch using the same sample week. Pick a day, change weeks, fold the Duo or rotate the iPad. The sketch shares selection across those displays. The separate Flutter phone scenes keep their own state.
@@ -9,7 +9,7 @@ From the repository root with the gallery already built, run `node studies/devic
 
 ## Connecting a scene
 
-Register a Flutter scene in the gallery as usual and rebuild. Map its ID in the `scenes` export in [profiles.js](./profiles.js) under the phone scene and display profile. An explicit mapping takes precedence over both the Schedule sketch and the centered fallback. Several source scenes can point to the same destination to combine the week and day, for example. The gallery mounts at most one Flutter view for the frame and reuses it by updating `data-scene` and `data-screen`. The Feature team owns the layout inside that screen, including device-appropriate status areas.
+Register a Flutter scene in the gallery as usual and rebuild. Add its ID to the screen’s `layouts` in the feature’s [gallery definition](../../site/README.md#gallery-publishing). An explicit mapping takes precedence over both the Schedule sketch and the centered fallback. Several source scenes can point to the same destination to combine the week and day, for example. The gallery mounts at most one Flutter view for the frame and reuses it by updating `data-scene` and `data-screen`. The Feature team owns the layout inside that screen, including device-appropriate status areas.
 
 The frame sizes are illustrative layout units. The Duo's two aspect ratios follow [Apple’s display specifications](https://www.apple.com/iphone-duo/specs/). Its open layout uses a continuous canvas with room around the fold, following [Apple’s Duo guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo). The iPad places day details beside or below the calendar.
 

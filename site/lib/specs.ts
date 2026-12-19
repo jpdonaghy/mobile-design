@@ -13,6 +13,7 @@ export interface Spec {
   kind: 'foundation' | 'primitive' | 'component';
   /** The folder's name, as in the front matter: "inputs-and-forms". */
   family?: string;
+  galleryScreen?: { w: number; h: number };
   /** The class name: "AuraButton". */
   name: string;
   summary: string;
@@ -36,8 +37,8 @@ interface Doc {
 
 const docs = import.meta.glob<Doc>('../../specs/**/*.md', { eager: true });
 const raws = import.meta.glob<string>('../../specs/**/*.md', { query: '?raw', import: 'default', eager: true });
-// A foundation with a static page of its own: the document moves to <id>/spec.
-const pages = import.meta.glob('../pages/foundations/*/index.astro');
+// Dedicated exhibitions take precedence over the shared Foundation template.
+const pages = import.meta.glob('../pages/foundations/*/index.astro', { query: '?raw', import: 'default' });
 const handBuilt = new Set(
   Object.keys(pages)
     .map((path) => /foundations\/([^/]+)\/index\.astro$/.exec(path)?.[1] ?? '')
@@ -53,11 +54,17 @@ for (const [path, doc] of Object.entries(docs)) {
   const id = text(meta.id);
   const kind = text(meta.kind);
   if (!id || !kind) continue;
+  if (all.has(id)) throw Error('Duplicate spec id ' + id + ' at ' + path);
+  const screen = meta.galleryScreen;
+  if (screen !== undefined && (!Array.isArray(screen) || screen.length !== 2 || !screen.every(v => Number.isInteger(v) && v > 0))) {
+    throw Error(path + ' needs galleryScreen as [width, height] in logical pixels');
+  }
   const tier = /^\|\s*Tier\s*\|\s*(.+?)\s*\|\s*$/m.exec(raws[path] ?? '')?.[1];
   all.set(id, {
     id,
     kind: kind as Spec['kind'],
     family: text(meta.family),
+    galleryScreen: screen ? { w: screen[0], h: screen[1] } : undefined,
     name: text(meta.name) ?? id,
     summary: text(meta.summary) ?? '',
     status: (text(meta.status) ?? 'spec') as Status,
@@ -73,7 +80,8 @@ for (const [path, doc] of Object.entries(docs)) {
 
 function layerOf(id: string, trail: string[] = []): number {
   const spec = all.get(id);
-  if (!spec || trail.includes(id)) return 0;
+  if (!spec) throw Error('Unknown dependency ' + id + ' in ' + trail.at(-1));
+  if (trail.includes(id)) throw Error('Dependency cycle ' + [...trail, id].join(' → '));
   if (spec.layer < 0) spec.layer = spec.deps.length ? 1 + Math.max(...spec.deps.map((d) => layerOf(d, [...trail, id]))) : 0;
   return spec.layer;
 }
@@ -91,12 +99,10 @@ export const spec = (id: string): Spec | undefined => all.get(id);
 /** The route of a spec's written document, without the host's parts. */
 export function docRouteOf(s: Spec): string {
   if (s.kind !== 'foundation') return `components/${s.id}/spec`;
-  return handBuilt.has(s.id) ? `foundations/${s.id}/spec` : `foundations/${s.id}`;
+  return `foundations/${s.id}/spec`;
 }
 
-/** The route of what the gallery shows for a spec: a component's page, a foundation's page. A
-    foundation with a page built by hand has its written spec one step under it (docRouteOf);
-    the others' page is the written spec. */
+/** The route of what the gallery shows for a spec: a component's page, a foundation's page. */
 export function routeOf(s: Spec): string {
   return s.kind === 'foundation' ? `foundations/${s.id}` : `components/${s.id}`;
 }
@@ -126,11 +132,11 @@ export function document(id: string): { Content: AstroComponentFactory; headings
 }
 
 /** Static paths for the three routes. */
-export function pathsFor(route: 'component' | 'foundation' | 'handbuilt') {
+export function pathsFor(route: 'component' | 'foundation' | 'foundation-spec') {
   const pick =
     route === 'component'
       ? components
-      : foundations.filter((s) => (route === 'handbuilt' ? handBuilt.has(s.id) : !handBuilt.has(s.id)));
+      : route === 'foundation-spec' ? foundations : foundations.filter(s => !handBuilt.has(s.id));
   return pick.map((s) => ({ params: { id: s.id } }));
 }
 

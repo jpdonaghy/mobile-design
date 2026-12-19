@@ -2,6 +2,7 @@
 // Bounds are in source pixels (left, top, right, bottom). Trim the outer
 // background after cropping, then trace the same silhouette for both inks.
 import sharp from 'sharp';
+import { existsSync } from 'node:fs';
 import { outline } from './geometry/outline.mjs';
 import { circle, group, line, path, seq } from './drawing.mjs';
 import { draftFrame } from './draft.mjs';
@@ -86,7 +87,7 @@ const crops = {
 };
 
 export function hasGolden(id) {
-  return Object.hasOwn(crops, id.replaceAll('-', '_'));
+  return /^[a-z0-9-]+$/.test(id) && existsSync('packages/aura/test/goldens/' + id.replaceAll('-', '_') + '_dark.png');
 }
 const blue = '#93c4ee',
   chalk = '#e1f2ff',
@@ -159,8 +160,10 @@ function lettering(tones, w, h, scale) {
 }
 export async function golden(id) {
   const key = id.replaceAll('-', '_');
-  const [x, y, right, bottom] = crops[key];
   const image = sharp('packages/aura/test/goldens/' + key + '_dark.png');
+  // A crop is an optional art direction override. A new golden already has geometry.
+  const { width, height } = await image.metadata();
+  const [x, y, right, bottom] = crops[key] ?? [0, 0, width, height];
   const {
     data,
     info: { width: w, height: h },

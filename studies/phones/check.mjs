@@ -71,13 +71,19 @@ try {
   assert.equal(first.filters, 'none');
   assert.ok(Math.abs(first.width*2-first.height) < 2);
   await measure('Afterlight');
-  await page.click('.phone-compare');
-  await page.locator('[data-phones=original]').waitFor();
-  await checkCentre('one-day');
-  assert.equal((await layout()).views,first.views);
-  await measure('Original');
-  await page.keyboard.press('o');
-  await page.locator('[data-phones=study]').waitFor();
+  if (await page.locator('[data-phones=framed]').count()) {
+    assert.equal(await page.locator('.phone-view').count(), 1);
+    assert.equal(await page.locator('.phone-compare').count(), 0);
+    assert.equal(await page.locator('.room-variants [data-centre] .phone-shell').count(), 1);
+  } else {
+    await page.click('.phone-compare');
+    await page.locator('[data-phones=original]').waitFor();
+    await checkCentre('one-day');
+    assert.equal((await layout()).views,first.views);
+    await measure('Original');
+    await page.keyboard.press('o');
+    await page.locator('[data-phones=study]').waitFor();
+  }
   await press('draft');
   await page.waitForTimeout(400);
   assert.deepEqual(await layout(),first);
@@ -125,5 +131,5 @@ try {
   await page.locator('[data-field-input]:focus').waitFor();
   assert.equal(await page.inputValue('[data-field-input]'),'switch');
   assert.deepEqual(errors,[]);
-  console.log('Passed geometry, view reuse, comparison, keyboard, zoom, states, resize, navigation, reduced motion and Back.');
+  console.log('Passed geometry, view reuse, presentation switching, keyboard, zoom, states, resize, navigation, reduced motion and Back.');
 } finally { await instance.close(); }

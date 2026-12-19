@@ -1,0 +1,40 @@
+---
+import { motion } from '../../../tokens/aura.tokens.json';
+interface Props { id: string }
+const { curves, durations } = motion;
+const acts = [
+  ['Sheet', 'decelerate', 'durMedium'], ['Reveal', 'settle', 'durReveal'],
+  ['Release', 'easeOut', 'durFast'], ['Exit', 'accelerate', 'routeExit'],
+] as const;
+const n = (length: number) => Array.from({ length }, (_, i) => i);
+---
+<div class="motion-study" data-motion-study data-curves={JSON.stringify(curves)}>
+  <div class="ex-choices" aria-label="Movement" role="group">
+    {acts.map(([name, key, duration], i) => <button data-curve={key} data-duration={durations[duration]} aria-pressed={i === 0}>{name}</button>)}
+  </div>
+  <svg class="ex-plot" viewBox="0 0 600 376" role="img" aria-label="Easing curve with time along the bottom and progress up the side">
+    <defs>
+      <linearGradient id="ex-path" x1="0%" x2="100%"><stop stop-color="var(--ex-warm)"/><stop offset=".56" stop-color="var(--ex-tone)"/><stop offset="1" stop-color="#efffff"/></linearGradient>
+      <radialGradient id="ex-flare"><stop stop-color="var(--ex-tone)" stop-opacity=".49"/><stop offset="1" stop-color="var(--ex-tone)" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g stroke="currentColor" stroke-width=".7">
+      {n(11).map(i => <path opacity={i%5 ? '.12':'.32'} d={`M${52+i*50} 42V328M52 ${42+i*28.6}H552`}/>)}
+      {n(51).map(i => <path opacity=".54" d={`M${52+i*10} 328v${i%5?3:7}`}/>)}
+      <path opacity=".3" stroke-dasharray="3 6" d="M52 328 552 42"/>
+    </g>
+    <g class="ex-coordinates"><text x="12" y="46">100%</text><text x="22" y="330">0%</text><text x="52" y="357">0 ms</text><text data-endtime x="552" y="357" text-anchor="end"></text></g>
+    <g data-echo stroke="url(#ex-path)" fill="none">{n(16).map(i => <path opacity={.34-i*.019}/>)}</g>
+    <path data-guide stroke="var(--ex-warm)" stroke-dasharray="3 4" fill="none"/>
+    <path data-arc stroke="url(#ex-path)" stroke-width="2.4" fill="none"/>
+    <g data-knots fill="#101523" stroke="var(--ex-warm)"><circle r="4"/><circle r="4"/></g>
+    <g data-tracer>
+      <circle r="55" fill="url(#ex-flare)"/><circle r="14" stroke="white" fill="none" opacity=".4"/><circle r="6.5" fill="#fff"/>
+    </g>
+  </svg>
+  <div class="ex-run">
+    <button class="ex-play" data-play><svg viewBox="0 0 16 16" width="14" aria-hidden="true"><path d="M3 1.8v12.4L14 8z" fill="currentColor"/></svg> Replay</button>
+    <input type="range" min="0" max="1000" value="375" aria-label="Scrub motion" />
+    <div class="ex-choices" role="group" aria-label="Playback speed"><button data-speed="1" aria-pressed="true">1×</button><button data-speed=".25" aria-pressed="false">¼×</button></div>
+  </div>
+  <output class="ex-code" data-timing></output>
+</div>

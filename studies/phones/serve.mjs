@@ -1,4 +1,4 @@
-// Run from a built checkout. Only this loopback server adds the review layer.
+// Serve integrated builds directly and add the review layer to older builds.
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readFile, realpath, stat } from 'node:fs/promises';
@@ -37,6 +37,7 @@ const server = createServer(async (req, res) => {
     const ext = extname(file);
     if (ext === '.html') {
       const html = await readFile(file, 'utf8');
+      if (html.includes('data-phones="framed"')) return send(ext, html);
       const tools = await readFile(resolve(here, 'controls.html'), 'utf8');
       return send(ext, html.replace('<html ', '<html data-phones="study" ')
         .replace('</head>', layer + '</head>').replace('</header>', tools + '</header>'));

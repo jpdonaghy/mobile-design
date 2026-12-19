@@ -1,6 +1,6 @@
 import { asset } from './paths.ts';
 import { backdrop, rotation, type Backdrop } from './afterlight/catalog.ts';
-import { signatureHold, sceneHold, travel } from './afterlight/cycle.ts';
+import { signatureHold, sceneHold, startIndex, travel } from './afterlight/cycle.ts';
 import { lightPrism, revealPrism } from './prism.ts';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,7 +14,8 @@ export function mountDraft(paper: HTMLElement) {
   const root = document.documentElement;
   const search = document.querySelector<HTMLDialogElement>('[data-search-field]');
   const home = !!main.querySelector('[data-demo-cycle]');
-  const override = backdrop(new URLSearchParams(location.search).get('backdrop') ?? '');
+  const query = new URLSearchParams(location.search);
+  const override = backdrop(query.get('backdrop') ?? '');
   const name = override ?? backdrop(main.dataset.demoBackdrop) ?? 'signature';
   const field = main.dataset.demoWord === 'field';
   const hero = name === 'signature' ? null : main.querySelector<HTMLElement>('[data-demo-hero]');
@@ -26,7 +27,7 @@ export function mountDraft(paper: HTMLElement) {
   const word = new Image();
   const subject = new Image();
   let animations: Animation[] = [];
-  let index = 0;
+  let index = startIndex(query.get('startScene'));
   let generation = 0;
   let scrolling = false;
   let simple = false;
@@ -39,6 +40,9 @@ export function mountDraft(paper: HTMLElement) {
   };
   const pause = () => {
     for (const animation of animations) {
+      // The completed Signature is holding for the next SVG. Resuming a
+      // finished animation here would restart it before the image is ready.
+      if (animation.playState === 'finished') continue;
       if (document.hidden || search?.open) animation.pause();
       else if (animation.playState === 'paused') animation.play();
     }
@@ -52,15 +56,23 @@ export function mountDraft(paper: HTMLElement) {
   if (search) searchState.observe(search, { attributes: true, attributeFilter: ['open'] });
   document.addEventListener('visibilitychange', pause, { signal });
 
-  function rotate() {
-    stop();
-    const token = generation;
-    lightPrism(rotation[index]!, 0);
+  function rotate(attempt = 0) {
+    const token = ++generation;
     load(subject, rotation[index]!);
-    // Leave the word up while a slow connection prepares the next page.
+    // Keep the final frame, including the glass, while the invisible subject
+    // changes size and decodes. Never drop through to the underlying styles.
     void Promise.all([word.decode(), subject.decode()])
       .then(() => {
         if (signal.aborted || token !== generation) return;
+        lightPrism(rotation[index]!, 0);
+        if (animations.length) {
+          for (const animation of animations) {
+            animation.currentTime = 0;
+            animation.play();
+          }
+          pause();
+          return;
+        }
         function fade(element: HTMLElement, from: number, to: number, pseudoElement?: string) {
           return element.animate(
             [
@@ -70,7 +82,7 @@ export function mountDraft(paper: HTMLElement) {
               { opacity: to, offset: (signatureHold + travel + sceneHold) / duration, easing: 'ease-in-out' },
               { opacity: from, offset: 1 },
             ],
-            { duration, pseudoElement },
+            { duration, pseudoElement, fill: 'both' },
           );
         }
         animations = [fade(word, wordStrength, 0), fade(subject, 0, strength)];
@@ -88,15 +100,18 @@ export function mountDraft(paper: HTMLElement) {
             animations.push(fade(control, 0.23, 0.91, '::before'));
           }
         }
-        animations[1]!.onfinish = () => {
-          if (signal.aborted || token !== generation) return;
+        animations[1]!.onfinish = (event) => {
+          if (signal.aborted || event.target !== animations[1]) return;
           index = (index + 1) % rotation.length;
           rotate();
         };
         pause();
-      })
-      .catch(() => {
-        /* A cancelled or unavailable plate leaves the word in place. */
+      }, () => {
+        // A missing drawing should not freeze the whole gallery. Bound the
+        // retries to a single pass if the connection has gone away.
+        if (signal.aborted || token !== generation || attempt + 1 >= rotation.length) return;
+        index = (index + 1) % rotation.length;
+        rotate(attempt + 1);
       });
   }
 

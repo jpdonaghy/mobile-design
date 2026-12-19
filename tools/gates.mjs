@@ -22,6 +22,7 @@ const GATES = [
   { name: 'icons', what: 'the icon enum matches the iconography spec', run: ['node', 'tools/icons.mjs', '--check'] },
   { name: 'exports', what: "the package's export list is current", run: ['node', 'tools/exports.mjs', '--check'] },
   { name: 'scenes', what: 'the scene lists are current and every pick is valid', run: ['node', 'tools/scenes.mjs', '--check'] },
+  { name: 'catalog', what: 'gallery dependencies, scene references and print IDs', run: ['node','tools/catalog.mjs'] },
   { name: 'pieces', what: 'usage pictures and the other page pieces name real components and variants', run: ['node', 'tools/pieces.mjs', '--check'] },
   { name: 'designs', what: 'every feature design draws, and binds only to facts, gaps, rules and requirements it has', run: ['node', 'tools/designs.mjs', '--check'] },
   { name: 'specnames', what: 'every class a spec names exists, or is listed as not built yet', run: ['node', 'tools/specnames.mjs', '--check'] },

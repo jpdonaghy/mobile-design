@@ -1,5 +1,6 @@
 ---
 id: screen
+galleryScreen: [360, 600]
 kind: primitive
 family: primitives
 name: "AuraScreen"

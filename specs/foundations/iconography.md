@@ -14,7 +14,7 @@ Component spec: [../components/06-core/icon.md](../components/06-core/icon.md).
 ## System at a glance
 | Item | Value |
 |---|---|
-| Glyph count | 152 names, one per row of the tables below |
+| Glyph count | One name per row in the glyph tables below |
 | Style | Outline line icons; a few solid-only names |
 | Glyph source | Google Material Icons (outline set; a few `_rounded`/solid) via the Flutter icon font, not custom paths. Two glyphs, `folderOpen` and `editSquare`, are vendored Material Symbols outline SVGs (weight 400, 24-pt optical size, `viewBox="0 -960 960 960"`, the same 24-unit grid at 40x) |
 | Canvas / viewBox | 24 × 24 units (Material grid, ~2-unit live-area padding inside the glyph); Symbols SVGs use `0 -960 960 960` |

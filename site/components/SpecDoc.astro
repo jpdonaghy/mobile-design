@@ -18,6 +18,7 @@ interface Props {
 
 const { id } = Astro.props;
 const self = spec(id)!;
+const display = self.kind === 'foundation' ? (id === 'glass-material' ? 'Glass material' : self.name) : title(id);
 const { Content, headings } = document(id);
 
 const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
@@ -25,16 +26,16 @@ const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Ce
 const back = specHref(id) !== specDocHref(id) ? specHref(id) : null;
 ---
 
-<Demo title={title(id)}>
+<Demo title={display}>
   <section class="doc-head">
-    <h1 class="doc-title">{title(id)}</h1>
+    <h1 class="doc-title">{display}</h1>
     {self.summary && <p class="doc-lead">{self.summary}</p>}
     <p class="doc-meta">
       <span class="bd-chip" data-status={self.status}>{said[self.status]}</span>
-      {self.name.toLowerCase() !== title(id).toLowerCase() && <code class="doc-meta__class">{self.name}</code>}
+      {self.kind !== 'foundation' && self.name.toLowerCase() !== title(id).toLowerCase() && <code class="doc-meta__class">{self.name}</code>}
       {self.size && <span>Size {self.size}</span>}
       {self.tier && <span>{self.tier}</span>}
-      {back && <a class="doc-meta__back" href={back}>{title(id)}</a>}
+      {back && <a class="doc-meta__back" href={back}>← {display}</a>}
     </p>
     <SpecRows id={id} />
     {

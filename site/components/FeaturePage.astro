@@ -1,19 +1,16 @@
 ---
-/**
- * A feature's page: its name, its screens on phones in a row, and the components they are made
- * of, each a link to its own page. A screen is a scene, drawn plain and in glass: nothing on it
- * is lit, every one scrolls by hand where there is more of it, and the few controls a scene
- * keeps live answer (a week, a filter). Kept simple for now.
- */
+/** A single reusable preview for every registered feature and its device layouts. */
 import Demo from '../layouts/Demo.astro';
 import '../../chrome/styles/glass.css';
 import '../../chrome/styles/chrome.css';
 import '../styles/aura-tokens.css';
 import '../styles/feature.css';
 import { designsOf } from '../../features/index.ts';
-import { feature, madeOf, screensOf } from '../lib/features.ts';
+import { feature, madeOf, scenesOf } from '../lib/features.ts';
 import { href } from '../lib/paths.ts';
-import { SCENE_SCREEN } from '../lib/scenes.ts';
+import '../styles/devices.css';
+
+import '../styles/anatomy.css';
 import { specHref, title } from '../lib/specs.ts';
 
 interface Props {
@@ -21,7 +18,9 @@ interface Props {
 }
 
 const self = feature(Astro.props.id)!;
-const screens = screensOf(self);
+const screens = self.screens;
+const catalog = Object.fromEntries(scenesOf(self).map(scene => [scene.id, { slots: scene.slots }]));
+const layouts = Object.fromEntries(screens.map(s => [s.scene, s.layouts ?? {}]));
 // The flows being worked out under this feature, each on a page of its own.
 const flows = designsOf(self.id).map((d) => ({ name: d.name, href: href(`features/${d.feature}/${d.id}`) }));
 const parts = madeOf(self).flatMap((id) => {
@@ -30,7 +29,7 @@ const parts = madeOf(self).flatMap((id) => {
 });
 ---
 
-<Demo title={self.name} word="quiet">
+<Demo title={self.name} word="quiet" devices>
   <div class="ft">
     <header class="ft__head">
       <h1 class="ft__title">{self.name}</h1>
@@ -73,29 +72,49 @@ const parts = madeOf(self).flatMap((id) => {
       }
     </header>
 
-    <ul class="ft__screens">
-      {
-        screens.map((screen) => (
-          <li>
-            <article class="gc-tile glass glass--panel glass--layer ft-phone">
-              <div class="gc-tile__stage">
-                <div
-                  class="ft-phone__view"
-                  data-aura-view
-                  data-scene={screen.scene}
-                  data-mode="tile"
-                  data-screen={SCENE_SCREEN}
-                  data-material="glass"
-                  data-scene-scroll
-                />
-              </div>
-              <div class="gc-tile__text ft-phone__words">
-                <h2 class="gc-tile__label">{screen.label}</h2>
-              </div>
-            </article>
-          </li>
-        ))
-      }
-    </ul>
+<section class="devices" aria-label="Device preview" data-feature={self.id} data-scenes={JSON.stringify(catalog)} data-layouts={JSON.stringify(layouts)}>
+  <div class="device-tools">
+    <div class="device-picker glass glass--capsule" role="group" aria-label="Preview device">
+      <button type="button" data-device="iphone">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3.5"/><path d="M11 5h2"/></svg>iPhone
+      </button>
+      <button type="button" data-device="duo">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="3"/><path d="M12 4v3m0 3v4m0 3v3"/></svg>iPhone Duo
+      </button>
+      <button type="button" data-device="ipad">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="1.5" width="17" height="21" rx="3"/><path d="M10 19.5h4"/></svg>iPad
+      </button>
+    </div>
+    <button class="device-pose gc-toggle glass glass--capsule" type="button" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path class="fold-mark" d="M12 4v16l-9-3V7zM12 4l9 3v10l-9 3"/><path class="turn-mark" d="M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 5l-2-2m0 5v-5h5"/></svg>
+      <span></span>
+    </button>
+  </div>
+  <div class="device-canvas">
+    <div class="device-body reel-phone">
+      <div class="phone-shell" aria-hidden="true">
+        <i class="phone-return"></i><i class="phone-rail"><i></i><i></i><i></i><i></i></i>
+        <i class="device-lens"></i>
+        <div class="phone-plan">
+          <i class="phone-axis"></i><i class="phone-width"></i><i class="phone-height"></i>
+          <i class="phone-register"></i><i class="phone-register"></i>
+          <i class="phone-register"></i><i class="phone-register"></i>
+        </div>
+      </div>
+      <div class="device-screen gc-tile__stage">
+        <div class="ft-phone__view" data-aura-view data-aura-lazy data-scene={screens[0]!.scene} data-inspectable data-mode="tile" data-screen="360x720 full" data-material="glass" data-scene-scroll hidden></div>
+        <div class="device-example" hidden></div>
+      </div>
+    </div>
+  </div>
+  <div class="device-footer">
+    <div class="device-views" role="group" aria-label="Feature scene">{screens.map(screen => <button type="button" data-view={screen.scene}>{screen.label}</button>)}</div>
+    <span class="device-note" aria-live="polite"></span>
+  </div>
+</section>
   </div>
 </Demo>
+<script>
+  import "../lib/preview/devices.js";
+  import "../lib/preview/anatomy.js";
+</script>

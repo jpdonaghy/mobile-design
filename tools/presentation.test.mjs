@@ -6,7 +6,7 @@ import { preview } from 'astro';
 import sharp from 'sharp';
 import { open } from './shot.mjs';
 import { printId } from '../site/lib/print-id.ts';
-import { captions } from '../site/lib/search-captions.ts';
+import { print } from './art/prints.mjs';
 import { names } from '../site/lib/afterlight/catalog.ts';
 
 test('the full gallery index has a unique pair of static prints per page', async () => {
@@ -15,7 +15,7 @@ test('the full gallery index has a unique pair of static prints per page', async
   const ids = items.map((item) => printId(item.href));
   assert.equal(new Set(ids).size, items.length);
   for (const id of ids) {
-    assert.ok(captions[id], id);
+    assert.ok(items[ids.indexOf(id)].note?.trim(), id);
     for (const style of ['afterlight', 'draft']) {
       const { width, height, format } = await sharp('dist/art/' + style + '-' + id + '.webp').metadata();
       assert.deepEqual([width, height, format], [600, 360, 'webp'], id);
@@ -131,10 +131,11 @@ test('Prism follows the artwork while protecting search, phone content and opaqu
   assert.equal(await tile.evaluate(el => getComputedStyle(el, '::before').backdropFilter), 'none');
   await tile.click();
   await page.waitForURL('**/features/time-off/index.html');
-  const phone = page.locator('.ft-phone').first();
+  const phone = page.locator('.device-body').first();
   await phone.waitFor({ state: 'attached' });
   assert.equal(await phone.evaluate(el => getComputedStyle(el).backdropFilter), 'none');
-  assert.match(await rim(phone), /gradient/);
+  assert.match(await rim(page.locator('.device-picker')), /gradient/);
+  assert.ok((await page.locator('.device-screen').boundingBox()).height > 200);
   await page.goto(base + 'components/switch/index.html?presentation=afterlight&backdrop=northern-lights');
   await page.locator('html[data-prism-muted] canvas[data-scene="northern-lights"]').first().waitFor();
   assert.match(await rim(page.locator('.dock')), /gradient/);

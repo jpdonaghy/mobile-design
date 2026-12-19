@@ -1,4 +1,4 @@
-import { rotation } from './catalog.ts';
+import { backdrop, rotation } from './catalog.ts';
 
 export const signatureHold = 5000;
 export const sceneHold = 7000;
@@ -6,11 +6,21 @@ export const sceneHold = 7000;
 export const travel = 3750;
 const period = signatureHold + 2 * travel + sceneHold;
 
+/** Start a review at a particular subject and keep the normal rotation order. */
+export function startIndex(first?: string | null) {
+  const scene = backdrop(first ?? '');
+  return scene && scene !== 'signature' ? rotation.indexOf(scene) : 0;
+}
+
 /** One trip out and back per subject. Only visible time advances the clock. */
 export class SearchCycle {
-  private index = 0;
+  private index: number;
   private elapsed = 0;
   private last: number | undefined;
+
+  constructor(first?: string | null) {
+    this.index = startIndex(first);
+  }
 
   get subject() {
     return rotation[this.index]!;

@@ -244,7 +244,8 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     cycle = undefined;
     search = null;
     const main = document.querySelector<HTMLElement>('[data-demo-backdrop]');
-    const override = backdrop(new URLSearchParams(location.search).get('backdrop') ?? '');
+    const query = new URLSearchParams(location.search);
+    const override = backdrop(query.get('backdrop') ?? '');
     const name = override ?? backdrop(main?.dataset.demoBackdrop);
     if (!name) return;
     const useGPU = gpu && root.dataset.fxDots !== 'canvas';
@@ -263,7 +264,9 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     frozen = Number.isFinite(t) ? t : simple ? 0 : undefined;
     const mainSearch = !!main?.querySelector('[data-demo-cycle]');
     opacity = mainSearch ? searchOpacity : galleryOpacity;
-    if (mainSearch && !override && frozen === undefined && root.dataset.fxRelease !== 'off') cycle = new SearchCycle();
+    if (mainSearch && !override && frozen === undefined && root.dataset.fxRelease !== 'off') {
+      cycle = new SearchCycle(query.get('startScene'));
+    }
     search = document.querySelector<HTMLDialogElement>('dialog[data-search-field]');
     if (search) searchState.observe(search, { attributes: true, attributeFilter: ['open'] });
     field = main?.dataset.demoWord === 'field';

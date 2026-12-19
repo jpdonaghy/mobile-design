@@ -240,6 +240,23 @@ const docHref = specDocHref('color') ?? href();
     </BentoGrid>
   </section>
 
+  <section class="foundation-section" aria-labelledby="color-pairs">
+    <h2 id="color-pairs">Color in context</h2>
+    <div class="color-pairs">
+      {STATUSES.map((s,i) => (
+        <div class="color-pair">
+          <div class="color-pair__states">
+            {screens.map(theme => (
+              <span data-theme={theme} style={`background:var(${s.soft});color:var(${s.color})`}>
+                {['Approved','Needs review','Declined','Submitted'][i]}
+              </span>
+            ))}
+          </div>
+          <strong>{s.word}</strong><code>{s.id}.color · {s.id}.soft</code>
+        </div>
+      ))}
+    </div>
+  </section>
   <ColorRules />
 
   <section class="foundation-section color-foot">

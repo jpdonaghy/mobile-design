@@ -872,9 +872,34 @@ export function placeField(position: FieldPosition): HTMLElement | undefined {
   return card;
 }
 
+/** The persistent search dialog only needs its card DOM after the first opening. */
+function materialize(f: Field): void {
+  if (f.cards.length) return;
+  const template = f.track.querySelector<HTMLTemplateElement>('[data-field-tile]');
+  if (!template) return;
+  const batch = document.createDocumentFragment();
+  for (const [i, item] of f.items.entries()) {
+    const el = template.content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
+    el.id = 'gc-field-' + i;
+    el.dataset.index = String(i);
+    if (item.href) el.setAttribute('href', item.href);
+    else { el.removeAttribute('href'); el.setAttribute('aria-disabled', 'true'); }
+    el.classList.replace('gc-tile--1x1', 'gc-tile--' + (item.size ?? '1x1'));
+    el.querySelector<HTMLElement>('[data-tile-host]')!.dataset.item = item.name;
+    el.querySelector('[data-tile-label]')!.textContent = item.name;
+    el.querySelector('.gc-tile__note')!.textContent = item.note ?? item.summary;
+    f.cards.push(el);
+    batch.append(el);
+    f.watcher.observe(el);
+  }
+  f.track.append(batch);
+  f.dialog.dispatchEvent(new CustomEvent('field:cards', { bubbles: true }));
+}
+
 export function openField(source?: HTMLElement | null, position?: FieldPosition): void {
   const f = field;
   if (!f || state !== 'closed') return;
+  materialize(f);
   clearTimeout(shut);
   // A keyboard shortcut opens it from the first trigger on screen.
   const saved = position && triggers().find(trigger => large(trigger) === position.lead && onScreen(trigger));

@@ -47,7 +47,8 @@ const reverseTurn = async (kind, original) => {
   assert.equal(await one('.device-body').evaluate(el => el.inert), false);
 };
 try {
-  await page.goto(base);
+  // Exercise the live Schedule controls. Anatomy covers selection in Inspect.
+  await page.goto(base+'/?inspect=off');
   await checkFrame('duo');
   assert.equal(await one('.device-screen').evaluate(el => getComputedStyle(el, '::after').content), 'none');
   await detail('Friday, Dec 11');

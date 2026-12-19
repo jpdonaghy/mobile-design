@@ -1,6 +1,6 @@
 # Aura Anatomy
 
-Run `node studies/anatomy/build.mjs` after the regular gallery build, with the local Flutter SDK and gallery packages available offline. Then run `node studies/anatomy/serve.mjs` and open [Schedule](http://127.0.0.1:4601/). Both the instrumented Flutter source and its compiled web bundle live in the ignored `.build` directory. The study server reads the static gallery from `dist` and serves its own bundle only on its review port.
+Run `node studies/anatomy/build.mjs` after the regular gallery build, with the local Flutter SDK and gallery packages available offline. Then run `node studies/anatomy/serve.mjs` and open [Schedule](http://127.0.0.1:4601/). The gallery now measures scene slots directly. The study keeps its separate copy of the source and web bundle in the ignored `.build` directory. The study server reads the static gallery from `dist` and serves its own bundle only on its review port.
 
 ## Inspect a feature
 
@@ -11,6 +11,6 @@ Run `node studies/anatomy/build.mjs` after the regular gallery build, with the l
 
 ## How the study works
 
-The instrumented Flutter build uses the existing scene slots. It reports visible bounds as fractions of each view during frames Flutter already paints. The inspector maps the slot IDs to the gallery scene catalog. The wider Schedule concept uses HTML elements as sample equivalents. Each list follows the currently visible scene. When a feature has only phone scenes the larger frames inspect that centered phone layout.
+The Flutter inspector uses the existing scene slots. It reports visible bounds as fractions of each view during frames Flutter already paints. The inspector maps the slot IDs to the gallery scene catalog. The wider Schedule concept uses HTML elements as sample equivalents. Each list follows the currently visible scene. When a feature has only phone scenes the larger frames inspect that centered phone layout.
 
 A single SVG path follows the selected part. On activation the existing Continuity renderer uses the component print and measured source and destination. Reduced motion skips the trip. The browser test covers the four features, the example layouts, both presentations, turning devices, touch, keyboard and return navigation. Run `node studies/anatomy/check.mjs` while the server is running.

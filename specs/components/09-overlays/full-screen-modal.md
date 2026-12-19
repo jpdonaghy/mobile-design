@@ -1,5 +1,6 @@
 ---
 id: full-screen-modal
+galleryScreen: [360, 640]
 kind: component
 family: overlays
 name: "AuraFullScreenModal"

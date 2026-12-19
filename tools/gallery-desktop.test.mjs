@@ -1,0 +1,287 @@
+// After the release build, exercise the actual static HTML, including direct entry.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { preview } from 'astro';
+import { open } from './shot.mjs';
+import { rank } from '../chrome/scripts/rank.ts';
+import { print } from './art/prints.mjs';
+import sharp from 'sharp';
+
+const html = await readFile('dist/index.html', 'utf8');
+const items = JSON.parse(html.match(/data-search-items[^>]*>(.*?)<\/script>/s)[1]);
+
+test('the index covers design questions, component names and token identifiers', async () => {
+  for (const [query, id] of [
+    ['reduced motion', 'motion'], ['gapList', 'spacing-and-layout'], ['durFast', 'motion'],
+    ['tap targets', 'interaction-and-accessibility'], ['padCard', 'spacing-and-layout'], ['northEast','iconography'],
+  ]) assert.ok(rank(query, items).some(m => m.item.href.includes('/foundations/' + id + '/')), query);
+  for (const item of items) {
+    const route = item.href.replace(/^\/sub\/path\//, '');
+    const page = await readFile('dist/' + route, 'utf8');
+    if (item.tags.includes('foundation')) {
+      const spec = route.replace(/index.html$/, 'spec/index.html');
+      assert.ok(page.includes('/' + spec), item.name);
+      const doc = await readFile('dist/' + spec,'utf8');
+      for (const [, hash] of page.matchAll(/href="[^"#]+\/spec\/index.html#([^"]+)"/g)) {
+        assert.ok(doc.includes('id="' + hash + '"'), item.name + '#' + hash);
+      }
+    }
+  }
+  for (const style of ['afterlight','draft']) {
+    const info = await sharp(await print('unillustrated-gallery-example',style)).metadata();
+    assert.deepEqual([info.width,info.height,info.format],[600,360,'webp']);
+  }
+});
+
+async function session(t) {
+  const server = await preview({server:{host:'127.0.0.1',port:0},logLevel:'silent'});
+  t.after(()=>server.stop());
+  const {page,instance} = await open({w:1440,h:900,dpr:1});
+  t.after(()=>instance.close());
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',r=>{if(r.status()>=400) errors.push(r.url());});
+  page.setDefaultTimeout(9000);
+  const root = 'http://127.0.0.1:'+server.port+'/sub/path/';
+  return {errors,page,root};
+}
+
+test('feature screens survive direct loads, a component visit, history and refresh', async t => {
+  const {page,root,errors} = await session(t);
+  const check = async () => {
+    await page.waitForFunction(()=>{
+      const h=document.querySelector('[data-inspectable]');
+      return h?.dataset.partBoxes && JSON.parse(h.dataset.partBoxes).scene === h.dataset.scene;
+    });
+    const bounds = await page.locator('.device-screen').boundingBox();
+    assert.ok(bounds.height > 200 && bounds.width > 120, JSON.stringify(bounds));
+    assert.equal(await page.locator('.device-screen [data-aura-view]').count(),1);
+  };
+  for (const item of items.filter(i=>/\/features\/[^/]+\/index.html$/.test(i.href))) {
+    await page.goto(new URL(item.href,root).href);
+    await check();
+    for (const b of await page.locator('.device-views [data-view]').all()) {
+      if (await b.isVisible()) {await b.click();await check();}
+    }
+  }
+  await page.goto(root+'features/schedule/index.html');
+  await check();
+  await page.locator('.ana-row[data-part=timeline]').click();
+  await page.waitForURL('**/components/timeline/index.html');
+  await page.locator('[data-room-view=stage]').waitFor();
+  await page.goBack();
+  await check();
+  await page.reload();
+  await check();
+  await page.setViewportSize({width:1280,height:800});
+  await check();
+  await page.locator('[data-device=duo]').click();
+  await page.locator('.sc-timeline').waitFor();
+  await page.locator('.device-pose').click();
+  await page.locator('.device-motion').waitFor({state:'detached'});
+  await page.locator('.devices[data-profile=cover]').waitFor();
+  await page.locator('[data-device=ipad]').click();
+  await page.locator('.device-pose').click();
+  await page.locator('.device-motion').waitFor({state:'detached'});
+  await page.locator('.devices[data-profile=portrait]').waitFor();
+  assert.deepEqual(errors,[]);
+});
+
+test('foundation controls use the live catalog and release resources across navigation',async t=>{
+  const {page,root,errors}=await session(t);
+  const go=async name=>{
+    await page.goto(root+'foundations/'+name+'/index.html?theme=dark');
+    await page.locator('[data-exhibit][data-initialized]').waitFor();
+  };
+  const click=s=>page.locator(s).click();
+  await go('motion');
+  assert.equal(await page.locator('[data-field-track] a').count(),0);
+  await click('[data-curve=settle]');
+  await click('[data-speed="\.25"]');
+  await click('[data-play]');
+  await page.waitForFunction(()=>document.querySelector('[data-timing]').textContent.includes('100%'));
+  await page.keyboard.press('/');
+  await page.locator('[data-field-input]').fill('gapList');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/foundations/spacing-and-layout/index.html');
+  await click('[data-density-choice=compact]');
+  assert.equal(await page.locator('.ex-setting').first().evaluate(el=>el.offsetHeight),48);
+  await click('[data-density-choice=spacious]');
+  assert.equal(await page.locator('.ex-setting').first().evaluate(el=>el.offsetHeight),64);
+  await go('iconography');
+  await page.locator('.ex-icon-find input').fill('home');
+  await click('[data-glyph=home]');
+  await click('[data-fill=solid]');
+  assert.ok(await page.locator('[data-large-glyph]').evaluate(el=>el.textContent===document.querySelector('[data-glyph=home]').dataset.filled));
+  await go('overlays');
+  await click('[data-plane=dialog]');
+  await page.locator('[data-aura-ready][data-variant=dialog]').waitFor();
+  await go('theming');
+  await click('[data-demo-set="palette:black"]');
+  await click('[data-demo-set="theme:light"]');
+  await page.locator('html[data-palette=black][data-theme=light] [data-aura-ready]').first().waitFor();
+  await go('interaction-and-accessibility');
+  await click('[data-access=focus]');
+  await click('.ex-access-sample button');
+  assert.equal(await page.locator('.ex-access-sample button').getAttribute('aria-pressed'),'true');
+  await go('glass-material');
+  await click('[data-pane-choice=flat]');
+  await click('[data-lens="0"]');
+  assert.match(await page.locator('.ex-material output').textContent(),/Flat surface · Day/);
+  await go('radii-elevation-surfaces');
+  await click('[data-corner=pill]');
+  assert.match(await page.locator('.ex-surfaces output').textContent(),/28 px/);
+  assert.deepEqual(errors,[]);
+});
+
+test('Typography compares real tokens and keeps its controls steady at 200%',async t=>{
+  const {page,root,errors}=await session(t);
+  const tokens=JSON.parse(await readFile('tokens/aura.tokens.json','utf8')).type;
+  await page.goto(root+'foundations/typography/index.html?theme=dark&presentation=draft&face=open');
+  const find=selector=>page.locator(selector);
+  await find('[data-type-ready]').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  await find('[data-pair=Qy]').click();
+  await find('[data-weight="700"]').click();
+  assert.equal(await find('.type-pair').textContent(),'Qy');
+  assert.equal(await find('.type-pair').evaluate(el=>getComputedStyle(el).fontWeight),'700');
+  await find('[data-toggle=redlines]').click();
+  await page.waitForFunction(()=>document.querySelector('.type-measurement').textContent.includes('em'));
+  await find('.type-jump').click();
+  await find('[data-type-input]').fill('11:08 AM');
+  for (const [i,group] of [tokens.roles,tokens.slots].entries()) {
+    await find('[data-type-group="'+i+'"]').click();
+    const rows=await find('[data-type-list="'+i+'"] [data-role]').evaluateAll(nodes=>nodes.map(el=>{
+      const text=el.querySelector('.type-set');
+      const css=getComputedStyle(text);
+      return [el.dataset.role,text.textContent,parseFloat(css.fontSize),parseFloat(css.lineHeight),Number(css.fontWeight),text.querySelectorAll('.type-digits').length];
+    }));
+    assert.deepEqual(rows,Object.entries(group).map(([id,r])=>[id,'11:08 AM',r.size,r.lineHeight,r.weight,r.figures==='tabular'?2:0]));
+  }
+  await find('[data-role=tabSelected]').click();
+  assert.equal(await find('[data-role-name]').textContent(),'tabSelected');
+  await find('[data-type-reset]').click();
+  assert.equal(await find('[data-role=tabSelected] .type-set').textContent(),'Upcoming');
+  const slider=find('[data-type-scale-input]');
+  await slider.focus();
+  const y=()=>slider.evaluate(el=>el.getBoundingClientRect().top+scrollY);
+  const start=await y();
+  await page.keyboard.press('End');
+  await find('[data-type-row][data-stacked]').waitFor();
+  assert.equal(await find('[data-type-scale-out]').textContent(),'200%');
+  assert.ok(Math.abs(await y()-start)<1);
+  const widths=()=>find('[data-amount]').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width));
+  const before=await widths();
+  await find('[data-number-change]').click();
+  const after=await widths();
+  assert.notEqual(before[0],after[0]);
+  assert.equal(before[1],after[1]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Draft Event Horizon tapers on both sides and clears desktop search',async t=>{
+  const {page,root,errors}=await session(t);
+  const {data,info:{width,height}}=await sharp('dist/art/scene-event-horizon.svg')
+    .flatten({background:'#121524'}).greyscale().raw().toBuffer({resolveWithObject:true});
+  // Scan inwards from each edge. An abrupt, constant-width strip fails this check.
+  for (const side of [-1,1]) {
+    const ink=fraction=>{
+      const x=Math.round(width*(side<0?fraction:1-fraction));
+      let sum=0;
+      for(let y=0;y<height;y++) sum+=Math.max(0,data[width*y+x]-25);
+      return sum;
+    };
+    assert.equal(ink(.01),0);
+    assert.ok(ink(.07)>0 && ink(.07)<ink(.15) && ink(.15)<ink(.25));
+  }
+  await page.goto(root+'index.html?presentation=draft&backdrop=event-horizon');
+  const image=page.locator('[data-draft] img[data-scene="event-horizon"]');
+  await image.evaluate(el=>el.decode());
+  for (const [w,h] of [[1010,1000],[1280,800],[1440,900],[1920,850]]) {
+    await page.setViewportSize({width:w,height:h});
+    const {x,y,r}=await image.evaluate(el=>{
+      const b=el.getBoundingClientRect();
+      const scale=Math.min(b.width/2160,b.height/900);
+      const py=parseFloat(getComputedStyle(el).objectPosition.split(' ')[1])/100;
+      return {x:b.x+b.width/2,y:b.y+(b.height-900*scale)*py+450*scale,r:158*scale};
+    });
+    const bar=await page.locator('main .gc-search-trigger--lg').boundingBox();
+    const distance=Math.hypot(Math.max(0,x-bar.x-bar.width),Math.max(0,bar.y-y,y-bar.y-bar.height));
+    assert.ok(distance>r && x+r<w && y-r>0 && y+r<h,'shadow at '+w+' × '+h);
+  }
+  assert.deepEqual(errors,[]);
+});
+
+test('Draft review plays Signature through Event Horizon and back before Moon Jelly', async t => {
+  const {page,root,errors}=await session(t);
+  await page.goto(root+'index.html?presentation=draft&startScene=event-horizon');
+  const ready=scene=>page.waitForFunction(id=>
+    document.querySelector('[data-draft] img[data-scene="'+id+'"]')?.getAnimations().length===1,scene);
+  await ready('event-horizon');
+  const opacity=async ms=>page.evaluate(time=>{
+    const images=[...document.querySelectorAll('[data-draft] img')];
+    for(const image of images) {
+      const animation=image.getAnimations()[0];
+      animation.pause();
+      animation.currentTime=time;
+    }
+    return images.map(el=>Number(getComputedStyle(el).opacity));
+  },ms);
+  assert.deepEqual(await opacity(5000),[.95,0]);
+  const mid=await opacity(6875);
+  assert.ok(mid[0]>0 && mid[0]<.95 && mid[1]>0 && mid[1]<.65);
+  assert.deepEqual(await opacity(8750),[0,.65]);
+  assert.deepEqual(await opacity(15750),[0,.65]);
+  assert.deepEqual(await opacity(17625),mid);
+  await page.evaluate(()=>{
+    for(const image of document.querySelectorAll('[data-draft] img')) image.getAnimations()[0].finish();
+  });
+  await ready('moon-jelly');
+  assert.deepEqual(await opacity(0),[.95,0]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Draft holds Signature and the Prism rim while the next scene loads, and skips a failed SVG',async t=>{
+  const {page,root,errors}=await session(t);
+  const pending=Promise.withResolvers();
+  const release=Promise.withResolvers();
+  await page.route('**/scene-event-horizon.svg',async route=>{
+    pending.resolve();
+    await release.promise;
+    await route.continue();
+  });
+  await page.route('**/scene-moon-jelly.svg',route=>route.abort());
+  await page.goto(root+'index.html?presentation=draft&startScene=northern-lights');
+  const playing=id=>page.waitForFunction(scene=>{
+    const image=document.querySelector('[data-draft] img[data-scene="'+scene+'"]');
+    return image?.getAnimations()[0]?.playState==='running' && image.complete;
+  },id);
+  const finish=()=>page.evaluate(()=>{
+    for(const a of document.getAnimations()) if(a.effect.getTiming().duration===19500) a.finish();
+  });
+  const state=()=>page.evaluate(()=>{
+    const images=[...document.querySelectorAll('[data-draft] img')];
+    const rim=getComputedStyle(document.querySelector('main .gc-search-trigger--lg'),'::before');
+    return [...images.map(e=>Number(getComputedStyle(e).opacity)),Number(rim.opacity)];
+  });
+  await playing('northern-lights');
+  const resting=await state();
+  assert.deepEqual(resting,[.95,0,.23]);
+  await finish();
+  try {
+    await Promise.race([pending.promise,page.waitForSelector('[data-draft] img[data-scene=event-horizon]')]);
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    assert.deepEqual(await state(),resting);
+    await page.keyboard.press('/');
+    await page.locator('dialog[data-search-field][open]').waitFor();
+  } finally {release.resolve();}
+  await page.waitForFunction(()=>document.querySelector('[data-draft] img[data-scene=event-horizon]')?.getAnimations()[0]?.playState==='paused');
+  await page.keyboard.press('Escape');
+  await playing('event-horizon');
+  assert.deepEqual(await state(),resting);
+  await finish();
+  await playing('totality');
+  assert.deepEqual(await state(),resting);
+  assert.deepEqual(errors,[]);
+});

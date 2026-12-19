@@ -53,3 +53,17 @@
   from { scale: 1; }
   to { scale: 1.04; }
 }
+
+/* Anatomy travels from a feature onto the destination component. */
+[data-ana-landing] .demo-main { visibility:hidden; }
+.ana-trip,.ana-flight,.ana-veil { position:fixed; inset:0; pointer-events:none; overflow:clip; }
+.ana-trip { z-index:105; }
+.ana-veil { background:#101523af; }
+.ana-print,.ana-mark { position:absolute; font-size:15px; visibility:hidden; border-radius:14px; }
+.ana-print img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.ana-flight canvas { position:absolute; }
+.gc-masthead .ana-back { position:absolute; inset-inline-start:var(--chrome-masthead-inset); cursor:pointer; }
+.gc-masthead:has(.ana-back) > .gc-wordmark {
+  margin-inline-start:calc(var(--chrome-control-h) + var(--chrome-space-2));
+  max-width:calc(100% - var(--chrome-control-h) - var(--chrome-space-2));
+}

@@ -7,6 +7,7 @@ import { scenes, sheet } from '../../../tools/art/geometry/scenes.mjs';
 // Explicit file extensions keep these usable on the same static subpath as the gallery.
 export function getStaticPaths() {
   const ids = new Set(items.flatMap((item) => (item.href ? [printId(item.href)] : [])));
+  if (ids.size !== items.length) throw Error('Duplicate gallery artwork id. Check feature, design and spec slugs.');
   return [
     ...scenes.map((scene) => ({ params: { file: 'scene-' + scene + '.svg' }, props: { scene } })),
     ...[...ids].flatMap((id) =>

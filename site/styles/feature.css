@@ -1,10 +1,3 @@
-/*
- * A feature's page (components/FeaturePage.astro): its name and what it is made of at the left,
- * its screens on phones in a row at the right. A phone is drawn as a component's page draws one
- * (styles/reel.css): the card is the phone's frame and its well the screen. The site's own
- * page, so literal sizes are fine.
- */
-
 .ft {
   box-sizing: border-box;
   display: grid;
@@ -91,67 +84,5 @@
   outline-offset: var(--chrome-focus-gap);
 }
 
-/* ------------------------------------------------------------------ phones */
-
-/* Two phones stand side by side; more than two wrap under them, the name staying beside. */
-.ft__screens {
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  gap: 40px 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A phone: the screen is half as wide as it is tall, and the card's corner comes from its width. */
-.ft-phone {
-  /* As tall as the window allows below the masthead, card and name included. */
-  --ft-screen-w: clamp(240px, (100svh - var(--chrome-masthead-h) - 150px) / 2, 340px);
-  --chrome-card-r: calc((var(--ft-screen-w) + 2 * var(--chrome-card-gap)) * 0.14);
-  --chrome-card-well-r: calc(var(--chrome-card-r) - var(--chrome-card-gap));
-  --chrome-card-inset: calc(var(--chrome-card-r) / 2);
-  --chrome-card-well: var(--aura-surfaces-paper, var(--chrome-card-well));
-  grid-template-rows: calc(var(--ft-screen-w) * 2) auto;
-  inline-size: calc(var(--ft-screen-w) + 2 * var(--chrome-card-gap));
-}
-
-.ft-phone__view {
-  position: absolute;
-  inset: 0;
-}
-
-.ft-phone__words {
-  padding: 6px var(--chrome-card-inset) 10px;
-}
-
-.ft-phone__words > * {
-  margin: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ft__part {
-    transition: none;
-  }
-}
-
-/* A window too narrow for the name beside two phones: the name above them. */
-@media (width < 1180px) {
-  .ft {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ft__head {
-    position: static;
-    padding-block-start: 0;
-  }
-
-  .ft__screens {
-    grid-template-columns: repeat(auto-fill, minmax(260px, max-content));
-  }
-}
-
-@media (width < 760px) {
-  .ft-phone {
-    --ft-screen-w: min(320px, 100vw - 12vw - 2 * var(--chrome-card-gap));
-  }
-}
+.ft-phone__view { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .ft__part { transition: none; } }

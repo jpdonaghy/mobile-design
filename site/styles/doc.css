@@ -388,3 +388,33 @@
   }
 }
 
+
+/* Quiet only the reading surface. The same full-strength scene remains at the edges. */
+.demo-main:has(> .doc-body) {
+  background: linear-gradient(90deg, #12152426, #121524be 6%, #121524ba 47%, #12152440 94%, transparent);
+}
+.demo-main:has(> .doc-body) .doc-head { padding-top:calc(var(--chrome-masthead-h) + 56px) }
+.doc-head .doc-title {font-size:clamp(42px,5.5vw,94px);text-wrap:balance;}
+.doc-head .doc-toc {max-width:min(100%,1080px);padding-top:16px;}
+.doc-head .doc-toc__links {gap:5px 16px}
+.doc-head .doc-toc__links a {font-size:14px;line-height:1.6;text-decoration-color:#abbad755}
+.doc-head .doc-toc__links a:hover {color:white;text-decoration-color:currentColor}
+.doc-body .doc-table {
+  max-inline-size:1160px;
+  border-radius:16px;
+  padding:4px 20px;
+  background:#191e2ef2;
+  border:1px solid #a3baf723;
+  font-variant-numeric:tabular-nums;
+}
+.doc-body .doc-table table {line-height:1.5;}
+.doc-body .doc-table td:first-child {font-weight:550}
+.doc-body .doc-table th {font-weight:600;color:#e2eaf8;padding-block:14px;}
+.doc-body .doc-table tbody tr:last-child td {border-block-end:0}
+.doc-body .doc-table tbody tr:hover {background:#b1d7ff0a}
+.doc-body .doc-table code {font-size:13px;}
+.doc-body .doc-table tbody td:first-child code {background:transparent;padding:0;color:#b6dbff;}
+.doc-body > p, .doc-body > ul, .doc-body > ol {text-wrap:pretty}
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .demo-main:has(> .doc-body), .doc-body .doc-table {background:#121524}
+}

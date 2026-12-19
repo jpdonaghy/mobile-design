@@ -1,0 +1,977 @@
+[
+  {
+    "name": "home",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "pay",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "chat",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "bell",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "me",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "chevron",
+    "group": "Navigation and direction",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "chevronLeft",
+    "group": "Navigation and direction",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "chevronUp",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "chevronDown",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "arrowUp",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "arrowDown",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "arrowRight",
+    "group": "Navigation and direction",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "northEast",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "turn": -45,
+    "glyph": ""
+  },
+  {
+    "name": "externalLink",
+    "group": "Navigation and direction",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "swapHoriz",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "compare",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "more",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "dragIndicator",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "homeFilled",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "chatFilled",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "chatBubble",
+    "group": "Navigation and direction",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "plus",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "plusOutlined",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "minus",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "search",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "filter",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "customize",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "download",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "share",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "send",
+    "group": "Actions and controls",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "mic",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "paperclip",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "edit",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "editSquare",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "path": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h357l-80 80H200v560h560v-278l80-80v358q0 33-23.5 56.5T760-120H200Zm280-360ZM360-360v-170l367-367q12-12 27-18t30-6q16 0 30.5 6t26.5 18l56 57q11 12 17 26.5t6 29.5q0 15-5.5 29.5T897-728L530-360H360Zm481-424-56-56 56 56ZM440-440h56l232-232-28-28-29-28-231 231v57Zm260-260-29-28 29 28 28 28-28-28Z"
+  },
+  {
+    "name": "pencil",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "copy",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "cycle",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "update",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "close",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "check",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "checkCircle",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "checkCircleFilled",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "link",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "logout",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "lock",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "eye",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "eyeOff",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "settings",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "pin",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "grid",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "appsOutlined",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "groupAdd",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "thumbUp",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "thumbDown",
+    "group": "Actions and controls",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "info",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "infoCircle",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "alert",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "warning",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "exclamation",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "cancelCircle",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "help",
+    "group": "Status and feedback",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "questionMark",
+    "group": "Status and feedback",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "bellNone",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "feedback",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "heart",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "starBorder",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "starBorderRounded",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "󰇏"
+  },
+  {
+    "name": "sparkle",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "spark",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "celebration",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "trophy",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "workspacePremium",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": "󰏀"
+  },
+  {
+    "name": "campaign",
+    "group": "Status and feedback",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "calendar",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": "󰔟",
+    "filled": "󰚻"
+  },
+  {
+    "name": "clock",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "scheduleClock",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "dateRange",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "dateRangeFilled",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "event",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "eventAvailable",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "eventNote",
+    "group": "Time and calendar",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "timeline",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": "󰚑"
+  },
+  {
+    "name": "timerOff",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "punchClock",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": "󰙋",
+    "filled": "󰕔"
+  },
+  {
+    "name": "timesheet",
+    "group": "Time and calendar",
+    "mirrors": true,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "pendingActions",
+    "group": "Time and calendar",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "money",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "bank",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "card",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "wallet",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "receipt",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "requestPage",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "tax",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "loyalty",
+    "group": "Money and finance",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "pie",
+    "group": "Charts and data",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "chart",
+    "group": "Charts and data",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "lineChart",
+    "group": "Charts and data",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "lineChartRounded",
+    "group": "Charts and data",
+    "mirrors": true,
+    "glyph": "󰅴"
+  },
+  {
+    "name": "trendingUp",
+    "group": "Charts and data",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "insights",
+    "group": "Charts and data",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "insightsFilled",
+    "group": "Charts and data",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "performance",
+    "group": "Charts and data",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "dashboard",
+    "group": "Charts and data",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "doc",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "article",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "assignment",
+    "group": "Documents and files",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "assignmentLate",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "textSnippet",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "newsFeed",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "feed",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "folder",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "folderOpen",
+    "group": "Documents and files",
+    "mirrors": false,
+    "path": "M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h240l80 80h320q33 0 56.5 23.5T880-640H447l-80-80H160v480l96-320h684L837-217q-8 26-29.5 41.5T760-160H160Zm84-80h516l72-240H316l-72 240Zm0 0 72-240-72 240Zm-84-400v-80 80Z"
+  },
+  {
+    "name": "image",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "dvr",
+    "group": "Documents and files",
+    "mirrors": true,
+    "glyph": ""
+  },
+  {
+    "name": "todo",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "adUnits",
+    "group": "Documents and files",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "team",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "teamFilled",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "profile",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "profileRounded",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "hand",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "󰘉",
+    "filled": "󰔐"
+  },
+  {
+    "name": "recruiting",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "onboarding",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "admin",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "company",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "businessCenter",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "job",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "workOutline",
+    "group": "People and organization",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "plane",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "timeoff",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "coffee",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "restaurant",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "retire",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "retireRounded",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "󰄨"
+  },
+  {
+    "name": "benefits",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "monitorHeart",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "󰘵"
+  },
+  {
+    "name": "volunteerActivism",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "eco",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "learning",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "science",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "gavel",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "gavelFilled",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "homeWork",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "storefront",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "rocketLaunch",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": "󰙓"
+  },
+  {
+    "name": "wrench",
+    "group": "HR and life topics",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "moon",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "sun",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "smartphone",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "computer",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "language",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": ""
+  },
+  {
+    "name": "location",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  },
+  {
+    "name": "shield",
+    "group": "Appearance, device, place",
+    "mirrors": false,
+    "glyph": "",
+    "filled": ""
+  }
+]

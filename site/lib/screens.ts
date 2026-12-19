@@ -1,3 +1,5 @@
+import { spec } from './specs.ts';
+
 /**
  * The phone a component is shown in. The owner's rule: a rendered component is never shown
  * outside the frame of a mobile device, or a facsimile of one like the bento cards, so the
@@ -19,20 +21,9 @@ export interface Screen {
 /** The phone a component stands alone in. */
 export const PHONE: Screen = { w: 360, h: 720 };
 
-/** The specimens that draw a screen of their own, and its size (packages/aura_gallery/lib/specimens/<id>.dart). */
-const OWN: Record<string, Screen> = {
-  sheet: { w: 360, h: 720 },
-  'date-picker': { w: 360, h: 720 },
-  'multi-select-sheet': { w: 360, h: 720 },
-  'select-panel': { w: 360, h: 720 },
-  'full-screen-modal': { w: 360, h: 640 },
-  'select-field': { w: 360, h: 640 },
-  screen: { w: 360, h: 600 },
-};
-
 /** The screen of the phones a component is shown in: its own, or the common one. */
 export function phoneOf(specimen: string): Screen {
-  return OWN[specimen] ?? PHONE;
+  return spec(specimen)?.galleryScreen ?? PHONE;
 }
 
 /**
@@ -44,6 +35,6 @@ export function phoneOf(specimen: string): Screen {
  * when the card belongs to another component's page.
  */
 export function screenFor(specimen: string, phone: Screen = PHONE): string {
-  const own = OWN[specimen];
+  const own = spec(specimen)?.galleryScreen;
   return own ? `${own.w}x${own.h} full` : `${phone.w}x${phone.h}`;
 }

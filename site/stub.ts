@@ -13,12 +13,13 @@ const root = document.documentElement;
 /**
  * The design system's axes, as attributes on the root: `data-palette`, `data-density` and so
  * on. Its generated styles and its live views read them from there. The first value of each
- * is the default, and is what an absent attribute means. The gallery shows the one palette,
- * the default, so the palette is no axis here. A `data-demo-set="density:compact"`
+ * is the default, and is what an absent attribute means. A `data-demo-set="density:compact"`
  * button anywhere on a page sets one, and is marked pressed while its value holds. The same
  * buttons set `dir:rtl`, `glass:solid` and `redlines:on`.
  */
 const AXES: Record<string, readonly string[]> = {
+  palette: ['cool', 'black'],
+  theme: ['light', 'dark'],
   density: ['comfortable', 'compact', 'spacious'],
   radius: ['soft', 'sharp', 'pill'],
   card: ['soft', 'flat', 'elevated'],

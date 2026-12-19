@@ -44,6 +44,22 @@ test('the main search screen holds Signature for 5s and each scene for 7s, rever
   assert.equal(cycle.subject, rotation[0]);
 });
 
+test('a review link starts with Signature and continues past the requested subject', () => {
+  for (const first of ['event-horizon', 'hole']) {
+    const cycle = new SearchCycle(first);
+    assert.equal(cycle.subject, 'event-horizon');
+    assert.equal(cycle.advance(0), 0);
+    assert.equal(cycle.advance(8750), 1);
+    assert.equal(cycle.advance(19500), 0);
+    assert.equal(cycle.subject, 'moon-jelly');
+  }
+  for (const invalid of ['signature', 'unknown', null]) assert.equal(new SearchCycle(invalid).subject, rotation[0]);
+  const last = new SearchCycle('wish');
+  last.advance(0);
+  last.advance(19500);
+  assert.equal(last.subject, rotation[0]);
+});
+
 test('pausing during a hold or a transition preserves the remaining visible time', () => {
   const cycle = new SearchCycle();
   cycle.advance(0);
