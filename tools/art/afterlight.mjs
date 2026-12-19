@@ -124,6 +124,7 @@ export async function exposureFor(id, measured) {
       typography: [iris, rose],
       switch: [ice, mint],
       'date-picker': [rose, gold],
+      'time-off': [ice, colour(0xffac74)],
       clock: [gold, ivory],
       iconography: [ice, violet],
       rating: [rose, gold],

@@ -4,7 +4,7 @@ import { exposureFor } from './afterlight.mjs';
 import { draft, draftFrame } from './draft.mjs';
 import { measuredGeometry, measuredSubjects } from './geometry/subjects.mjs';
 import { golden, hasGolden } from './goldens.mjs';
-import { arc, at, circle, line, path, rect, seq, tau } from './drawing.mjs';
+import { arc, at, circle, group, line, path, rect, seq } from './drawing.mjs';
 
 const originals = new Set([
   'color',
@@ -49,12 +49,30 @@ function emblem(id, technical) {
       );
     case 'timecard':
       return box(69, 30, 162, 120, 13) + rows(88, 54, 71, 5) + ring(193, 103, 32, shade) + fine('M193 82V103L210 113', 3);
-    case 'time-off':
+    case 'time-off': {
+      // The pole, five gores and scalloped hem tilt as a unit. Only the beach
+      // and water stay level. A single drawing drives the two printing methods.
+      const stripe = technical ? '#14243b' : '#343434';
+      const sail = technical ? shade : '#989898';
       return (
-        ring(150, 86, 33, shade) +
-        seq(16, (i) => fine('M' + at(150, 86, 40, (i * tau) / 16) + 'L' + at(150, 86, 52, (i * tau) / 16), 1.8, focus)) +
-        fine('M59 116Q82 97 104 116T149 116T194 116T239 116M68 130Q89 113 110 130T152 130T194 130T236 130', 3)
+        fine('M53 150Q103 131 158 145T245 151', 2.1) +
+        fine('M84 154Q111 147 134 151M177 154l16 2', 1.2, secondary) +
+        fine('M163 124q10 4 20-2t20 0 20 0 20 0M179 134h17m8-2h26', 1.55, secondary) +
+        group(
+          'translate(145 83) rotate(16)',
+          fine('M0 -57V61', technical ? 3.1 : 4.1) +
+            fine('M-15 -1 0 14 15 -1', 1.45, secondary) +
+            path('M0 -50C-40 -50 -69 -31 -80 0Q-68 -11 -54 3Q-45 -33 0 -50Z', sail, ink, 1.9) +
+            path('M0 -50Q-45 -33 -54 3Q-36 -11 -19 5Q-17 -31 0 -50Z', stripe, ink, 1.9) +
+            path('M0 -50Q-17 -31 -19 5Q0 -11 19 5Q17 -31 0 -50Z', sail, ink, 1.9) +
+            path('M0 -50Q17 -31 19 5Q36 -11 54 3Q45 -33 0 -50Z', stripe, ink, 1.9) +
+            path('M0 -50Q45 -33 54 3Q68 -11 80 0C69 -31 40 -50 0 -50Z', sail, ink, 1.9) +
+            circle(0, -54, 3.2, focus) +
+            fine('M-3 16H3', 2.3, focus) +
+            (technical ? fine('M-84 0v-6m168 6v-6M-80 0h-9m169 0h9', 1.2, focus) : ''),
+        )
       );
+    }
     case 'schedule-requests':
       return (
         box(57, 48, 92, 86, 10) + box(161, 48, 82, 86, 10, shade) + fine('M78 80H125L113 68M220 105H178L190 117', 3, focus)

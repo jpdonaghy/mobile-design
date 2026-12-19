@@ -1,5 +1,6 @@
 import { backdrop, type Backdrop } from './catalog.ts';
 import { SearchCycle } from './cycle.ts';
+import { lightPrism, revealPrism } from '../prism.ts';
 import { webgl, still, type Drawing, type Renderer } from './renderer.ts';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -144,6 +145,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       if (Math.abs(target - current) < 0.0005) current = target;
     }
     const progress = active.from ? current : 1;
+    if (cycle || hero) revealPrism(current);
     const level = field
       ? current * current * (3 - 2 * current) * opacity
       : active.name === 'signature'
@@ -189,6 +191,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     }
     const betweenScenes = !!cycle && !!active;
     active = result;
+    if (betweenScenes) lightPrism(result.name, 0);
     if (!lost) renderer?.upload(result);
     surface.dataset.scene = result.name;
     surface.dataset.dots = String(result.points.length / 12);
@@ -268,6 +271,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     time = 0;
     scroll();
     current = target;
+    lightPrism(wanted.name, cycle || hero ? current : undefined);
     resize();
     observer.observe(surface);
     if (hero) observer.observe(hero);

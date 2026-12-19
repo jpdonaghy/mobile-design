@@ -1,6 +1,7 @@
 import { asset } from './paths.ts';
 import { backdrop, rotation, type Backdrop } from './afterlight/catalog.ts';
 import { signatureHold, sceneHold, travel } from './afterlight/cycle.ts';
+import { lightPrism, revealPrism } from './prism.ts';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const duration = signatureHold + travel * 2 + sceneHold;
@@ -54,13 +55,14 @@ export function mountDraft(paper: HTMLElement) {
   function rotate() {
     stop();
     const token = generation;
+    lightPrism(rotation[index]!, 0);
     load(subject, rotation[index]!);
     // Leave the word up while a slow connection prepares the next page.
     void Promise.all([word.decode(), subject.decode()])
       .then(() => {
         if (signal.aborted || token !== generation) return;
-        function fade(image: HTMLImageElement, from: number, to: number) {
-          return image.animate(
+        function fade(element: HTMLElement, from: number, to: number, pseudoElement?: string) {
+          return element.animate(
             [
               { opacity: from, offset: 0 },
               { opacity: from, offset: signatureHold / duration, easing: 'ease-in-out' },
@@ -68,10 +70,24 @@ export function mountDraft(paper: HTMLElement) {
               { opacity: to, offset: (signatureHold + travel + sceneHold) / duration, easing: 'ease-in-out' },
               { opacity: from, offset: 1 },
             ],
-            duration,
+            { duration, pseudoElement },
           );
         }
         animations = [fade(word, wordStrength, 0), fade(subject, 0, strength)];
+        // The highlights share the two prints' clock, pause and teardown.
+        // Older engines must never fade a control's ink along with the rim.
+        if (
+          'pseudoElement' in KeyframeEffect.prototype &&
+          root.dataset.glass !== 'solid' &&
+          !matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)')
+            .matches
+        ) {
+          for (const control of document.querySelectorAll<HTMLElement>(
+            '.gc-masthead .glass--capsule:not([hidden], .gc-search-trigger), .gc-search-trigger--lg',
+          )) {
+            animations.push(fade(control, 0.23, 0.91, '::before'));
+          }
+        }
         animations[1]!.onfinish = () => {
           if (signal.aborted || token !== generation) return;
           index = (index + 1) % rotation.length;
@@ -91,6 +107,7 @@ export function mountDraft(paper: HTMLElement) {
     const gone = span > 0 ? clamp(1 - box.bottom / span) : 0;
     const progress = field ? clamp((gone - 0.12) / 0.58) : clamp((gone - 0.04) / 0.76);
     const mix = simple ? Number(progress >= 0.48) : progress * progress * (3 - 2 * progress);
+    revealPrism(mix);
     word.style.opacity = String((1 - mix) * wordStrength);
     subject.style.opacity = String(mix * strength);
   }
@@ -101,6 +118,7 @@ export function mountDraft(paper: HTMLElement) {
     const cycle = home && !override && !simple && !fixed && !root.hasAttribute('data-demo-time');
     const onlyWord = name === 'signature' || (hero && fixed);
     scrolling = !!hero && !onlyWord;
+    if (!cycle) lightPrism(onlyWord ? 'signature' : name, scrolling ? 0 : undefined);
     paper.replaceChildren();
     if (onlyWord || (scrolling && !field)) {
       load(word, 'signature');

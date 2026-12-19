@@ -1,0 +1,275 @@
+/* Refined Prism. Keep the gallery's luminance band, existing displacement
+   map and hit area. Light falls on the polished edge and fades into a clear
+   face. Each composition supplies one incident light and one return. */
+:root {
+  --prism-source: #91bbff;
+  --prism-secondary: #baa8ff;
+  --prism-x: 24%;
+  --prism-y: -6%;
+  --prism-far-x: 88%;
+  --prism-far-y: 110%;
+}
+:root[data-prism-scene='moon-jelly'] {
+  --prism-source: #72cdff;
+  --prism-secondary: #b49aff;
+  --prism-x: 77%;
+  --prism-far-x: 16%;
+}
+:root[data-prism-scene='event-horizon'] {
+  --prism-source: #ffc276;
+  --prism-secondary: #fa846a;
+  --prism-x: 89%;
+  --prism-y: 9%;
+  --prism-far-x: 24%;
+}
+:root[data-prism-scene='northern-lights'] {
+  --prism-source: #61efc3;
+  --prism-secondary: #8f9dff;
+  --prism-x: 46%;
+  --prism-y: -13%;
+  --prism-far-x: 94%;
+}
+:root[data-prism-scene='totality'] {
+  --prism-source: #e4eeff;
+  --prism-secondary: #aebfe7;
+  --prism-x: 69%;
+  --prism-far-x: 11%;
+}
+:root[data-prism-scene='passage'] {
+  --prism-source: #ffe3ad;
+  --prism-secondary: #a9bcff;
+  --prism-x: 72%;
+  --prism-far-x: 31%;
+}
+:root[data-prism-scene='willow'] {
+  --prism-source: #c8e396;
+  --prism-secondary: #74cec7;
+  --prism-x: 31%;
+  --prism-y: 4%;
+  --prism-far-x: 73%;
+}
+:root[data-prism-scene='shorebreak'] {
+  --prism-source: #72f3ef;
+  --prism-secondary: #679aff;
+  --prism-x: 64%;
+  --prism-y: 110%;
+  --prism-far-x: 9%;
+  --prism-far-y: 0%;
+}
+:root[data-prism-scene='wish'] {
+  --prism-source: #ffdc91;
+  --prism-secondary: #ffacb9;
+  --prism-x: 65%;
+  --prism-far-x: 8%;
+}
+
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  @supports (backdrop-filter: blur(1px)) {
+    /* Gallery controls and frames. Leave search tiles solid, the shared
+       group backdrop clear, and the Lab's measuring specimens unchanged. */
+    [data-prism]:not([data-glass='solid'])
+      .glass:not([role='option']):is(
+        .gc-wordmark,
+        .gc-search-trigger,
+        .gc-toggle,
+        .presentation-picker,
+        .gc-field__bar,
+        .gc-field__group,
+        .gc-field__empty,
+        .gc-pager__step,
+        .gc-loupe,
+        .dock,
+        .glass--capsule[role='group'],
+        .reel-phone,
+        .ft-phone,
+        .cm-phone,
+        .ls-phone,
+        .lg-phone,
+        .reel-zoom-out,
+        .bd-chip--glass,
+        .bd-panel,
+        .cp-rows,
+        .foundation-statements,
+        .foundation-table,
+        .xv__pull,
+        .xv__state,
+        .decide-pick,
+        .color-rules__card,
+        .demo-sheet,
+        .demo-main .gc-tile,
+        .demo-main .gc-tile__text,
+        .gc-callout:not(.demo-flat)
+      ):not([data-glass-scheme='light'], [data-glass-scheme='light'] *) {
+      --prism-h: var(--glass-hairline);
+      --prism-a: var(--prism-source);
+      --prism-b: var(--prism-secondary);
+      --prism-white: color-mix(in srgb, var(--prism-a) 32%, white);
+      --prism-power: 24%;
+      --prism-return: 16%;
+      --prism-lift: 5px;
+      --prism-radius: 12px;
+      --prism-opacity: 0.82;
+      --prism-facet: linear-gradient(176deg, #e5f4ff14, #b5d9ff04 32%, #0a132329 61%, #657caa13);
+      --prism-light:
+        radial-gradient(
+          ellipse 39% 104% at var(--prism-x) var(--prism-y),
+          color-mix(in srgb, var(--prism-a) var(--prism-power), transparent),
+          transparent 98%
+        ),
+        radial-gradient(
+          ellipse 35% 96% at var(--prism-far-x) var(--prism-far-y),
+          color-mix(in srgb, var(--prism-b) var(--prism-return), transparent),
+          transparent 100%
+        );
+      /* Light wraps around the full radius with a narrow white center. */
+      --prism-rim:
+        radial-gradient(
+          ellipse 48% 76% at var(--prism-x) var(--prism-y),
+          white 0%,
+          var(--prism-white) 14%,
+          var(--prism-a) 38%,
+          transparent 98%
+        ),
+        radial-gradient(
+          ellipse 41% 83% at var(--prism-far-x) var(--prism-far-y),
+          var(--prism-b) 3%,
+          color-mix(in srgb, var(--prism-b) 64%, white) 21%,
+          transparent 90%
+        ),
+        linear-gradient(132deg, #effaffac, #cddff425 25%, #b8c8ef13 66%, #b7ccff65);
+      --glass-fill: var(--prism-facet);
+      --glass-ink-faint: #f5f8ffe0;
+      --glass-rims: inset 0 0 0 var(--prism-h) #d2eaff28, inset 0 1px 3px #d4edff12, inset 0 -1px 2px #b5cdff09;
+      --glass-shadows: 0 1px 2px #0206175c, 0 var(--prism-lift) var(--prism-radius) -4px #02081a83;
+
+      &:is(.gc-search-trigger--lg, .gc-field__bar, .dock, .glass--capsule[role='group']) {
+        --prism-power: 28%;
+        --prism-return: 21%;
+        --prism-lift: 8px;
+        --prism-radius: 19px;
+        --prism-opacity: 0.94;
+      }
+      &:is(.reel-phone, .ft-phone, .cm-phone, .ls-phone, .lg-phone, .presentation-picker) {
+        --prism-power: 19%;
+        --prism-return: 15%;
+        --prism-lift: 14px;
+        --prism-radius: 30px;
+        --prism-opacity: 1;
+      }
+      /* Draft uses a short ruled highlight with a fine split at the cut and
+         a smaller contribution from the underlying subject. */
+      &:is([data-presentation='draft'] *) {
+        --prism-a: color-mix(in srgb, var(--prism-source) 52%, #a0cdff);
+        --prism-b: color-mix(in srgb, var(--prism-secondary) 39%, #c2deff);
+        --prism-lift: 4px;
+        --prism-radius: 9px;
+        --prism-facet: linear-gradient(164deg, #85aece23, #7baaee0c 39%, #0a142538 39.4%, #23395636);
+        --prism-rim:
+          linear-gradient(
+            110deg,
+            #a9ceff4d 5%,
+            var(--prism-white) 12% 23%,
+            #90c6fb40 26% 61%,
+            var(--prism-a) 66% 86%,
+            #b2dbff4a 91%
+          ),
+          none, none;
+        --prism-light:
+          linear-gradient(157deg, transparent 4%, #c2deff12 24%, #c2deff03 24.4%, transparent 40%),
+          radial-gradient(
+            ellipse 47% 115% at var(--prism-x) var(--prism-y),
+            color-mix(in srgb, var(--prism-a) 18%, transparent),
+            transparent
+          );
+      }
+
+      /* The gallery owns ::after for control hit areas and ::before for
+         live phone backdrops. Keep filters off Flutter ancestors. */
+      &:not(.glass--layer)::before,
+      &.glass--layer::after {
+        content: '';
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-sizing: border-box;
+        opacity: var(--prism-opacity);
+        background: var(--prism-light);
+        transition: opacity var(--chrome-dur-base) var(--chrome-ease-out);
+        @supports (background-clip: border-area) {
+          border: var(--prism-h) solid transparent;
+          background-image: var(--prism-rim), var(--prism-light);
+          background-origin: border-box;
+          background-clip: border-area, border-area, border-area, border-box, border-box;
+        }
+      }
+      &:not(.glass--layer)::before {
+        z-index: -1;
+      }
+      &.glass--layer {
+        --glass-fill: var(--prism-light), var(--prism-facet);
+        &::after {
+          /* Only paint the rim above the phone, never tint the live screen. */
+          z-index: 1;
+          background: none;
+          @supports (background-clip: border-area) {
+            background-image: var(--prism-rim);
+            background-origin: border-box;
+            background-clip: border-area;
+          }
+        }
+      }
+      &.gc-loupe:not([data-open], [data-redlines='on'] *)::after {
+        opacity: 0;
+      }
+      &:is(
+        .gc-wordmark,
+        .gc-toggle,
+        .gc-search-trigger,
+        .gc-field__group,
+        .gc-pager__step,
+        .dock,
+        .glass--capsule[role='group'],
+        .reel-zoom-out,
+        .decide-pick,
+        .xv__state,
+        .xv__pull
+      ) {
+        &:is(:hover, :focus-visible, :focus-within):not(:disabled) {
+          --prism-opacity: 1;
+          --glass-rims:
+            inset 0 0 0 var(--prism-h) #e1f1ff5c,
+            inset 1px 2px 6px color-mix(in srgb, var(--prism-white) 16%, transparent),
+            inset -1px -1px 3px color-mix(in srgb, var(--prism-b) 11%, transparent);
+        }
+        &:active:not(:disabled) {
+          --prism-opacity: 0.56;
+          --glass-rims:
+            inset 0 0 0 var(--prism-h) #d2eaff2e, inset 0 3px 7px #020a204d,
+            inset 0 -1px 3px color-mix(in srgb, var(--prism-a) 20%, transparent);
+          --glass-shadows: 0 1px 2px #02061740, 0 2px 5px -3px #02081a66;
+        }
+      }
+      /* Let the overlay fade independently of the backdrop and ink. */
+      &:is([data-prism-muted] *):not(:hover, :focus-visible) {
+        --prism-opacity: 0.32;
+      }
+      &:is([data-prism-motion] *):not(:hover, .glass--layer)::before {
+        transition-duration: 1s;
+      }
+      &:is([data-motion='reduced'] *) {
+        &::before,
+        &::after {
+          transition: none !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        &,
+        &::before,
+        &::after {
+          transition: none !important;
+        }
+      }
+    }
+  }
+}

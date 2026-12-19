@@ -6,6 +6,7 @@ import '../demo.css';
 import '../styles/rise.css';
 import '../styles/head-logo.css';
 import '../styles/presentation.css';
+import '../styles/prism.css';
 import Presentation from '../components/Presentation.astro';
 // The design system's tokens, on every page: the word's dots can be made of them (lib/palette.ts).
 import '../styles/aura-tokens.css';
@@ -98,7 +99,7 @@ const backdrop = backdropOf(Astro.url.pathname);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light" data-chrome-theme="dark" data-redlines="off" data-dot-picked={pickedDots()?.join(' ')} data-faces={handed}>
+<html lang="en" data-theme="light" data-chrome-theme="dark" data-prism data-prism-scene={backdrop} data-redlines="off" data-dot-picked={pickedDots()?.join(' ')} data-faces={handed}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

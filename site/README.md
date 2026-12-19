@@ -71,6 +71,12 @@ Choose **Afterlight** or **Draft** in the masthead. On small screens use the dot
 
 Both themes follow the same scene order and holds. Draft fades between two static SVG drawings on the main search page. It has no particle worker, WebGL drawing or per-frame script. The gallery pauses the rotation while hidden or searching. Reduced motion keeps the word still on the main page and switches directly between the scroll endpoints on other pages. The Lab keeps its own experimental backgrounds.
 
+### Prism glass
+
+Prism is the gallery finish for both presentations. Each subject has two reflected colors and a light direction in `styles/prism.css`. Afterlight rounds the reflection around the rim. Draft cuts the same highlight into shorter, straighter strokes. The gallery keeps the shared chrome kit's lens, contrast protection and solid mode. The moving search tiles stay opaque. Phone frames keep the backdrop behind the live render.
+
+`lib/prism.ts` updates the lighting when the scene changes or crosses the threshold between Signature and the subject. Draft shares its existing animation timing and pause controls with the highlights. No extra render loop or canvas sampling is needed. The [glass study](../studies/glass/README.md) compares the built site with the earlier treatments.
+
 The static route `pages/art/[file].ts` builds the drawings and both 2× WebP prints for each result. Only the selected presentation's nearby cards request images. For a new page, give its print ID a short caption in `lib/search-captions.ts` and artwork in `tools/art/prints.mjs` or a crop of its Flutter reference sheet in `tools/art/goldens.mjs`. Keep the full description in the index for ranking. Seven controls use measured variants from `tools/art/geometry/reference`. Run `node tools/art/geometry/capture.mjs` after a gallery build to refresh those references. Check against the visual study when a specimen or reference sheet changes.
 
 Run `node --test tools/presentation.test.mjs` after `npm run build` to check the artwork and try switching, navigating and searching in Chrome.
