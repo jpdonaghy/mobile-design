@@ -83,7 +83,10 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
   }
 
   function request() {
-    if (stopped || lost || document.hidden || search?.open || frame || !active || !renderer) return;
+    if (stopped || lost || document.hidden || frame || !active || !renderer) return;
+    // Back can restore the modal before the new page's drawing is ready.
+    // Allow that first still behind the results, then stay asleep.
+    if (search?.open && surface.style.opacity !== '0') return;
     // A resize or fresh drawing can interrupt a long Signature hold.
     clearTimeout(timer);
     timer = 0;
@@ -136,7 +139,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : interval / 1000;
     last = now;
-    const fade = frozen !== undefined || !start ? 1 : clamp((now - start) / 420);
+    const fade = search?.open || frozen !== undefined || !start ? 1 : clamp((now - start) / 420);
     if (cycle) current = fade < 1 ? 0 : cycle.advance(now);
     else if (frozen !== undefined || simple) current = target;
     else {
@@ -162,6 +165,11 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       dirty = false;
     }
     if (fade === 1) start = 0;
+    if (search?.open) {
+      cycle?.pause(now);
+      last = 0;
+      return;
+    }
     // Only replace the drawing after all its particles have returned home.
     // The completed Signature stays on screen while the worker builds the next subject.
     if (cycle && cycle.subject !== active.name) {

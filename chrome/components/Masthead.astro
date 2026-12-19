@@ -19,6 +19,7 @@ const { homeHref, searchHref, title = 'Gallery', subtitle, redlines = false, the
 ---
 
 <header class="gc-masthead" transition:persist="masthead">
+  <slot name="back" />
   <a class="gc-wordmark glass glass--capsule" href={homeHref}>
     {
       // A host's own mark, before the words. The kit has none.

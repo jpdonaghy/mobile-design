@@ -10,6 +10,22 @@ const buttons = [...picker.querySelectorAll<HTMLButtonElement>('[data-presentati
 let removeDraft: (() => void) | undefined;
 let prints: IntersectionObserver | undefined;
 
+// A keyboard selection can beat the observer to a newly matched tile.
+export function loadPrint(host: HTMLElement) {
+  const existing = host.querySelector('img');
+  if (existing) return existing;
+  const url = host.closest('a')?.getAttribute('href');
+  const style = host.dataset.printStyle;
+  if (!url || !style) return;
+  prints?.unobserve(host);
+  const img = new Image(300, 180);
+  img.alt = '';
+  img.decoding = 'async';
+  img.src = asset('art/' + style + '-' + printId(url) + '.webp');
+  host.replaceChildren(img);
+  return img;
+}
+
 // Keep the full search index. Only request prints close to the visible part of the track.
 function showPrints(style: string) {
   prints?.disconnect();
@@ -19,15 +35,7 @@ function showPrints(style: string) {
     (entries, observer) => {
       for (const entry of entries) {
         if (!entry.isIntersecting || prints !== observer) continue;
-        const host = entry.target as HTMLElement;
-        const url = host.closest('a')?.getAttribute('href');
-        observer.unobserve(host);
-        if (!url) continue;
-        const img = new Image(300, 180);
-        img.alt = '';
-        img.decoding = 'async';
-        img.src = asset('art/' + style + '-' + printId(url) + '.webp');
-        host.replaceChildren(img);
+        loadPrint(entry.target as HTMLElement);
       }
     },
     { root: dialog.querySelector('[data-field-view]'), rootMargin: '0px 200px' },

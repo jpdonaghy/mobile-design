@@ -81,6 +81,16 @@ The static route `pages/art/[file].ts` builds the drawings and both 2× WebP pri
 
 Run `node --test tools/presentation.test.mjs` after `npm run build` to check the artwork and try switching, navigating and searching in Chrome.
 
+### Continuity
+
+Choose a search result to see its drawing settle into the live phone. Afterlight carries the print in a short trail of particles. Draft uses the drawing's construction lines. Pages without a visible phone use a shorter transition to their heading. Switch opens on On and Rating opens on Rated to match their prints.
+
+Use the back arrow, Escape or browser Back to return to the same query, group and tile. Reversing mid-flight follows the same path. The gallery remembers up to 32 recent search positions in the current tab, cleared on reload. Direct links keep their usual starting state. Reduced motion skips the animation.
+
+`lib/continuity.ts` coordinates the existing search dialog, Astro history and Flutter's reported bounds. `lib/flight.js` samples just the selected print and draws on one temporary canvas cropped to the path. Only the last drawing is cached for the return. The [Continuity study](../studies/continuity/README.md) shares that renderer and adds slow motion and replay for review.
+
+Run `node --test tools/continuity.test.mjs` after building the gallery with Flutter. This exercises both presentations, interrupted navigation, keyboard search, mobile layout and reduced motion in Chrome.
+
 ### Afterlight
 
 The gallery uses the eight approved Afterlight subjects. The order in `lib/afterlight/catalog.ts` follows the search index. The written spec has the same subject as its component. The Lab retains its own experiments.
