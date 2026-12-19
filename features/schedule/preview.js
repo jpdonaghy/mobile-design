@@ -103,15 +103,17 @@ const htmlSlots = [
   ['badge','.sc-date small',0], ['card','.sc-shift',0], ['step-indicator','.sc-timeline li',8],
   ['definition-row','.sc-labor div'],
 ];
+const calendarSlots = htmlSlots.filter(([key])=>key !== 'timeline');
+const listSlots = htmlSlots.filter(([key])=>key !== 'week-picker');
 
 export function createPreview(host) {
   let selected = 11, week = 0, profile, showDay = true;
+  const calendarLayout = () => profile === 'ipad' || profile === 'portrait';
   function draw(focus) {
     host.dataset.selectedDay = selected;
     const cover = profile === 'cover';
-    const grid = profile === 'ipad' || profile === 'portrait';
     host.innerHTML = status + `<div class="sc-layout">
-      ${!cover || !showDay ? weekView(week, selected, grid) : ''}
+      ${!cover || !showDay ? weekView(week, selected, calendarLayout()) : ''}
       ${!cover || showDay ? detail(selected, cover) : ''}
     </div><i class="sc-home" aria-hidden="true"></i>`;
     if (focus) host.querySelector(focus)?.focus({preventScroll:true});
@@ -139,7 +141,9 @@ export function createPreview(host) {
     draw(focus);
   };
   return {
-    slots: htmlSlots,
+    // The week uses a calendar on iPad and a timeline on Duo. Both poses
+    // share one set of possible rows, even on the single-pane cover.
+    get slots() { return calendarLayout() ? calendarSlots : listSlots; },
     lanes: () => [...host.querySelectorAll('.sc-range,.sc-list button')].map(el=>el.getBoundingClientRect().top),
     save: () => ({ selected, week, showDay }),
     restore(state) { ({ selected, week, showDay } = state); draw(); },

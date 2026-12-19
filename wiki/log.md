@@ -25,3 +25,7 @@ Documented the [live dashboard](guides/quality.md), how coverage follows the gal
 ## [2026-12-19] lint | Gallery authoring and generated files
 
 Checked additions, edits and removals in an isolated static build and dev server. Connected [Foundation examples](guides/foundations.md#show-a-practice-rule) to impact checks, corrected the missing Iconography example and documented [source paths and stale previews](guides/quality.md). The Board, catalog, wiki and Markdown links now use the same YAML metadata rules. Verified that an added or removed golden refreshes both artwork styles.
+
+## [2026-12-19] lint | Feature device transitions
+
+Documented how [custom previews](guides/features.md#supply-device-layouts) keep Made of steady and restore the current view when a fold reverses. Added a [desktop regression test](../tools/gallery-desktop.test.mjs) for layout shifts, fallback badges and interrupted turns.

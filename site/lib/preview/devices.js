@@ -108,6 +108,7 @@ function mount() {
     motion.remove();
     motion = null;
     fit();
+    root.dispatchEvent(new Event('device-settled'));
   }
   function changePose() {
     const from = profile;
@@ -116,21 +117,27 @@ function mount() {
       settle();
       profile = to;
       show();
+      root.dispatchEvent(new Event('device-settled'));
       return;
     }
     // Repeating the gesture resumes from the current angle in reverse.
     if (motion) {
       profile = to;
+      if (to === motion.from && motion.state) sample.restoreState = motion.state;
       show(true, true);
       motion.reverse();
       return;
     }
     for (const animation of shell.getAnimations()) animation.cancel();
+    const state = !sample.hidden && example?.save?.();
     const before = surface(shell, canvas);
     profile = to;
     show(true, true);
     const after = surface(shell, canvas);
     motion = turn(canvas, shell, { [from]: before, [to]: after }, to === 'duo' || to === 'ipad', settle);
+    motion.from = from;
+    motion.state = state;
+    root.dispatchEvent(new CustomEvent('device-turn', {detail:motion.crossfade}));
   }
   for (const button of picker) button.onclick = () => {
     if (button.dataset.device === family()) return;
@@ -208,8 +215,16 @@ function turn(canvas, shell, views, backward, done) {
   const a = views.duo ?? views.ipad;
   const b = views.cover ?? views.portrait;
   if (a.stage !== b.stage) play(canvas, [{height:a.stage+'px'}, {height:b.stage+'px'}]);
-  animations[0].onfinish = done;
+  animations[0].onfinish = () => {
+    if (animations[0].playState === 'finished') done();
+  };
   return {
+    // Follow the hinge in both directions, including its asymmetric easing.
+    crossfade(before, after) {
+      const [open, closed] = backward ? [after, before] : [before, after];
+      play(open, [{opacity:1},{opacity:1,offset:.18},{opacity:0,offset:.56},{opacity:0}]);
+      play(closed, [{opacity:0},{opacity:0,offset:.44},{opacity:1,offset:.82},{opacity:1}]);
+    },
     reverse() { for (const animation of animations) animation.reverse(); },
     remove() {
       animations[0].onfinish = null;

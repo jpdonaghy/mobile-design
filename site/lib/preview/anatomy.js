@@ -34,6 +34,8 @@ function mount() {
   const catalog = JSON.parse(root.dataset.scenes);
   const parts = $('.ft__parts',nav);
   const links = new Map([...parts.querySelectorAll('a')].map(a=>[a.pathname.split('/').at(-2),a]));
+  const distinct = keys => [...new Set(keys.filter(key=>links.has(key)))];
+  const sceneRows = Math.max(0,...Object.values(catalog).map(scene=>distinct(scene.slots.map(s=>s.component)).length));
   const section = document.createElement('div');
   section.className = 'ana-list';
   const controls = document.createElement('div');
@@ -52,8 +54,24 @@ function mount() {
   let lanes = [], geometry = [], signature, frame, activeTransform, live = false, hover, pinned = id, initialized = false;
   const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
   const rowFor = key => $('a[data-part="'+key+'"]',section);
+  const keysOf = entries => distinct(entries.map(g=>g.key));
+  const selection = keys => keys.includes(pinned) ? pinned : keys.includes('step-indicator') ? 'step-indicator' : keys[0];
+  function rows(keys, preview=false) {
+    const lit = preview && !live && selection(keys);
+    return keys.map((key,i)=>{
+      const row = document.createElement(preview ? 'div' : 'a');
+      row.className='ana-row';
+      if (key===lit) row.dataset.litPart='';
+      if (!preview) {
+        row.dataset.part=key;
+        row.href=links.get(key).href;
+      }
+      row.innerHTML=glyph(key)+`<span></span><i aria-hidden="true">${String(i+1).padStart(2,'0')}</i>`;
+      row.querySelector('span').textContent = links.get(key).textContent;
+      return row;
+    });
+  }
   function positions() {
-    if ($('.device-motion',root)) return [];
     // Only measure when the layout changes.
     lanes = root.dataset.profile==='duo' && !sample.hidden
       ? sample.preview?.lanes?.() ?? [] : [];
@@ -66,9 +84,9 @@ function mount() {
       const pad = unit * (padding ?? 4);
       return [{key, pad, x:first.left-pad, y:first.top-pad, w:first.width+pad*2, h:last.bottom-first.top+pad*2}];
     });
-    if (!host.dataset.partBoxes) return [];
+    if (!host.dataset.partBoxes) return null;
     const {scene,boxes} = JSON.parse(host.dataset.partBoxes);
-    if (scene !== host.dataset.scene) return [];
+    if (scene !== host.dataset.scene) return null;
     const b = box(host);
     const entries = catalog[scene].slots.flatMap(({id,component:key}) => {
       if (!key || !links.has(key) || !boxes[id]) return [];
@@ -83,35 +101,71 @@ function mount() {
     return entries.filter(item=>item.h>7);
   }
 
+  // A moving screen has no valid hit targets. Keep the committed list until
+  // the real screen is back, even if an observer fires during a reversal.
+  function suspend() {
+    geometry=[];
+    hover=null;
+    id=pinned;
+    section.inert=true;
+    screen.style.cursor='';
+    delete ft.dataset.pointing;
+  }
+  let preview;
+  listen(root,'device-turn',({detail:crossfade})=>{
+    suspend();
+    // The destination example is already laid out behind the moving glass.
+    // Only print a second, non-interactive face when its rows differ.
+    if (!signature || sample.hidden) return;
+    const keys=keysOf(positions());
+    if (!keys.length || keys.join(',')===signature) return;
+    preview=document.createElement('div');
+    preview.className='ana-next';
+    preview.inert=true;
+    preview.setAttribute('aria-hidden','true');
+    preview.append(...rows(keys,true));
+    nav.append(preview);
+    crossfade(section,preview);
+  });
+  listen(root,'device-settled',()=>{
+    preview?.remove();
+    preview=null;
+    cancelAnimationFrame(frame);
+    measure();
+  });
+
   function measure() {
     frame = 0;
+    if ($('.device-motion',root)) return;
     const transform = screen.parentElement.getAnimations().find(a=>a.playState==='running');
     if (transform && activeTransform!==transform) {
       activeTransform=transform;
       transform.finished.then(()=>{ if (!abort.signal.aborted) schedule(); },()=>{});
     }
-    geometry = positions();
+    const measured = positions();
+    if (!measured) return suspend();
+    geometry = measured;
     section.inert=!geometry.length;
-    if (!geometry.length) { hide(); delete ft.dataset.hasParts; return; }
+    if (!geometry.length) {
+      hide();
+      delete ft.dataset.hasParts;
+      signature=undefined;
+      section.replaceChildren();
+      return;
+    }
     ft.dataset.hasParts='true';
-    const keys = [...new Set(geometry.map(g=>g.key))];
+    const capacity = root.dataset.family==='iphone' ? 0 :
+      sample.hidden ? sceneRows : distinct(sample.preview.slots.map(([key])=>key)).length;
+    section.style.setProperty('--ana-rows',capacity);
+    const keys = keysOf(geometry);
     const next = keys.join(',');
     if (next !== signature) {
       signature = next;
       const previous = document.activeElement?.dataset.part;
-      section.replaceChildren(...keys.map((key,i)=>{
-        const a = document.createElement('a');
-        a.className='ana-row';
-        a.dataset.part=key;
-        a.href=links.get(key).href;
-        const title=links.get(key).textContent;
-        a.innerHTML=glyph(key)+`<span></span><i aria-hidden="true">${String(i+1).padStart(2,'0')}</i>`;
-        a.querySelector('span').textContent = title;
-        return a;
-      }));
+      section.replaceChildren(...rows(keys));
       if (previous) rowFor(previous)?.focus({preventScroll:true});
     }
-    if (!keys.includes(pinned)) pinned = keys.includes('step-indicator') ? 'step-indicator' : keys[0];
+    pinned=selection(keys);
     if (!keys.includes(id)) id = pinned;
     if (!live || hover) point(id, false);
     else hide();
