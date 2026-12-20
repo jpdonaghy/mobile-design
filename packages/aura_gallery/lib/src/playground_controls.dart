@@ -224,21 +224,21 @@ extension _Flow on _CanvasState {
     final key = input['key'] as String;
     final value = _values[key];
     final label = item['label'] as String;
+    final state = _state(item);
+    final disabled = state == 'disabled' || _state(input) == 'disabled';
     final wait =
-        _state(item) == 'pending' ||
-        (_state(item) != 'error' && input['after'] != null && _values[input['after']] == null);
+        state == 'pending' ||
+        (state.isEmpty && _state(input).isEmpty && input['after'] != null && _values[input['after']] == null);
     final options = input['type'] == 'select-field' ? _options(input) : const <AuraSelectOption<String>>[];
     final child = switch (input['type']) {
-      'date-picker' => _date(label, input),
+      'date-picker' => _date(label, input, disabled),
       'select-field' => AuraSelectField<String>(
         placeholder: input['prompt'],
         selectedOption: value == null ? null : AuraSelectOption(value: value, label: value),
         expanded: _values['choosing'] == true,
-        loading: _state(input) == 'loading',
+        loading: state == 'loading' || _state(input) == 'loading',
         loadingLabel: 'Loading',
-        onPressed: options.isEmpty || _state(input) == 'disabled'
-            ? null
-            : () => _chooseKind(context, label, key, options),
+        onPressed: options.isEmpty || disabled ? null : () => _chooseKind(context, label, key, options),
       ),
       'choice-group' => AuraChoiceGroup<String>(
         contained: true,
@@ -247,7 +247,7 @@ extension _Flow on _CanvasState {
             AuraSelectionOption(value: option, label: input[option]),
         ],
         value: value,
-        onChanged: _state(input) == 'disabled'
+        onChanged: disabled
             ? null
             : (v) {
                 if (v != null) _update(() => _values[key] = v);
@@ -256,7 +256,7 @@ extension _Flow on _CanvasState {
       _ => AuraTextInput(
         contentType: AuraTextInputContentType.prose,
         controller: _note,
-        enabled: _state(input) != 'disabled',
+        enabled: !disabled,
         maxLines: input['lines'],
         placeholder: input['placeholder'],
         onChanged: (v) => _values[key] = v.trim().isEmpty ? null : v,
@@ -265,6 +265,7 @@ extension _Flow on _CanvasState {
     final help = wait ? (input['waiting'] ?? 'Waiting for input') : item['help'];
     return AuraField(
       label: label,
+      enabled: !disabled,
       requiredLabel: item['required'] == true ? 'Required' : null,
       helpText: help == '' ? null : help,
       dependentPending: wait || _state(input) == 'pending',
@@ -326,7 +327,7 @@ extension _Flow on _CanvasState {
     });
   }
 
-  Widget _date(String label, _Data input) {
+  Widget _date(String label, _Data input, bool disabled) {
     final name = input['key'];
     final DateTime? value = _values[name];
     final DateTime? after = _values[input['after']];
@@ -335,7 +336,7 @@ extension _Flow on _CanvasState {
     final max = until != null && until.isBefore(_lastDay) ? until : _lastDay;
     return AuraDatePicker(
       mode: AuraDatePickerMode.single,
-      enabled: _state(input) != 'disabled',
+      enabled: !disabled,
       value: value == null ? AuraDatePickerValue.empty : AuraDatePickerValue(start: value),
       onChanged: (picked) {
         final date = picked.start;

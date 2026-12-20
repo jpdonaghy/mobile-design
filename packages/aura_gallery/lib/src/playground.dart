@@ -61,6 +61,7 @@ class _Canvas extends StatefulWidget {
 class _CanvasState extends State<_Canvas> {
   void _update(VoidCallback change) => setState(change);
   final _keys = <String, GlobalKey>{};
+  final _comparisonOffsets = <ScrollableState, double>{};
   late final web.MutationObserver _observer;
   final _values = <String, dynamic>{};
   final _note = TextEditingController();
@@ -178,6 +179,7 @@ class _CanvasState extends State<_Canvas> {
     final oldIndex = _walk(_layers).toList().indexWhere((n) => n['id'] == oldSelection);
     _doc = jsonDecode(widget.host.getAttribute('data-playground') ?? '{}') as _Data;
     if (_layers.isEmpty) return;
+    _studioFrame(old);
     final nodes = _walk(_layers).toList();
     final ids = {for (final n in nodes) n['id']};
     _keys.removeWhere((id, _) => !ids.contains(id));
@@ -221,6 +223,51 @@ class _CanvasState extends State<_Canvas> {
         if (mounted) _reveal(_keys[nodes.where(_active).firstOrNull?['id']]);
       });
     }
+  }
+
+  void _studioFrame(_Data old) {
+    // A shorter baseline can clamp the position of the sheet, screen or
+    // isolated composition. Only inspect scrollables on the initial hold.
+    if (_doc['comparing'] == true) {
+      if (old['comparing'] != true) {
+        _comparisonOffsets.clear();
+        for (final key in _keys.values) {
+          final target = key.currentContext;
+          if (target == null) continue;
+          final scroll = Scrollable.maybeOf(target, axis: Axis.vertical);
+          if (scroll != null && scroll.position.hasPixels) {
+            _comparisonOffsets[scroll] = scroll.position.pixels;
+          }
+        }
+      }
+      return;
+    }
+    if (_doc['states'] == null) {
+      _comparisonOffsets.clear();
+      return;
+    }
+    final current = _doc;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(current, _doc)) return;
+      for (final entry in _comparisonOffsets.entries) {
+        if (!entry.key.mounted) continue;
+        final pos = entry.key.position;
+        if (!pos.hasContentDimensions) continue;
+        final offset = entry.value.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+        if (pos.pixels != offset) pos.jumpTo(offset);
+      }
+      _comparisonOffsets.clear();
+      if (current['reveal'] != null) _reveal(_keys[current['reveal']]);
+      // Visibility depends on form answers, selected records and the active
+      // action stack. Report the rendered handles instead of copying those rules.
+      final ids = [
+        for (final e in _keys.entries)
+          if (e.value.currentContext != null) e.key,
+      ];
+      widget.host.dispatchEvent(
+        web.CustomEvent('aura:studio-layers', web.CustomEventInit(detail: jsonEncode(ids).toJS)),
+      );
+    });
   }
 
   void _reveal(GlobalKey? key, {bool always = false}) {

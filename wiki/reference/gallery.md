@@ -267,7 +267,9 @@ In **Design**, move the mouse over the device to see the layer boundary and its 
 - Click to select. Double-click inside a composition to isolate its nearest editable group in the responsive layout. Press Esc to return. A repeated row edits the shared template.
 - Drag from **Layers** or the device and drop in either view. A dashed outline marks the source. The card beside the pointer names the layer and where it will land. A blue line means **Before** or **After**. It runs vertically in a horizontal layout. An outlined container means **Into**. In Layers, the line for **After** an expanded group sits below its last visible child.
 - Try moving the Time Off section header below the sequence rail. Both have the label “Balances as of.” Check the component names on the card and the matching line in Layers. Press Esc to cancel or release and use Undo. A blocked drop explains the constraint and leaves the design unchanged. Fixed controls and timeline slots keep their positions. Use Layers for structural parts that have no separate hit target.
-- When a component cannot go inside the current selection, search for its exact name in **Add** to see why. The [containment rules](../../site/lib/playground/model.ts) supply the explanation. A suggestion under an unbound field or destination uses only the compatible options for that control. Select **Use** to accept it. Existing bindings stay intact.
+- When a component cannot go inside the current selection, search for its exact name in **Add** to see why. The [containment rules](../../site/lib/playground/model.ts) supply the explanation.
+- For an unbound field, the Inspector can suggest a compatible column. Check the table name and first nonempty sample beside **Use**. If the column is empty, the field type appears instead. Suggested destinations show the screen type or form step count. Choose **Use** to apply the suggestion. The field stays in view as its settings appear.
+- Formatted text such as currency or duration needs a numeric column. Switch the format to **As written** to see text columns again. **Checks** flags an existing binding if its column no longer fits the format.
 
 #### Map a feature
 
@@ -281,9 +283,17 @@ Hover over an action or focus it with the keyboard to trace its destination. The
 
 #### Try screen states
 
-Choose **States** in the Inspector. [State studio](../../site/lib/playground/studio.ts) offers the states supported by the current screen or form step. In [Directory](http://localhost:4321/sub/path/playground/index.html?example=directory), try **Loading**, **Empty**, **Error** and **Offline**. **Populated** uses the available rows. **Long labels** expands authored labels to test wrapping. Change individual controls to combine states. Choose **As designed** to clear the simulation.
+Choose **States** in the Inspector. [State studio](../../site/lib/playground/studio.ts) groups controls by the part of the screen or form step they affect. In [Directory](http://localhost:4321/sub/path/playground/index.html?example=directory), try **Loading**, **Empty**, **Error** and **Offline**. **Populated** uses the available rows. Change individual controls to combine states. The highlighted dropdowns show which controls have overrides.
 
-Enter a name and choose **Save** to reuse the combination on this screen or step during this session. Closing the tray, selecting a layer or entering Preview restores the authored values. Saved scenarios remain available until reload. The simulation leaves source data and Undo untouched.
+Only controls present in the current design are available. For example, each date field has one menu, and Clock shows the actions for the current shift state. When a parent state hides an overridden child, the studio flags the hidden override. Restore the parent to see the child again.
+
+Turn on **Long labels** to check wrapping. Look at employee names in the list and the linked identity on Profile, or shift titles in both panes of [Schedule on Duo](http://localhost:4321/sub/path/playground/index.html?example=schedule&device=duo). The preview lengthens displayed text. Filters, record links, times and amounts keep their original values.
+
+Press and hold **Hold to compare** to see the authored design. With the button focused, hold Space or Enter. Release or press Esc to return to the scenario at the same scroll position. **As designed** clears the simulation. In Schedule, switching to **Empty** keeps the selected day in view.
+
+Enter a name and choose **Save** to reuse the combination on this screen or step during this session. If an edit removes a required state, recalling the scenario displays a warning and applies none of its overrides. The saved copy stays available so you can undo the edit and recall it again.
+
+Closing the tray, selecting a layer or entering Preview restores the authored values. Saved scenarios remain available until reload. The simulation leaves source data and Undo untouched.
 
 #### Persistence and sharing
 

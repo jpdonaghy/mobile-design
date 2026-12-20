@@ -410,11 +410,16 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg[data-wide][data-preview] .pg-right {grid-column:3;}
 .pg-duo .device-screen {border-radius:calc(var(--reel-r) - var(--reel-bezel));}
 .pg-duo .sc-list:has(> :nth-child(8)) {overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;}
+.pg-duo .sc-list button {min-height:54px;}
+.pg-duo .sc-list .sc-stamp {flex-shrink:0;}
 .pg-duo :is(.sc-week,.sc-detail) {min-height:0;overflow:auto;scrollbar-width:thin;}
 .pg-duo .sc-detail:has(.sc-shift) .sc-shift {min-height:130px;}
-.pg-duo .sc-list .sc-job {min-width:0;}
+.pg-duo .sc-list .sc-job {min-width:0;padding-block:6px;}
+.pg-duo .sc-labor div {height:auto;min-height:40px;}
+.pg-duo :is(.sc-labor div,.sc-route) b {flex-shrink:0;max-width:46%;text-align:right;}
 .pg-duo .device-example :is(.sc-job,.sc-route,.sc-labor) {overflow-wrap:anywhere;}
 .pg-duo .device-example .sc-job strong {white-space:normal;}
+.pg-duo .sc-job small {flex-shrink:0;max-width:9em;box-sizing:border-box;}
 .pg-duo .sc-list small[data-tone=warning] {color:#a65719;background:#ffe5c9;}
 .pg-duo .sc-list small[data-tone=info] {color:var(--accent);background:var(--tile);}
 .pg-duo .sc-list small[data-tone=danger] {color:#ad2028;background:#ffe1e1;}

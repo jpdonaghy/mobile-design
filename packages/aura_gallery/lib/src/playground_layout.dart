@@ -9,6 +9,35 @@ double _gap(AuraSpacing s, dynamic value) => switch (value) {
 };
 
 extension _Layout on _CanvasState {
+  // Stress the final display string. The same cell may also be an avatar,
+  // a filter key or a relation, all of which must keep their original value.
+  String _displayLabel(_Data item, String value) {
+    if (_preview || item['longLabels'] != true || value.isEmpty || value.contains(RegExp(r'[\d@]'))) {
+      return value;
+    }
+    if (item['type'] == 'entry-title') return '$value — North district operations';
+    if (value.length >= 44 || value.endsWith('.')) return value;
+    if (item['type'] == 'definition-row') return '$value for this assignment';
+    final field = (item['port'] == '' ? item['column'] : item['port'])?.toString().toLowerCase();
+    // A linked detail and its row should show the same longer name, even after sorting.
+    String sample(List<String> choices) => choices[value.hashCode % choices.length];
+    const names = ['Montgomery', 'Villanueva', 'Fitzgerald', 'Sutherland', 'Rodríguez', 'Harrington'];
+    const teams = [
+      'learning and development',
+      'regional support',
+      'workforce planning',
+      'employee experience',
+      'customer relations',
+    ];
+    return switch (field) {
+      'name' || 'full name' || 'person' => '$value-${sample(names)}',
+      'position' || 'role' || 'job title' => '$value, ${sample(teams)}',
+      'merchant' || 'company' => '$value International Services',
+      'policy' => '$value leave for part-time staff',
+      _ => '$value — Community Services Division',
+    };
+  }
+
   void _navigate(_Data item, String key, String label) {
     if (!_preview) return;
     final target = _node(item['${key}Target']);
@@ -250,7 +279,7 @@ extension _Layout on _CanvasState {
         );
       case 'definition-row':
         final definition = AuraDefinitionRow(
-          term: item['termColumn'] == '' ? label : _cell(record, item['termColumn']),
+          term: _displayLabel(item, item['termColumn'] == '' ? label : _cell(record, item['termColumn'])),
           value: item['column'] != ''
               ? text
               : item['answer'] != ''
@@ -270,7 +299,7 @@ extension _Layout on _CanvasState {
         final muted = missing && item['mutedFallback'] == true;
         final color = item['muted'] == true || muted ? ink.secondary : ink.primary;
         final value = item['column'] == ''
-            ? label
+            ? _displayLabel(item, label)
             : switch (item['format']) {
                 'usd' => start == null ? '' : _money(start),
                 'clock' => start == null ? '' : _suffix(item['prefix'], _clock(start)),
@@ -284,7 +313,7 @@ extension _Layout on _CanvasState {
                   start == null || end == null
                       ? item['fallback']
                       : _suffix(_duration(end - start), item['suffix']),
-                _ => _suffix(text, item['suffix']),
+                _ => _suffix(_displayLabel(item, text), item['suffix']),
               };
         return Text(
           value,
@@ -493,7 +522,9 @@ extension _Layout on _CanvasState {
               _ => null,
             },
             loading: buttonState == 'loading',
-            onPressed: buttonState == 'disabled' || (item['guard'] == true && !_canContinue(item))
+            onPressed:
+                buttonState == 'disabled' ||
+                    (_state(item).isEmpty && item['guard'] == true && !_canContinue(item))
                 ? null
                 : _custom && item['action'] == 'remove' && _node(_baseId)?['type'] == 'modal'
                 ? () => _deleteFormRow(context, item)
@@ -629,7 +660,7 @@ extension _Layout on _CanvasState {
       );
       final typed = interval && amount.contains(':');
       return AuraTimelineEntry(
-        title: _cell(row, title['column']),
+        title: _displayLabel(title, _cell(row, title['column'])),
         subtitle: span ? null : _optional(subtitle),
         semanticSubtitle: span && subtitle.isNotEmpty
             ? time(subtitle, subtitle.replaceAll(' – ', ' to '))

@@ -12,7 +12,12 @@ const month = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC'
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
 const shortDate = (d: number) => month.format(d) + ' ' + new Date(d).getUTCDate();
 const pick = (layer: Layer | undefined, type: string) => layer?.children?.find((n) => n.type === type);
-const val = (row: Row | undefined, key: unknown) => (typeof key === 'string' ? (row?.[key]?.trim() ?? '') : '');
+const val = (row: Row | undefined, key: unknown) =>
+  typeof key === 'string' ? (row?.[key]?.trim() ?? '') : '';
+function entryTitle(row: Row, title: Layer) {
+  const text = val(row, title.column);
+  return title.longLabels && text && !/\d/.test(text) ? text + ' — North district operations' : text;
+}
 const num = (r: Row | undefined, k: unknown) => (val(r, k) === '' ? NaN : Number(val(r, k)));
 const hour = (v: number) => {
   const t = Math.round(v * 60),
@@ -35,7 +40,9 @@ function subtitle(n: Layer, row: Row) {
   const from = num(row, n.column),
     to = num(row, n.until);
   if (!Number.isFinite(from)) return String(n.fallback);
-  return Number.isFinite(to) ? hour(from) + ' – ' + hour(to) : [n.prefix, hour(from)].filter(Boolean).join(' ');
+  return Number.isFinite(to)
+    ? hour(from) + ' – ' + hour(to)
+    : [n.prefix, hour(from)].filter(Boolean).join(' ');
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text: unknown = '', layer?: Layer) {
@@ -161,7 +168,7 @@ function listPane(data: Data, s: Selection, design: boolean) {
     grid.ariaLabel = n.label;
     for (let d = period.start; d <= period.end; d += dayMs) {
       for (const [index, row] of (byDate.get(d) ?? [undefined]).entries()) {
-        const job = row ? val(row, title.column) : String(n.empty);
+        const job = row ? entryTitle(row, title) : String(n.empty);
         const span = sub ? (row ? subtitle(sub, row) : String(n.emptySub)) : '';
         const b = element('button');
         b.type = 'button';
@@ -188,12 +195,17 @@ function listPane(data: Data, s: Selection, design: boolean) {
         grid.append(b);
       }
     }
-    grid.style.gridTemplateRows = 'repeat(' + grid.childElementCount + ',minmax(54px,1fr))';
+    grid.style.gridTemplateRows = 'repeat(' + grid.childElementCount + ',minmax(min-content,1fr))';
     week.append(grid);
   }
   if (design && !week.children.length)
     week.append(
-      element('div', 'pg-guide', list ? 'Add navigation or a date list' : 'Add a list pane', list ?? data.root),
+      element(
+        'div',
+        'pg-guide',
+        list ? 'Add navigation or a date list' : 'Add a list pane',
+        list ?? data.root,
+      ),
     );
   return week;
 }
@@ -233,7 +245,7 @@ function panel(n: Layer, row: Row | undefined, day: number, home: number) {
     if (child === title || child === amount) {
       if (child !== (title ?? amount)) continue;
       const line = element('div', 'sc-route');
-      if (title) line.append(element('strong', '', row ? val(row, title.column) : n.empty, title));
+      if (title) line.append(element('strong', '', row ? entryTitle(row, title) : n.empty, title));
       const text = amount && row ? value(amount, row) : '';
       if (text) line.append(element('b', '', [text, n.unit].filter(Boolean).join(' '), amount));
       card.append(line);
@@ -290,6 +302,12 @@ function detailPane(data: Data, s: Selection, cover: boolean, design: boolean) {
   return side;
 }
 export function paintSplit(host: HTMLElement, data: Data, s: Selection, cover: boolean, selected: string) {
+  // Mask events only while painting. The selected date and row still belong
+  // to the underlying week, including when comparing a day with two shifts.
+  if (data.root.scenario === 'empty') {
+    data = { ...data, byDate: new Map() };
+    s = { ...s, row: 0 };
+  }
   const body = element('div', 'sc-layout');
   const design = !!selected;
   if (!cover || !s.detail) body.append(listPane(data, s, design));

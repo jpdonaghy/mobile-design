@@ -266,6 +266,11 @@ export function inputFields(t: Table | undefined, item: Layer, localRepeat: bool
     : t.fields;
 }
 export function bindingOptions(e: Entry, kind: string, design: Design, key = '') {
+  // Direct text and linked text inputs share the same formatter contract.
+  if (e.item.type === 'text' && key === 'column') {
+    const table = sourceOf(e, design.tables);
+    return inputFields(table, e.item, false, table?.id);
+  }
   if (kind === 'table') return design.tables.map((t) => ({ id: t.id, name: t.name + ' · ' + t.rows.length }));
   const page = e.parents[0] ?? e.item;
   if (kind === 'parent-field' || kind === 'form-field') {

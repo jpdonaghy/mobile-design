@@ -277,18 +277,25 @@ const design = initial();
         <button class="pg-icon" data-do="revert" data-hint aria-label="Reset component"><Fragment set:html={icon(art.reset)}/></button>
       </header>
       <section data-studio hidden aria-label="State studio">
-        <div class="pg-studio-content">
+        <div class="pg-studio-top">
           <div class="pg-studio-heading">
-            <h3>State studio</h3>
+            <div><h3>State studio</h3><p data-studio-scope></p></div>
             <button class="pg-icon" data-do="studio-close" aria-label="Close State studio"><Fragment set:html={icon(art.close)}/></button>
           </div>
-          <p data-studio-scope></p>
+          <div class="pg-studio-tools">
+            <label class="pg-switch">Long labels<input type="checkbox" role="switch" data-long/></label>
+            <button type="button" class="pg-quiet" data-compare-state aria-label="Hold to compare" aria-pressed="false" disabled>
+              <Fragment set:html={icon(art.compare)}/><span>Hold to compare</span>
+            </button>
+          </div>
+        </div>
+        <div class="pg-studio-content">
           <div class="pg-presets" data-presets role="group" aria-label="Screen states"></div>
-          <label class="pg-switch">Long labels<input type="checkbox" role="switch" data-long/></label>
           <div class="pg-scenarios" hidden>
             <select aria-label="Saved scenarios" data-recall></select>
             <button class="pg-icon" aria-label="Remove scenario" data-forget data-hint><Fragment set:html={icon(art.remove)}/></button>
           </div>
+          <p data-state-warning role="status" hidden></p>
           <div data-state-list></div>
         </div>
         <footer>

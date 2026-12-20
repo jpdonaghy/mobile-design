@@ -1086,6 +1086,9 @@ async function clockFrames(editor, index, version) {
 test('rebuild Clock from empty and match all six actions, the shift total and Today', async (t) => {
   const editor = await playground(t);
   const { page, doc, mode, screen } = editor;
+  // Capture the entire rectangular Flutter surface. Rounded corners mix
+  // pixels from the reactive Prism bezel into otherwise identical frames.
+  await page.addStyleTag({ content: '.pg-phone .gc-tile__stage { border-radius: 0 !important; }' });
   await page.locator('[data-study]').selectOption('clock');
   const built = await assemble(editor);
   assert.deepEqual(
@@ -2552,6 +2555,211 @@ test('authoring studio previews, names and restores isolated states without chan
   assert.deepEqual((await doc()).layers, before.layers);
 });
 
+test('authoring studio compares bound labels without losing the scenario or changing its data', async (t) => {
+  const { page, phone, doc, action, screen } = await playground(t);
+  await page.locator('[data-study]').selectOption('directory');
+  await action('studio').click();
+  const before = await doc();
+  const studio = page.locator('[data-studio]');
+  const hold = studio.getByRole('button', { name: 'Hold to compare' });
+  const long = studio.locator('[data-long]');
+  // Crop inside the bound rows. A change to the literal top bar alone must not pass.
+  const rows = async (y) => {
+    await page.waitForTimeout(420);
+    const box = await phone.boundingBox();
+    return page.screenshot({ clip: { x: box.x + 54, y: box.y + y, width: box.width - 100, height: 58 } });
+  };
+  const normal = await rows(359);
+  assert.ok(await hold.isDisabled());
+  await long.check();
+  const stressed = await rows(359);
+  assert.ok(!stressed.equals(normal));
+  assert.deepEqual((await doc()).tables, before.tables);
+  await studio.getByLabel('Scenario name').fill('Long names');
+  await studio.getByRole('button', { name: 'Save', exact: true }).click();
+  const scenario = await doc();
+  await hold.hover();
+  await page.mouse.down();
+  await page.mouse.move(400, 380);
+  assert.deepEqual((await doc()).layers, before.layers);
+  assert.ok((await rows(359)).equals(normal));
+  await page.mouse.up();
+  assert.deepEqual(await doc(), scenario);
+  assert.ok((await rows(359)).equals(stressed));
+  assert.equal(await studio.locator('[data-recall]').inputValue(), 'Long names');
+  await hold.focus();
+  await page.keyboard.down('Space');
+  assert.deepEqual((await doc()).layers, before.layers);
+  await page.keyboard.press('Escape');
+  await page.keyboard.up('Space');
+  assert.ok(await studio.isVisible());
+  assert.deepEqual(await doc(), scenario);
+  await page.keyboard.down('Enter');
+  assert.equal(await hold.getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Tab');
+  await page.keyboard.up('Enter');
+  assert.deepEqual(await doc(), scenario);
+  await page.keyboard.press('Escape');
+  await screen(1);
+  await action('studio').click();
+  const identity = await rows(156);
+  await long.check();
+  assert.ok(!(await rows(156)).equals(identity), 'linked identity also stress tests its resolved labels');
+  assert.deepEqual((await doc()).tables, before.tables);
+  assert.ok(await action('undo').isDisabled());
+});
+
+test('authoring studio keeps the chosen Duo day through Empty, Long labels and comparison', async (t) => {
+  const { page, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('schedule');
+  await page.locator('[data-device=duo]').click();
+  const duo = page.locator('[data-duo]');
+  const read = async () => JSON.parse(await duo.getAttribute('data-document'));
+  const active = duo.locator('.sc-list [aria-pressed=true]');
+  await duo.locator('[data-day="8"]').click();
+  const before = await read();
+  const title = duo.locator('.sc-route strong');
+  const job = await title.textContent();
+  await action('studio').click();
+  const studio = page.locator('[data-studio]');
+  await studio.locator('[data-long]').check();
+  assert.equal(await title.textContent(), job + ' — North district operations');
+  const badge = duo
+    .locator('.sc-job small')
+    .filter({ hasText: /^Approved$/ })
+    .first();
+  assert.equal(
+    await badge.evaluate((el) => {
+      const line = document.createRange();
+      line.selectNodeContents(el);
+      return line.getClientRects().length;
+    }),
+    1,
+    'the status stays on one line when a long title wraps',
+  );
+  assert.equal(await active.locator('.sc-job strong').textContent(), await title.textContent());
+  assert.ok(
+    await duo.locator('.sc-job').evaluateAll((items) =>
+      items.every((item) => {
+        const row = item.parentElement.getBoundingClientRect();
+        const text = item.getBoundingClientRect();
+        return text.top >= row.top - 1 && text.bottom <= row.bottom + 1;
+      }),
+    ),
+  );
+  const week = duo.locator('.sc-week');
+  const offset = await week.evaluate((el) => (el.scrollTop = el.scrollHeight - el.clientHeight));
+  assert.ok(offset > 0);
+  await studio.locator('[data-compare-state]').press('Space', { delay: 150 });
+  assert.equal(await week.evaluate((el) => el.scrollTop), offset);
+  await studio.getByRole('button', { name: 'Empty', exact: true }).click();
+  assert.equal(await active.getAttribute('data-day'), '8');
+  assert.ok(await duo.locator('.sc-free').isVisible());
+  assert.deepEqual((await read()).tables, before.tables);
+  const hold = studio.locator('[data-compare-state]');
+  await hold.focus();
+  await page.keyboard.down('Space');
+  assert.equal(await title.textContent(), job);
+  assert.equal(await active.getAttribute('data-day'), '8');
+  await page.keyboard.up('Space');
+  assert.ok(await duo.locator('.sc-free').isVisible());
+  await page.keyboard.press('Escape');
+  assert.equal(await active.getAttribute('data-day'), '8');
+  assert.deepEqual(await read(), before);
+  assert.ok(await action('undo').isDisabled());
+});
+
+test('authoring studio restores a scrolled comparison, hides absent actions and rejects partial recall', async (t) => {
+  const { page, action, phone, doc, frame, row } = await playground(t);
+  const study = page.locator('[data-study]');
+  await study.selectOption('directory');
+  await study.selectOption('time-off');
+  await study.selectOption('directory');
+  assert.equal(await page.locator('[data-screens-nav] button:visible').count(), 2);
+  await action('studio').click();
+  await page.locator('[data-long]').check();
+  const top = await frame();
+  await phone.hover();
+  await page.mouse.wheel(0, 700);
+  await page.mouse.move(20, 30);
+  const scrolled = await frame();
+  assert.ok(!scrolled.equals(top));
+  await page.locator('[data-compare-state]').focus();
+  await page.keyboard.down('Space');
+  assert.ok(!(await frame()).equals(scrolled));
+  await page.keyboard.up('Space');
+  assert.ok((await frame()).equals(scrolled));
+  await study.selectOption('clock');
+  await page.locator('[data-inspect=out]').waitFor({ state: 'hidden' });
+  assert.ok(await page.locator('[data-inspect=slider]').isVisible());
+  await study.selectOption('pay');
+  await page.setViewportSize({ width: 1220, height: 700 });
+  await page.locator('[data-inspect=deposit-link]').selectOption('busy');
+  await page.locator('[data-inspect=withholding-link]').selectOption('error');
+  const both = (await doc()).states;
+  await page.getByLabel('Scenario name').fill('Two overrides');
+  await page.locator('[data-name-scenario] button').click();
+  const hold = page.locator('[data-compare-state]');
+  const tray = page.locator('.pg-studio-content');
+  const nav = page.locator('[data-inspect=pay-navigation]');
+  assert.equal(await nav.locator('option[value=pressed]').count(), 0);
+  assert.equal(await nav.locator('option[value=focused]').count(), 1);
+  await tray.evaluate((el) => (el.scrollTop = 0));
+  const pinned = await hold.boundingBox();
+  await tray.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  assert.ok(await tray.evaluate((el) => el.scrollTop > 0));
+  assert.deepEqual(await hold.boundingBox(), pinned);
+  await row('deposit-link').click();
+  await page.locator('[data-form=action-row] [data-prop=variant] [data-value=compact]').click();
+  await action('studio').click();
+  const recall = page.locator('[data-recall]');
+  await recall.selectOption('Two overrides');
+  assert.ok(await page.locator('[data-state-warning]').isVisible());
+  assert.deepEqual((await doc()).states, {});
+  await action('undo').click();
+  await recall.selectOption('Two overrides');
+  assert.deepEqual((await doc()).states, both);
+  assert.ok(await page.locator('[data-state-warning]').isHidden());
+});
+
+test('authoring studio shows real input errors and offers one control per date', async (t) => {
+  const { page, frame, screen, action } = await playground(t);
+  await screen(1);
+  await action('studio').click();
+  const studio = page.locator('[data-studio]');
+  assert.equal(await studio.locator('[data-inspect]').count(), 3);
+  const dates = await frame();
+  await studio.locator('[data-inspect=start-field]').selectOption('disabled');
+  assert.ok(!(await frame()).equals(dates));
+  await page.locator('[data-study]').selectOption('pay');
+  await screen(1);
+  await action('studio').click();
+  const account = await frame();
+  await studio.locator('[data-inspect=type]').selectOption('error');
+  assert.ok(!(await frame()).equals(account));
+  await studio.getByRole('button', { name: 'As designed', exact: true }).click();
+  assert.ok((await frame()).equals(account));
+});
+
+test('authoring suggestions respect the formatter even when the original column is cleared', async (t) => {
+  const design = exercises.expenses.create();
+  const cost = find(design, 'cost');
+  cost.item.column = 'merchant';
+  assert.ok(checkDesign(design).some((f) => f.id === 'cost' && f.key === 'format'));
+  const { page, row, doc } = await playground(t);
+  await page.locator('[data-study]').selectOption('expenses');
+  await row('cost').click();
+  const form = page.locator('[data-form=text]');
+  await form.locator('[data-prop=column] select').selectOption('');
+  await form.locator('[data-prop=label] input').fill('Merchant');
+  assert.equal(await form.locator('[data-suggest=merchant]').count(), 0);
+  assert.equal(await form.locator('[data-prop=column] option[value=merchant]').count(), 0);
+  await form.locator('[data-prop=format] select').selectOption('plain');
+  await form.locator('[data-suggest=merchant]').click();
+  assert.equal(find(await doc(), 'cost').item.column, 'merchant');
+  assert.ok(await form.locator('[data-prop=format] option[value=usd]').isDisabled());
+});
+
 test('authoring guidance explains a blocked insert and proposes exact, optional bindings', async (t) => {
   const { page, doc, row, action } = await playground(t);
   await page.locator('[data-study]').selectOption('pay');
@@ -2560,6 +2768,7 @@ test('authoring guidance explains a blocked insert and proposes exact, optional 
   await field.locator('select').selectOption('');
   assert.equal(find(await doc(), 'deposit-link').item.target, '');
   assert.ok((await action('checks').getAttribute('data-alert')) !== null);
+  assert.match(await field.locator('[data-suggest] small').textContent(), /^Form · \d+ steps$/);
   await field.getByRole('button', { name: /Use Direct deposit/ }).click();
   assert.equal(find(await doc(), 'deposit-link').item.target, 'deposit');
   await action('library').click();
@@ -2569,15 +2778,27 @@ test('authoring guidance explains a blocked insert and proposes exact, optional 
   assert.match(await page.locator('[data-no-matches]').textContent(), /Cards cannot nest/);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1220, height: 700 });
   await page.locator('[data-study]').selectOption('directory');
   await row('employee').click();
   const read = page.locator('[data-form=text] [data-prop=column]');
   await read.locator('select').selectOption('');
   assert.equal(find(await doc(), 'employee').item.column, '');
+  assert.equal(await read.locator('[data-suggest] small').textContent(), 'People · Maya Chen');
+  assert.ok(await read.locator('[data-sample]').isHidden());
+  await read.locator('[data-suggest]').scrollIntoViewIfNeeded();
+  const select = read.locator('select');
+  const before = await select.boundingBox();
   await read.getByRole('button', { name: /Use Name/ }).click();
   assert.equal(find(await doc(), 'employee').item.column, 'name');
+  assert.ok(await read.locator('[data-suggest]').isHidden());
+  assert.equal(await read.locator('[data-sample]').textContent(), 'text · Maya Chen · Leo Park');
+  const sample = await read.locator('[data-sample]').boundingBox();
+  assert.ok(Math.abs((await select.boundingBox()).y - before.y) < 1.5);
+  assert.ok(sample.y + sample.height <= (await page.locator('[data-layer-actions]').boundingBox()).y);
   await action('undo').click();
   assert.equal(find(await doc(), 'employee').item.column, '');
+  assert.equal(await read.locator('[data-suggest] small').textContent(), 'People · Maya Chen');
 });
 
 test('authoring map ranks cycles and disconnected pages once and omits inactive actions', () => {

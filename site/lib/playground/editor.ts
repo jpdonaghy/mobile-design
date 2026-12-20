@@ -19,7 +19,7 @@ import { editInputs } from './inputs.ts';
 import { componentPicker } from './picker.ts';
 import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
-import { stateStudio } from './studio.ts';
+import { stateStudio, supportsState } from './studio.ts';
 import { recommend } from './workspace.ts';
 import { editTables } from './tables.ts';
 import { designReview } from './review.ts';
@@ -119,7 +119,8 @@ function edit(root: HTMLElement) {
     folded.clear();
     rows.clear();
     stack.replaceChildren();
-    nav.replaceChildren();
+    // pageControls owns both the cached labels and their buttons. Time Off
+    // temporarily hides this navigator and uses its own fixed tabs.
     const url = new URL(location.href);
     url.searchParams.delete('preview');
     if (study === 'time-off') url.searchParams.delete('example');
@@ -424,35 +425,76 @@ function edit(root: HTMLElement) {
   observer.observe(canvas, { attributes: true, attributeFilter: ['data-samples'] });
   signal.addEventListener('abort', () => observer.disconnect());
 
+  // A binding can reveal controls above the field. Keep the edited select
+  // under the pointer and leave its sample above the Inspector footer.
+  function applyBinding(select: HTMLSelectElement, value: string) {
+    const prop = select.closest<HTMLElement>('[data-prop]')!;
+    const scroller = get('[data-inspector]');
+    const top = select.getBoundingClientRect().top;
+    update(prop.dataset.prop!, value);
+    if (root.querySelector('dialog[open]') || !select.getClientRects().length) return;
+    const bounds = scroller.getBoundingClientRect();
+    const row = prop.getBoundingClientRect();
+    const offset = select.getBoundingClientRect().top - top;
+    scroller.scrollTop += Math.min(
+      row.top - bounds.top - 12,
+      Math.max(offset, row.bottom - bounds.bottom + 18),
+    );
+    select.focus({ preventScroll: true });
+  }
+
   function linkSelect(select: HTMLSelectElement, entry: Entry, key: string) {
     const kind = select.dataset.bind!;
     const choices = bindingOptions(entry, kind, history.current, key);
     const table = bindingTable(entry, kind, history.current, key);
     const prop = select.closest<HTMLElement>('[data-prop]')!;
     const suggestion = recommend(entry, key, choices, history.current);
+    const field = table?.fields.find((f) => f.id === (suggestion?.id ?? entry.item[key]));
+    const examples: string[] = [];
+    if (field && table) {
+      for (const row of table.rows) {
+        const value = row[field.id]?.trim();
+        if (value) examples.push(value);
+        if (examples.length === 2) break;
+      }
+    }
     const previous = prop.querySelector<HTMLButtonElement>('[data-suggest]');
     if (suggestion) {
       const button = previous ?? document.createElement('button');
+      const destination =
+        kind === 'destination' && history.current.layers.find((n) => n.id === suggestion.id);
+      const steps =
+        destination && destination.type === 'modal' && destination.children?.[0]?.children?.length;
+      const context = destination
+        ? steps
+          ? `Form · ${steps} ${steps === 1 ? 'step' : 'steps'}`
+          : components[destination.type]!.name
+        : [table?.name, examples[0] ?? field?.type].filter(Boolean).join(' · ');
+      const label = document.createElement('span');
+      const detail = document.createElement('small');
+      label.textContent = 'Use ' + suggestion.name;
+      if (table && field) {
+        const source = document.createElement('span');
+        source.textContent = table.name;
+        const value = document.createElement('span');
+        value.textContent = examples[0] ?? field.type;
+        if (context.length > 26) {
+          detail.dataset.stacked = '';
+          detail.append(source, value);
+        } else detail.append(source, ' · ', value);
+      } else detail.textContent = context;
+      button.replaceChildren(label, detail);
       button.dataset.suggest = suggestion.id;
-      button.textContent = 'Use ' + suggestion.name;
-      button.title = table ? 'Suggested field from ' + table.name : 'Suggested destination';
-      button.onclick = () => {
-        update(key, suggestion.id);
-        if (!root.querySelector('dialog[open]')) select.focus({ preventScroll: true });
-      };
+      button.ariaLabel = label.textContent;
+      button.ariaDescription = context;
+      button.title = [label.textContent, context].filter(Boolean).join(' · ');
+      button.onclick = () => applyBinding(select, suggestion.id);
       if (!previous) prop.append(button);
     } else previous?.remove();
-    const field = table?.fields.find((f) => f.id === entry.item[key]);
     const sample = select.parentElement!.querySelector<HTMLElement>('[data-sample]');
     if (sample) {
-      const examples = field
-        ? table!.rows
-            .map((row) => row[field.id])
-            .filter(Boolean)
-            .slice(0, 2)
-        : [];
-      sample.hidden = !field;
-      sample.textContent = field ? [field.type, ...examples].join(' · ') : '';
+      sample.hidden = !field || !!suggestion;
+      sample.textContent = field && !suggestion ? [field.type, ...examples].join(' · ') : '';
     }
     const prompt = select.dataset.placeholder!;
     const options = [{ id: '', name: prompt }, ...choices];
@@ -612,11 +654,9 @@ function edit(root: HTMLElement) {
     const guide = get('[data-guide="' + item.type + '"]');
     const statePicker = guide.querySelector<HTMLSelectElement>('[data-state-preview]');
     if (statePicker) {
-      statePicker.parentElement!.hidden = split;
-      if (item.type === 'action-row') {
-        for (const opt of statePicker.options)
-          if (['busy', 'error'].includes(opt.value)) opt.hidden = item.variant !== 'card';
-      }
+      for (const opt of statePicker.options) opt.hidden = !supportsState(item, opt.value);
+      statePicker.parentElement!.hidden =
+        split || ![...statePicker.options].some((o) => o.value && !o.hidden);
       statePicker.value = state;
     }
     if (shown !== item.id) {
@@ -713,7 +753,7 @@ function edit(root: HTMLElement) {
             (key === 'flagValue' && !item.flag))) ||
         (item.type === 'entry-value' && ['until', 'otherwise'].includes(key) && item.format !== 'duration') ||
         (item.type === 'text' &&
-          ((key === 'format' && !item.column) ||
+          ((key === 'format' && !item.column && item.format === 'plain') ||
             (key === 'prefix' && (!item.column || item.format !== 'clock')) ||
             (['until', 'fallback', 'mutedFallback'].includes(key) &&
               (!item.column || item.format === 'plain' || item.format === 'clock')))) ||
@@ -765,6 +805,11 @@ function edit(root: HTMLElement) {
       const choice = prop.querySelector<HTMLSelectElement>('select[data-choice]');
       if (choice) {
         choice.value = String(item[key]);
+        if (item.type === 'text' && key === 'format') {
+          const field = table?.fields.find((f) => f.id === item.column);
+          for (const option of choice.options)
+            option.disabled = option.value !== 'plain' && !!field && field.type !== 'number';
+        }
         if (item.type === 'button' && key === 'action')
           for (const option of choice.options)
             if (option.value === 'skip') option.hidden = pageOf(entry).adapter !== 'absence';
@@ -795,14 +840,7 @@ function edit(root: HTMLElement) {
   function render() {
     clearGuide();
     const current = selected();
-    if (
-      shown !== current.item.id ||
-      mode !== 'design' ||
-      (current.item.type === 'action-row' &&
-        current.item.variant !== 'card' &&
-        ['busy', 'error'].includes(state))
-    )
-      state = '';
+    if (shown !== current.item.id || mode !== 'design' || !supportsState(current.item, state)) state = '';
     const page = pageOf(current);
     const pageIndex = history.current.layers.indexOf(page);
     const activeStep = stepOf(current);
@@ -828,6 +866,8 @@ function edit(root: HTMLElement) {
       layers: view.document.layers,
       tables: view.document.tables,
       states: view.states,
+      reveal: view.reveal,
+      comparing: studio.comparing || undefined,
       selected: history.current.selected,
       page: launchModal ? launchPage : pageIndex,
       step: !launchModal && page.type === 'modal' ? step : 0,
@@ -883,7 +923,7 @@ function edit(root: HTMLElement) {
     action('back').hidden = !focus;
     action('return').hidden = !ref;
     get('.pg-responsive').hidden = ref || (preview && activeSplit);
-    duo(activeSplit ? view.document : undefined, mode);
+    duo(activeSplit ? view.document : undefined, mode, studio.comparing);
     responsive(profile, activeSplit);
     action('library').disabled = !adding && tree().length >= 120;
     if (!adding) libraryFor();
@@ -1217,7 +1257,8 @@ function edit(root: HTMLElement) {
         state = select.value;
         render();
       }
-      if (select.dataset.bind || select.hasAttribute('data-choice'))
+      if (select.dataset.bind) return applyBinding(select, select.value);
+      if (select.hasAttribute('data-choice'))
         update(select.closest<HTMLElement>('[data-prop]')!.dataset.prop!, select.value);
     },
     { signal },
@@ -1249,7 +1290,8 @@ function edit(root: HTMLElement) {
         return;
       if (escape && studio.open) {
         event.preventDefault();
-        return perform('studio-close');
+        if (!studio.endComparison()) perform('studio-close');
+        return;
       }
       if (escape && (mode !== 'design' || adding || focus)) {
         event.preventDefault();

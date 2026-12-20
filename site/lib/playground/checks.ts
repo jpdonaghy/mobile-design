@@ -213,6 +213,13 @@ export function checkDesign(design: Design): Finding[] {
     const report = (key: string, message: string, cell?: Cell) => {
       findings.push({ id: n.id, key, path, message, cell });
     };
+    if (
+      n.type === 'text' &&
+      n.column &&
+      n.format !== 'plain' &&
+      !bindingOptions(e, 'field', design, 'column').some((f) => f.id === n.column)
+    )
+      report('format', 'Choose As written for text or connect a number field.');
     const table = sourceOf(e, design.tables);
     const form = page.type === 'modal';
     if (

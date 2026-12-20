@@ -238,7 +238,7 @@ extension _Forms on _CanvasState {
         contained: true,
         firstOption: choice(options.first),
         secondOption: choice(options.last),
-        selectedValue: _optional(value),
+        selectedValue: _state(q) == 'error' ? null : _optional(value),
         onChanged: enabled ? (v) => change(v ?? '') : null,
         divider: false,
         requiredLabel: q['required'] == true ? 'Required' : null,
@@ -343,6 +343,7 @@ extension _Forms on _CanvasState {
         ...n,
         'id': "${item['id']}/${n['id']}",
         'linked': true,
+        if (item['longLabels'] == true) 'longLabels': true,
         if (disconnected) ...{
           if (_optional(n['column']) != null) 'column': '',
           if (_optional(n['termColumn']) != null) 'termColumn': '',

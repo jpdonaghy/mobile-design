@@ -278,7 +278,7 @@ extension _Screens on _CanvasState {
       question: item['label'],
       firstOption: AuraBinaryChoiceOption(value: true, label: item['first']),
       secondOption: AuraBinaryChoiceOption(value: false, label: item['second']),
-      selectedValue: _answers[id],
+      selectedValue: _state(item) == 'error' ? null : _answers[id],
       onChanged: _state(item) == 'disabled'
           ? null
           : (answer) => _update(() {

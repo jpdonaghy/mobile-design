@@ -11,7 +11,8 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
   const host = shell.querySelector<HTMLElement>('.device-example')!;
   const pose = root.querySelector<HTMLButtonElement>('[data-fold]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let profile: 'duo' | 'cover' = new URLSearchParams(location.search).get('device') === 'cover' ? 'cover' : 'duo';
+  let profile: 'duo' | 'cover' =
+    new URLSearchParams(location.search).get('device') === 'cover' ? 'cover' : 'duo';
   let motion: ReturnType<typeof turn> | undefined;
   let data: ReturnType<typeof splitData>;
   let selection: Selection;
@@ -20,6 +21,7 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
     stamp = '',
     oldSelection = '';
   let reference: ReturnType<typeof createPreview> | undefined;
+  let comparison: { id: string; offsets: [string, number][] } | undefined;
   function fit() {
     if (pane.hidden || motion) return;
     const { width, height } = profiles[profile];
@@ -106,13 +108,14 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
     },
     { signal },
   );
-  return function render(doc: Design | undefined, next: string) {
+  return function render(doc: Design | undefined, next: string, comparing = false) {
     if (motion) settle();
     const hidden = !doc;
     const changed = pane.hidden !== hidden;
     pane.hidden = pose.hidden = hidden;
     if (changed) publish();
     if (!doc) {
+      comparison = undefined;
       if (mode) {
         mode = stamp = oldSelection = '';
         reference = undefined;
@@ -121,6 +124,16 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
         delete pane.dataset.document;
       }
       return;
+    }
+    const id = doc.layers[0]!.id;
+    if (comparing && !comparison) {
+      comparison = {
+        id,
+        offsets: ['.sc-week', '.sc-list', '.sc-detail'].map((key) => [
+          key,
+          host.querySelector(key)?.scrollTop ?? 0,
+        ]),
+      };
     }
     const wire = JSON.stringify({ layers: doc.layers, tables: doc.tables });
     const edited = stamp !== wire;
@@ -148,12 +161,23 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
     }
     mode = next;
     selected = mode === 'design' ? doc.selected : '';
-    if (selected && profile === 'cover' && (selected !== oldSelection || edited)) {
+    if (selected && profile === 'cover' && (selected !== oldSelection || (edited && !comparison))) {
       const parent = data.root.children?.find((p) => entries([p]).some(({ item }) => item.id === selected));
       if (parent) selection = { ...selection, detail: parent.type === 'detail-pane' };
     }
     oldSelection = selected;
-    pane.dataset.document = JSON.stringify({ layers: doc.layers, tables: doc.tables, selected: doc.selected });
+    pane.dataset.document = JSON.stringify({
+      layers: doc.layers,
+      tables: doc.tables,
+      selected: doc.selected,
+    });
     show();
+    if (comparison?.id === id && next === 'design') {
+      for (const [key, y] of comparison.offsets) {
+        const pane = host.querySelector(key);
+        if (pane) pane.scrollTop = y;
+      }
+    }
+    if (!comparing) comparison = undefined;
   };
 }

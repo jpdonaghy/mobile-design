@@ -113,3 +113,15 @@ Expanded [the map guide](reference/gallery.md#map-a-feature) with tracing, dragg
 ## [2026-12-20] ingest | Playground drag regression checks
 
 Added [stress checks](reference/gallery.md#stress-test-a-playground-design) for isolated groups and scrolling during a connection drag. The [browser tests](../tools/playground.test.mjs) also exercise lost pointer capture and keyboard activation during a drag.
+
+## [2026-12-20] ingest | State studio comparison
+
+Updated [Try screen states](reference/gallery.md#try-screen-states) with temporary comparison, long labels in bound and linked content, and empty-state previews that preserve the selected day on Duo.
+
+## [2026-12-20] ingest | Inspector binding previews
+
+Documented [how to check a suggested binding](reference/gallery.md#edit-on-the-canvas) using a field sample or destination details before applying it.
+
+## [2026-12-20] ingest | Playground state and binding review
+
+Updated [Try screen states](reference/gallery.md#try-screen-states) with visible controls, comparison scroll recovery and incompatible scenarios. Added [Inspector guidance](reference/gallery.md#edit-on-the-canvas) on choosing numeric or plain text bindings.
