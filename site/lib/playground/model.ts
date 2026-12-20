@@ -1,8 +1,20 @@
 import { components, pinned, type Layer } from './catalog.ts';
 import { emptyPages, sampleTables, timeOff } from './time-off.ts';
 
-export type Field = { id: string; name: string; type: 'text' | 'number' | 'date' };
-export type Table = { id: string; name: string; fields: Field[]; rows: Record<string, string>[] };
+export type Field = {
+  fact?: string;
+  reviewed?: string;
+  id: string;
+  name: string;
+  type: 'text' | 'number' | 'date';
+};
+export type Table = {
+  rowIds?: string[];
+  id: string;
+  name: string;
+  fields: Field[];
+  rows: Record<string, string>[];
+};
 export type Layout = { layers: Layer[]; selected: string };
 export type Design = Layout & { tables: Table[]; alternate?: Layout };
 export const isSplit = (d: Layout) => d.layers[0]?.type === 'split';
@@ -11,8 +23,31 @@ export const layouts = (d: Design) => (d.alternate ? [d, d.alternate] : [d]);
 export function orient(d: Design, duo: boolean): Design {
   if (!d.alternate || isSplit(d) === duo) return d;
   const { layers, selected, tables, alternate } = d;
-  return { ...alternate, tables, alternate: { layers, selected } };
+  const from = selectedScreen(d);
+  const to = selectedScreen(alternate);
+  // Several phone destinations may use one Duo composition. Preserve the
+  // original phone selection when returning from such a shared view.
+  let target = to;
+  if (duo && from.duo) target = alternate.layers.find((p) => p.id === from.duo) ?? to;
+  if (!duo && to.duo !== from.id) target = alternate.layers.find((p) => p.duo === from.id) ?? to;
+  return {
+    layers: alternate.layers,
+    selected: target === to ? alternate.selected : target.id,
+    tables,
+    alternate: { layers, selected },
+  };
 }
+export function selectedScreen(layout: Layout) {
+  return (
+    layout.layers.find(
+      (page) =>
+        page.id === layout.selected || entries([page]).some(({ item }) => item.id === layout.selected),
+    ) ?? layout.layers[0]!
+  );
+}
+export const screenLimit = 120;
+export const screenSize = (e: Entry) => entries([e.parents[0] ?? e.item]).length;
+
 export const initial = (samples?: string[][][]): Design => ({
   layers: timeOff(),
   selected: 'legend',
@@ -26,6 +61,25 @@ export function entries(list: Layer[], parents: Layer[] = []): Entry[] {
     { item, index, parents },
     ...entries(item.children ?? [], [...parents, item]),
   ]);
+}
+
+// Keep page positions and navigation targets stable on the design canvas.
+// Only send the active tree and its referenced originals, questions and
+// underlays. Preview receives all routes so Flutter can navigate locally.
+export function canvasDesign(design: Design, page: Layer): Design {
+  const nodes = entries(design.layers);
+  if (nodes.length <= screenLimit || isSplit(design)) return design;
+  const pages = new Map(nodes.map((e) => [e.item.id, e.parents[0] ?? e.item]));
+  const needed = new Set([pages.get(page.id)!]);
+  for (const root of needed) {
+    for (const { item } of entries([root])) {
+      for (const key of ['template', 'answer', 'showIf', 'under', 'input', 'range', 'rail', 'segments']) {
+        const other = pages.get(String(item[key] ?? ''));
+        if (other) needed.add(other);
+      }
+    }
+  }
+  return { ...design, layers: design.layers.map((p) => (needed.has(p) ? p : { ...p, children: [] })) };
 }
 
 export function duplicate(item: Layer, id: () => string): Layer {
@@ -136,6 +190,7 @@ export function placementProblem(parent: Entry, child: Layer): string | undefine
       'shape',
       'text',
       'progress-ring',
+      'date-block',
       'icon',
       'avatar',
       'record-action',
@@ -159,6 +214,11 @@ export function move(design: Design, id: string, destination: string, position: 
   const target = all.find((e) => e.item.id === destination);
   const before = source?.parents.at(-1);
   if (!source || !before || !target || !accepts(target, source.item)) return;
+  if (
+    source.parents[0] !== (target.parents[0] ?? target.item) &&
+    screenSize(target) + entries([source.item]).length > screenLimit
+  )
+    return;
   if (before !== target.item && before.type === 'page-footer' && before.children!.length === 1) return;
   const { first, end } = bounds(target.item);
   if (position < first || position > end) return;
@@ -203,7 +263,7 @@ export function canInsert(design: Design, parent: Entry, part: Layer) {
     incoming = entries([part]);
   const inUse = new Set(all.map(({ item }) => item.key).filter(Boolean));
   return (
-    all.length + incoming.length <= 120 &&
+    screenSize(parent) + incoming.length <= screenLimit &&
     accepts(parent, part) &&
     !(singleton(part) && parent.item.children!.some((c) => c.type === part.type)) &&
     !(parent.item.type === 'steps' && parent.item.children!.length >= 7) &&
@@ -212,7 +272,9 @@ export function canInsert(design: Design, parent: Entry, part: Layer) {
 }
 
 export function owner(entry: Entry) {
-  return [...entry.parents, entry.item].reverse().find((n) => 'source' in n || n.repeat);
+  return [...entry.parents, entry.item]
+    .reverse()
+    .find((n) => ('source' in n && (n.type !== 'quick-link' || !!n.source)) || n.repeat);
 }
 export function sourceOf(e: Entry, tables: Table[]) {
   const n = owner(e);
@@ -275,7 +337,8 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
   const page = e.parents[0] ?? e.item;
   if (kind === 'parent-field' || kind === 'form-field') {
     const fields = bindingTable(e, kind, design, key)?.fields ?? [];
-    if (kind === 'parent-field') return fields;
+    if (kind === 'parent-field')
+      return ['maxChars', 'limitFrom'].includes(key) ? fields.filter((f) => f.type === 'number') : fields;
     const used = new Set(
       entries([page])
         .filter((x) => x.item !== e.item && x.item.type === 'question')
@@ -384,7 +447,8 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
 
 // A removed field must not silently attach itself to the next one in its position.
 // Every edit here is made to a fresh tree so Undo restores the bindings too.
-export function reconcile(design: Design) {
+export function reconcile(design: Design, before?: Design) {
+  const prior = before && new Map(entries(before.layers).map((e) => [e.item.id, e]));
   for (const e of entries(design.layers)) {
     if (e.item.type === 'step' && (e.index === 0 || e.index === e.parents.at(-1)!.children!.length - 1))
       e.item.showIf = '';
@@ -393,8 +457,17 @@ export function reconcile(design: Design) {
         binding &&
         e.item[key] &&
         !bindingOptions(e, binding, design, key).some((opt) => opt.id === e.item[key])
-      )
+      ) {
+        const old = prior?.get(e.item.id);
+        // A missing link from a checked-in draft must survive unrelated edits.
+        if (
+          old &&
+          old.item[key] === e.item[key] &&
+          !bindingOptions(old, binding, before!, key).some((opt) => opt.id === old.item[key])
+        )
+          continue;
         e.item[key] = '';
+      }
     }
   }
   return design;

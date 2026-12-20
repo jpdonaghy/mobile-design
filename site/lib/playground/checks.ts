@@ -16,7 +16,9 @@ export function protectsRule(layer: Layer, key: string) {
     ['record-action', 'rollup'].includes(layer.type) ||
     layer.type === 'argument' ||
     key === 'template' ||
-    ['where', 'relation', 'parentKey', 'showIf'].includes(key) ||
+    ['where', 'relation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
+      key,
+    ) ||
     key.startsWith('write')
   );
 }
@@ -74,6 +76,8 @@ export function reviewConnections(before: Design, draft: Design) {
 
 export type Cell = { table: string; field: string; row: number };
 export type Finding = {
+  scenario?: number;
+  split?: boolean;
   id: string;
   key: string;
   path: string;
@@ -146,6 +150,7 @@ function relationship(
 function activeRoute(n: Layer, key: string, form: boolean) {
   if (key === 'filterTarget') return !!n.filter;
   if (key === 'toolTarget') return !!n.tool;
+  if (n.type === 'button' && n.operation) return !!n.target;
   if (n.type === 'button') return form ? n.action === 'submit' : n.navigation === 'open';
   if (n.type === 'collection') return n.interaction === 'open';
   if (n.type === 'action-row') return n.action !== 'none';
@@ -171,7 +176,9 @@ export function routes(design: Design, all = entries(design.layers)) {
       if (prop.binding !== 'destination' || !activeRoute(n, prop.key, page.type === 'modal')) continue;
       const name =
         prop.key === 'target'
-          ? n.label || components[n.type]!.name
+          ? n.operation
+            ? 'After ' + n.label
+            : n.label || components[n.type]!.name
           : prop.key === 'toolTarget'
             ? String(n.tool)
             : prop.name;
@@ -213,6 +220,25 @@ export function checkDesign(design: Design): Finding[] {
     const report = (key: string, message: string, cell?: Cell) => {
       findings.push({ id: n.id, key, path, message, cell });
     };
+    for (const { key, binding, name: property } of components[n.type]!.props) {
+      if (!binding || !n[key] || binding === 'destination') continue;
+      // A starter can be checked before Flutter supplies its initial rows.
+      // Persisted references carry a stable ID even when the table is empty.
+      if (
+        binding === 'record' &&
+        !sourceOf(e, design.tables)?.rows.length &&
+        !String(n[key]).startsWith('missing:')
+      )
+        continue;
+      if (!bindingOptions(e, binding, design, key).some((option) => option.id === n[key]))
+        report(
+          key,
+          property +
+            ' points to a missing or incompatible ' +
+            (binding === 'record' ? 'row' : 'source') +
+            '.',
+        );
+    }
     if (
       n.type === 'text' &&
       n.column &&
@@ -225,6 +251,7 @@ export function checkDesign(design: Design): Finding[] {
     if (
       !(page.type === 'screen' && n.type === 'action-row' && n.action === 'open') &&
       !n.target &&
+      !n.operation &&
       ((n.type === 'collection' && n.interaction === 'open') ||
         (n.type === 'action-row' && n.action !== 'none') ||
         (n.type === 'button' && !form && n.navigation === 'open' && page.type !== 'screen'))
@@ -322,18 +349,44 @@ export function checkDesign(design: Design): Finding[] {
           report('maximum', 'The maximum is below the minimum. No answer can pass.');
       }
     }
+    if (n.type === 'date-block' && !n.column) report('column', 'Choose a date for the date block.');
+    if (n.type === 'week-strip' && !n.anchorDate)
+      report('anchorDate', 'Choose the date that anchors the week.');
+    if (n.type === 'quick-link' && n.source) {
+      const target = pages.get(String(n.target));
+      if (target?.source && target.source !== n.source)
+        report('target', 'Use the same table on the destination to open the matching record.');
+    }
     if (!['collection', 'rollup', 'record-action', 'timeline'].includes(n.type)) continue;
     if (!table) {
       report('source', 'Choose a table for this layer.');
       continue;
     }
+    if (
+      n.type === 'button' &&
+      n.whenChosen &&
+      n.whenChosen !== 'always' &&
+      page.children?.filter((c) => c.type === 'collection' && c.interaction === 'multiple').length !== 1
+    )
+      report('whenChosen', 'Use one Select many collection on this page for a selection-dependent button.');
+    if (n.type === 'full-page' && !!n.subStart !== !!n.subEnd)
+      report(n.subStart ? 'subEnd' : 'subStart', 'Choose both fields for the time range.');
+    if (n.type === 'alert' && n.multipleFrom && !selectable.has(n.multipleFrom))
+      report('multipleFrom', 'Add a Select many collection for the same table.');
     if (n.type === 'timeline' && !n.date) report('date', 'Choose the date for each timeline entry.');
     if (n.type === 'collection') {
+      if (n.presentation === 'names' && (!n.nameColumn || n.interaction !== 'selected'))
+        report(
+          !n.nameColumn ? 'nameColumn' : 'interaction',
+          'Names in a line needs a row label and Show selected rows.',
+        );
       const parent = design.tables.find((t) => t.id === page.source);
       if (n.relation && (!parent || !n.parentKey))
         report(parent ? 'parentKey' : 'relation', 'Match this field to a field on the detail screen.');
       else if (n.relation && parent) relationship(n, table, parent, report);
       const target = pages.get(String(n.target));
+      if (n.interaction === 'selected' && !selectable.has(n.source))
+        report('interaction', 'Add a Select many collection for the same table.');
       if (n.interaction === 'open' && target?.source && target.source !== n.source)
         report('target', 'The destination uses another table. Use the same table to pass the selected row.');
     }
@@ -387,6 +440,7 @@ export function checkDesign(design: Design): Finding[] {
       }
     }
   }
+  if (design.layers[0]?.type === 'split') return findings;
   const reached = new Set<string>();
   if (design.layers.length) reached.add(design.layers[0]!.id);
   for (const page of reached) for (const id of links.get(page) ?? []) reached.add(id);

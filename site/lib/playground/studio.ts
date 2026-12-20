@@ -1,7 +1,8 @@
+import { scenarioDestinations, type Scenario } from './document.ts';
 import { components, type Layer } from './catalog.ts';
 import { entries, type Design, type Entry } from './model.ts';
 
-type Snapshot = { states: Record<string, string>; long: boolean };
+type Snapshot = Pick<Scenario, 'states' | 'long' | 'conditions'>;
 const initial = (): Snapshot => ({ states: {}, long: false });
 // These labels resolve at paint time, after row and composition bindings.
 const resolvedText = new Set(['text', 'definition-row', 'entry-title', 'instance']);
@@ -110,9 +111,17 @@ function stateOptions(choices: Record<string, string>) {
   return [new Option('Default', ''), ...Object.entries(choices).map(([id, label]) => new Option(label, id))];
 }
 
-// The tray is a lens over the current screen or form step. Named looks live
-// only in the editor session. They never enter a design, its tables or history.
-export function stateStudio(root: HTMLElement, signal: AbortSignal, refresh: () => void) {
+// Only named snapshots are saved with the document. A preview never
+// changes authored layers, table rows or editor history.
+export function stateStudio(
+  root: HTMLElement,
+  signal: AbortSignal,
+  refresh: () => void,
+  review: {
+    capture(): Scenario['conditions'];
+    restore(conditions: Record<string, string>): boolean;
+  },
+) {
   const tray = root.querySelector<HTMLElement>('[data-studio]')!;
   const get = <T extends HTMLElement = HTMLElement>(s: string) => tray.querySelector<T>(s)!;
   const trigger = root.querySelector<HTMLButtonElement>('[data-do=studio]')!;
@@ -240,12 +249,12 @@ export function stateStudio(root: HTMLElement, signal: AbortSignal, refresh: () 
   }
   function validate() {
     const key = name.value.trim();
-    save.disabled = compare.disabled || !key || saved.has(key);
+    save.disabled = (compare.disabled && !review.capture()) || !key || saved.has(key);
     name.setCustomValidity(saved.has(key) ? 'Choose another name.' : '');
     name.setAttribute('aria-invalid', String(saved.has(key)));
     get('footer p').textContent = saved.has(key)
       ? 'Choose a different scenario name.'
-      : 'Design only · Saved until reload';
+      : 'Save design to keep scenarios';
     save.title = saved.has(key) ? 'Choose another name' : 'Save this scenario';
   }
   function sync() {
@@ -367,7 +376,12 @@ export function stateStudio(root: HTMLElement, signal: AbortSignal, refresh: () 
     event.preventDefault();
     if (save.disabled) return;
     const key = name.value.trim();
-    saved.set(key, structuredClone(snapshot));
+    const conditions = review.capture();
+    saved.set(
+      key,
+      structuredClone({ states: snapshot.states, long: snapshot.long, ...(conditions && { conditions }) }),
+    );
+    refresh();
     name.value = '';
     list();
     recall.value = key;
@@ -382,6 +396,7 @@ export function stateStudio(root: HTMLElement, signal: AbortSignal, refresh: () 
         Object.entries(choice.states).some(
           ([id, value]) => ![...(selectors.get(id)?.options ?? [])].some((o) => o.value === value),
         ));
+    if (choice?.conditions && !unavailable) unavailable = !review.restore(choice.conditions);
     snapshot = choice && !unavailable ? structuredClone(choice) : initial();
     sync();
     refresh();
@@ -389,6 +404,7 @@ export function stateStudio(root: HTMLElement, signal: AbortSignal, refresh: () 
   remove.onclick = () => {
     unavailable = false;
     saved.delete(recall.value);
+    refresh();
     list();
     sync();
   };
@@ -423,6 +439,71 @@ export function stateStudio(root: HTMLElement, signal: AbortSignal, refresh: () 
     show,
     render,
     endComparison,
+    export(study: string): Scenario[] {
+      const result: Scenario[] = [];
+      for (const [scope, choices] of scenarios) {
+        const [key, split, page, part] = JSON.parse(scope);
+        if (key !== study) continue;
+        for (const [name, snapshot] of choices)
+          result.push({ layout: split ? 'split' : 'phone', page, part, name, ...snapshot });
+      }
+      return result;
+    },
+    restore(study: string, list: Scenario[]) {
+      show(false);
+      for (const key of scenarios.keys()) if (JSON.parse(key)[0] === study) scenarios.delete(key);
+      for (const { layout, page, part, name, ...snapshot } of list) {
+        const key = JSON.stringify([study, layout === 'split', page, part]);
+        if (!scenarios.has(key)) scenarios.set(key, new Map());
+        scenarios.get(key)!.set(name, snapshot);
+      }
+    },
+    repair(study: string, design: Design, index: number) {
+      const all = this.export(study);
+      const scenario = all[index]!;
+      const dialog = root.querySelector<HTMLDialogElement>('[data-repair-scenario]')!;
+      const select = dialog.querySelector('select')!;
+      const apply = dialog.querySelector<HTMLButtonElement>('[data-apply-review]')!;
+      const choices = scenarioDestinations(design, scenario).filter(
+        (d) =>
+          !all.some(
+            (s) =>
+              s !== scenario &&
+              s.layout === scenario.layout &&
+              s.name === scenario.name &&
+              s.page === d.page &&
+              s.part === d.part,
+          ),
+      );
+      dialog.querySelector('p')!.textContent = 'Choose where to open “' + scenario.name + '”.';
+      select.replaceChildren(
+        new Option('Choose a screen or step', ''),
+        ...choices.map((d, i) => new Option(d.label, String(i))),
+      );
+      select.onchange = () => {
+        const target = choices[select.selectedIndex - 1];
+        const dropped = target && Object.keys(scenario.states).filter((id) => !target.nodes.has(id));
+        apply.disabled = !target;
+        dialog.querySelector('small')!.textContent = !choices.length
+          ? 'No available destinations.'
+          : dropped?.length
+            ? 'This removes ' + dropped.length + ' missing state overrides.'
+            : '';
+      };
+      select.dispatchEvent(new Event('change'));
+      dialog.querySelector<HTMLButtonElement>('[data-cancel-review]')!.onclick = () => dialog.close();
+      apply.onclick = () => {
+        const target = choices[select.selectedIndex - 1];
+        if (!target) return;
+        scenario.page = target.page;
+        scenario.part = target.part;
+        for (const id of Object.keys(scenario.states)) if (!target.nodes.has(id)) delete scenario.states[id];
+        this.restore(study, all);
+        dialog.close();
+        refresh();
+      };
+      dialog.showModal();
+    },
     get comparing() {
       return held !== undefined;
     },

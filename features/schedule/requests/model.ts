@@ -68,7 +68,10 @@ export const clock = (hour: number, minute = 0): string =>
 export const span = (from: number, to: number): string => `${clock(from)} – ${clock(to)}`;
 
 /** A count of hours as a timecard writes it: `8:00`. */
-export const hours = (count: number): string => `${count}:00`;
+export const hours = (count: number): string => {
+  const minutes = Math.round(count * 60);
+  return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
+};
 
 /** `Wed, Dec 16, 5:00 PM`, kept on one line: a date and time is read as one thing, and its AM or PM never stands alone. */
 export const moment = (at: When): string => `${dayTitle(at.day)}, ${clock(at.hour, at.minute)}`.replace(/ /g, '\u00a0');
@@ -89,17 +92,18 @@ export interface Shift {
   readonly day: number;
   readonly from: number;
   readonly to: number;
+  readonly hours: number;
 }
 
 const WORK = 'Delivery route';
 export const work = WORK;
 
-const shift = (of: PersonId, day: number, from = 8, to = 16): Shift => ({ id: `${of}-${day}`, of, day, from, to });
+const shift = (of: PersonId, day: number, from = 8, to = 16, hours = 8): Shift => ({ id: `${of}-${day}`, of, day, from, to, hours });
 
 /** Next week and the week after, as scheduled before anything is asked. */
 const SCHEDULED: readonly Shift[] = [
-  shift('maya', 12, 9, 13), shift('maya', 14), shift('maya', 15), shift('maya', 16, 7, 17), shift('maya', 18),
-  shift('sam', 14), shift('sam', 15), shift('sam', 16), shift('sam', 17), shift('sam', 19, 9, 13),
+  shift('maya', 12, 9, 13, 4), shift('maya', 14), shift('maya', 15), shift('maya', 16, 7, 17, 10), shift('maya', 18),
+  shift('sam', 14), shift('sam', 15), shift('sam', 16), shift('sam', 17), shift('sam', 19, 9, 13, 4),
   shift('priya', 14), shift('priya', 15), shift('priya', 16), shift('priya', 19),
   shift('tom', 15), shift('tom', 16), shift('tom', 17), shift('tom', 20),
   shift('lena', 14), shift('lena', 15), shift('lena', 19, 10, 18),
@@ -111,10 +115,10 @@ const SCHEDULED: readonly Shift[] = [
  * for. The coworker's other weeks repeat his own. None of these can be asked about or swapped for.
  */
 const ELSEWHERE: readonly Shift[] = [
-  shift('maya', 0), shift('maya', 1), shift('maya', 2), shift('maya', 3, 7, 17), shift('maya', 4, 8, 15),
-  shift('maya', 8), shift('maya', 9), shift('maya', 10, 7, 17), shift('maya', 11, 9, 16),
-  shift('maya', 21), shift('maya', 22), shift('maya', 23, 8, 14),
-  ...[0, 7, 21].flatMap((monday) => [shift('sam', monday), shift('sam', monday + 1), shift('sam', monday + 2), shift('sam', monday + 3), shift('sam', monday + 5, 9, 13)]),
+  shift('maya', 0), shift('maya', 1), shift('maya', 2), shift('maya', 3, 7, 17, 10), shift('maya', 4, 8, 15, 7),
+  shift('maya', 8), shift('maya', 9), shift('maya', 10, 7, 17, 10), shift('maya', 11, 9, 16, 7),
+  shift('maya', 21), shift('maya', 22), shift('maya', 23, 8, 14, 6),
+  ...[0, 7, 21].flatMap((monday) => [shift('sam', monday), shift('sam', monday + 1), shift('sam', monday + 2), shift('sam', monday + 3), shift('sam', monday + 5, 9, 13, 4)]),
 ];
 
 /** Someone's shifts in the weeks around the story's. */
@@ -150,7 +154,8 @@ export const THE_SHIFT = 'maya-18';
 
 export const shiftById = (id: string): Shift => SCHEDULED.find((s) => s.id === id)!;
 
-export const lengthOf = (s: Shift): number => s.to - s.from;
+// A supplied total can exclude unpaid time within the visible span.
+export const lengthOf = (s: Shift): number => s.hours;
 
 // ---------------------------------------------------------------------------------- a week, and what a request does to it
 
@@ -408,12 +413,21 @@ export function offers(request: Request, seat: Seat, who: PersonId): { cancel: b
   };
 }
 
+/** The two Schedule quick links are disjoint. A read-only coworker can
+ * still inspect an invitation while the service offers a reply (D18). */
+export function requestQueue(request: Request, who: PersonId): 'Incoming requests' | 'You asked' | 'You accepted' | '' {
+  if (request.status !== 'pending') return '';
+  if (request.by === who) return 'You asked';
+  if (offers(request, 'coworker', who).answer) return 'Incoming requests';
+  return partyOf(request, who)?.reply === 'accepted' ? 'You accepted' : '';
+}
+
 /** Why a kind of request cannot be started on the shift, or null when it can. */
-export function cannotStart(world: World, kind: Kind): string | null {
+export function cannotStart(world: World, kind: Kind, shift = THE_SHIFT): string | null {
   const { env } = world;
   if (!(kind === 'swap' ? env.may.askSwap : env.may.askCover)) return 'The role may not ask.';
   if (!env.shift[kind]) return 'The server does not offer it on this shift.';
-  if (openOn(world, THE_SHIFT)) return 'The shift already has an open request.';
+  if (openOn(world, shift)) return 'The shift already has an open request.';
   if (env.lane === 'old' && !env.built[4]) return 'The old lane cannot send one yet (gap 4).';
   if (kind === 'swap' && !env.built[3]) return 'There is no read of shifts to swap for yet (gap 3).';
   return null;
@@ -434,7 +448,7 @@ export function shiftKnown(world: World, request: Request, shiftId: string, read
   const { env } = world;
   if (env.lane === 'old') return 'carried';
   // The reader's own shift is already in their schedule: no second read, and nothing to wait for.
-  if (env.built[14] && shiftById(shiftId).of === reader && request.status === 'pending') return 'joined';
+  if (env.built[14] && (shiftId === request.shift ? request.by : shiftById(shiftId).of) === reader && request.status === 'pending') return 'joined';
   if (env.built[9]) return 'followed';
   return null;
 }
@@ -472,8 +486,8 @@ export function eligibleSwap(world: World, scope: PersonId, query: string): Shif
  * stands two days before the shift starts, as a configuration might say: a sample, and no rule
  * of the app's.
  */
-export function systemReplyBy(): When {
-  const s = shiftById(THE_SHIFT);
+export function systemReplyBy(shift = THE_SHIFT): When {
+  const s = shiftById(shift);
   return { day: s.day - 2, hour: s.from, minute: 0 };
 }
 
@@ -497,6 +511,7 @@ export type Result =
   | { ok: false; late: true; world: World; message?: string };
 
 export interface Draft {
+  readonly shift?: string;
   readonly kind: Kind;
   /** People for a cover; shifts for a swap. */
   readonly picks: readonly string[];
@@ -504,10 +519,20 @@ export interface Draft {
 }
 
 export function ask(world: World, draft: Draft): Result {
-  const why = cannotStart(world, draft.kind);
+  const shift = draft.shift ?? THE_SHIFT;
+  if (!scheduleOf(world, 'maya').some((s) => s.id === shift)) return { ok: false, error: 'Review the selected shift.' };
+  const why = cannotStart(world, draft.kind, shift);
   if (why) return { ok: false, error: why };
+  if (world.request) return { ok: false, error: 'Finish the current request first.' };
+  if (draft.note.trim().length > REAL.note) return { ok: false, error: `Keep the note to ${REAL.note} characters.` };
   if (draft.picks.length < REAL.asked.min) return { ok: false, error: 'Nobody is asked.' };
   if (draft.picks.length > world.env.limit.asked) return { ok: false, error: `No more than ${world.env.limit.asked} may be asked.` };
+  const scopes: PersonId[] = world.env.limit.otherTeam ? ['dana', 'luis'] : ['dana'];
+  const eligible = new Set(scopes.flatMap((scope) => draft.kind === 'swap'
+    ? eligibleSwap(world, scope, '').map((s) => s.id)
+    : eligibleCover(world, scope, '')));
+  if (draft.picks.some((id) => !eligible.has(id)) || new Set(draft.picks).size !== draft.picks.length)
+    return { ok: false, error: 'The choices changed. Review who can be asked.' };
   const parties: Party[] = draft.picks.map((pick) => {
     const theirs = draft.kind === 'swap' ? shiftById(pick) : null;
     return { who: theirs ? theirs.of : (pick as PersonId), reply: 'pending', ceased: false, note: null, at: null, shift: theirs?.id ?? null };
@@ -516,11 +541,11 @@ export function ask(world: World, draft: Draft): Result {
     id: `request-${world.closed.length + 1}`,
     kind: draft.kind,
     by: 'maya',
-    shift: THE_SHIFT,
+    shift,
     parties,
     status: 'pending',
     stage: 'onCoworkers',
-    due: systemReplyBy(),
+    due: systemReplyBy(shift),
     note: draft.note.trim() || null,
   };
   return { ok: true, world: { ...world, request } };
@@ -537,9 +562,23 @@ const gone = (world: World): Set<PersonId> =>
       .flatMap((r) => r.parties.filter((p) => p.ceased).map((p) => p.who)),
   );
 
-export function answer(world: World, who: PersonId, accept: boolean, note: string): Result {
+/** Evaluate the actual record again when a confirmation runs. The missing-times
+ * exception for Decline remains an open disagreement with the paired reply rule. */
+export function replyBlock(world: World, who: PersonId, accept: boolean, expected?: string): string | null {
   const request = world.request;
-  if (!request || !offers(request, 'coworker', who).answer) return { ok: false, error: 'This can no longer be answered.' };
+  if (!world.env.may.read) return 'You can no longer read this request.';
+  if (!world.env.may.answer) return 'You no longer have permission to reply.';
+  if (!request || (expected && request.id !== expected) || !offers(request, 'coworker', who).answer)
+    return 'This can no longer be answered.';
+  if (accept && !shiftKnown(world, request, request.shift, who))
+    return 'The shift times are unavailable. You cannot accept this request.';
+  return null;
+}
+
+export function answer(world: World, who: PersonId, accept: boolean, note: string, expected?: string): Result {
+  const block = replyBlock(world, who, accept, expected);
+  const request = world.request;
+  if (block || !request) return { ok: false, error: block ?? 'This can no longer be answered.' };
   if (accept && world.env.server.accept === 'late') {
     // Someone else asked got there first.
     const quicker = request.parties.find((p) => p.who !== who && p.reply === 'pending' && !p.ceased);
@@ -566,9 +605,9 @@ export function answer(world: World, who: PersonId, accept: boolean, note: strin
   return { ok: true, world: { ...world, request: { ...request, parties, stage: accept ? 'onManager' : request.stage } } };
 }
 
-export function decide(world: World, approve: boolean, note: string, overWarnings = false): Result {
+export function decide(world: World, approve: boolean, note: string, overWarnings = false, expected = world.request): Result {
   const request = world.request;
-  if (!request || !offers(request, 'manager', 'dana').decide) return { ok: false, error: 'This can no longer be decided.' };
+  if (!request || request !== expected || !world.env.may.read || !world.env.may.decide || !offers(request, 'manager', 'dana').decide) return { ok: false, error: 'This can no longer be decided.' };
   const taker = request.parties.find((p) => p.reply === 'accepted')!;
   if (approve && world.env.server.approve === 'refuses') {
     return { ok: false, reasons: [{ who: taker.who, text: 'Not qualified for this route.', grave: true }] };
@@ -589,7 +628,19 @@ function end(world: World, ended: 'withdrawn' | 'lapsed'): Result {
   return { ok: true, world: { ...world, request: null, closed: [done, ...world.closed] } };
 }
 
-export const cancel = (world: World): Result => end(world, 'withdrawn');
+// Requests are immutable. A confirmation belongs to the exact version the
+// employee saw, even if a newer version has the same request ID.
+export function cancel(world: World, who: PersonId = 'maya', expected = world.request, restart = false): Result {
+  const request = world.request;
+  if (!request || request !== expected || !world.env.may.read || !world.env.may.cancel ||
+      !offers(request, 'requester', who).cancel)
+    return { ok: false, error: 'This request changed or can no longer be cancelled. Review it again.' };
+  if (restart) {
+    const why = cannotStart({ ...world, request: null }, request.kind);
+    if (why) return { ok: false, error: why };
+  }
+  return end(world, 'withdrawn');
+}
 
 /** The reply-by time passed with nothing decided. The system's doing, not a button. */
 export const lapse = (world: World): Result => end(world, 'lapsed');
@@ -605,7 +656,7 @@ const must = (result: Result): World => {
   return result.world;
 };
 
-const DRAFTS: Record<Kind, Draft> = {
+export const DRAFTS: Record<Kind, Draft> = {
   cover: { kind: 'cover', picks: ['sam', 'priya'], note: 'Family in town that weekend. Thank you!' },
   swap: { kind: 'swap', picks: ['sam-19', 'priya-19'], note: 'Family in town that weekend. Thank you!' },
 };
@@ -618,7 +669,7 @@ const DRAFTS: Record<Kind, Draft> = {
 export function worldAt(moment: Moment, kind: Kind, env: Env = envAsDesigned()): World {
   const road: Env = {
     ...env,
-    may: { ...env.may, askSwap: true, askCover: true },
+    may: { ...env.may, askSwap: true, askCover: true, read: true, answer: true, cancel: true, decide: true },
     shift: { swap: true, cover: true },
     limit: { ...env.limit, asked: REAL.asked.max },
     server: { accept: 'fine', approve: 'fine', search: 'fine', receipt: env.server.receipt },

@@ -1,6 +1,7 @@
 import { checkDesign, reviewConnections, type Finding } from './checks.ts';
+import { scenarioFindings, type Scenario } from './document.ts';
 import { components } from './catalog.ts';
-import { type Design } from './model.ts';
+import { isSplit, layouts, type Design } from './model.ts';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, label: string) {
   const element = document.createElement(tag);
@@ -31,10 +32,44 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
   let issues = new Map<string, Finding[]>();
 
   // Selection, folds, zoom and Preview share the immutable layer and table trees.
-  function refresh(design: Design) {
-    if (last?.layers === design.layers && last.tables === design.tables) return;
+  let prior: Finding[] | undefined;
+  let priorScenarios = '';
+  function refresh(design: Design, extra: Finding[], scenarios: Scenario[]) {
+    const stamp = JSON.stringify(scenarios);
+    if (
+      last?.layers === design.layers &&
+      last.tables === design.tables &&
+      last.alternate?.layers === design.alternate?.layers &&
+      extra === prior &&
+      stamp === priorScenarios
+    )
+      return;
+    prior = extra;
     last = design;
-    findings = checkDesign(design);
+    priorScenarios = stamp;
+    findings = [...extra, ...scenarioFindings(design, scenarios)];
+    const phone = isSplit(design) ? design.alternate : design;
+    const splits = isSplit(design) ? design : design.alternate;
+    for (const page of phone?.layers ?? []) {
+      if (page.duo && !splits?.layers.some((p) => p.id === page.duo))
+        findings.push({
+          id: page.id,
+          split: false,
+          key: 'duo',
+          path: page.label,
+          message: 'This Duo layout is missing. Choose another layout.',
+        });
+    }
+    for (const layout of layouts(design)) {
+      if (layout !== design && isSplit(layout) && !layout.layers.some((p) => p.children?.length)) continue;
+      for (const f of checkDesign({ ...layout, tables: design.tables })) {
+        findings.push({
+          ...f,
+          split: isSplit(layout),
+          path: (layout !== design ? (isSplit(layout) ? 'Duo / ' : 'Phone / ') : '') + f.path,
+        });
+      }
+    }
     issues = new Map();
     for (const f of findings)
       if (!f.standalone) {
@@ -90,7 +125,10 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
         go.dataset.finding = f.id;
         const body = el('span', '');
         body.append(el('strong', f.path), el('small', f.message));
-        go.append(body, el('em', f.cell ? 'Data' : standalone ? 'View' : 'Inspect'));
+        go.append(
+          body,
+          el('em', f.key === 'scenario' ? 'Repair' : f.cell ? 'Data' : standalone ? 'View' : 'Inspect'),
+        );
         go.onclick = () => {
           close();
           visit(f);

@@ -14,6 +14,7 @@ import type { Piece, Screen, Tone, Withheld } from '../../kit.ts';
 import type { Bind, GapId, Seat } from './catalog.ts';
 import {
   answer,
+  replyBlock,
   ask,
   cancel,
   cannotStart,
@@ -167,7 +168,6 @@ const OUTCOME = (request: Request): { text: string; tone: Tone } =>
       ? { text: 'Rejected', tone: 'negative' }
       : { text: request.ended === 'lapsed' ? 'Ran out of time' : 'Cancelled', tone: 'neutral' };
 
-const names = (ids: readonly PersonId[]): string => ids.map((id) => people[id].name).join(', ');
 
 /** `Sam Okafor`, `Sam and Priya`, `Sam, Priya and 2 more`: short enough for one line of a row. */
 const shortNames = (ids: readonly PersonId[]): string =>
@@ -391,7 +391,7 @@ const stillMine = (request: Request, who: PersonId): boolean => directionOf(requ
 
 /**
  * The way in to requests: quick links at the head of the Schedule. One for what is asked of the
- * reader, one for what is under way, each with a count. A link shows only while something lies
+ * reader, with a count, and one for what is under way. A link shows only while something lies
  * behind it, and without the permission to read requests there is neither.
  */
 /** The closed request whose ending the reader has not been told yet, where a receipt says how it ended. */
@@ -582,7 +582,7 @@ function cancelButton(p: Phone, request: Request): P[] {
         p.world.env.way.cancel === 'dialog'
           ? () => p.go({ over: 'confirm' })
           : () => {
-              const result = p.act(cancel);
+              const result = p.act((w) => cancel(w, holder[p.seat], request));
               p.go(result.ok ? { at: 'week', over: null, toast: 'Request cancelled' } : { error: 'error' in result ? result.error : null });
             },
       bind: 'request.mayCancel',
@@ -603,7 +603,7 @@ function askAgain(p: Phone, request: Request): P[] {
       kind: 'primary',
       label: 'Ask someone else',
       act: () => {
-        const result = p.act(cancel);
+        const result = p.act((w) => cancel(w, holder[p.seat], request, true));
         p.go(result.ok ? fresh(p, { at: 'pick', kind: request.kind, note: request.note ?? '' }) : { error: 'error' in result ? result.error : null });
       },
       bind: 'request.mayCancel',
@@ -614,7 +614,7 @@ function askAgain(p: Phone, request: Request): P[] {
   ];
 }
 
-const confirmCancel = (p: Phone): S['dialog'] => ({
+const confirmCancel = (p: Phone, expected = p.world.request): S['dialog'] => ({
   title: 'Cancel this request?',
   text: ((taker) => (taker ? `${people[taker.who].first} already accepted. Your shift stays yours.` : 'Your shift stays yours.'))(p.world.request?.parties.find((party) => party.reply === 'accepted')),
   actions: [
@@ -626,7 +626,7 @@ const confirmCancel = (p: Phone): S['dialog'] => ({
       fr: ['FR-SWAP-36', 'FR-SWAP-37', 'FR-COVER-24', 'FR-COVER-25'],
       why: 'The dialog stays up and busy until the server answers. The existing web app closes it at once. No note is taken here for either kind.',
       act: () => {
-        const result = p.act(cancel);
+        const result = p.act((w) => cancel(w, holder[p.seat], expected));
         p.go(result.ok ? { at: 'week', over: null, toast: 'Request cancelled' } : { over: null, error: 'error' in result ? result.error : null });
       },
     },
@@ -1626,7 +1626,7 @@ function incoming(p: Phone): S {
   if (!request || !party) return week(p);
   const swap = request.kind === 'swap';
   const offered = offers(request, 'coworker', me).answer;
-  const can = offered && world.env.may.answer;
+  const can = !replyBlock(world, me, false);
   const asker = people[request.by];
   const theirs = shiftById(request.shift);
   const theirsKnown = shiftKnown(world, request, request.shift, me);
@@ -1730,7 +1730,7 @@ function incoming(p: Phone): S {
   }
 
   const reply = (accept: boolean) => () => {
-    const result = p.act((w) => answer(w, me, accept, nav.note));
+    const result = p.act((w) => answer(w, me, accept, nav.note, request.id));
     // Answered: the sheet closes, and the schedule says so.
     if (result.ok) return p.go({ at: 'week', did: null, over: null, reasons: null, error: null, toast: accept ? 'Accepted. A manager decides next.' : 'Request declined' });
     // It did not go through: the request moved on while this sheet was open, or the system had
@@ -1739,7 +1739,7 @@ function incoming(p: Phone): S {
     p.go({ over: null, error: 'error' in result ? result.error : 'This can no longer be answered.' });
   };
   const gate: RuleId[] = ['may.answer', 'request.offers.answer'];
-  const accepts = can && theirsKnown;
+  const accepts = !replyBlock(world, me, true);
   const asksAgain = world.env.way.accept === 'dialog';
   const foot: P[] = can
     ? [
@@ -1988,7 +1988,7 @@ function review(p: Phone): S {
     });
   }
   const rule = (approve: boolean, over = false) => () => {
-    const result = p.act((w) => decide(w, approve, nav.note, over));
+    const result = p.act((w) => decide(w, approve, nav.note, over, request));
     if (result.ok) return p.go({ did: approve ? 'approved' : 'rejected', over: null, reasons: null, error: null, note: '' });
     if ('reasons' in result) {
       return built(world, 10) ? p.go({ over: 'reasons', reasons: result.reasons, error: null }) : p.go({ error: result.reasons[0]!.text });

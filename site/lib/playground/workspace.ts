@@ -24,6 +24,7 @@ function category(type: string) {
     case 'timeline-entry':
     case 'event-list':
     case 'event-step':
+    case 'week-strip':
     case 'milestones':
     case 'milestone':
     case 'list-row':

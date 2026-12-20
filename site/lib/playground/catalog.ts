@@ -33,6 +33,8 @@ export type Property = {
   max?: number;
   min?: number;
   optional?: boolean;
+  // Older documents may omit a property added to an existing component.
+  legacyDefault?: boolean;
 };
 export type Layer = {
   id: string;
@@ -86,6 +88,8 @@ const column = 'M4 4h16v6H4zM4 14h16v6H4z';
 const calendar = 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5';
 const circle = 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z';
 const tone = choice('tone', 'Tone', 'brand', { brand: 'Brand', positive: 'Positive', warning: 'Warning' });
+const additions = (...properties: Property[]) => properties.map((p) => ({ ...p, legacyDefault: true }));
+const showWith = { ...link('showWith', 'Show when populated', 'field', 'Always'), legacyDefault: true };
 const layout = [
   choice('direction', 'Direction', 'column', { column: 'Column', row: 'Row' }),
   spacing('related'),
@@ -117,6 +121,8 @@ const content = [
   'big-value',
   'activity-note',
   'milestones',
+  'week-strip',
+  'date-block',
   'layout',
   'text',
   'shape',
@@ -166,12 +172,34 @@ export const components: Record<string, Component> = {
       link('parentKey', 'To screen field', 'parent-field', 'Choose a field'),
       toggle('singleMatch', 'Expect one match per value', false),
       ...viewFields,
-      choice('presentation', 'Layout', 'list', { list: 'List', compare: 'Compare' }),
-      choice('interaction', 'On row press', 'none', { none: 'None', open: 'Open', multiple: 'Select many' }),
+      choice('presentation', 'Layout', 'list', {
+        list: 'List',
+        compare: 'Compare',
+        names: 'Names in a line',
+      }),
+      choice('interaction', 'On row press', 'none', {
+        none: 'None',
+        open: 'Open',
+        multiple: 'Select many',
+        selected: 'Show selected rows',
+      }),
       destination,
       toggle('beside', 'Show detail beside list on wide screens', false),
       link('nameColumn', 'Row label', 'field', 'Row number'),
-      field('empty', 'Empty message', 'No records yet.'),
+      field('empty', 'Empty message', 'No records yet.', true),
+      ...additions(
+        field('noMatch', 'No search results', '', true),
+        link('emptyDetail', 'Empty detail from', 'parent-field', 'No detail'),
+        link('otherDetail', 'Other group detail from', 'parent-field', 'Use empty detail'),
+        field('failureTitle', 'Search error title', '', true),
+        link('failure', 'Search error from', 'parent-field', 'No error'),
+        link('limitFrom', 'Selection limit from', 'parent-field', 'Unlimited'),
+        field('instructions', 'Selection hint', '', true),
+        field('singleHint', 'Single selection hint', '', true),
+        field('countLabel', 'After result count', '', true),
+        field('hiddenLabel', 'Hidden selections label', '', true),
+        field('limitLabel', 'At limit message', '', true),
+      ),
       choice('scenario', 'Starting state', 'ready', {
         ready: 'Ready',
         loading: 'Loading',
@@ -191,6 +219,12 @@ export const components: Record<string, Component> = {
       link('searchField', 'Search in', 'field', 'All fields'),
       link('facet', 'Filter by', 'field', 'No filter'),
       field('allLabel', 'All option', 'All'),
+      ...additions(
+        toggle('segmented', 'Use segments without All', false),
+        field('firstGroup', 'First segment', '', true),
+        link('refineBy', 'Further filter by', 'field', 'No further filter'),
+        field('refineLabel', 'Filter label', 'Group'),
+      ),
       toggle('sortable', 'Show sort control', false),
     ],
   },
@@ -201,6 +235,7 @@ export const components: Record<string, Component> = {
       label('Name'),
       field('port', 'Input name', '', true),
       link('column', 'Initials from', 'field', 'Use name'),
+      ...additions(choice('diameter', 'Size', 'regular', { regular: '36', large: '40' })),
     ],
   },
   rollup: {
@@ -403,7 +438,7 @@ export const components: Record<string, Component> = {
     name: 'Screen',
     icon: box,
     fixed: true,
-    accepts: ['top-nav', ...blocks, 'button', 'nav-pill', 'quick-links', 'activity-list', 'action-stack', 'fab'],
+    accepts: ['top-nav', ...blocks, 'question', 'button', 'nav-pill', 'quick-links', 'activity-list', 'action-stack', 'fab'],
     props: [label('Screen', 'Name'), ...pageData, toggle('underStatus', 'Start below status bar', true)],
   },
   'quick-links': {
@@ -417,7 +452,8 @@ export const components: Record<string, Component> = {
     icon: circle,
     props: [
       label('Shortcut'),
-      choice('glyph', 'Icon', 'clock', activityIcons),
+      choice('glyph', 'Icon', 'clock', { ...activityIcons, download: 'Download', pendingActions: 'Pending actions' }),
+      ...[source, ...where, toggle('countRows', 'Show matching count', false)].map((p) => ({ ...p, legacyDefault: true })),
       range('count', 'Count', 0, 0, 99),
       link('column', 'Count from', 'number', 'Use count'),
       field('notice', 'Count description', '', true),
@@ -515,7 +551,7 @@ export const components: Record<string, Component> = {
     name: 'Sheet',
     icon: box,
     fixed: true,
-    accepts: ['sheet-header', ...blocks, 'button', 'binary-choice', 'sheet-actions'],
+    accepts: ['sheet-header', ...blocks, 'question', 'button', 'binary-choice', 'sheet-actions'],
     props: [
       label('Sheet', 'Name'),
       link('under', 'Screen underneath', 'under', 'No background screen'),
@@ -529,12 +565,18 @@ export const components: Record<string, Component> = {
     name: 'Full-screen modal',
     icon: box,
     fixed: true,
-    accepts: [...blocks, 'button'],
+    accepts: [...blocks, 'question', 'button'],
     props: [
       label('Modal', 'Name'),
       ...pageData,
       ...dateWindow,
       field('title', 'Title', 'Details'),
+      { ...link('subtitleColumn', 'Subtitle from', 'field', 'Use subtitle'), legacyDefault: true },
+      ...additions(
+        link('subStart', 'Append start time', 'number', 'No time range'),
+        link('subEnd', 'End time', 'number', 'Choose a field'),
+        route('closeTarget', 'On close'),
+      ),
       field('sub', 'Subtitle', '', true),
       field('badge', 'Badge', '', true),
       link('badgeColumn', 'Badge from', 'field', 'Use badge'),
@@ -546,22 +588,47 @@ export const components: Record<string, Component> = {
     props: [
       label('Details', 'Title'),
       link('column', 'Title date', 'date', 'Use title'),
+      { ...link('badgeColumn', 'Badge from', 'field', 'Use badge'), legacyDefault: true },
+      { ...link('subtitleColumn', 'Subtitle from', 'field', 'Use subtitle'), legacyDefault: true },
       field('sub', 'Subtitle', '', true),
       field('badge', 'Badge', '', true),
       choice('tone', 'Badge tone', 'default', { default: 'Default', ...badgeTone }),
+    ],
+  },
+  'date-block': {
+    name: 'Date block',
+    icon: calendar,
+    props: [label('Day', 'Name'), link('column', 'Date from', 'date', 'Choose a date')],
+  },
+  'week-strip': {
+    name: 'Week strip',
+    icon: calendar,
+    props: [
+      label('Week', 'Accessible name'),
+      link('anchorDate', 'Week containing', 'date', 'Choose a date'),
+      link('markedDate', 'Mark dates in this table', 'date', 'No marks'),
+      field('markLabel', 'Mark label', 'Scheduled'),
+      choice('highlight', 'Selected day', 'add', { add: 'Added', remove: 'Removed', none: 'No change' }),
+      field('changeLabel', 'Change label', 'Added'),
     ],
   },
   milestones: {
     name: 'Step list',
     icon: lines,
     accepts: ['milestone'],
-    props: [label('Steps', 'Accessible name'), range('completed', 'Completed steps', 0, 0, 7)],
+    props: [
+      label('Steps', 'Accessible name'),
+      { ...choice('layout', 'Layout', 'list', { list: 'List', segments: 'Segments' }), legacyDefault: true },
+      { ...link('stepColumn', 'Current step (from 1)', 'number', 'Use completed steps'), legacyDefault: true },
+      range('completed', 'Completed steps', 0, 0, 7),
+    ],
   },
   milestone: {
     name: 'Step label',
     icon: lines,
     props: [
       label('Step'),
+      showWith,
       field('status', 'Status', '', true),
       link('column', 'Read status', 'field', 'Use status'),
       toggle('clock', 'Format as clock time', false),
@@ -754,6 +821,7 @@ export const components: Record<string, Component> = {
       destination,
       link('alternateTarget', 'Flagged rows open', 'destination', 'Use same screen'),
       link('requires', 'Open only with', 'field', 'All rows'),
+      { ...toggle('hideUnavailable', 'Hide unavailable chevrons', false), legacyDefault: true },
     ],
   },
   'entry-title': { name: 'Title', icon: lines, props: [read] },
@@ -833,6 +901,8 @@ export const components: Record<string, Component> = {
     accepts: blocks,
     props: [
       label('Layout', 'Composition name'),
+      showWith,
+      { ...toggle('tinted', 'Tinted background', false), legacyDefault: true },
       toggle('reusable', 'Show in Add', false),
       ...layout,
       link('repeat', 'Repeat rows from', 'table', 'No repetition'),
@@ -845,23 +915,27 @@ export const components: Record<string, Component> = {
     icon: 'M4 5h16M4 5v3m16-3v3M12 5v14m-4 0h8',
     props: [
       label('Text', 'Text'),
+      showWith,
       field('port', 'Input name', '', true),
       link('column', 'Read from', 'field', 'Use text'),
       choice('format', 'Format', 'plain', {
         plain: 'As written',
+        hours: 'Hours',
         usd: 'Dollars',
         span: 'Time range',
         duration: 'Duration',
         clock: 'Clock time',
       }),
       link('until', 'End hour', 'number', 'Choose a number'),
-      field('fallback', 'Incomplete range', '', true),
+      field('fallback', 'Missing value', '', true),
       toggle('mutedFallback', 'De-emphasize missing value', false),
       field('prefix', 'Time prefix', '', true),
       field('suffix', 'Suffix', '', true),
       choice('style', 'Type', 'body', {
         body: 'Body',
         strong: 'Strong',
+        kicker: 'Kicker',
+        figure: 'Figure',
         small: 'Small',
         title: 'Title',
         label: 'Label',
@@ -910,6 +984,8 @@ export const components: Record<string, Component> = {
       field('port', 'Input name', '', true),
       link('column', 'Read from', 'field', 'Use label'),
       choice('tone', 'Tone', 'success', { neutral: 'Neutral', ...badgeTone }),
+      { ...field('positiveMatch', 'Success when equal to', '', true), legacyDefault: true },
+      { ...field('negativeMatch', 'Danger when equal to', '', true), legacyDefault: true },
       toggle('dot', 'Dot', false),
       choice('size', 'Size', 'sm', { sm: 'Small', md: 'Medium' }),
       toggle('follow', 'Follow action state', false),
@@ -985,6 +1061,10 @@ export const components: Record<string, Component> = {
         text: 'Text',
         number: 'Number',
       }),
+      ...additions(
+        toggle('multiline', 'Multiple lines', false),
+        link('maxChars', 'Character limit from', 'parent-field', 'No limit'),
+      ),
       link('writeField', 'Save answer to', 'form-field', 'Leave unbound'),
       field('options', 'Options separated by |', 'Yes | No'),
       source,
@@ -1083,8 +1163,14 @@ export const components: Record<string, Component> = {
     icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.5',
     props: [
       label('Your manager will review this request.', 'Message'),
+      ...additions(link('multipleFrom', 'Only for multiple selections in', 'table', 'Always')),
       link('column', 'Read from', 'field', 'Use message'),
-      choice('tone', 'Tone', 'info', { info: 'Info', success: 'Success', warning: 'Warning', danger: 'Danger' }),
+      choice('tone', 'Tone', 'info', {
+        info: 'Info',
+        success: 'Success',
+        warning: 'Warning',
+        danger: 'Danger',
+      }),
     ],
   },
   button: {
@@ -1102,7 +1188,20 @@ export const components: Record<string, Component> = {
         none: 'None',
       }),
       destination,
-      choice('navigation', 'On press', 'open', { open: 'Open', back: 'Go back' }),
+      choice('navigation', 'On press', 'open', { open: 'Open', back: 'Go back', close: 'Close page' }),
+      ...additions(
+        choice('placement', 'Position', 'auto', {
+          auto: 'Automatic',
+          footer: 'Page footer',
+          body: 'In page',
+        }),
+        choice('whenChosen', 'Show button', 'always', {
+          always: 'Always',
+          some: 'With a selection',
+          empty: 'With no available choices',
+        }),
+        field('manyLabel', 'Multiple selections label', '', true),
+      ),
       toggle('guard', 'Disable until valid', false),
       link('source', 'Write new rows to', 'table', 'Choose a destination'),
       link('writeDate', 'Day', 'date', 'Choose a date field'),
@@ -1111,7 +1210,12 @@ export const components: Record<string, Component> = {
       link('writeHours', 'Hours', 'number', 'None'),
       link('writeStatus', 'Status', 'text', 'None'),
       field('statusLabel', 'Initial status', '', true),
-      choice('variant', 'Variant', 'primary', { primary: 'Primary', ghost: 'Ghost', destructive: 'Destructive' }),
+      choice('variant', 'Variant', 'primary', {
+        primary: 'Primary',
+        ghost: 'Ghost',
+        plain: 'Text',
+        destructive: 'Destructive',
+      }),
       choice('size', 'Size', 'md', { sm: 'Small', md: 'Medium', lg: 'Large' }),
       choice('icon', 'End icon', 'none', { none: 'None', arrow: 'Arrow', check: 'Check', send: 'Send' }),
       choice('state', 'State', 'enabled', { enabled: 'Enabled', disabled: 'Disabled', loading: 'Loading' }),

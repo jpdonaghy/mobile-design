@@ -135,17 +135,46 @@ extension _Activities on _CanvasState {
     return _activity.events.lastOrNull?.state ?? states.firstOrNull;
   }
 
+  // A table-backed link represents one queue. A single match carries
+  // its actual record into the destination just like a Collection row.
+  List<_Data> _links(_Data item) {
+    final links = <_Data>[];
+    for (final n in _children(item)) {
+      if (_optional(n['source']) == null) {
+        links.add(n);
+        continue;
+      }
+      final rows = _rows(n['source']).where((row) => _included(n, row)).toList();
+      if (rows.isEmpty && _preview) continue;
+      links.add({
+        ...n,
+        'count': n['countRows'] == true ? rows.length : 0,
+        if (rows.length == 1) 'match': rows.first,
+      });
+    }
+    return links;
+  }
+
   Widget _shortcuts(BuildContext context, _Data item, _Data? record) {
-    final links = _children(item);
+    final links = _links(item);
     if (links.isEmpty) return _hint(context, 'Add a quick link');
     AuraQuickLink link(_Data n) {
-      final count = (_number(record, n['column']) ?? n['count'] as int).clamp(0, 99999).toInt();
+      final source = _optional(n['source']);
+      final fromColumn = source == null ? _number(record, n['column']) : null;
+      final count = (fromColumn ?? n['count'] as int).clamp(0, 99999).toInt();
       return AuraQuickLink(
         label: n['label'],
         icon: AuraIconName.values.byName(n['glyph']),
         count: count,
         semanticLabel: count == 0 ? null : _suffix('${n['label']}, $count', n['notice']),
-        onTap: () => _preview ? _go(n['target']) : _select(n['id']),
+        onTap: () {
+          if (!_preview) return _select(n['id']);
+          if (source != null && _node(n['target'])?['source'] == source && n['match'] == null) {
+            _notice('Open a list to choose among matching records.');
+            return;
+          }
+          _go(n['target'], row: n['match'], source: source);
+        },
       );
     }
 

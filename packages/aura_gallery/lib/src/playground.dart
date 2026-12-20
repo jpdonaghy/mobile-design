@@ -58,27 +58,59 @@ class _Canvas extends StatefulWidget {
   State<_Canvas> createState() => _CanvasState();
 }
 
+// A participant keeps their own navigation, input and decision drafts.
+// The preview's records stay shared. There is only one mounted canvas.
+class _Visit {
+  final values = <String, dynamic>{};
+  final spans = <String, (double, double)>{};
+  final forms = _FormState();
+  final records = _RecordState();
+  final activity = _Activity();
+  final history = <({String id, _Data? pick, int step})>[];
+  final picks = <String, _Data>{};
+  final decisions = <(String?, int?), _Decision>{};
+  String? base, sheet, previousSheet;
+  int step = 0;
+  bool raised = false, missed = false;
+  void dispose() {
+    records.reset();
+    activity.dispose();
+    forms.dispose();
+  }
+}
+
 class _CanvasState extends State<_Canvas> {
   void _update(VoidCallback change) => setState(change);
   final _keys = <String, GlobalKey>{};
   final _comparisonOffsets = <ScrollableState, double>{};
   late final web.MutationObserver _observer;
-  final _values = <String, dynamic>{};
+  final _visits = <String, _Visit>{};
+  _Visit _visit = _Visit();
+  Map<String, dynamic> get _values => _visit.values;
+  String? _lastRoute;
+  bool _confirmingSheet = false;
   final _note = TextEditingController();
   final _model = PlaygroundData();
-  final _activity = _Activity();
+  _Activity get _activity => _visit.activity;
   var _newest = GlobalKey();
   _Data _doc = {};
-  bool _open = false, _missed = false, _ends = false, _announce = false;
-  int _step = 0;
+  bool _open = false, _ends = false, _announce = false;
+  bool get _missed => _visit.missed;
+  set _missed(bool value) => _visit.missed = value;
+  int get _step => _visit.step;
+  set _step(int value) => _visit.step = value;
   bool get _custom => _layers.isNotEmpty && _layers.first['type'] != 'screen';
-  String? _baseId, _sheetId;
-  final _history = <({String id, _Data? pick, int step})>[];
-  final _forms = _FormState();
-  final _records = _RecordState();
-  bool _raised = false;
-  final _picks = <String, _Data>{};
-  final _decisions = <(String?, int?), _Decision>{};
+  String? get _baseId => _visit.base;
+  set _baseId(String? value) => _visit.base = value;
+  String? get _sheetId => _visit.sheet;
+  set _sheetId(String? value) => _visit.sheet = value;
+  List<({String id, _Data? pick, int step})> get _history => _visit.history;
+  _FormState get _forms => _visit.forms;
+  _RecordState get _records => _visit.records;
+  bool get _raised => _visit.raised;
+  set _raised(bool value) => _visit.raised = value;
+  Map<String, _Data> get _picks => _visit.picks;
+  Map<(String?, int?), _Decision> get _decisions => _visit.decisions;
   bool get _preview => _doc['preview'] == true;
   String? _pickedOnCanvas;
   String? get _selected => _doc['selected'] as String?;
@@ -93,7 +125,7 @@ class _CanvasState extends State<_Canvas> {
     ];
   }
 
-  final _spans = <String, (double, double)>{};
+  Map<String, (double, double)> get _spans => _visit.spans;
   String _state(_Data item) {
     if (_preview) return '';
     if (item['id'] == _selected && _doc['state'] != '') return _doc['state'] ?? '';
@@ -166,29 +198,52 @@ class _CanvasState extends State<_Canvas> {
 
   void _changed(JSArray<web.MutationRecord> _, web.MutationObserver observer) {
     if (!mounted) return;
-    if (_preview && jsonDecode(widget.host.getAttribute('data-playground')!)['preview'] != true) {
+    final incoming = jsonDecode(widget.host.getAttribute('data-playground')!) as _Data;
+    if (_preview &&
+        (incoming['preview'] != true ||
+            incoming['participant'] != _doc['participant'] ||
+            incoming['run'] != _doc['run'] ||
+            incoming['projection'] != _doc['projection'])) {
+      _confirmingSheet = false;
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
-    setState(_read);
+    setState(() => _read(incoming));
   }
 
-  void _read() {
+  void _read([_Data? incoming]) {
     final old = _doc;
     final oldSelection = _selected;
     final wasPreview = _preview;
     final oldIndex = _walk(_layers).toList().indexWhere((n) => n['id'] == oldSelection);
-    _doc = jsonDecode(widget.host.getAttribute('data-playground') ?? '{}') as _Data;
+    _doc = incoming ?? jsonDecode(widget.host.getAttribute('data-playground') ?? '{}') as _Data;
     if (_layers.isEmpty) return;
     _studioFrame(old);
     final nodes = _walk(_layers).toList();
     final ids = {for (final n in nodes) n['id']};
     _keys.removeWhere((id, _) => !ids.contains(id));
-    if (!_preview || !wasPreview || old['focus'] != _doc['focus']) {
+    final reset = !_preview || !wasPreview || old['focus'] != _doc['focus'] || old['run'] != _doc['run'];
+    final switching = !reset && old['participant'] != _doc['participant'];
+    if (reset) {
+      _lastRoute = null;
+      for (final prior in _visits.values) {
+        prior.dispose();
+      }
+      _visits.clear();
+      _records.reset();
+      _model.reset();
+    } else if (switching) {
+      _records.cancelAction();
+      _records.toast?.dismiss();
+      _visits[old['participant']] = _visit;
+      final prior = _visits.remove(_doc['participant']);
+      _visit = prior ?? _Visit();
+      _lastRoute = null;
+      if (prior != null) return;
+    }
+    if (reset || switching) {
       _spans.clear();
       _open = _doc['page'] == 1;
       _step = _doc['step'] ?? 0;
-      _records.reset();
-      _model.reset();
       _activity.reset();
       _forms.reset(nodes, _preview, _selected);
       if (_custom) {
@@ -199,6 +254,7 @@ class _CanvasState extends State<_Canvas> {
         _missed = false;
         final page = _layers[_doc['page']];
         _raised = page['type'] == 'sheet';
+        _visit.previousSheet = null;
         _sheetId = _raised ? page['id'] : null;
         _baseId = _raised ? page['under'] : page['id'];
         _history.clear();
@@ -319,9 +375,10 @@ class _CanvasState extends State<_Canvas> {
   @override
   void dispose() {
     widget.host.removeEventListener('aura:probe', _probe);
-    _activity.dispose();
-    _records.reset();
-    _forms.dispose();
+    _visit.dispose();
+    for (final prior in _visits.values) {
+      prior.dispose();
+    }
     _observer.disconnect();
     _note.dispose();
     super.dispose();

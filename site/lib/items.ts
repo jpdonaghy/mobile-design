@@ -7,6 +7,7 @@
  * than one: a component with a glass form is in Components and in Glass.
  */
 import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/rank.ts';
+import { galleryDesigns } from '../../tools/design-store.mjs';
 import { designs } from '../../features/index.ts';
 import { featureHref, features } from './features.ts';
 import { href } from './paths.ts';
@@ -131,9 +132,9 @@ const featureItems: SearchItem[] = features.map((f) => ({
 }));
 
 // The feature designs: a flow worked out under a feature, on its own page under the feature's.
-const designItems: SearchItem[] = designs.map((d) => ({
+const designItems: SearchItem[] = galleryDesigns(designs).map((d) => ({
   name: d.name,
-  href: href(`features/${d.feature}/${d.id}`),
+  href: d.editable ? href('playground') + '?feature=' + d.feature + '&design=' + d.id : href(`features/${d.feature}/${d.id}`),
   group: 'Features',
   summary: d.summary,
   terms: `${d.name} ${d.summary} ${d.feature} design flow`.toLowerCase(),

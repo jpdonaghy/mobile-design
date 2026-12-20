@@ -174,9 +174,14 @@ export function showFlow(
         if (active && event.target === node) connect(active, page.id);
       };
       column.append(node);
-      const parts = entries([page]).filter((e) => ['step', 'list-pane', 'detail-pane'].includes(e.item.type));
+      const parts = entries([page]).filter(
+        (e) => e.item.operation || ['step', 'list-pane', 'detail-pane'].includes(e.item.type),
+      );
       for (const { item } of parts) {
-        const step = element('button', item.label || components[item.type]!.name);
+        const step = element(
+          'button',
+          item.operation ? item.label + ' · ' + item.operation : item.label || components[item.type]!.name,
+        );
         step.dataset.flowStep = item.id;
         step.onclick = () => (active ? cards.get(page.id)!.click() : open(item.id));
         step.title = step.textContent!;

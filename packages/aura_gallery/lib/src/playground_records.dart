@@ -2,9 +2,12 @@ part of 'playground.dart';
 
 // Filters are per view. Selection is shared by actions on the same table.
 // All transient state, including in-flight operations, ends with Preview.
+typedef _Scope = ({List<String> groups, String group, List<String> options, String option});
+
 class _Query {
   final text = TextEditingController();
   String filter = '';
+  String refinement = '';
   bool reverse = false;
   bool recovered = false;
   Timer? loading;
@@ -72,9 +75,39 @@ extension _Collections on _CanvasState {
     );
   }
 
-  Widget _filters(BuildContext context, _Data n, _Query q, List<_Data> rows, _Data collection) {
+  // A segmented facet describes the scopes a search can use, including
+  // scopes that currently have zero results.
+  _Scope _scope(_Data? controls, _Query q, _Data list) {
+    if (controls?['segmented'] != true || _optional(controls?['facet']) == null) {
+      return (groups: const <String>[], group: q.filter, options: const <String>[], option: '');
+    }
+    final rows = _rows(list['source']);
+    final field = controls!['facet'];
+    final groups = {
+      for (final r in rows)
+        if (_cell(r, field).isNotEmpty) _cell(r, field),
+    }.toList();
+    final first = _optional(controls['firstGroup']);
+    if (first != null && groups.remove(first)) groups.insert(0, first);
+    final group = groups.contains(q.filter) ? q.filter : groups.firstOrNull ?? '';
+    final more = controls['refineBy'];
+    final options = {
+      for (final r in rows)
+        if (_cell(r, field) == group && _cell(r, more).isNotEmpty) _cell(r, more),
+    }.toList();
+    return (
+      groups: groups,
+      group: group,
+      options: options,
+      option: options.contains(q.refinement) ? q.refinement : options.firstOrNull ?? '',
+    );
+  }
+
+  Widget _filters(BuildContext context, _Data n, _Query q, List<_Data> rows, _Data collection, _Scope scope) {
     final s = context.aura.spacing;
     final facet = n['facet'];
+    final segmented = n['segmented'] == true && facet != '';
+    final id = n['id'];
     final values = {
       for (final r in rows)
         if (_cell(r, facet).isNotEmpty) _cell(r, facet),
@@ -83,7 +116,14 @@ extension _Collections on _CanvasState {
     void refresh(VoidCallback change) => _update(() {
       change();
       _records.failed = null;
-      _records.selected.remove(collection['source']);
+      // Preserve a selection that is reviewed across searches on a later screen.
+      if (!_walk(_layers).any((n) => n['interaction'] == 'selected' && n['source'] == collection['source'])) {
+        _records.selected.remove(collection['source']);
+      }
+    });
+    void choose(String value) => refresh(() {
+      q.filter = value;
+      q.refinement = '';
     });
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -98,7 +138,45 @@ extension _Collections on _CanvasState {
             clearSemanticLabel: 'Clear search',
             onChanged: (_) => refresh(() {}),
           ),
-        if (n['sortable'] == true || facet != '')
+        if (segmented && scope.groups.length >= 2 && scope.groups.length <= 3)
+          AuraSegmentedControl(
+            semanticLabel: n['label'],
+            segments: [
+              for (final group in scope.groups) AuraSegmentedControlSegment(id: group, label: group),
+            ],
+            value: scope.group,
+            onChange: choose,
+          ),
+        if (segmented && scope.options.isNotEmpty)
+          AuraField(
+            label: n['refineLabel'],
+            collapseEmptyFoot: true,
+            child: AuraSelectField<String>(
+              placeholder: n['refineLabel'],
+              expanded: _values['choosing'] == id,
+              loadingLabel: 'Loading',
+              selectedOption: AuraSelectOption(value: scope.option, label: scope.option),
+              onPressed: () async {
+                if (!_preview || _values['choosing'] != null) return;
+                _update(() => _values['choosing'] = id);
+                final value = await showAuraSelect<String>(
+                  context,
+                  title: n['refineLabel'],
+                  barrierLabel: 'Close list',
+                  closeSemanticLabel: 'Close',
+                  options: [
+                    for (final option in scope.options) AuraSelectOption(value: option, label: option),
+                  ],
+                  commitMode: AuraSelectCommitMode.immediate,
+                  initialValue: scope.option,
+                );
+                if (!mounted || !_preview || _values['choosing'] != id) return;
+                _update(() => _values.remove('choosing'));
+                if (value != null) refresh(() => q.refinement = value);
+              },
+            ),
+          ),
+        if (n['sortable'] == true || (facet != '' && (!segmented || scope.groups.length > 3)))
           Wrap(
             spacing: s.s2,
             runSpacing: s.s1,
@@ -109,12 +187,12 @@ extension _Collections on _CanvasState {
                   active: q.reverse,
                   onTap: () => refresh(() => q.reverse = !q.reverse),
                 ),
-              if (facet != '')
-                for (final value in ['', ...values])
+              if (facet != '' && (!segmented || scope.groups.length > 3))
+                for (final value in segmented ? scope.groups : ['', ...values])
                   AuraChip(
                     label: value.isEmpty ? n['allLabel'] : value,
-                    active: q.filter == value,
-                    onTap: () => refresh(() => q.filter = value),
+                    active: scope.group == value,
+                    onTap: () => choose(value),
                   ),
             ],
           ),
@@ -122,7 +200,7 @@ extension _Collections on _CanvasState {
     );
   }
 
-  List<_Data> _project(_Data n, _Data? filters, _Query q, List<_Data> input) {
+  List<_Data> _project(_Data n, _Data? filters, _Query q, List<_Data> input, _Scope scope) {
     final text = filters?['searchable'] == true ? q.text.text.trim().toLowerCase() : '';
     final search = filters?['searchField'];
     final facet = filters?['facet'];
@@ -132,7 +210,8 @@ extension _Collections on _CanvasState {
     final fields = (table?['fields'] as List?)?.cast<_Data>() ?? [];
     final numeric = fields.any((f) => f['id'] == by && f['type'] == 'number');
     final result = input.where((r) {
-      if (q.filter.isNotEmpty && _cell(r, facet) != q.filter) return false;
+      if (scope.group.isNotEmpty && _cell(r, facet) != scope.group) return false;
+      if (scope.option.isNotEmpty && _cell(r, filters?['refineBy']) != scope.option) return false;
       if (text.isEmpty) return true;
       return fields.any(
         (f) => (search == '' || search == f['id']) && _cell(r, f['id']).toLowerCase().contains(text),
@@ -156,6 +235,102 @@ extension _Collections on _CanvasState {
       });
     }
     return result;
+  }
+
+  _Data? _choiceList(_Data? page) {
+    if (page == null) return null;
+    return _children(page)
+        .where((n) => n['type'] == 'collection' && n['interaction'] == 'multiple')
+        .singleOrNull;
+  }
+
+  List<String> _names(_Data list, Iterable<int> indices) {
+    final rows = {for (final r in _rows(list['source'])) r['index']: r};
+    return [for (final index in indices) _cell(rows[index], list['nameColumn'])];
+  }
+
+  String _shortNames(List<String> names) {
+    if (names.length == 1) return names.first;
+    final first = names.map((v) => v.split(' ').first).toList();
+    if (first.length == 2) return first.join(' and ');
+    return '${first[0]}, ${first[1]} and ${first.length - 2} more';
+  }
+
+  String _buttonTitle(_Data item, String title) {
+    if (item['whenChosen'] != 'some') return title;
+    final list = _choiceList(_node(_baseId));
+    if (list == null) return title;
+    final indices = _records.selected[list['source']] ?? const <int>{};
+    final names = _names(list, indices);
+    final label = names.length > 1 ? _optional(item['manyLabel']) ?? title : title;
+    return label
+        .replaceAll('{first}', names.firstOrNull?.split(' ').first ?? '…')
+        .replaceAll('{count}', names.length.toString());
+  }
+
+  bool _showButton(_Data page, _Data n, _Data? parent) {
+    if (!_preview || n['type'] != 'button' || !['some', 'empty'].contains(n['whenChosen'])) return true;
+    final list = _choiceList(page);
+    if (list == null) return false;
+    final any = _records.selected[list['source']]?.isNotEmpty == true;
+    if (n['whenChosen'] == 'some') return any;
+    if (any || _cell(parent, list['failure']).isNotEmpty) return false;
+    final q = _records.queries.putIfAbsent(list['id'], _Query.new);
+    final filters = _children(list).where((c) => c['type'] == 'filters').firstOrNull;
+    return q.text.text.trim().isEmpty &&
+        (list['scenario'] == 'empty' ||
+            _project(
+              list,
+              filters,
+              q,
+              _matchingRows(list, parent).toList(),
+              _scope(filters, q, list),
+            ).isEmpty);
+  }
+
+  // A review reached from a multi-select list requires a real selection.
+  bool _needsSelection(_Data item) {
+    if (!_preview) return false;
+    final selected = item['selection'];
+    if (selected != null) return _records.selected[selected]?.isNotEmpty != true;
+    if (item['target'] == '' || item['navigation'] == 'back') return false;
+    final next = _node(item['target']);
+    if (next == null) return false;
+    return _children(next)
+        .any((n) => n['interaction'] == 'selected' && _records.selected[n['source']]?.isNotEmpty != true);
+  }
+
+  Iterable<_Data> _matchingRows(_Data n, _Data? parent) => _rows(n['source']).where(
+    (r) =>
+        _included(n, r) &&
+        (n['relation'] == '' ||
+            (_cell(parent, n['parentKey']).isNotEmpty &&
+                _cell(parent, n['parentKey']) == _cell(r, n['relation']))),
+  );
+
+  // Remove optional content before its parent lays out the gaps. A blank
+  // list with a filter, a diagnostic, or a recovery action still has UI.
+  bool _hasContent(_Data n, _Data? parent) {
+    if (!_preview) return true;
+    if (_optional(n['showWith']) != null && _cell(parent, n['showWith']).trim().isEmpty) return false;
+    if (n['type'] == 'alert' &&
+        _optional(n['multipleFrom']) != null &&
+        (_records.selected[n['multipleFrom']]?.length ?? 0) < 2) {
+      return false;
+    }
+    if (n['type'] == 'quick-links') return _links(n).isNotEmpty;
+    if (n['type'] != 'collection' ||
+        n['empty'] != '' ||
+        n['singleMatch'] == true ||
+        _children(n).any((c) => c['type'] == 'filters')) {
+      return true;
+    }
+    final scenario = _records.queries[n['id']]?.recovered == true ? 'ready' : n['scenario'];
+    if (scenario != 'ready') return scenario != 'empty';
+    return _matchingRows(n, parent).any(
+      (row) =>
+          n['interaction'] != 'selected' || _records.selected[n['source']]?.contains(row['index']) == true,
+    );
   }
 
   Widget _collection(BuildContext context, _Data n, _Data? parent) {
@@ -192,15 +367,7 @@ extension _Collections on _CanvasState {
     }
     final filters = _children(n).where((c) => c['type'] == 'filters').firstOrNull;
     final body = _children(n).where((c) => c != filters).toList();
-    final base = _rows(source)
-        .where(
-          (r) =>
-              _included(n, r) &&
-              (n['relation'] == '' ||
-                  (_cell(parent, n['parentKey']).isNotEmpty &&
-                      _cell(parent, n['parentKey']) == _cell(r, n['relation']))),
-        )
-        .toList();
+    final base = _matchingRows(n, parent).toList();
     if (scenario != 'empty' &&
         n['singleMatch'] == true &&
         n['relation'] != '' &&
@@ -211,9 +378,40 @@ extension _Collections on _CanvasState {
         tone: AuraBannerTone.warning,
       );
     }
-    final rows = scenario == 'empty' ? <_Data>[] : _project(n, filters, q, base);
+    final scope = _scope(filters, q, n);
+    final rows = scenario == 'empty' ? <_Data>[] : _project(n, filters, q, base, scope);
     final checked = _records.selected.putIfAbsent(source, () => <int>{});
+    if (_preview && n['interaction'] == 'selected') {
+      rows.removeWhere((row) => !checked.contains(row['index']));
+    }
+    if (n['presentation'] == 'names') {
+      final indices = rows.map((r) => r['index'] as int).toSet();
+      final names = _names(n, _preview ? checked.where(indices.contains) : indices.take(2));
+      if (names.isEmpty) return const SizedBox.shrink();
+      return AuraDefinitionRow(
+        term: n['label'],
+        value: names.length <= 2 ? names.join(' and ') : '${names.first} and ${names.length - 1} others',
+        last: true,
+        contained: true,
+      );
+    }
+    if (rows.isEmpty && filters == null && n['empty'] == '') return const SizedBox.shrink();
     final multiple = n['interaction'] == 'multiple';
+    final limit = int.tryParse(_cell(parent, n['limitFrom']));
+    final full = multiple && limit != null && limit > 0 && checked.length >= limit;
+    final failure = _cell(parent, n['failure']);
+    final searched = q.text.text.trim().isNotEmpty || (filters?['segmented'] != true && q.filter.isNotEmpty);
+    final hidden = multiple && _optional(n['hiddenLabel']) != null
+        ? checked.difference(rows.map((r) => r['index'] as int).toSet())
+        : const <int>{};
+    final other = scope.groups.isNotEmpty && scope.group != scope.groups.first;
+    final detail = _cell(
+      parent,
+      other && _optional(n['otherDetail']) != null ? n['otherDetail'] : n['emptyDetail'],
+    );
+    final hint = limit == 1
+        ? _optional(n['singleHint']) ?? _optional(n['instructions'])
+        : _optional(n['instructions']);
     final open = n['interaction'] == 'open' && n['target'] != '';
     final compare = n['presentation'] == 'compare';
     final template = {...n, 'children': body};
@@ -228,12 +426,13 @@ extension _Collections on _CanvasState {
       final content = _arrange(context, template, current, contained: true);
       if (!multiple && !open) return content;
       final name = _optional(_cell(record, n['nameColumn'])) ?? 'Row ${index + 1}';
-      return Semantics(
+      final disabled = full && !selected;
+      final result = Semantics(
         checked: multiple ? selected : null,
         selected: activeDetail == null ? null : activeDetail == index,
         child: AuraPressable(
           semanticLabel: name,
-          onTap: !_preview || _records.busy != null
+          onTap: disabled || !_preview || _records.busy != null
               ? null
               : () {
                   if (multiple) {
@@ -268,6 +467,7 @@ extension _Collections on _CanvasState {
           ),
         ),
       );
+      return disabled ? Opacity(opacity: .45, child: result) : result;
     }
 
     final gap = _gap(s, n['gap']);
@@ -275,19 +475,49 @@ extension _Collections on _CanvasState {
       if (filters != null)
         _handle(
           filters,
-          AbsorbPointer(absorbing: _records.busy != null, child: _filters(context, filters, q, base, n)),
+          AbsorbPointer(
+            absorbing: _records.busy != null,
+            child: _filters(context, filters, q, base, n, scope),
+          ),
         ),
-      if (rows.isEmpty)
+      if (failure.isNotEmpty)
+        AuraInlineAlert(
+          message: [if (_optional(n['failureTitle']) != null) n['failureTitle'], failure].join('\n'),
+          tone: AuraBannerTone.danger,
+        )
+      else if (rows.isEmpty)
         Padding(
           padding: EdgeInsets.symmetric(vertical: s.grouped),
+          child: Column(
+            children: [
+              Text(
+                searched ? _optional(n['noMatch']) ?? 'No matches. Change the search or filter.' : n['empty'],
+                textAlign: TextAlign.center,
+                style: a.typography.body(color: a.colors.ink.secondary),
+              ),
+              if (!searched && detail.isNotEmpty)
+                Text(
+                  detail,
+                  textAlign: TextAlign.center,
+                  style: a.typography.note(color: a.colors.ink.secondary),
+                ),
+            ],
+          ),
+        )
+      else if (hint != null)
+        Text(hint, style: a.typography.bodySmall(color: a.colors.ink.secondary)),
+      if (hidden.isNotEmpty)
+        AuraInlineAlert(message: '${n['hiddenLabel']}: ${_shortNames(_names(n, hidden))}.'),
+      if (rows.isNotEmpty && failure.isEmpty && _optional(n['countLabel']) != null)
+        Padding(
+          padding: EdgeInsets.only(top: s.related),
           child: Text(
-            q.filter.isNotEmpty || q.text.text.trim().isNotEmpty
-                ? 'No matches. Change the search or filter.'
-                : n['empty'],
-            style: a.typography.body(color: a.colors.ink.secondary),
+            '${rows.length} ${n['countLabel']}',
+            style: a.typography.label(color: a.colors.ink.primary),
           ),
         ),
     ];
+    if (failure.isNotEmpty) rows.clear();
     if (compare && rows.isNotEmpty) {
       children.add(
         LayoutBuilder(
@@ -328,6 +558,9 @@ extension _Collections on _CanvasState {
         }
         children.add(KeyedSubtree(key: ValueKey(record['index']), child: row(record)));
       }
+    }
+    if (full && _optional(n['limitLabel']) != null) {
+      children.add(AuraInlineAlert(message: '${n['limitLabel']}: $limit.'));
     }
     return Column(
       mainAxisSize: MainAxisSize.min,

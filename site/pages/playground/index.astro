@@ -16,6 +16,7 @@ import { href } from '../../lib/paths.ts';
 import '../../styles/devices.css';
 import '../../styles/playground.css';
 import '../../styles/playground-tools.css';
+import '../../styles/playground-library.css';
 import '../../styles/gallery-select.css';
 
 const aliases: Record<string, string> = {
@@ -172,11 +173,17 @@ const design = initial();
 
     <aside class="pg-panel pg-left glass glass--panel" aria-label="Screen layers">
       <div class="pg-project">
+        <button data-open-library class="pg-icon" aria-label="Feature designs" aria-haspopup="dialog" data-hint>
+          <Fragment set:html={icon('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18')}/>
+        </button>
+        <button data-file-title hidden aria-haspopup="dialog"></button>
         <select data-study aria-label="Example">{Object.entries({'time-off':timeOff,schedule,timecard,clock}).map(([key,feature])=>
           <option value={key} data-screens={JSON.stringify(feature.screens)}>{feature.name}</option>)}<option value="pay" data-screens="[]">Pay</option><optgroup label="Exercises">{Object.entries(exercises).map(([id,study])=><option value={id} data-screens="[]">{study.label}</option>)}</optgroup></select>
-        <select data-new-page hidden aria-label="Add screen" title="Add screen"><option value="">＋ Screen</option><option value="board">Screen</option><option value="sheet">Sheet</option><option value="full-page">Full-screen modal</option><option value="modal">Multi-step form</option><option value="record-form">Record form</option></select>
+        <select data-new-page hidden aria-label="Add screen" title="Add screen"><option value="">＋ Screen</option><option value="split" hidden>Split layout</option><option value="board">Screen</option><option value="sheet">Sheet</option><option value="full-page">Full-screen modal</option><option value="modal">Multi-step form</option><option value="record-form">Record form</option></select>
       </div>
       <button data-layout-switch hidden class="pg-quiet">Edit split layout</button>
+      <input type="search" data-screen-search aria-label="Filter screens" placeholder="Find a screen" hidden/>
+      <span data-screen-empty hidden>No matching screens</span>
       <aura-segments class="pg-screens pg-choice" data-screens-nav hidden role="group" aria-label="Screens"></aura-segments>
       <aura-segments role="group" aria-label="Time off screen"  class="pg-choice pg-pages">
          {timeOff.screens.map(({label, scene}, i) =>
@@ -185,7 +192,7 @@ const design = initial();
       <header>
         <h2><Fragment set:html={icon(art.layers)}/><span data-left-title>Layers</span></h2>
         <button class="pg-data" data-do="flow" aria-label="Feature flow" aria-haspopup="dialog" data-hint><Fragment set:html={icon(art.flow)}/><span>Flow</span></button>
-        <button class="pg-data" data-do="data" aria-label="Data" title="Data"><Fragment set:html={icon(art.data)}/><span>Data</span><span data-count></span></button>
+        <button class="pg-data" data-do="data" title="Data"><Fragment set:html={icon(art.data)}/><span>Data</span><span data-count></span></button>
         <button class="pg-icon" data-do="library"  aria-label="Add component" aria-expanded="false" data-hint>
           <Fragment set:html={icon(art.add)}/>
         </button>
@@ -277,7 +284,7 @@ const design = initial();
     <aside class="pg-panel pg-right glass glass--panel" aria-label="Inspector">
       <header>
         <h2><Fragment set:html={icon(art.settings)}/>Inspector</h2>
-        <button class="pg-data" data-do="studio" aria-label="State studio" aria-expanded="false" data-hint><Fragment set:html={icon(art.states)}/><span>States</span></button>
+        <button class="pg-data" data-do="studio" aria-label="States" aria-expanded="false" data-hint><Fragment set:html={icon(art.states)}/><span>States</span></button>
         <button class="pg-checks" data-do="checks" aria-haspopup="dialog"><Fragment set:html={icon(art.check)}/><span>Checks</span></button>
         <button class="pg-icon" data-do="revert" data-hint aria-label="Reset component"><Fragment set:html={icon(art.reset)}/></button>
       </header>
@@ -304,7 +311,7 @@ const design = initial();
           <div data-state-list></div>
         </div>
         <footer>
-          <p>Design only · Saved until reload</p>
+          <p>Save design to keep scenarios</p>
           <form data-name-scenario>
             <input maxlength="48" aria-label="Scenario name" placeholder="Name this scenario" autocomplete="off" />
             <button class="pg-quiet" disabled>Save</button>
@@ -317,6 +324,8 @@ const design = initial();
           <h3 data-type>Layout</h3>
           <button data-do="inside" hidden><Fragment set:html={icon(art.add)}/><span>Add inside</span></button>
         </div>
+        <button data-domain hidden aria-haspopup="dialog"><Fragment set:html={icon(art.connect)}/>Domain<span data-domain-label></span><Fragment set:html={icon('m9 5 7 7-7 7')}/></button>
+        <label class="pg-compare" hidden>Duo layout<select data-duo-target></select></label>
         <label class="pg-compare" hidden>Compare with<select data-compare></select></label>
         {Object.entries(guides).map(([type, guide]) =>
           <div data-guide={type} hidden>
@@ -375,6 +384,58 @@ const design = initial();
           <button class="pg-icon" data-do={a} aria-label={name} data-hint><Fragment set:html={icon(art[a])}/></button>)}
       </footer>
     </aside>
+    <aside data-simulation hidden class="glass glass--panel" aria-label="Scenario">
+      <button data-sim-details>Review conditions <Fragment set:html={icon(art.settings)}/></button>
+      <aura-segments class="pg-choice pg-availability" role="group" aria-label="Service capabilities">
+        <button data-availability="design" aria-pressed="true">As designed</button>
+        <button data-availability="today" aria-pressed="false">Buildable today</button>
+      </aura-segments>
+      <div data-people hidden>
+        <span>Viewing as</span>
+        <aura-segments data-participants class="pg-choice pg-availability" role="group" aria-label="Viewing as"></aura-segments>
+      </div>
+      <p data-sim-status role="status"></p>
+      <div data-sim-events hidden role="group" aria-label="Simulate a decision"></div>
+      <button data-restart-sim>Restart request</button>
+    </aside>
+    <dialog data-domain-dialog class="pg-review pg-domain" aria-labelledby="pg-domain-title">
+      <header>
+        <h2 id="pg-domain-title"><Fragment set:html={icon(art.connect)}/><span data-domain-heading></span></h2>
+        <button data-domain-close aria-label="Close domain"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <p data-domain-desc></p>
+      <aura-segments class="pg-choice pg-availability" role="group" aria-label="Service capabilities">
+        <button data-availability="design" aria-pressed="true">As designed</button>
+        <button data-availability="today" aria-pressed="false">Buildable today</button>
+      </aura-segments>
+      <div data-domain-options></div>
+      <div data-domain-binding>
+        <label>Binding<select data-domain-columns></select></label>
+        <label>Source<select data-domain-sources></select></label>
+        <button data-domain-connect>Connect</button>
+      </div>
+      <div data-domain-body></div>
+    </dialog>
+    <dialog class="pg-review pg-files" data-library-dialog aria-labelledby="pg-files-title">
+      <header>
+        <h2 id="pg-files-title">Feature designs</h2>
+        <button data-close-library aria-label="Close designs"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <p data-file-note role="status"></p>
+      <div class="pg-files-body">
+        <div class="pg-file-controls">
+          <select aria-label="Feature" data-feature-picker></select>
+          <button data-new-design><Fragment set:html={icon(art.add)}/>Blank design</button>
+        </div>
+        <div data-design-list></div>
+        <label>Design name<input type="text" data-design-name maxlength="80" autocomplete="off"/></label>
+      </div>
+      <footer>
+        <button data-return-examples>Examples</button>
+        <button data-copy-design>Save as new</button>
+        <button data-write-design>Save</button>
+      </footer>
+    </dialog>
     <dialog class="pg-review pg-inputs" data-input-dialog aria-labelledby="pg-input-title" aria-describedby="pg-input-help">
       <header>
         <h2 id="pg-input-title"><Fragment set:html={icon(art.inputs)}/><span></span></h2>
@@ -384,6 +445,12 @@ const design = initial();
       <template data-restore-input><button type="button" class="pg-restore-input"><Fragment set:html={icon(art.reset)}/></button></template>
       <div class="pg-input-list" data-input-list></div>
       <footer><small role="status"></small><button data-close-inputs>Cancel</button><button data-save-inputs>Apply inputs</button></footer>
+    </dialog>
+    <dialog class="pg-review" data-repair-scenario aria-labelledby="pg-repair-title">
+      <header><h2 id="pg-repair-title">Reconnect scenario</h2></header>
+      <p></p>
+      <select aria-label="Scenario destination"></select>
+      <footer><small role="status"></small><button data-cancel-review>Cancel</button><button data-apply-review>Reconnect</button></footer>
     </dialog>
     <dialog class="pg-review" data-review aria-labelledby="pg-review-title" aria-describedby="pg-review-help">
       <header>

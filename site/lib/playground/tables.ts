@@ -1,3 +1,4 @@
+import { type Domain, availableSources, mapSource } from './provenance.ts';
 import { components } from './catalog.ts';
 import { protectsRule, type Cell } from './checks.ts';
 import {
@@ -72,8 +73,11 @@ export function editTables(
   id: () => string,
   apply: (next: Design) => void,
   cell?: Cell,
+  domain?: Domain,
+  persistent = false,
 ) {
   const tables = structuredClone(design.tables);
+  const rowIds = new Map(tables.flatMap((t) => t.rows.map((row, i) => [row, t.rowIds?.[i]] as const)));
   // Hold the dialog steady while typing, adding rows and changing tables.
   dialog.style.setProperty('--rows', String(Math.max(0, ...tables.map((t) => t.rows.length))));
   let resize: ResizeObserver | undefined;
@@ -121,8 +125,12 @@ export function editTables(
         if (row) selectedRows.set(layer.id, row);
         const critical = protectsRule(layer, key);
         const valid = () =>
-          bindingOptions(entry, binding, { ...design, tables }, key).some((option) => option.id === layer[key]);
-        return [{ table, row, field: layer[key], binding, usage: name + ' · ' + label, name, critical, valid }];
+          bindingOptions(entry, binding, { ...design, tables }, key).some(
+            (option) => option.id === layer[key],
+          );
+        return [
+          { table, row, field: layer[key], binding, usage: name + ' · ' + label, name, critical, valid },
+        ];
       });
     });
   let impact = '';
@@ -131,7 +139,7 @@ export function editTables(
     const message = conflict || issue(tables, money);
     save.disabled = !!message;
     notice.textContent =
-      message || impact || 'Changes stay in this tab. Undo restores the previous tables and bindings.';
+      message || impact || 'Save your design to keep these edits. Undo restores the previous tables and bindings.';
     notice.toggleAttribute('data-invalid', !!message);
   }
   function changeTable(table: Table | undefined) {
@@ -150,6 +158,7 @@ export function editTables(
     for (const t of tables) {
       const b = control(t.name, () => changeTable(t));
       const count = element('small', String(t.rows.length));
+      b.removeAttribute('aria-label');
       b.append(count);
       b.dataset.table = t.id;
       b.ariaPressed = String(t === current);
@@ -262,7 +271,7 @@ export function editTables(
     const explain = (f: Field) => {
       const links = references.filter((r) => r.table === t.id && r.field === f.id);
       info.replaceChildren(
-        element('strong', f.name),
+        element('strong', f.fact ? f.name + ' · ' + f.fact : f.name),
         document.createTextNode(
           links.length ? ' → ' + links.map((r) => r.usage).join('   /   ') : ' · No bindings yet',
         ),
@@ -311,6 +320,22 @@ export function editTables(
       );
       del.className = 'pg-field-remove';
       th.append(name, del, type);
+      if (domain) {
+        const source = element('select');
+        source.ariaLabel = 'Domain source for ' + f.name;
+        const available = availableSources(domain, f);
+        source.replaceChildren(new Option('Sample only', ''), ...available.map((id) => new Option(id, id)));
+        if (f.fact && !available.includes(f.fact)) source.add(new Option(f.fact + ' · review', f.fact));
+        source.value = f.fact ?? '';
+        source.dataset.columnSource = f.id;
+        source.onfocus = () => explain(f);
+        source.onchange = () => {
+          mapSource(domain, f, source.value);
+          explain(f);
+          validate();
+        };
+        th.append(source);
+      }
       header.append(th);
     });
     header.append(element('th'));
@@ -416,6 +441,8 @@ export function editTables(
   }
   save.onclick = () => {
     if (conflict || issue(tables, money)) return;
+    for (const t of tables)
+      if (persistent || t.rowIds) t.rowIds = t.rows.map((row) => rowIds.get(row) ?? crypto.randomUUID());
     const next = { ...structuredClone(design), tables };
     for (const layout of layouts(next)) {
       for (const { item } of entries(layout.layers)) {
@@ -424,7 +451,8 @@ export function editTables(
         const index = tables.find((t) => t.id === item.source)?.rows.indexOf(current) ?? -1;
         item.record = index < 0 ? '' : String(index + 1);
       }
-      reconcile({ ...layout, tables });
+      const original = layouts(design).find((d) => d.layers[0]?.id === layout.layers[0]?.id);
+      reconcile({ ...layout, tables }, original && { ...original, tables: design.tables });
     }
     if (JSON.stringify(tables) !== JSON.stringify(design.tables)) apply(next);
     dialog.close();

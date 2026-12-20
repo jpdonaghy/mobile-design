@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
+import playgroundLibrary from './tools/design-store.mjs';
 import devEndpoints from './tools/dev-endpoints.mjs';
 import qualityWatch from './tools/quality-watch.mjs';
 import { hastSpecs, mdastSpecs } from './site/lib/spec-markdown.mjs';
@@ -24,7 +25,7 @@ export default defineConfig({
   server: { port: 4321 },
   // Keep generated builds, including the dashboard's isolated preview, out of the watcher.
   vite: { server: { watch: { ignored: [
-    '**/.quality/**', '**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**',
+    '**/features/*/*/design.json*', '**/.quality/**', '**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**',
   ] } } },
-  integrations: [devEndpoints(), qualityWatch()],
+  integrations: [playgroundLibrary(), devEndpoints(), qualityWatch()],
 });

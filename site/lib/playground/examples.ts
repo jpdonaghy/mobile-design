@@ -5,7 +5,7 @@ import { payExample } from './pay.ts';
 import { layer as part, type Layer } from './catalog.ts';
 import { empty, initial, type Design, type Table, type Field } from './model.ts';
 
-export type Study = 'time-off' | 'schedule' | 'timecard' | 'clock' | 'pay' | keyof typeof exercises;
+export type Study = 'document' | 'time-off' | 'schedule' | 'timecard' | 'clock' | 'pay' | keyof typeof exercises;
 export const blank = (study: Study): Design =>
   study === 'time-off'
     ? empty()

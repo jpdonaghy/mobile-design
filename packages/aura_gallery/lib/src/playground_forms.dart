@@ -100,7 +100,15 @@ class _FormState {
 
   void set(_Data page, String id, String value) {
     _draft[id] = value;
-    _refresh(page);
+    if (page['type'] == 'modal') _refresh(page);
+  }
+
+  void discardFields(_Data page) {
+    for (final q in _children(page).where((n) => n['type'] == 'question')) {
+      final id = q['id'] as String;
+      _draft.remove(id);
+      _controllers.remove(id)?.dispose();
+    }
   }
 
   void finish(_Data page, {bool apply = false}) {
@@ -219,7 +227,9 @@ extension _Forms on _CanvasState {
     }
   }
 
-  Widget _question(BuildContext context, _Data q) {
+  Widget _question(BuildContext context, _Data q, _Data? record) {
+    final multiline = q['kind'] == 'text' && q['multiline'] == true;
+    final max = q['kind'] == 'text' ? int.tryParse(_cell(record, q['maxChars'])) : null;
     final id = q['id'] as String;
     final value = _forms.read(id);
     final kind = q['kind'];
@@ -298,6 +308,8 @@ extension _Forms on _CanvasState {
       ),
       _ => AuraTextInput(
         controller: _forms.control(id),
+        maxLines: multiline ? 4 : 1,
+        maxLength: max != null && max > 0 ? max : null,
         enabled: enabled,
         contentType: number ? AuraTextInputContentType.amount : AuraTextInputContentType.prose,
         signed: number && (_number(q, 'minimum') ?? -1) < 0,
@@ -318,10 +330,15 @@ extension _Forms on _CanvasState {
       requiredLabel: q['required'] == true ? 'Required' : null,
       helpText: _optional(q['help']),
       errorText: errorText,
-      fixedHeight: control is! AuraChoiceGroup<String>,
-      collapseEmptyFoot: control is AuraSelectField<String>,
+      fixedHeight: !multiline && control is! AuraChoiceGroup<String>,
+      collapseEmptyFoot: multiline || control is AuraSelectField<String>,
       enabled: enabled,
-      child: control,
+      child: multiline
+          ? ConstrainedBox(
+              constraints: BoxConstraints(minHeight: context.aura.affordance.touchTarget * 2),
+              child: control,
+            )
+          : control,
     );
   }
 

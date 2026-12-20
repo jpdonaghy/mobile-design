@@ -285,7 +285,22 @@ async function paste(cell, tsv) {
 // goes through an exposed control. An unavailable part or property fails here,
 // even if the hard-coded starter could still produce the right picture.
 async function assemble({ doc, row, action, page, screen }) {
-  const { layers: recipe, tables } = await doc();
+  // Larger documents keep inactive screens out of the canvas. Read every
+  // page through navigation so neither side can silently compare empty shells.
+  async function allScreens() {
+    const {layers}=await doc();
+    if (layers[0].type === 'board') {
+      for (const [index,root] of layers.entries()) {
+        if (root.children.length) continue;
+        await screen(index);
+        layers[index]=(await doc()).layers[index];
+      }
+      await screen(0);
+    }
+    return layers;
+  }
+  const recipe=await allScreens();
+  const {tables}=await doc();
   const split = recipe[0].type === 'split';
   const multi = split || recipe[0].type === 'board';
   if (!multi)
@@ -324,7 +339,8 @@ async function assemble({ doc, row, action, page, screen }) {
       const name = dialog.locator('[data-field-name]').last();
       dataIds.set(f.id, await name.getAttribute('data-field-name'));
       await name.fill(f.name);
-      await dialog.locator('thead select').last().selectOption(f.type);
+      await dialog.locator('thead select[aria-label$=" type"]').last().selectOption(f.type);
+      if (f.fact) await dialog.locator('[data-column-source]').last().selectOption(f.fact);
     }
     if (multi) {
       await press('Add row');
@@ -374,6 +390,13 @@ async function assemble({ doc, row, action, page, screen }) {
     const current = find(await doc(), id).item;
     for (const [key, value] of Object.entries(target)) {
       if (key === 'id' || key === 'children' || current[key] === value) continue;
+      if (key === 'reviewed') continue; // Connected sources supply their reviewed revision.
+      if (key === 'operation') {
+        await page.locator('[data-domain]').click();
+        await page.locator('[data-domain-sources]').selectOption(value);
+        await page.locator('[data-domain-connect]').click();
+        continue;
+      }
       const prop = page.locator('[data-form]:visible [data-prop="' + key + '"]');
       assert.ok(await prop.isVisible(), 'Missing inspector control for ' + target.id + '.' + key);
       const binding = prop.locator('select[data-bind]');
@@ -428,7 +451,7 @@ async function assemble({ doc, row, action, page, screen }) {
     await build(root, layerIds.get(root.id) ?? root.id);
   }
   for (const { id, key, value } of connect) {
-    const { layers } = await doc();
+    const layers = await allScreens();
     const root = find({ layers }, id).parents[0];
     await screen(layers.indexOf(root));
     await row(id).click();
@@ -437,7 +460,7 @@ async function assemble({ doc, row, action, page, screen }) {
       .selectOption(layerIds.get(value));
   }
   if (!split) await screen(0);
-  const rebuilt = (await doc()).layers;
+  const rebuilt = await allScreens();
   const content = (layers) => JSON.parse(JSON.stringify(layers, (k, v) => (k === 'id' ? undefined : v)));
   for (const { item } of entries(recipe)) {
     for (const { key, binding } of components[item.type].props) {
@@ -506,7 +529,7 @@ test('a new timeline binds a custom table, previews empty and recovers from sche
   ]) {
     await press('Add field');
     await dialog.locator('[data-field-name]').last().fill(name);
-    await dialog.locator('thead select').last().selectOption(type);
+    await dialog.locator('thead select[aria-label$=" type"]').last().selectOption(type);
   }
   await press('Add row');
   await dialog.locator('[data-cell="0-0"]').evaluate((cell) => {
@@ -1538,7 +1561,7 @@ test('a schema edit cannot turn a sum into a count or remove a submission rule',
   const before = await doc();
   await action('data').click();
   const dialog = page.locator('[data-tables-dialog]');
-  const kind = dialog.locator('thead select').nth(2);
+  const kind = dialog.locator('thead select[aria-label$=" type"]').nth(2);
   const save = dialog.locator('[data-apply]');
   assert.ok(await save.isEnabled(), 'valid form and parent references are not broken');
   const amount = dialog.locator('[data-cell="0-2"]');
@@ -1669,7 +1692,7 @@ test('connection review keeps the live action intact until remapping, with one u
   ]) {
     await grid.getByRole('button', { name: 'Add field', exact: true }).click();
     await grid.locator('[data-field-name]').last().fill(name);
-    await grid.locator('thead select').last().selectOption(type);
+    await grid.locator('thead select[aria-label$=" type"]').last().selectOption(type);
   }
   await grid.locator('[data-apply]').click();
   await row('send').click();
@@ -2849,4 +2872,454 @@ test('authoring placement distinguishes horizontal moves, nesting and dropping b
   assert.equal(placement(from, to, index, 0.98, 0.1), undefined);
   assert.equal(placement(index.get('legend'), to, index, 0.4, 0.4), undefined);
   assert.equal(placement(index.get('top'), to, index, 0.1, 0.1), undefined);
+});
+
+test('the built Schedule design opens from the collection with editable sources and replayable conditions', async t => {
+  const {page, doc, mode, row, action, click, frame} = await playground(t);
+  await page.goto(new URL('index.html?feature=schedule&design=requests&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({timeout:15000});
+  const title = page.locator('[data-file-title]');
+  assert.equal(await title.textContent(), 'Swap and cover');
+  await title.click();
+  assert.equal(await page.locator('[data-write-design]').isVisible(), false);
+  await page.locator('[data-close-library]').click();
+  await row('hours').click();
+  await page.locator('[data-domain]').click();
+  assert.equal(await page.locator('[data-domain-sources]').inputValue(), 'shift.hours');
+  assert.match(await page.locator('[data-domain-body]').textContent(), /Unverified/);
+  await page.locator('[data-domain-close]').click();
+  await action('data').click();
+  const source = page.locator('[data-column-source=total]');
+  assert.equal(await source.inputValue(),'shift.hours');
+  await source.selectOption('');
+  await page.locator('[data-tables-dialog] [data-apply]').click();
+  assert.ok(await title.evaluate(el => el.hasAttribute('data-dirty')));
+  await action('undo').click();
+  assert.equal(await title.evaluate(el => el.hasAttribute('data-dirty')),false);
+  await row('incoming').click();
+  await action('studio').click();
+  const recall = page.locator('[data-recall]');
+  const actions = async () => entries((await doc()).layers).filter(e => e.item.operation).map(e => e.item.label);
+  await recall.selectOption({label:'Swap with missing shift times'});
+  assert.deepEqual(await actions(),['Decline']);
+  assert.equal((await doc()).tables[0].rows[0].total,'');
+  await recall.selectOption({label:'Reply permission removed'});
+  assert.deepEqual(await actions(),[]);
+  await recall.selectOption({label:'Cover on the old service'});
+  assert.deepEqual(await actions(),['Accept','Decline']);
+  await recall.selectOption({label:'Cover as designed'});
+  assert.equal((await doc()).tables[0].rows[0].total,'7.5');
+  await mode('preview');
+  await click(180,600);
+  assert.match(await page.locator('[data-sim-status]').textContent(),/Accepted/);
+  const person = (id) => page.locator('[data-person="' + id + '"]').click();
+  const status = () => page.locator('[data-sim-status]').textContent();
+  await person('priya');
+  await frame();
+  assert.deepEqual(await actions(), []);
+  assert.match(await status(), /no longer open/);
+  assert.doesNotMatch(await status(), /Sam/);
+  await person('sam');
+  assert.match(await status(), /Accepted/);
+  await page.locator('[data-restart-sim]').click();
+  await frame();
+  await click(180,660);
+  assert.match(await page.locator('[data-sim-status]').textContent(),/Declined/);
+  await person('priya');
+  await frame();
+  assert.deepEqual(await actions(), ['Accept', 'Decline']);
+  await click(180,600);
+  assert.match(await status(), /Accepted/);
+  await person('sam');
+  assert.match(await status(), /Declined/);
+  await mode('design');
+  await mode('preview');
+  assert.deepEqual(await actions(), ['Accept','Decline']);
+  await mode('design');
+  assert.equal(await title.evaluate(el => el.hasAttribute('data-dirty')),false);
+});
+
+test('screen search, scenario repair and Duo assignments work across a large design', async (t) => {
+  const { page, doc, action, screen } = await playground(t);
+  await page.route('**/playground/library/schedule/requests.json', async (route) => {
+    const response = await route.fetch();
+    const file = await response.json();
+    const { layouts, scenarios } = file.document;
+    let i = 0;
+    const clone = (node) => duplicate(node, () => 'large-' + ++i);
+    for (let n = 2; n <= 9; n++) {
+      const copy = clone(layouts.phone[0]);
+      copy.label = 'Offer ' + n;
+      layouts.phone.push(copy);
+    }
+    scenarios[0].page = 'deleted-screen';
+    await route.fulfill({ response, json: file });
+  });
+  await page.goto(new URL('index.html?feature=schedule&design=requests&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({timeout:15000});
+  const search = page.locator('[data-screen-search]');
+  await search.fill('Offer 9');
+  assert.equal(await page.locator('[data-screens-nav] button:visible').count(), 1);
+  await search.press('Enter');
+  assert.equal((await doc()).layers[(await doc()).page].label, 'Offer 9');
+  assert.ok(await action('library').isEnabled());
+  const cost = await page.locator('[data-form=board] [data-prop=label] input').evaluate((input) => {
+    const times = [];
+    for (const suffix of ['a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', '']) {
+      const start = performance.now();
+      input.value = 'Offer 9' + suffix;
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      times.push(performance.now() - start);
+    }
+    return times.sort((a,b) => a-b)[3];
+  });
+  t.diagnostic('Nine screens · median synchronous label edit ' + cost.toFixed(1) + ' ms');
+  await action('checks').click();
+  await page.locator('[data-finding=deleted-screen]').click();
+  const repair = page.locator('[data-repair-scenario]');
+  await repair.locator('select').selectOption({label:'Offer 9'});
+  await repair.locator('[data-apply-review]').click();
+  await action('studio').click();
+  assert.ok((await page.locator('[data-recall]').textContent()).includes('Cover as designed'));
+  await action('studio').click();
+  await page.locator('[data-device=duo]').click();
+  await page.locator('[data-layout-switch]').click();
+  await page.locator('[data-new-page]').selectOption('split');
+  const layout = async () => JSON.parse(await page.locator('[data-duo]').getAttribute('data-document')).layers[0];
+  const second = (await layout()).id;
+  await screen(0);
+  assert.notEqual((await layout()).id, second);
+  await page.locator('[data-device=iphone]').click();
+  await page.locator('[data-duo-target]').selectOption(second);
+  await page.locator('[data-device=duo]').click();
+  assert.equal((await layout()).id, second);
+  await page.locator('[data-device=iphone]').click();
+  assert.equal((await doc()).layers[(await doc()).page].label, 'Offer 9');
+});
+
+test('participant navigation and a live row selection survive device changes and stale clicks', async (t) => {
+  const { page, phone, doc, click, frame, mode } = await playground(t);
+  await page.route('**/playground/library/schedule/requests.json', async (route) => {
+    const response = await route.fetch();
+    const file = await response.json();
+    const {layouts,tables} = file.document;
+    tables[0].rows.push({ id:'tuesday', cells: { ...tables[0].rows[0].cells, day:'Tuesday', start:'11',end:'14' } });
+    const open = layer('button', 'open-offer', {label:'Open request', target:'incoming', full:true});
+    layouts.phone.unshift(layer('board', 'offers', {
+      source:'invitation', record:'tuesday', label:'Open invitations', underStatus:true,
+    }, [open]));
+    await route.fulfill({ response, json:file });
+  });
+  await page.goto(new URL('index.html?feature=schedule&design=requests&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({timeout:15000});
+  await mode('preview');
+  const status = () => page.locator('[data-sim-status]').textContent();
+  const participant = async (name) => {
+    await page.locator('[data-person=' + name + ']').click();
+    await frame();
+  };
+  assert.equal(await status(),'Open invitations');
+  await click(180,120);
+  await frame();
+  assert.match(await status(),/Sam/);
+  const stamp = find(await doc(), 'accept').item.ticket;
+  await participant('priya');
+  assert.equal(await status(), 'Open invitations');
+  await click(180,120);
+  await frame();
+  assert.match(await status(),/Priya/);
+  await phone.evaluate((el, stamp) => el.dispatchEvent(new CustomEvent('aura:operation', {
+    detail: JSON.stringify([stamp,'accept',1])
+  })), stamp);
+  assert.doesNotMatch(await status(), /Accepted/);
+  await click(180,600);
+  assert.match(await status(),/Accepted/);
+  await participant('sam');
+  assert.match(await status(),/no longer open/);
+  for (const profile of ['duo','ipad','iphone']) {
+    await page.locator('[data-resize=' + profile + ']').click();
+    await frame();
+    assert.match(await status(), /no longer open/);
+    const card = await page.locator('[data-simulation]').boundingBox();
+    const device = await page.locator('.pg-phone').boundingBox();
+    assert.ok(card.x + card.width <= device.x, profile + ' overlaps the participant controls');
+    if (profile !== 'iphone') {
+      await page.locator('[data-pose]').click();
+      await frame();
+      assert.match(await status(),/no longer open/);
+    }
+  }
+  await participant('priya');
+  assert.match(await status(), /Accepted/);
+  await page.locator('[data-restart-sim]').click();
+  await frame();
+  assert.equal(await status(), 'Open invitations');
+});
+
+async function openCoverShift(page, click) {
+  // Scroll Friday clear of the floating navigation pill.
+  await click(136, 384);
+  await page.mouse.wheel(0, 210);
+  await page.waitForTimeout(450);
+  await click(120, 532);
+}
+
+test('Cover journey uses the authored picker, participant visits and current confirmations', async (t) => {
+  const { page, phone, doc, mode, click, frame } = await playground(t);
+  await page.goto(new URL('index.html?feature=schedule&design=cover&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({ timeout: 15000 });
+  await phone.evaluate((el) =>
+    el.addEventListener('aura:preview-route', (event) => {
+      const [, actor, page] = JSON.parse(event.detail);
+      el.dataset.testRoute = actor + '/' + page;
+    }),
+  );
+  const route = async (expected) => assert.equal(await phone.getAttribute('data-test-route'), expected);
+  await mode('preview');
+  const status = () => page.locator('[data-sim-status]').textContent();
+  const actor = async (name) => {
+    await page.locator('[data-person=' + name + ']').click();
+    await page.waitForTimeout(350);
+    assert.equal((await doc()).participant, name);
+  };
+  const rows = async (index = 0) => (await doc()).tables[index].rows;
+  const live = async () => (await rows()).find((r) => r.direction);
+  const mine = async () => {
+    const timeline = find(await doc(), 'assignments').item;
+    assert.equal(timeline.type, 'timeline');
+    const records = await rows();
+    const dates = records.filter((r) => r[timeline.date] && r.key).map((r) => r.key);
+    assert.deepEqual(
+      dates,
+      records.filter((r) => r.mine === 'yes').map((r) => r.key),
+    );
+    return dates;
+  };
+  const actions = async () =>
+    entries((await doc()).layers)
+      .filter((e) => e.item.operation)
+      .map((e) => e.item.operation);
+  const begin = async () => {
+    assert.equal((await doc()).participant, 'maya');
+    assert.equal(await live(), undefined);
+    await openCoverShift(page, click);
+    assert.deepEqual(await actions(), ['request.findCover']);
+    await click(165, 668);
+    await click(135, 668); // no footer before making a selection
+    assert.deepEqual(await actions(), []);
+    await click(100, 432); // Sam
+    await click(125, 368); // Priya
+    await click(165, 668);
+    assert.deepEqual(await actions(), ['request.cover']);
+  };
+  await begin();
+  await click(110, 560);
+  await page.keyboard.type('Thanks for the help!');
+  await actor('sam');
+  assert.equal(await live(), undefined);
+  await actor('maya');
+  await click(224, 668);
+  assert.equal((await live()).key, 'maya-18');
+  assert.equal((await live()).note, 'Thanks for the help!');
+  assert.deepEqual(
+    (await rows(1)).map((r) => r.reply).filter(Boolean),
+    ['No reply yet', 'No reply yet'],
+  );
+  await actor('sam');
+  assert.ok((await rows(1)).every((r) => !r.person && !r.name && !r.reply));
+  await click(110, 265); // Incoming requests
+  await route('sam/incoming');
+  const stamp = find(await doc(), 'accept').item.ticket;
+  const index = (await rows()).findIndex((r) => r.direction);
+  await click(160, 615); // an open confirmation must close when switching people
+  await actor('priya');
+  await click(110, 265); // Incoming requests
+  await click(160, 615);
+  await click(243, 445);
+  assert.match(await status(), /manager approval/);
+  assert.ok(!(await mine()).includes('maya-18'));
+  await route('priya/week');
+  await click(110, 265);
+  await route('priya/pending');
+  await click(135, 665);
+  await route('priya/incoming');
+  assert.deepEqual(await actions(), []);
+  await click(315, 350); // Return to Pending requests, then Schedule.
+  await route('priya/pending');
+  await click(315, 514);
+  await route('priya/week');
+  await actor('sam');
+  assert.match(await status(), /closed/);
+  assert.deepEqual(await actions(), []);
+  await phone.evaluate(
+    (el, [stamp, index]) =>
+      el.dispatchEvent(
+        new CustomEvent('aura:operation', {
+          detail: JSON.stringify([stamp, 'accept', index]),
+        }),
+      ),
+    [stamp, index],
+  );
+  assert.match(await status(), /closed/);
+  assert.equal(await page.locator('[data-sim-events]').isVisible(), false);
+  await actor('maya');
+  assert.deepEqual(
+    (await rows(1)).map((r) => r.reply).filter(Boolean),
+    ['Not needed', 'Accepted'],
+  );
+  await click(110, 265);
+  await route('maya/pending');
+  await click(130, 665);
+  await route('maya/request');
+  assert.deepEqual(await actions(), ['request.cancel']);
+  await click(128, 668); // race approval against Maya's cancellation dialog
+  await page.locator('[data-sim-events] button').first().click();
+  await frame();
+  assert.ok(!(await mine()).includes('maya-18'));
+  await click(315, 90); // Back to schedule, no stale modal
+  await route('maya/week');
+  assert.match(await status(), /Approved/);
+  await actor('priya');
+  assert.ok((await mine()).includes('maya-18'));
+  await page.locator('[data-restart-sim]').click();
+  await frame();
+  await begin();
+  await click(224, 668);
+  await actor('sam');
+  await click(110, 265); // Incoming requests
+  await click(170, 674);
+  await route('sam/week');
+  assert.match(await status(), /declined/);
+  await actor('priya');
+  await click(110, 265); // Incoming requests
+  assert.deepEqual(await actions(), ['request.accept', 'request.decline']);
+  for (const profile of ['duo', 'iphone']) {
+    await page.locator('[data-resize=' + profile + ']').click();
+    await frame();
+    if (profile === 'duo') {
+      await page.locator('[data-pose]').click();
+      await frame();
+    }
+    assert.deepEqual(await actions(), ['request.accept', 'request.decline']);
+  }
+  await actor('maya');
+  await click(110, 265);
+  await route('maya/pending');
+  await click(130, 665);
+  await route('maya/request');
+  assert.deepEqual(await actions(), ['request.cancel']);
+  await click(128, 668);
+  await click(164, 410);
+  assert.match(await status(), /cancelled/);
+  await actor('priya');
+  assert.deepEqual(await actions(), []);
+  assert.match(await status(), /cancelled/);
+  await mode('design');
+  assert.equal(
+    await page.locator('[data-file-title]').evaluate((el) => el.hasAttribute('data-dirty')),
+    false,
+  );
+});
+
+test('Cover picker recovers, retains choices across searches, and enforces the service limit', async (t) => {
+  const { page, doc, mode, click, frame } = await playground(t);
+  await page.goto(new URL('index.html?feature=schedule&design=cover&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({ timeout: 15000 });
+  await mode('preview');
+  const actions = async () => entries((await doc()).layers).flatMap(({ item }) => item.operation ? [item.operation] : []);
+  const invited = async () => (await doc()).tables[1].rows.filter(r => r.reply).map(r => r.name);
+  const start = async (conditions) => {
+    await page.locator('[data-sim-details]').click();
+    for (const [key, value] of Object.entries(conditions))
+      await page.locator('[data-condition=' + key + ']').selectOption(value);
+    await page.locator('[data-domain-close]').click();
+    await frame();
+    await openCoverShift(page, click);
+    await click(165, 668);
+  };
+  await start({ search: 'fails' });
+  assert.deepEqual(await actions(), ['request.retrySearch']);
+  await click(165, 345);
+  assert.deepEqual(await actions(), []);
+  await click(100, 432); // Sam
+  await click(257, 239); // Another team
+  await click(115, 480); // Lena
+  await click(115, 176);
+  await page.keyboard.type('no match');
+  await frame();
+  await click(165, 668);
+  assert.deepEqual(await actions(), ['request.cover']);
+  await click(105, 560);
+  await page.keyboard.type('Thanks to you both');
+  await click(44, 668); // Back to the filtered picker
+  assert.deepEqual(await actions(), []);
+  await click(165, 668);
+  await click(315, 91); // Close both steps to the same shift
+  assert.deepEqual(await actions(), ['request.findCover']);
+  await click(165, 668);
+  await click(165, 668);
+  await click(224, 668);
+  assert.deepEqual(await invited(), ['Sam Okafor', 'Lena Voss']);
+  assert.equal((await doc()).tables[0].rows.find(r => r.direction).note, 'Thanks to you both');
+  await start({ search: 'fine', limit: 'one' });
+  await click(100, 432);
+  await click(105, 368); // Priya is unavailable while Sam is selected
+  await click(165, 668);
+  await click(224, 668);
+  assert.deepEqual(await invited(), ['Sam Okafor']);
+  await start({ search: 'empty', teams: 'own' });
+  assert.deepEqual(await actions(), []);
+  await click(165, 668);
+  assert.deepEqual(await actions(), ['request.findCover']);
+});
+
+test('rebuild Cover from empty through the palette, Data, Inspector and Domain', async (t) => {
+  const editor = await playground(t);
+  const { page, doc, mode, click } = editor;
+  await page.goto(new URL('index.html?feature=schedule&design=cover&motion=reduced', page.url()).href);
+  await page.locator('[data-file-title]', { hasText: 'Cover journey' }).waitFor({ timeout: 15000 });
+  await page.locator('[data-domain]').waitFor({ timeout: 15000 });
+  assert.equal((await doc()).layers[0].id, 'week');
+  const sources = async () => (await doc()).tables.map((t) => t.fields.map((f) => [f.fact, f.reviewed]));
+  const original = await sources();
+  const walk = async () => {
+    await mode('preview');
+    assert.equal((await doc()).participant, 'maya');
+    const frames = { schedule: await editor.frame() };
+    await openCoverShift(page, click);
+    frames.shift = await editor.frame();
+    await click(165, 668);
+    frames.picker = await editor.frame();
+    await click(100, 432);
+    await click(257, 239);
+    frames.otherTeam = await editor.frame();
+    await click(108, 239);
+    await click(125, 368);
+    frames.chosen = await editor.frame();
+    await click(165, 668);
+    frames.review = await editor.frame();
+    await click(224, 668);
+    assert.match(await page.locator('[data-sim-status]').textContent(), /Waiting for replies/);
+    await page.locator('[data-person=sam]').click();
+    frames.invited = await editor.frame();
+    await click(110, 265);
+    frames.incoming = await editor.frame();
+    assert.deepEqual(
+      entries((await doc()).layers).flatMap((e) => (e.item.operation ? [e.item.operation] : [])),
+      ['request.accept', 'request.decline'],
+    );
+    await click(160, 615);
+    frames.confirm = await editor.frame();
+    await click(245, 445);
+    assert.match(await page.locator('[data-sim-status]').textContent(), /manager approval/);
+    return frames;
+  };
+  const saved = await walk();
+  await mode('design');
+  const rebuilt = await assemble(editor);
+  assert.equal(rebuilt.filter((root) => root.children.some((n) => n.operation)).length, 5);
+  assert.deepEqual(await sources(), original);
+  const replay = await walk();
+  for (const [name, frame] of Object.entries(saved))
+    assert.ok(frame.equals(replay[name]), 'Rebuilt Cover differs at ' + name);
 });

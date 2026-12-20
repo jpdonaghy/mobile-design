@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "name": "Swap and cover",
+  "layouts": {
+    "phone": [
+      {
+        "id": "incoming",
+        "type": "board",
+        "label": "Incoming request",
+        "source": "invitation",
+        "record": "friday",
+        "underStatus": true,
+        "children": [
+          {
+            "id": "kind",
+            "type": "section-header",
+            "label": "Request type",
+            "level": "h2",
+            "column": "kind",
+            "tool": "",
+            "toolTarget": ""
+          },
+          {
+            "id": "requester",
+            "type": "card",
+            "label": "Requested by",
+            "reusable": false,
+            "elevation": "soft",
+            "direction": "column",
+            "gap": "related",
+            "inset": "none",
+            "children": [
+              {
+                "id": "by",
+                "type": "layout",
+                "label": "Coworker",
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "avatar",
+                    "type": "avatar",
+                    "label": "Requester",
+                    "port": "",
+                    "column": "worker"
+                  },
+                  {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Requested by",
+                    "port": "",
+                    "column": "worker",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "strong",
+                    "muted": false,
+                    "hug": false
+                  }
+                ]
+              },
+              {
+                "id": "message",
+                "type": "text",
+                "label": "Note",
+                "port": "",
+                "column": "note",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "body",
+                "muted": true,
+                "hug": false
+              }
+            ]
+          },
+          {
+            "id": "detail",
+            "type": "section-header",
+            "label": "You would work",
+            "level": "h2",
+            "column": "",
+            "tool": "",
+            "toolTarget": ""
+          },
+          {
+            "id": "shift",
+            "type": "card",
+            "label": "Offered shift",
+            "reusable": false,
+            "elevation": "soft",
+            "direction": "column",
+            "gap": "close",
+            "inset": "none",
+            "children": [
+              {
+                "id": "day",
+                "type": "text",
+                "label": "Date",
+                "port": "",
+                "column": "day",
+                "format": "plain",
+                "until": "",
+                "fallback": "Date unavailable",
+                "mutedFallback": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "strong",
+                "muted": false,
+                "hug": false
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "label": "Shift times",
+                "port": "",
+                "column": "start",
+                "format": "span",
+                "until": "end",
+                "fallback": "Times unavailable",
+                "mutedFallback": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "title",
+                "muted": false,
+                "hug": false
+              },
+              {
+                "id": "hours",
+                "type": "text",
+                "label": "Scheduled hours",
+                "port": "",
+                "column": "total",
+                "format": "plain",
+                "until": "",
+                "fallback": "Total unavailable",
+                "mutedFallback": false,
+                "prefix": "",
+                "suffix": "scheduled hours",
+                "style": "body",
+                "muted": true,
+                "hug": false
+              }
+            ]
+          },
+          {
+            "id": "due",
+            "type": "definition-row",
+            "label": "Reply by",
+            "port": "",
+            "trim": false,
+            "termColumn": "",
+            "column": "due",
+            "value": "Detail",
+            "bind": "literal",
+            "answer": "",
+            "showIf": "",
+            "equals": ""
+          },
+          {
+            "id": "accept",
+            "type": "button",
+            "label": "Accept",
+            "action": "next",
+            "target": "",
+            "navigation": "open",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.accept",
+            "reviewed": "daa84fd6"
+          },
+          {
+            "id": "decline",
+            "type": "button",
+            "label": "Decline",
+            "action": "next",
+            "target": "",
+            "navigation": "open",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "ghost",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.decline",
+            "reviewed": "e0c7bbf3"
+          }
+        ]
+      }
+    ],
+    "split": [
+      {
+        "id": "duo",
+        "type": "split",
+        "label": "Split screen",
+        "source": "",
+        "record": "",
+        "date": "",
+        "cover": "detail",
+        "children": []
+      }
+    ]
+  },
+  "tables": [
+    {
+      "id": "invitation",
+      "name": "Incoming request",
+      "fields": [
+        {
+          "id": "kind",
+          "name": "Request",
+          "type": "text",
+          "fact": "request.kind",
+          "reviewed": "2d138a19"
+        },
+        {
+          "id": "worker",
+          "name": "Requested by",
+          "type": "text",
+          "fact": "request.askerName",
+          "reviewed": "362ed714"
+        },
+        {
+          "id": "day",
+          "name": "Shift date",
+          "type": "text",
+          "fact": "shift.dayShown",
+          "reviewed": "02653bc7"
+        },
+        {
+          "id": "start",
+          "name": "Start hour",
+          "type": "number",
+          "fact": "shift.start",
+          "reviewed": "b7ca2eb0"
+        },
+        {
+          "id": "end",
+          "name": "End hour",
+          "type": "number",
+          "fact": "shift.end",
+          "reviewed": "6490cd82"
+        },
+        {
+          "id": "total",
+          "name": "Scheduled hours",
+          "type": "number",
+          "fact": "shift.hours",
+          "reviewed": "94050ede"
+        },
+        {
+          "id": "due",
+          "name": "Reply by",
+          "type": "text",
+          "fact": "request.replyByShown",
+          "reviewed": "089f51f2"
+        },
+        {
+          "id": "note",
+          "name": "Note",
+          "type": "text",
+          "fact": "request.askerNote",
+          "reviewed": "753abfcc"
+        }
+      ],
+      "rows": [
+        {
+          "id": "friday",
+          "cells": {
+            "kind": "Shift cover",
+            "worker": "Maya Alvarez",
+            "day": "Friday, December 18",
+            "start": "8",
+            "end": "16",
+            "total": "7.5",
+            "due": "2026-12-16T08:00",
+            "note": "Family in town that weekend. Thank you!"
+          }
+        }
+      ]
+    }
+  ],
+  "parts": [],
+  "scenarios": [
+    {
+      "layout": "phone",
+      "page": "incoming",
+      "part": "incoming",
+      "name": "Cover as designed",
+      "states": {},
+      "long": false,
+      "conditions": {
+        "mode": "design",
+        "kind": "cover",
+        "lane": "new",
+        "reply": "on",
+        "offer": "open"
+      }
+    },
+    {
+      "layout": "phone",
+      "page": "incoming",
+      "part": "incoming",
+      "name": "Swap with missing shift times",
+      "states": {},
+      "long": false,
+      "conditions": {
+        "mode": "today",
+        "kind": "swap",
+        "lane": "new",
+        "reply": "on",
+        "offer": "open"
+      }
+    },
+    {
+      "layout": "phone",
+      "page": "incoming",
+      "part": "incoming",
+      "name": "Cover on the old service",
+      "states": {},
+      "long": false,
+      "conditions": {
+        "mode": "today",
+        "kind": "cover",
+        "lane": "old",
+        "reply": "on",
+        "offer": "open"
+      }
+    },
+    {
+      "layout": "phone",
+      "page": "incoming",
+      "part": "incoming",
+      "name": "Reply permission removed",
+      "states": {},
+      "long": false,
+      "conditions": {
+        "mode": "design",
+        "kind": "cover",
+        "lane": "new",
+        "reply": "off",
+        "offer": "open"
+      }
+    }
+  ]
+}

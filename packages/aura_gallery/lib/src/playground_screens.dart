@@ -30,6 +30,7 @@ extension _Screens on _CanvasState {
     if (next == null) return;
     _update(() {
       _records.cancelAction();
+      if (_doc['run'] != null) _records.toast?.dismiss();
       if (replaceDetail) {
         while (_history.isNotEmpty && _history.last.id == target) {
           _history.removeLast();
@@ -38,9 +39,21 @@ extension _Screens on _CanvasState {
       if (!replaceDetail && next['type'] != 'sheet' && _baseId != null) {
         _history.add((id: _baseId!, pick: _picks[_baseId], step: _step));
       }
+      // Reopening a flow on another record must not transfer its recipients or note.
+      final prior = _picks[target];
+      if (next['type'] == 'full-page' &&
+          _optional(next['closeTarget']) != null &&
+          prior != null &&
+          row != null &&
+          prior['index'] != row['index']) {
+        final list = _choiceList(next);
+        if (list != null) _records.selected.remove(list['source']);
+        _forms.discardFields(next);
+      }
       _picks.remove(target);
       if (row != null && source == next['source']) _picks[target] = {...row, 'single': true};
       if (next['type'] == 'sheet') {
+        _visit.previousSheet = _raised && _sheetId != target ? _sheetId : null;
         _sheetId = target;
         _raised = true;
       } else {
@@ -48,9 +61,35 @@ extension _Screens on _CanvasState {
         if (next['type'] == 'modal') _startForm(next);
         _baseId = target;
         _raised = false;
+        _visit.previousSheet = null;
         _sheetId = null;
       }
     });
+  }
+
+  // A dismissal can return to the sheet that launched a multi-page flow.
+  // Pop its pages together, preserving the original board and selected row.
+  void _closePage(_Data page, _Data? record) {
+    if (!_preview) return;
+    final target = _node(page['closeTarget']);
+    if (target == null) {
+      _update(_popPage);
+      return;
+    }
+    final sheet = target['type'] == 'sheet';
+    _update(() {
+      do {
+        final list = _choiceList(_node(_baseId));
+        if (list != null) {
+          final query = _records.queries[list['id']];
+          query?.text.clear();
+        }
+        _popPage();
+      } while (_history.isNotEmpty && _node(_baseId)?['closeTarget'] == target['id']);
+    });
+    if (sheet || _baseId != target['id']) {
+      _go(target['id'], row: record, source: page['source'], replaceDetail: !sheet);
+    }
   }
 
   void _popPage() {
@@ -75,6 +114,24 @@ extension _Screens on _CanvasState {
   Widget _screens(BuildContext context) {
     final page = _node(_baseId);
     final sheet = _node(_sheetId);
+    if (_preview && _doc['run'] != null) {
+      final current = _raised ? sheet : page;
+      final route = jsonEncode([
+        _doc['run'],
+        _doc['participant'],
+        current?['id'],
+        _record(current)?['index'],
+      ]);
+      if (route != _lastRoute) {
+        _lastRoute = route;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _lastRoute != route) return;
+          widget.host.dispatchEvent(
+            web.CustomEvent('aura:preview-route', web.CustomEventInit(detail: route.toJS)),
+          );
+        });
+      }
+    }
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final master = wide && page?['type'] == 'full-page'
         ? _history.reversed.map((h) => _node(h.id)).where((p) => p?['type'] == 'board').firstOrNull
@@ -120,14 +177,15 @@ extension _Screens on _CanvasState {
       fit: StackFit.expand,
       children: [
         IgnorePointer(ignoring: _raised, child: base),
-        if (sheet != null) RaisedInPlace.sheet(shown: _raised, child: _sheet(context, sheet)),
+        if (sheet != null)
+          RaisedInPlace.sheet(shown: _raised && !_confirmingSheet, child: _sheet(context, sheet)),
       ],
     );
   }
 
   Widget _board(BuildContext context, _Data page) {
-    final children = _children(page);
     final record = _record(page);
+    final children = _children(page);
     final floating = children.where((n) => n['type'] == 'action-stack' || n['type'] == 'fab').firstOrNull;
     final top = children.where((n) => n['type'] == 'top-nav').firstOrNull;
     final bottom = children.where((n) => n['type'] == 'nav-pill').firstOrNull;
@@ -137,7 +195,7 @@ extension _Screens on _CanvasState {
     final screen = ScenePage(
       // Design may have scrolled a conditional layer into view. A fresh
       // preview should always start at the top of the authored screen.
-      key: ValueKey((page['id'], _preview)),
+      key: ValueKey((page['id'], _preview, _doc['participant'])),
       top: top == null ? null : _layer(context, top),
       bar: bottom == null ? null : _layer(context, bottom),
       maxBodyWidth: _readingWidth,
@@ -154,6 +212,7 @@ extension _Screens on _CanvasState {
                 item != bottom &&
                 item != pinned &&
                 item != floating &&
+                _hasContent(item, record) &&
                 _forms.visible(item) &&
                 _showAction(item, record))
               if (const [
@@ -187,7 +246,13 @@ extension _Screens on _CanvasState {
     final children = _children(sheet);
     final header = children.where((n) => n['type'] == 'sheet-header').firstOrNull;
     final footer = children.where((n) => n['type'] == 'sheet-actions').firstOrNull;
-    final body = children.where((n) => n != header && n != footer);
+    // A sheet's connected actions stay at the foot as the body scrolls.
+    final operations = children
+        .where((n) => n['type'] == 'button' && n['operation'] != null && footer == null)
+        .toList();
+    final body = children.where(
+      (n) => n != header && n != footer && !operations.contains(n) && _hasContent(n, record),
+    );
     Widget inset(Widget child) => Padding(
       padding: EdgeInsetsDirectional.symmetric(horizontal: s.padScreen),
       child: child,
@@ -210,17 +275,37 @@ extension _Screens on _CanvasState {
         else
           for (final item in body) item['type'] == 'big-number' ? inset(draw(item)) : draw(item),
       ],
-      footer: footer == null ? null : draw(footer),
+      footer: footer != null
+          ? draw(footer)
+          : operations.isEmpty
+          ? null
+          : Column(mainAxisSize: MainAxisSize.min, spacing: s.s2, children: operations.map(draw).toList()),
     );
   }
 
   Widget _fullPage(BuildContext context, _Data page) {
-    final children = _children(page);
     final record = _record(page);
+    final children = _children(page).where((n) => _showButton(page, n, record)).toList();
     final dates = _window(page, record);
     final footer = children.where((i) => i['type'] == 'action-row' && i['variant'] == 'footer').firstOrNull;
+    final actions = children
+        .where(
+          (n) =>
+              footer == null &&
+              n['type'] == 'button' &&
+              n['placement'] != 'body' &&
+              (n['placement'] == 'footer' || n['operation'] != null),
+        )
+        .toList();
     final visible = children
-        .where((n) => n != footer && _forms.visible(n) && _showAction(n, record))
+        .where(
+          (n) =>
+              n != footer &&
+              !actions.contains(n) &&
+              _hasContent(n, record) &&
+              _forms.visible(n) &&
+              _showAction(n, record),
+        )
         .toList();
     // The modal stacks blocks with zero gap. Headers and rows supply their
     // own spacing, but adjacent free-standing blocks need a separation.
@@ -236,15 +321,20 @@ extension _Screens on _CanvasState {
       return item['type'] == 'section-header' ? child : _measure(child);
     }
 
+    final start = _number(record, page['subStart']);
+    final end = _number(record, page['subEnd']);
+    final sub = _optional(page['subtitleColumn']) == null
+        ? _optional(page['sub'])
+        : _optional(_cell(record, page['subtitleColumn']));
+    final pair =
+        actions.length == 2 && actions.first['placement'] == 'footer' && actions.first['full'] == false;
     return AuraFullScreenModal(
       key: ValueKey(page['id']),
       title: dates == null ? page['title'] : _rangeLabel(dates),
-      subtitle: _optional(page['sub']),
+      subtitle: start != null && end != null ? [?sub, _interval(start, end)].join(' · ') : sub,
       badgeLabel: _optional(page['badgeColumn'] == '' ? page['badge'] : _cell(record, page['badgeColumn'])),
       closeSemanticLabel: 'Close',
-      onClose: () {
-        if (_preview) _update(_popPage);
-      },
+      onClose: () => _closePage(page, record),
       body: [
         for (final (index, item) in visible.indexed) ...[
           if (index > 0 && needsSpace(visible[index - 1]) && needsSpace(item))
@@ -252,7 +342,32 @@ extension _Screens on _CanvasState {
           block(item),
         ],
       ],
-      footer: footer == null ? null : _layer(context, footer, record: record),
+      footer: footer != null
+          ? _layer(context, footer, record: record)
+          : actions.isEmpty
+          ? null
+          : AuraPageFooter(
+              child: pair
+                  ? Row(
+                      spacing: context.aura.spacing.s2,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: actions.first['variant'] == 'plain'
+                                ? context.aura.spacing.related
+                                : 0,
+                          ),
+                          child: _layer(context, actions.first, record: record),
+                        ),
+                        Expanded(child: _layer(context, actions.last, record: record)),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: context.aura.spacing.s2,
+                      children: actions.map((n) => _layer(context, n, record: record)).toList(),
+                    ),
+            ),
     );
   }
 
@@ -260,14 +375,24 @@ extension _Screens on _CanvasState {
     final date = DateTime.tryParse(_cell(record, item['column']));
     return AuraSheetHeader(
       title: date == null ? item['label'] : Persona.title(date),
-      subtitle: _optional(item['sub']),
-      badgeLabel: _optional(item['badge']),
+      subtitle: _optional(item['subtitleColumn']) == null
+          ? _optional(item['sub'])
+          : _optional(_cell(record, item['subtitleColumn'])),
+      badgeLabel: _optional(_cell(record, item['badgeColumn'])) ?? _optional(item['badge']),
       badgeTone: item['tone'] == 'default'
           ? AuraBadgeTone.neutral
           : AuraBadgeTone.values.byName(item['tone']),
       closeSemanticLabel: 'Close',
       onClose: () {
-        if (_preview && _node(_baseId) != null) _update(() => _raised = false);
+        if (!_preview || _node(_baseId) == null) return;
+        _update(() {
+          if (_visit.previousSheet == null) {
+            _raised = false;
+          } else {
+            _sheetId = _visit.previousSheet;
+            _visit.previousSheet = null;
+          }
+        });
       },
     );
   }
@@ -412,7 +537,7 @@ extension _Screens on _CanvasState {
   }
 
   Widget _milestones(BuildContext context, _Data item, _Data? record) {
-    final steps = _children(item);
+    final steps = _children(item).where((n) => _hasContent(n, record)).toList();
     if (steps.length < 3) return _hint(context, 'Add ${3 - steps.length} more steps');
     AuraStep step(_Data n) {
       final value = _cell(record, n['column']);
@@ -438,11 +563,14 @@ extension _Screens on _CanvasState {
       );
     }
 
+    final segmented = item['layout'] == 'segments';
+    final current = _number(record, item['stepColumn']);
+    final index = current != null && current.isFinite ? current.toInt() - 1 : item['completed'] as int;
     return AuraStepIndicator(
-      layout: AuraStepLayout.list,
+      layout: segmented ? AuraStepLayout.segments : AuraStepLayout.list,
       semanticLabel: item['label'],
       announce: false,
-      currentIndex: (item['completed'] as int).clamp(0, steps.length),
+      currentIndex: index.clamp(0, segmented ? steps.length - 1 : steps.length),
       steps: steps.map(step).toList(),
     );
   }

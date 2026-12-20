@@ -2,7 +2,7 @@
 // mounted. All strings and bindings come from the document, including gaps.
 import { icon, status } from '../preview/device-parts.js';
 import type { Layer } from './catalog.ts';
-import type { Design } from './model.ts';
+import { selectedScreen, type Design } from './model.ts';
 
 type Row = Record<string, string>;
 type DateRange = { start: number; end: number };
@@ -68,7 +68,7 @@ function control(action: string, label: string, symbol?: string) {
 }
 
 export function splitData(doc: Design) {
-  const root = doc.layers[0]!,
+  const root = selectedScreen(doc),
     list = pick(root, 'list-pane'),
     detail = pick(root, 'detail-pane');
   const dates = pick(list, 'date-list');

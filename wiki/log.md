@@ -137,3 +137,51 @@ The [title menu](chrome/contract.md) opens Home, Playground and Tutorials. [Buil
 ## [2026-12-20] ingest | Exploded views
 
 Updated the [exploded model guide](reference/site.md#a-component-page) and [desktop checks](guides/verification.md#desktop-checks) for adaptive state labels, assembly controls, pinned measurements and fitting dimensions on short screens.
+
+## [2026-12-20] decision | Playground workspaces
+
+Recorded [feature ownership, repository persistence and Git attribution](decisions/playground-workspaces.md). Outlined the proposed curation and review experience and how to compare the first conversion with Schedule’s Swap and cover bench.
+
+## [2026-12-20] query | Playground workspace red team
+
+Recorded [persistence probes and a revised first Schedule exercise](decisions/playground-workspaces.md#what-the-current-editor-exposes). The proposal now tests stable record identity, isolation, recoverable drafts, both layouts and a shared request before expanding the collection and review tools.
+
+## [2026-12-20] decision | Domain provenance in Design
+
+Made [business schemas, workflow rules and evidence](decisions/design-provenance.md) part of the proposed first Playground document. Compared Sam’s incoming Swap and Cover actions across service versions, missing shift times and reply permissions. Recorded the unresolved difference between the paired reply rule and the current fallback.
+
+## [2026-12-20] query | Provenance red team
+
+Added [acceptance tests for provenance](decisions/design-provenance.md#acceptance-tests-for-provenance) covering calculated values, stale confirmations and the difference between an isolated screen and a reachable workflow.
+
+## [2026-12-20] ingest | Feature designs in Playground
+
+Added [local saves and static review](reference/gallery.md#persistence-and-sharing), [Schedule domain bindings](reference/gallery.md#review-a-domain-binding) and [document regression tests](../tools/playground-documents.test.mjs). The editable incoming request shares evidence and simulation with the bench. The missing-times reply conflict stays open.
+
+## [2026-12-20] query | Scaling Playground to Swap and cover
+
+Recorded [screen and scene probes](decisions/playground-workspaces.md#red-team-of-screens-and-scenes) for shared requests, stale cancellation, linked cards, broken review points, layout limits and requirement coverage. Proposed testing a complete handoff before expanding the storyboard.
+
+## [2026-12-20] ingest | Playground foundation checkpoint
+
+Added [shared Preview visits and regression evidence](decisions/playground-workspaces.md#foundation-checkpoint), [screen search, Duo assignments and scenario repair](reference/gallery.md#work-with-several-screens). The [design report](reference/feature-designs.md#checks) now distinguishes citations on each path. The complete requester flow remains ahead.
+
+## [2026-12-20] ingest | Cover handoff in Playground
+
+Added the [Cover exercise and authoring steps](reference/gallery.md#play-a-cover-request) and the [comparison with the bench](decisions/playground-workspaces.md#cover-checkpoint). One Preview now carries the selected shift through both coworkers’ visits, cancellation and the manager decision. The named handoff remains the next checkpoint.
+
+## [2026-12-20] ingest | Cover schedule timeline
+
+Updated [My schedule](reference/gallery.md#play-a-cover-request) to use the shared Timeline. The [Cover provider](../features/schedule/cover-flow.ts) gives each shift a schedule date only for its assigned employee. Approval moves that date to the accepting coworker.
+
+## [2026-12-20] ingest | Swap and Cover fidelity checks
+
+Added [scene acceptance criteria and evidence](decisions/playground-workspaces.md#acceptance-criteria-for-every-converted-scene) and updated [the Cover walkthrough](reference/gallery.md#play-a-cover-request). Schedule now distinguishes an invitation awaiting a reply from a request already in progress. The browser exercise rebuilds each screen, including designs above the canvas render limit.
+
+## [2026-12-20] ingest | Choosing coworkers and reviewing Cover
+
+Expanded the [Cover walkthrough](reference/gallery.md#play-a-cover-request) with team search, selection limits, retry and the requester’s projected week. Recorded [comparison evidence and remaining differences](decisions/playground-workspaces.md#comparison-with-the-bench) for the picker and review.
+
+## [2026-12-20] ingest | Cover red team
+
+Recorded [identity, time and confirmation checks](decisions/playground-workspaces.md#comparison-with-the-bench). The [regressions](../tools/playground-documents.test.mjs) include duplicate people, stale mappings, reversed incoming hours and changes to a linked shift card.

@@ -237,3 +237,67 @@ extension _RecordActions on _CanvasState {
     _records.pending = Timer(const Duration(milliseconds: 800), finish);
   }
 }
+
+// Submit only the values on the current review screen. The host checks the
+// ticket, bindings and current offer before acknowledging a navigation.
+extension _Operations on _CanvasState {
+  Future<void> _operate(_Data item, _Data? record) async {
+    final page = _node(_raised ? _sheetId : _baseId);
+    if (page == null) return;
+    final questions = _children(page).where((n) => n['type'] == 'question' && _forms.visible(n));
+    if (questions.any((n) => _issue(n) != null)) {
+      _update(() => _missed = true);
+      return;
+    }
+    final source = item['selection'];
+    final picks = _records.selected[source]?.toList() ?? <int>[];
+    if (source != null && picks.isEmpty) {
+      _notice('Go back and make a selection first.');
+      return;
+    }
+    final detail = jsonEncode([
+      item['ticket'],
+      item['id'],
+      record?['index'],
+      picks,
+      {
+        for (final n in questions)
+          if (n['writeField'] != '') n['writeField']: _forms.read(n['id']),
+      },
+    ]);
+    if (item['confirmation'] != null) {
+      final sheet = _raised;
+      final projection = _doc['projection'];
+      if (sheet) _update(() => _confirmingSheet = true);
+      final yes = await showAuraConfirmDialog(
+        context,
+        title: item['confirmation'],
+        message: item['explanation'],
+        confirmLabel: item['label'],
+        cancelLabel: item['cancelLabel'] ?? 'Go back',
+        tone: item['variant'] == 'destructive'
+            ? AuraConfirmDialogTone.destructive
+            : AuraConfirmDialogTone.neutral,
+      );
+      if (!mounted || projection != _doc['projection']) return;
+      if (sheet) _update(() => _confirmingSheet = false);
+      if (yes != true) return;
+    }
+    final handled = !widget.host.dispatchEvent(
+      web.CustomEvent('aura:operation', web.CustomEventInit(detail: detail.toJS, cancelable: true)),
+    );
+    if (!handled || !mounted) return;
+    if (item['target'] != '') {
+      _go(item['target'], row: record, source: page['source']);
+      if (item['target'] == _layers.first['id']) _history.clear();
+    }
+    if (_optional(item['toast']) != null) {
+      _records.toast?.dismiss();
+      _records.toast = showAuraToast(
+        context,
+        message: item['toast'],
+        tone: item['variant'] == 'primary' ? AuraBannerTone.success : AuraBannerTone.info,
+      );
+    }
+  }
+}

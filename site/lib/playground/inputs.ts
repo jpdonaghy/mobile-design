@@ -1,5 +1,5 @@
 import { applyInputs, inputOptions, inputs, outsideSource, type Override } from './compositions.ts';
-import { entries, sourceOf, type Design, type Entry } from './model.ts';
+import { entries, screenSize, screenLimit, sourceOf, type Design, type Entry } from './model.ts';
 import type { Layer } from './catalog.ts';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, value = '') {
@@ -260,7 +260,7 @@ export function editInputs(
       const empty = updates.some((u, i) => selects[i]?.value === 'text' && !u.value);
       const unassigned = content.querySelectorAll('[aria-invalid=true]').length;
       if (empty) state('Enter text or choose a different value.', true);
-      else if (all.length + added - removed > 120)
+      else if (screenSize(entry) + added - removed > screenLimit)
         state('Remove a layer to make room for these inputs.', true);
       else if (unassigned)
         state(unassigned + (unassigned === 1 ? ' field needs a value.' : ' fields need values.'));

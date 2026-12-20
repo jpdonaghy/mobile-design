@@ -31,13 +31,134 @@ bool _inside(DateTime day, _Window dates) => !day.isBefore(dates.from) && !day.i
 extension _Intervals on _CanvasState {
   _Data? _node(dynamic id) =>
       id == null || id == '' ? null : _walk(_layers).where((n) => n['id'] == id).firstOrNull;
+  // Dates are local calendar days. UTC arithmetic keeps the seven columns
+  // aligned even when a daylight saving change falls inside this week.
+  Widget _weekStrip(BuildContext context, _Data item, _Data? record) {
+    final a = context.aura;
+    final s = a.spacing;
+    final ink = a.colors.ink, info = a.colors.info;
+    DateTime? date(_Data? row, String key) {
+      final d = DateTime.tryParse(_cell(row, item[key]));
+      return d == null ? null : DateTime.utc(d.year, d.month, d.day);
+    }
+
+    final day = date(record, 'anchorDate');
+    if (day == null) return _preview ? const SizedBox.shrink() : _hint(context, 'Choose a date for the week');
+    final start = day.subtract(Duration(days: day.weekday % 7));
+    final marked = {
+      if (item['markedDate'] != '')
+        for (final row in _rows(record?['tableId'])) date(row, 'markedDate'),
+    };
+    final add = item['highlight'] == 'add';
+    final remove = item['highlight'] == 'remove';
+    Widget tick({bool hollow = false}) => Container(
+      width: 14,
+      height: 3,
+      decoration: BoxDecoration(
+        color: hollow ? null : ink.primary,
+        border: hollow ? Border.all(color: ink.secondary) : null,
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+    Widget change() => Container(
+      width: 14,
+      height: 14,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: remove ? ink.secondary : info.color, shape: BoxShape.circle),
+      child: AuraIcon(name: remove ? AuraIconName.minus : AuraIconName.plus, size: 10, color: info.soft),
+    );
+    Widget cell(int i) {
+      final d = start.add(Duration(days: i));
+      final gain = add && d == day;
+      final lost = remove && d == day;
+      final has = marked.contains(d);
+      return Expanded(
+        child: Semantics(
+          label: [
+            Persona.title(d),
+            if (has) item['markLabel'],
+            if (gain || lost) item['changeLabel'],
+          ].join(', '),
+          excludeSemantics: true,
+          child: Column(
+            spacing: s.s2,
+            children: [
+              Text('SMTWTFS'[i], style: a.typography.weekday(color: ink.secondary)),
+              SizedBox.square(
+                dimension: 38,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: gain ? info.soft : null,
+                          border: gain ? Border.all(color: info.color, width: 1.5) : null,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      d.day.toString(),
+                      style: a.typography.label(
+                        color: gain
+                            ? info.color
+                            : lost
+                            ? ink.secondary
+                            : ink.primary,
+                      ),
+                    ),
+                    if (has) Positioned(bottom: 5, child: tick(hollow: lost)),
+                    if (gain || lost) Positioned(top: -2, right: -2, child: change()),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    Widget key(Widget mark, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: s.s1,
+      children: [
+        mark,
+        Text(label, style: a.typography.note(color: ink.secondary)),
+      ],
+    );
+    return Semantics(
+      label: item['label'],
+      container: true,
+      child: Column(
+        spacing: s.s3,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: List.generate(7, cell)),
+          Wrap(
+            spacing: s.s4,
+            runSpacing: s.s1,
+            children: [
+              if (item['markedDate'] != '') key(tick(), item['markLabel']),
+              if (add || remove) key(change(), item['changeLabel']),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   _Data? _record(_Data? node) {
     if (node == null) return null;
     final pick = _picks[node['id']];
     if (pick != null) {
       // Sheets own a draft until Save. Rereading their table here would
       // discard a proposed correction before the user can commit it.
-      if (node['type'] == 'sheet') return pick;
+      if (node['type'] == 'sheet' &&
+          (_doc['projection'] == null || _children(node).any((c) => c['behavior'] == 'save'))) {
+        return pick;
+      }
       if (pick['tableId'] != null) {
         final current = _rows(pick['tableId']).where((r) => r['index'] == pick['index']).firstOrNull;
         return current == null ? null : {...current, 'single': true};

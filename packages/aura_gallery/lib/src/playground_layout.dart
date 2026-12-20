@@ -56,6 +56,7 @@ extension _Layout on _CanvasState {
         .where(
           (c) =>
               _forms.visible(c) &&
+              _hasContent(c, record) &&
               !(_preview && c['action'] == 'remove' && _picks[_baseId] == null) &&
               _showAction(c, record),
         )
@@ -137,6 +138,7 @@ extension _Layout on _CanvasState {
           child['hug'] == true ||
           child['type'] == 'icon' ||
           child['type'] == 'avatar' ||
+          child['type'] == 'date-block' ||
           child['type'] == 'badge' ||
           (child['type'] == 'shape' && child['shape'] == 'dot') ||
           (child['type'] == 'button' && child['full'] == false);
@@ -206,6 +208,10 @@ extension _Layout on _CanvasState {
         return _rollup(context, item);
       case 'record-action':
         return _recordAction(context, item, record);
+      case 'date-block':
+        final day = DateTime.tryParse(_cell(record, item['column']));
+        if (day == null) return _preview ? const SizedBox.shrink() : _hint(context, 'Choose a date');
+        return AuraDateBlock(dow: Persona.dow(day), date: day.day, time: Persona.timeOf(day));
       case 'avatar':
         final initials = text
             .trim()
@@ -214,7 +220,11 @@ extension _Layout on _CanvasState {
             .take(2)
             .map((s) => s.characters.first)
             .join();
-        return AuraAvatar(semanticLabel: null, initials: initials);
+        return AuraAvatar(
+          semanticLabel: null,
+          initials: initials,
+          size: item['diameter'] == 'large' ? 40 : 36,
+        );
       case 'quick-links':
         return _shortcuts(context, item, record);
       case 'big-value':
@@ -233,6 +243,8 @@ extension _Layout on _CanvasState {
         return _actions(context, item, record);
       case 'binary-choice':
         return _questions(item);
+      case 'week-strip':
+        return _weekStrip(context, item, record);
       case 'milestones':
         return _milestones(context, item, record);
       case 'big-number':
@@ -252,9 +264,20 @@ extension _Layout on _CanvasState {
       case 'list-row':
         return _listRow(item, last);
       case 'layout':
-        return _arrange(context, item, record, contained: true);
+        final content = _arrange(context, item, record, contained: true);
+        if (item['tinted'] != true) return content;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: aura.colors.surfaces.surface2,
+            borderRadius: BorderRadius.circular(aura.radii.md),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: s.s3, vertical: s.s3 + s.s1 / 2),
+            child: content,
+          ),
+        );
       case 'question':
-        return _question(context, item);
+        return _question(context, item, record);
       case 'instance':
         final source = _node(item['template']);
         if (source == null) {
@@ -295,17 +318,22 @@ extension _Layout on _CanvasState {
             : definition;
       case 'text':
         final start = _number(record, item['column']), end = _number(record, item['until']);
-        final missing = item['format'] != 'plain' && (start == null || end == null);
+        final missing = switch (item['format']) {
+          'plain' => item['column'] != '' && text.trim().isEmpty,
+          'span' || 'duration' => start == null || end == null,
+          _ => start == null,
+        };
         final muted = missing && item['mutedFallback'] == true;
         final color = item['muted'] == true || muted ? ink.secondary : ink.primary;
         final value = item['column'] == ''
             ? _displayLabel(item, label)
             : switch (item['format']) {
-                'usd' => start == null ? '' : _money(start),
-                'clock' => start == null ? '' : _suffix(item['prefix'], _clock(start)),
+                'hours' => start == null ? item['fallback'] : _suffix(_duration(start), item['suffix']),
+                'usd' => start == null ? item['fallback'] : _money(start),
+                'clock' => start == null ? item['fallback'] : _suffix(item['prefix'], _clock(start)),
                 'span' =>
                   start == null
-                      ? ''
+                      ? item['fallback']
                       : end == null
                       ? _suffix(item['fallback'], _clock(start))
                       : _interval(start, end),
@@ -313,7 +341,7 @@ extension _Layout on _CanvasState {
                   start == null || end == null
                       ? item['fallback']
                       : _suffix(_duration(end - start), item['suffix']),
-                _ => _suffix(_displayLabel(item, text), item['suffix']),
+                _ => missing ? item['fallback'] : _suffix(_displayLabel(item, text), item['suffix']),
               };
         return Text(
           value,
@@ -322,6 +350,8 @@ extension _Layout on _CanvasState {
           style: switch (muted ? 'body' : item['style']) {
             'label' => type.label(color: color),
             'strong' => type.bodyStrong(color: color),
+            'kicker' => type.kicker(color: color),
+            'figure' => type.figure(color: color),
             'small' => type.bodySmall(color: color),
             'title' => type.title(color: color),
             _ => type.body(color: color),
@@ -356,7 +386,11 @@ extension _Layout on _CanvasState {
           alignment: AlignmentDirectional.centerStart,
           child: AuraBadge(
             label: status?['label'] ?? text,
-            tone: AuraBadgeTone.values.byName(status?['tone'] ?? item['tone']),
+            tone: status == null && text.isNotEmpty && text == item['positiveMatch']
+                ? AuraBadgeTone.success
+                : status == null && text.isNotEmpty && text == item['negativeMatch']
+                ? AuraBadgeTone.danger
+                : AuraBadgeTone.values.byName(status?['tone'] ?? item['tone']),
             dot: item['dot'] == true,
             size: AuraBadgeSize.values.byName(item['size'] ?? 'sm'),
           ),
@@ -380,7 +414,7 @@ extension _Layout on _CanvasState {
         bool show(String key) => shell || _optional(item['${key}Target']) != null;
         return AuraTopNav(
           title: label,
-          initials: Persona.initials,
+          initials: _optional(_doc['initials']) ?? Persona.initials,
           accountSemanticsLabel: 'Account',
           onAccountTap: () => _navigate(item, 'account', 'Account'),
           tools: [
@@ -509,11 +543,34 @@ extension _Layout on _CanvasState {
         return AuraInlineAlert(message: text, tone: AuraBannerTone.values.byName(item['tone'] as String));
       case 'button':
         final buttonState = _state(item).isEmpty ? item['state'] : _state(item);
+        final VoidCallback? onPress =
+            buttonState == 'disabled' ||
+                _needsSelection(item) ||
+                (_state(item).isEmpty && item['guard'] == true && !_canContinue(item))
+            ? null
+            : _preview && item['operation'] != null
+            ? () => _operate(item, record)
+            : _custom && item['action'] == 'remove' && _node(_baseId)?['type'] == 'modal'
+            ? () => _deleteFormRow(context, item)
+            : _custom && _node(_baseId)?['type'] != 'modal'
+            ? () => item['navigation'] == 'back'
+                  ? _update(_popPage)
+                  : item['navigation'] == 'close'
+                  ? _closePage(_form, record)
+                  : _go(item['target'], row: record, source: _node(_sheetId ?? _baseId)?['source'])
+            : () => _act(item['action'], item);
+        if (item['variant'] == 'plain' && buttonState != 'loading') {
+          return Center(
+            child: AuraTextButton(label: _buttonTitle(item, label), onPressed: onPress),
+          );
+        }
         return Align(
           child: AuraButton(
-            label: label,
+            label: _buttonTitle(item, label),
             full: item['full'] == true,
-            variant: AuraButtonVariant.values.byName(item['variant'] as String),
+            variant: item['variant'] == 'plain'
+                ? AuraButtonVariant.ghost
+                : AuraButtonVariant.values.byName(item['variant'] as String),
             size: AuraButtonSize.values.byName(item['size'] as String),
             icon: switch (item['icon']) {
               'arrow' => AuraIconName.arrowRight,
@@ -522,17 +579,7 @@ extension _Layout on _CanvasState {
               _ => null,
             },
             loading: buttonState == 'loading',
-            onPressed:
-                buttonState == 'disabled' ||
-                    (_state(item).isEmpty && item['guard'] == true && !_canContinue(item))
-                ? null
-                : _custom && item['action'] == 'remove' && _node(_baseId)?['type'] == 'modal'
-                ? () => _deleteFormRow(context, item)
-                : _custom && _node(_baseId)?['type'] != 'modal'
-                ? () => item['navigation'] == 'back'
-                      ? _update(_popPage)
-                      : _go(item['target'], row: record, source: _node(_sheetId ?? _baseId)?['source'])
-                : () => _act(item['action'], item),
+            onPressed: onPress,
           ),
         );
       default:
@@ -676,7 +723,11 @@ extension _Layout on _CanvasState {
               ),
         value: typed ? null : _optional(amount),
         semanticValue: typed ? time(amount, "${amount.replaceFirst(RegExp(r':00$'), '')} hours") : null,
-        onTap: entry['tappable'] != true
+        onTap:
+            entry['tappable'] != true ||
+                (entry['hideUnavailable'] == true &&
+                    entry['requires'] != '' &&
+                    _cell(row, entry['requires']).isEmpty)
             ? null
             : target == '' || (entry['requires'] != '' && _cell(row, entry['requires']).isEmpty)
             ? _noop
