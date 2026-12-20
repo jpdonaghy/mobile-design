@@ -1,0 +1,2631 @@
+// Run after npm run gallery && npm run build. Chrome uses the gallery's
+// fixed December persona, so the calendar and request data are reproducible.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { preview } from 'astro';
+import { open } from './shot.mjs';
+import { exercises } from '../site/lib/playground/exercises.ts';
+import { inputs, inputOptions, linkedSources, outsideSource } from '../site/lib/playground/compositions.ts';
+import { checkDesign, reviewConnections, routes } from '../site/lib/playground/checks.ts';
+import { flowColumns } from '../site/lib/playground/flow.ts';
+import { recommend } from '../site/lib/playground/workspace.ts';
+import { placement } from '../site/lib/playground/canvas.ts';
+import { example, withDuo } from '../site/lib/playground/examples.ts';
+import { payExample } from '../site/lib/playground/pay.ts';
+import { components, layer } from '../site/lib/playground/catalog.ts';
+import {
+  accepts,
+  bindingOptions,
+  canInsert,
+  duplicate,
+  entries,
+  initial,
+  move,
+  orient,
+  reconcile,
+} from '../site/lib/playground/model.ts';
+
+const find = (doc, id) => entries(doc.layers).find(({ item }) => item.id === id);
+
+test('the document can be rearranged without recursive cards, repeats or invalid chrome', () => {
+  const doc = initial();
+  assert.equal(
+    accepts(find(doc, 'summary'), layer('layout', 'container', {}, [layer('card', 'nested')])),
+    false,
+  );
+  assert.equal(accepts(find(doc, 'key-row'), layer('layout', 'repeat', { repeat: 'policies' })), false);
+  assert.equal(canInsert(doc, find(doc, 'note'), find(doc, 'start-field').item), false);
+  for (const args of [
+    ['legend', 'key-row', 0],
+    ['heading', 'balances', 0],
+    ['top', 'balances', 2],
+    ['dates-next', 'confirm-footer', 0],
+    ['start', 'confirm', 2],
+    ['summary', 'summary', 0],
+  ])
+    assert.equal(move(doc, ...args), undefined);
+  const moved = move(doc, 'summary', 'balances', 1);
+  assert.equal(find(moved, 'kind-fact').parents[0].id, 'balances');
+  assert.equal(find(doc, 'kind-fact').parents[0].id, 'request');
+});
+
+test('copies keep shared data but follow their own range picker, and each write has a distinct target', () => {
+  const doc = initial();
+  const picker = find(doc, 'history').item;
+  const timeline = find(doc, 'requests').item;
+  let serial = 0;
+  const copy = duplicate(layer('layout', 'group', {}, [picker, timeline]), () => String(++serial));
+  assert.notEqual(copy.children[0].id, picker.id);
+  assert.equal(copy.children[1].range, copy.children[0].id);
+  assert.equal(copy.children[1].source, timeline.source);
+  assert.equal(duplicate(timeline, () => String(++serial)).range, picker.id);
+  const submit = find(doc, 'submit');
+  assert.deepEqual(
+    bindingOptions(submit, 'text', doc, 'writeStatus').map((f) => f.id),
+    ['status'],
+  );
+  const moved = move(doc, picker.id, 'dates', 0);
+  assert.equal(find(reconcile(moved), 'requests').item.range, '');
+  const totals = doc.tables[0].fields[1];
+  totals.type = 'text';
+  reconcile(doc);
+  assert.equal(find(doc, 'distribution').item.weight, '');
+  assert.equal(find(doc, 'hours').item.column, totals.id);
+});
+
+async function playground(t) {
+  const server = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  t.after(() => server.stop());
+  const { page, instance } = await open({ w: 1440, h: 900, dpr: 1, media: 'reduced-motion' });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.text().includes('EXCEPTION CAUGHT')) errors.push(m.text());
+  });
+  t.after(async () => {
+    await instance.close();
+    assert.deepEqual(errors, []);
+  });
+  page.setDefaultTimeout(5500);
+  await page.goto(
+    'http://127.0.0.1:' + server.port + '/sub/path/playground/index.html?motion=reduced&backdrop=moon-jelly',
+  );
+  // The rounded phone leaves a few corner pixels of the moving gallery
+  // canvas in its bounding box. Keep the entire device comparison exact.
+  await page.addStyleTag({ content: '.demo-dust { visibility: hidden !important; }' });
+  const phone = page.locator('[data-playground][data-aura-ready]');
+  await phone.waitFor({ timeout: 15000 });
+  const doc = async () => JSON.parse(await phone.getAttribute('data-playground'));
+  const click = async (x, y) => {
+    const box = await phone.boundingBox();
+    await page.mouse.click(box.x + (x * box.width) / 360, box.y + (y * box.height) / 720);
+    await page.waitForTimeout(340);
+  };
+  const frame = async () => {
+    await page.waitForTimeout(460);
+    // Leave the surrounding glass and the moving artwork outside the crop.
+    const { x, y, width, height } = await phone.boundingBox();
+    return page.screenshot({
+      clip: { x: Math.round(x) + 2, y: Math.round(y) + 48, width: width - 4, height: height - 96 },
+    });
+  };
+  const mode = async (name) => {
+    await page.locator('[data-mode-set="' + name + '"]').click();
+    await page.waitForTimeout(300);
+  };
+  const row = (id) => page.locator('[data-select="' + id + '"]');
+  const action = (name) => page.locator('[data-do="' + name + '"]');
+  const screen = (index) => page.locator('[data-page="' + index + '"]:visible').click();
+  return { page, phone, doc, click, frame, mode, row, action, screen };
+}
+
+test('Start opens the request from Design and Original while the row face stays editable', async (t) => {
+  const { page, phone, doc, click, frame, mode, action, screen } = await playground(t);
+  await page.waitForTimeout(400);
+  await click(112, 575);
+  assert.equal((await doc()).selected, 'start');
+  assert.equal((await doc()).preview, false);
+  assert.ok(await action('launch').isVisible());
+  // The face must not scroll the adjacent action out from under the pointer.
+  await click(302, 575);
+  assert.equal((await doc()).preview, true);
+  assert.equal((await doc()).page, 1);
+  const request = await frame();
+  await click(145, 264);
+  assert.ok(!(await frame()).equals(request), 'the live calendar should open');
+  await mode('design');
+  assert.equal((await doc()).selected, 'start');
+  assert.equal((await doc()).page, 0);
+  assert.ok(await action('undo').isDisabled());
+  await action('launch').click();
+  assert.ok((await frame()).equals(request));
+  await click(316, 90);
+  assert.ok(!(await frame()).equals(request), 'Close should reveal balances');
+  await mode('design');
+  await screen(1);
+  await click(316, 90);
+  assert.equal((await doc()).page, 0, 'Close in Design returns to the first screen');
+  await mode('original');
+  await click(302, 575);
+  assert.equal(await phone.getAttribute('data-scene'), 'time-off-request');
+  assert.ok((await frame()).equals(request), 'Original opens the registered request screen');
+  await page.keyboard.press('Escape');
+  assert.equal((await doc()).page, 0);
+  assert.equal((await doc()).preview, false);
+  await page.goto(page.url() + '&preview=request');
+  await phone.waitFor();
+  assert.ok((await frame()).equals(request), 'the request link opens directly in Preview');
+});
+
+test('rebuild the confirmation card, reuse it independently and assemble fields in an empty request', async (t) => {
+  const { page, phone, doc, click, frame, mode, row, action, screen } = await playground(t);
+  const inspector = page.locator('[data-form]:visible');
+  const prop = (key) => inspector.locator('[data-prop="' + key + '"]');
+  const add = async (type) => {
+    await action('inside').click();
+    await page.locator('[data-add="' + type + '"]').click();
+  };
+  const select = async () => {
+    const d = await doc();
+    return find(d, d.selected).item;
+  };
+  await page.waitForTimeout(400);
+  // The rail must remeasure on the live text-size switch, just as on a fresh mount.
+  await screen(0);
+  await page.locator('[data-scale="1.5"]').click();
+  const large = await frame();
+  await screen(1);
+  await page.waitForTimeout(220);
+  await screen(0);
+  assert.ok((await frame()).equals(large), 'the rail must adapt as soon as text scale changes');
+  await page.locator('[data-scale="1"]').click();
+  await page.waitForTimeout(300);
+  await click(75, 330);
+  assert.equal((await select()).id, 'name');
+  await row('legend').click();
+  const before = await frame();
+  await action('edit-table').click();
+  await page.locator('[data-cell="0-1"]').fill('35');
+  await page.locator('[data-apply]').click();
+  assert.equal((await doc()).tables[0].rows[0].balance, '35');
+  assert.ok(!(await frame()).equals(before));
+  await action('undo').click();
+  assert.equal((await doc()).tables[0].rows[0].balance, '96');
+  await row('hours').dragTo(row('name'), { targetPosition: { x: 65, y: 5 } });
+  assert.equal(find(await doc(), 'hours').index, 1);
+  await action('undo').click();
+  await action('redo').click();
+  assert.equal(find(await doc(), 'hours').index, 1);
+  await action('undo').click();
+  await screen(1);
+  await row('confirm').click();
+  await row('summary').click();
+  const original = await select();
+  await action('focus').click();
+  assert.equal((await doc()).focus, 'summary');
+  await mode('preview');
+  const proof = await frame();
+  await mode('design');
+  await action('back').click();
+  await action('remove').click();
+  assert.equal((await select()).id, 'confirm');
+  await add('card');
+  const card = (await select()).id;
+  await prop('label').locator('input').fill(original.label);
+  await prop('gap').locator('[data-choice]').selectOption('none');
+  for (const part of original.children) {
+    await row(card).click();
+    await action('inside').click();
+    assert.ok(await page.locator('[data-add=card]').isHidden());
+    await page.locator('[data-add=definition-row]').click();
+    await prop('label').locator('input').fill(part.label);
+    await prop('bind').locator('[data-choice]').selectOption(part.bind);
+  }
+  await row(card).click();
+  await action('focus').click();
+  await mode('preview');
+  assert.ok((await frame()).equals(proof), 'a rebuilt card should match all four original rows');
+  await mode('design');
+  await action('save').click();
+  await action('back').click();
+  await screen(0);
+  await action('library').click();
+  await page.locator('[data-saved-index="0"]').click();
+  const copy = await select();
+  assert.equal(copy.children.length, 4);
+  assert.notEqual(copy.children[0].id, find(await doc(), card).item.children[0].id);
+  await prop('label').locator('input').fill('Copy');
+  assert.equal(find(await doc(), card).item.label, original.label);
+  await action('blank').click();
+  assert.deepEqual(
+    (await doc()).layers[0].children.map((n) => n.type),
+    ['top-nav', 'nav-pill'],
+  );
+  await add('layout');
+  await prop('direction').locator('[data-value=row]').click();
+  assert.deepEqual((await doc()).tables, []);
+  assert.ok(await prop('repeat').locator('select').isDisabled());
+  await add('shape');
+  await prop('shape').locator('[data-value=bar]').click();
+  const bar = (await doc()).layers[0].children[1];
+  assert.equal(bar.weight, '');
+  assert.equal(bar.children[0].shape, 'bar');
+  await screen(1);
+  assert.ok(await action('remove').isDisabled());
+  await action('inside').click();
+  await page.locator('[data-field=from]').click();
+  assert.equal((await select()).children[0].key, 'from');
+  await row('steps').click();
+  await action('inside').click();
+  assert.equal(find(await doc(), 'steps').item.children.length, 4);
+  await action('inside').click();
+  assert.ok(await page.locator('[data-field=from]').isDisabled());
+  await page.locator('[data-field=kind]').click();
+  assert.equal((await select()).children[0].type, 'select-field');
+  await action('reset').click();
+  assert.deepEqual((await doc()).layers, initial().layers);
+  assert.equal(await page.locator('[data-aura-surface]').count(), 1);
+  assert.equal(await phone.getAttribute('data-scene'), 'playground');
+});
+
+async function paste(cell, tsv) {
+  await cell.evaluate((target, text) => {
+    const cells = new DataTransfer();
+    cells.setData('text/plain', text);
+    target.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: cells, bubbles: true, cancelable: true }),
+    );
+  }, tsv);
+}
+
+// Use the starter as the recipe, never as input to the renderer. Every write
+// goes through an exposed control. An unavailable part or property fails here,
+// even if the hard-coded starter could still produce the right picture.
+async function assemble({ doc, row, action, page, screen }) {
+  const { layers: recipe, tables } = await doc();
+  const split = recipe[0].type === 'split';
+  const multi = split || recipe[0].type === 'board';
+  if (!multi)
+    assert.deepEqual(
+      tables.map((t) => t.rows.length),
+      [5, 7],
+    );
+  await action('blank').click();
+  assert.deepEqual((await doc()).tables, []);
+  const dataIds = new Map(),
+    layerIds = new Map();
+  if (multi) {
+    const start = await doc();
+    assert.deepEqual(start.layers, [split ? layer('split', 'duo') : layer('board', 'main')]);
+    layerIds.set(recipe[0].id, start.layers[0].id);
+    for (const pageRoot of recipe.slice(1)) {
+      await page
+        .locator('[data-new-page]')
+        .selectOption(
+          pageRoot.type === 'modal' && pageRoot.children[0].children.length === 1
+            ? 'record-form'
+            : pageRoot.type,
+        );
+      layerIds.set(pageRoot.id, (await doc()).selected);
+    }
+  }
+  await action('data').click();
+  const dialog = page.locator('[data-tables-dialog]');
+  const press = (name) => dialog.getByRole('button', { name, exact: true }).click();
+  for (const t of tables) {
+    await press('New table');
+    dataIds.set(t.id, await dialog.locator('[data-table][aria-pressed=true]').getAttribute('data-table'));
+    await dialog.locator('[data-table-name]').fill(t.name);
+    for (const f of t.fields) {
+      await press('Add field');
+      const name = dialog.locator('[data-field-name]').last();
+      dataIds.set(f.id, await name.getAttribute('data-field-name'));
+      await name.fill(f.name);
+      await dialog.locator('thead select').last().selectOption(f.type);
+    }
+    if (multi) {
+      await press('Add row');
+      await paste(
+        dialog.locator('[data-cell="0-0"]'),
+        t.rows.map((r) => t.fields.map((f) => r[f.id]).join('\t')).join('\n'),
+      );
+    } else
+      for (const [i, record] of t.rows.entries()) {
+        await press('Add row');
+        for (const [j, f] of t.fields.entries())
+          await dialog.locator('[data-cell="' + i + '-' + j + '"]').fill(record[f.id]);
+      }
+  }
+  await dialog.locator('[data-apply]').click();
+  const tableContent = (tables) =>
+    tables.map(({ name, fields, rows }) => ({
+      name,
+      columns: fields.map(({ name, type }) => [name, type]),
+      values: rows.map((row) => fields.map((f) => row[f.id])),
+    }));
+  assert.deepEqual(tableContent((await doc()).tables), tableContent(tables));
+  function resolve(binding, value) {
+    if (binding === 'record') return value;
+    return (
+      ([
+        'rail',
+        'segments',
+        'range',
+        'destination',
+        'under',
+        'next-state',
+        'template',
+        'input',
+        'answer',
+        'condition',
+      ].includes(binding)
+        ? layerIds
+        : dataIds
+      ).get(value) ?? value
+    );
+  }
+  const connect = [];
+  async function build(target, id) {
+    layerIds.set(target.id, id);
+    await row(id).click();
+    const current = find(await doc(), id).item;
+    for (const [key, value] of Object.entries(target)) {
+      if (key === 'id' || key === 'children' || current[key] === value) continue;
+      const prop = page.locator('[data-form]:visible [data-prop="' + key + '"]');
+      assert.ok(await prop.isVisible(), 'Missing inspector control for ' + target.id + '.' + key);
+      const binding = prop.locator('select[data-bind]');
+      // Cross-screen cards and their inputs may be authored before the source.
+      if (
+        key === 'nextState' ||
+        (['answer', 'showIf', 'template', 'input'].includes(key) && !layerIds.has(value))
+      ) {
+        connect.push({ id, key, value });
+        continue;
+      }
+      if (await binding.count())
+        await binding.selectOption(resolve(await binding.getAttribute('data-bind'), value));
+      else if (await prop.locator('[data-choice]').count())
+        await prop.locator('[data-choice]').selectOption(value);
+      else if (typeof value === 'number') {
+        const range = prop.locator('input');
+        await range.press('Home');
+        for (let i = 0; i < value; i++) await range.press('ArrowRight');
+      } else if (typeof value === 'boolean') await prop.locator('input').setChecked(value);
+      else if (await prop.locator('input').count()) await prop.locator('input').fill(String(value));
+      else await prop.locator('[data-value="' + value + '"]').click();
+    }
+    // Create the route before wiring conditional middle steps.
+    if (target.type === 'steps') {
+      for (let i = current.children.length; i < target.children.length; i++) {
+        await row(id).click();
+        await action('inside').click();
+      }
+    }
+    const existing = [...((target.type === 'steps' ? find(await doc(), id).item : current).children ?? [])];
+    for (const child of target.children ?? []) {
+      const slot = existing.findIndex((n) => n.type === child.type);
+      if (slot >= 0) {
+        await build(child, existing.splice(slot, 1)[0].id);
+        continue;
+      }
+      await row(id).click();
+      await action('inside').click();
+      if (child.type === 'field-shell')
+        await page.locator('[data-field="' + child.children[0].key + '"]').click();
+      else if (child.type !== 'step') await page.locator('[data-add="' + child.type + '"]').click();
+      await build(child, (await doc()).selected);
+    }
+  }
+  // Form answers and named inputs are available to later screens as
+  // soon as their definitions exist. Keep the visible page order intact.
+  const order = [...recipe.entries()];
+  if (multi) order.sort(([, a], [, b]) => Number(b.type === 'modal') - Number(a.type === 'modal'));
+  for (const [index, root] of order) {
+    if (!split) await screen(index);
+    await build(root, layerIds.get(root.id) ?? root.id);
+  }
+  for (const { id, key, value } of connect) {
+    const { layers } = await doc();
+    const root = find({ layers }, id).parents[0];
+    await screen(layers.indexOf(root));
+    await row(id).click();
+    await page
+      .locator('[data-form]:visible [data-prop="' + key + '"] [data-bind]')
+      .selectOption(layerIds.get(value));
+  }
+  if (!split) await screen(0);
+  const rebuilt = (await doc()).layers;
+  const content = (layers) => JSON.parse(JSON.stringify(layers, (k, v) => (k === 'id' ? undefined : v)));
+  for (const { item } of entries(recipe)) {
+    for (const { key, binding } of components[item.type].props) {
+      if (binding && item[key]) item[key] = resolve(binding, item[key]);
+    }
+  }
+  assert.deepEqual(content(rebuilt), content(recipe));
+  return rebuilt;
+}
+
+test('assemble Time Off from empty, then match the gallery through submission', async (t) => {
+  const editor = await playground(t);
+  const { phone, doc, click, frame, mode, screen, page } = editor;
+  const rebuilt = await assemble(editor);
+  await mode('original');
+  assert.equal(await phone.getAttribute('data-scene'), 'time-off-balances');
+  const balances = await frame();
+  await mode('preview');
+  assert.equal(await phone.getAttribute('data-scene'), 'playground');
+  assert.ok((await frame()).equals(balances), 'Balances');
+  await click(302, 570); // Start
+  async function request() {
+    const shots = { dates: await frame() };
+    await click(146, 264); // Start date
+    await click(88, 404); // Dec 21
+    await click(181, 670); // Use date
+    await click(168, 669); // Continue
+    shots.type = await frame();
+    await click(171, 327);
+    await click(137, 174); // Vacation
+    await click(173, 667);
+    shots.duration = await frame();
+    await click(173, 665); // Full day
+    shots.comment = await frame();
+    await click(45, 666); // Skip
+    shots.confirm = await frame();
+    await click(165, 666); // Submit
+    await page.waitForTimeout(800);
+    shots.history = await frame();
+    return shots;
+  }
+  const composed = await request();
+  assert.equal(new Set(Object.values(composed).map((s) => s.toString('base64'))).size, 6);
+  assert.deepEqual((await doc()).layers, rebuilt);
+  await mode('design');
+  await screen(1);
+  await mode('original');
+  assert.equal(await phone.getAttribute('data-scene'), 'time-off-request');
+  const gallery = await request();
+  const differences = Object.keys(composed).filter((name) => !composed[name].equals(gallery[name]));
+  assert.deepEqual(differences, [], 'the composed flow should match the gallery at every step');
+});
+
+test('a new timeline binds a custom table, previews empty and recovers from schema edits', async (t) => {
+  const { page, action, row, doc, frame, mode } = await playground(t);
+  await action('blank').click();
+  await action('data').click();
+  const dialog = page.locator('[data-tables-dialog]');
+  const press = (name) => dialog.getByRole('button', { name, exact: true }).click();
+  await press('Create table');
+  await dialog.locator('[data-table-name]').fill('Tour dates');
+  for (const [name, type] of [
+    ['Show', 'text'],
+    ['Opens', 'date'],
+    ['Tickets', 'number'],
+  ]) {
+    await press('Add field');
+    await dialog.locator('[data-field-name]').last().fill(name);
+    await dialog.locator('thead select').last().selectOption(type);
+  }
+  await press('Add row');
+  await dialog.locator('[data-cell="0-0"]').evaluate((cell) => {
+    const cells = new DataTransfer();
+    cells.setData('text/plain', 'Oslo\t2027-02-29\t27\nMadrid\t2027-02-28\t45');
+    cell.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: cells, bubbles: true, cancelable: true }),
+    );
+  });
+  const apply = dialog.locator('[data-apply]');
+  assert.ok(await apply.isDisabled(), 'reject a nonexistent day');
+  await dialog.locator('[data-cell="0-1"]').fill('2027-02-28');
+  await apply.click();
+  const [table] = (await doc()).tables;
+  const [title, date, count] = table.fields.map((f) => f.id);
+  assert.equal(table.rows[1][title], 'Madrid');
+  const add = async (type) => {
+    await action('inside').click();
+    await page.locator('[data-add="' + type + '"]').click();
+    return (await doc()).selected;
+  };
+  const link = (key) => page.locator('[data-form]:visible [data-prop="' + key + '"] select');
+  const timeline = await add('timeline');
+  await mode('preview');
+  const emptyFrame = await frame();
+  await mode('design');
+  await link('source').selectOption(table.id);
+  assert.deepEqual(await link('date').locator('option').allTextContents(), ['Choose a date field', 'Opens']);
+  await link('date').selectOption(date);
+  const entry = await add('timeline-entry');
+  await mode('preview');
+  assert.ok((await frame()).equals(emptyFrame), 'a table and date alone cannot create an entry title');
+  await mode('design');
+  const titleId = await add('entry-title');
+  await link('column').selectOption(title);
+  await row(entry).click();
+  await action('inside').click();
+  assert.ok(await page.locator('[data-add=entry-title]').isHidden());
+  await page.locator('[data-add=entry-value]').click();
+  await link('column').selectOption(count);
+  await row(timeline).click();
+  const filled = await frame();
+  assert.ok(!(await frame()).equals(emptyFrame));
+  const state = page.locator('[data-guide=timeline] [data-state-preview]');
+  await state.selectOption('empty');
+  assert.ok(!(await frame()).equals(filled));
+  await mode('preview');
+  assert.equal((await doc()).state, '');
+  assert.ok(!(await frame()).equals(emptyFrame), 'the empty inspection state never replaces the records');
+  await mode('design');
+  await action('edit-table').click();
+  await dialog.locator('[data-cell="0-0"]').focus();
+  assert.match(await dialog.locator('[data-impact]').textContent(), /Title/);
+  await dialog.locator('[data-field-name]').first().fill('City');
+  await apply.click();
+  await row(titleId).click();
+  assert.equal(await link('column').inputValue(), title);
+  assert.equal(await link('column').locator('option:checked').textContent(), 'City');
+  await action('edit-table').click();
+  await press('Remove field 1');
+  assert.match(await dialog.locator('[data-message]').textContent(), /disconnect 1 binding/);
+  await apply.click();
+  assert.equal(await link('column').inputValue(), '');
+  await mode('preview');
+  assert.ok(
+    (await frame()).equals(emptyFrame),
+    'deleting a field cannot substitute the next column or gallery history',
+  );
+  await mode('design');
+  await action('undo').click();
+  assert.equal(await link('column').inputValue(), title);
+  await action('edit-table').click();
+  await press('Delete table');
+  await apply.click();
+  assert.equal(find(await doc(), timeline).item.source, '');
+  assert.equal(find(await doc(), titleId).item.column, '');
+  await action('undo').click();
+  assert.equal(find(await doc(), timeline).item.source, table.id);
+  assert.equal(find(await doc(), titleId).item.column, title);
+});
+
+// Exercise the real hit targets in each scene. Move the mouse off the phone
+// before comparing so a hover highlight cannot mask the state being tested.
+async function exercise(editor, study, index) {
+  const { page, phone, click } = editor;
+  const frames = {};
+  async function capture(name) {
+    await page.mouse.move(480, 420);
+    await page.waitForTimeout(435);
+    frames[name] = await phone.screenshot();
+  }
+  async function scroll() {
+    await page.mouse.move(726, 480);
+    await page.mouse.wheel(0, 1200);
+    // Leave time for the platform scroll thumb to fade before comparing the entire phone.
+    await page.waitForTimeout(1650);
+  }
+  await capture('opening');
+  if (index === 0) {
+    if (study === 'schedule') {
+      await click(270, 258);
+      await capture('unscheduled');
+      await click(304, 174);
+      await capture('next week off');
+      await click(84, 258);
+      await capture('next week');
+      const box = await phone.boundingBox();
+      await page.mouse.move(box.x + 245, box.y + 165);
+      await page.mouse.wheel(600, 0);
+      await page.waitForTimeout(600);
+      await capture('two weeks ahead');
+    } else {
+      await click(262, 387);
+      await capture('exceptions');
+      await click(49, 174);
+      await capture('no exceptions');
+      await click(93, 387);
+      await capture('previous period');
+      await scroll();
+      await capture('folded rail');
+    }
+  } else if (study === 'timecard' && index === 2) {
+    await click(180, 669);
+    await capture('out punch');
+    await page.waitForTimeout(5600);
+    await capture('after toast');
+    assert.ok(!frames['out punch'].equals(frames['after toast']), 'the confirmation toast clears');
+    assert.ok(!frames.opening.equals(frames['after toast']), 'the out time remains after the toast');
+  } else if (study === 'timecard' && index === 3) {
+    await click(180, 672);
+    await capture('unanswered');
+    await click(86, 395);
+    await click(85, 552);
+    await capture('two answers');
+    await scroll();
+    await click(95, 265);
+    await click(250, 410);
+    await click(95, 545);
+    await capture('all answers');
+    await click(180, 672);
+    await capture('approved');
+    await click(282, 663);
+    await capture('reversed');
+    await click(282, 663);
+    await capture('reopened');
+    await click(316, 96);
+    await capture('closed');
+    assert.ok(frames.reopened.equals(frames.opening), 'reopening after reversal starts unanswered');
+    assert.ok(frames.closed.equals(frames.reversed), 'Close without approval returns to the pending state');
+  } else {
+    await scroll();
+    await capture('below fold');
+  }
+  if (index === 0)
+    assert.equal(
+      new Set(Object.values(frames).map((s) => s.toString('base64'))).size,
+      Object.keys(frames).length,
+    );
+  return frames;
+}
+
+for (const [study, counts] of [
+  ['schedule', [4, 20]],
+  ['timecard', [4, 27]],
+]) {
+  test('rebuild ' + study + ' from an empty document and compare every screen', async (t) => {
+    const editor = await playground(t);
+    const { page, phone, doc, screen, mode } = editor;
+    await page.locator('[data-study]').selectOption(study);
+    assert.deepEqual(
+      (await doc()).tables.map((t) => t.rows.length),
+      counts,
+    );
+    const rebuilt = await assemble(editor);
+    const frames = [];
+    for (const [i, root] of rebuilt.entries()) {
+      await screen(i);
+      await mode('preview');
+      await page.waitForTimeout(430);
+      assert.equal(await phone.getAttribute('data-scene'), 'playground');
+      const rendered = await exercise(editor, study, i);
+      await mode('original');
+      await page.waitForTimeout(430);
+      const original = await exercise(editor, study, i);
+      assert.deepEqual(
+        Object.keys(original).filter((k) => !original[k].equals(rendered[k])),
+        [],
+        study + ' / ' + root.label,
+      );
+      frames.push(rendered.opening);
+      await mode('design');
+    }
+    assert.equal(new Set(frames.map((f) => f.toString('base64'))).size, rebuilt.length);
+  });
+}
+
+test('linked rows survive moves and Undo, and switching examples keeps independent edits', async (t) => {
+  const { page, doc, action, screen, row } = await playground(t);
+  const choose = (name) => page.locator('[data-study]').selectOption(name);
+  const dialog = page.locator('[data-tables-dialog]');
+  const apply = () => dialog.locator('[data-apply]').click();
+  const press = (name) => dialog.getByRole('button', { name, exact: true }).click();
+  await choose('schedule');
+  await screen(1);
+  const sheet = async () => (await doc()).layers[1];
+  const n = Number((await sheet()).record);
+  await action('edit-table').click();
+  await press('Move row ' + n + ' up');
+  await apply();
+  assert.equal((await sheet()).record, String(n - 1));
+  await action('edit-table').click();
+  await press('Remove row ' + (n - 1));
+  assert.match(await dialog.locator('[data-message]').textContent(), /disconnect 2 bindings/);
+  await apply();
+  assert.equal((await sheet()).record, '');
+  await choose('timecard');
+  await row('total').click();
+  await action('edit-table').click();
+  assert.equal(await dialog.locator('[data-table-name]').inputValue(), 'Punches');
+  await dialog.locator('[data-cell="0-2"]').focus();
+  assert.match(await dialog.locator('[data-impact]').textContent(), /Big number/);
+  await dialog.locator('[data-cancel]').click();
+  await choose('schedule');
+  assert.equal((await sheet()).record, '');
+  await action('undo').click();
+  assert.equal((await sheet()).record, String(n - 1));
+  await action('undo').click();
+  assert.equal((await sheet()).record, String(n));
+  await action('remove').click();
+  assert.equal(find(await doc(), 'row').item.target, '');
+  await action('undo').click();
+  assert.equal(find(await doc(), 'row').item.target, 'detail');
+});
+
+test('saving a correction has the same effect as editing the bound row, only in Preview', async (t) => {
+  const { page, doc, click, action, frame, mode } = await playground(t);
+  await page.locator('[data-study]').selectOption('timecard');
+  const before = (await doc()).tables;
+  async function read() {
+    await page.mouse.move(480, 420);
+    return frame();
+  }
+  async function review() {
+    const exceptions = await read();
+    await click(302, 300);
+    const summary = await read();
+    await click(280, 667);
+    const approval = await read();
+    return { exceptions, summary, approval };
+  }
+  await mode('preview');
+  await click(262, 387);
+  const original = await read();
+  await click(210, 506);
+  await click(180, 670);
+  await click(180, 620);
+  await page.waitForTimeout(5600);
+  const saved = await review();
+  assert.ok(!saved.exceptions.equals(original));
+  assert.ok(!saved.summary.equals(saved.approval));
+  await mode('design');
+  assert.deepEqual((await doc()).tables, before);
+  await mode('preview');
+  await click(262, 387);
+  assert.ok((await read()).equals(original), 'returning to Design discarded the preview write');
+  await mode('design');
+  await action('data').click();
+  const dialog = page.locator('[data-tables-dialog]');
+  await dialog.locator('[data-table=events]').click();
+  const index = before[1].rows.findIndex((r) => r.status === 'Missing out punch');
+  const scheduled = before[1].rows[index].planned;
+  await dialog.locator('[data-cell="' + index + '-3"]').fill(scheduled);
+  await dialog.locator('[data-cell="' + index + '-4"]').fill('');
+  await dialog.locator('[data-apply]').click();
+  await mode('preview');
+  await click(262, 387);
+  const edited = await review();
+  for (const name of Object.keys(edited)) assert.ok(edited[name].equals(saved[name]), name);
+});
+
+test('rebuild Schedule on Duo from empty, then compare the week and cover with the feature', async (t) => {
+  const editor = await playground(t);
+  const { page, mode } = editor;
+  await page.locator('[data-study]').selectOption('schedule');
+  await page.locator('[data-device=duo]').click();
+  const duo = page.locator('[data-duo]');
+  const doc = async () => JSON.parse(await duo.getAttribute('data-document'));
+  await assemble({ ...editor, doc });
+  await mode('preview');
+  const feature = await page.context().newPage();
+  await feature.goto(
+    new URL('../features/schedule/index.html?device=duo&inspect=off&motion=reduced', page.url()).href,
+  );
+  await feature.locator('.sc-detail').waitFor();
+  // Give both displays a logical pixel per CSS pixel, with no surrounding
+  // shell, artwork or corner clipping in the comparison.
+  for (const view of [page, feature]) {
+    await view.addStyleTag({
+      content: `
+    .devices .device-canvas {position:fixed!important;inset:75px auto auto 244px!important;width:914px!important;height:650px!important;z-index:10}
+    .devices[data-profile=cover] .device-canvas{width:488px!important;height:700px!important}
+    .devices .device-screen{border-radius:0!important}
+    .pg-tools,.device-tools {position:fixed!important;inset:800px 100px auto 100px!important;z-index:11}
+    `,
+    });
+    await view.evaluate(() => document.fonts.ready);
+  }
+  async function capture(view) {
+    await view.mouse.move(4, 50);
+    await view.waitForTimeout(140);
+    return view.locator('.device-screen').screenshot();
+  }
+  async function compare(name) {
+    const [expected, actual] = await Promise.all([feature, page].map(capture));
+    if (!expected.equals(actual)) {
+      assert.fail('Duo mismatch at ' + name);
+    }
+  }
+  async function press(selector) {
+    const f = selector === 'fold';
+    await Promise.all([
+      feature.locator(f ? '.device-pose' : selector).click(),
+      page.locator(f ? '[data-fold]' : selector).click(),
+    ]);
+  }
+  await compare('initial');
+  for (const action of ['prev', 'next', 'next']) {
+    await press('[data-action=' + action + ']');
+    for (let i = 0; i < 7; i++) {
+      await press('.sc-list button:nth-child(' + (i + 1) + ')');
+      await compare(action + ' day ' + i);
+    }
+  }
+  await press('[data-action=today]');
+  await compare('today');
+  await press('fold');
+  await compare('folded detail');
+  await press('[data-action=back]');
+  await compare('cover week');
+  await press('[data-day="8"]');
+  await compare('cover changed day');
+  await press('fold');
+  await compare('unfolded selection');
+  await mode('original');
+  assert.ok(await duo.locator('.device-example[data-selected-day="11"]').count());
+  await mode('design');
+  assert.equal(await duo.locator('.device-example[data-selected-day]').count(), 0);
+});
+
+test('responsive Duo paints each moving face at its own size before revealing the live view', async (t) => {
+  const { page } = await playground(t);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('index.html?example=time-off&device=duo', page.url()).href);
+  await page.locator('[data-playground][data-aura-ready]').waitFor();
+  const stage = page.locator('[data-frame] .device-canvas');
+  for (const profile of ['cover', 'duo']) {
+    // Pause the hinge just short of landing. Flutter can still paint.
+    await page.locator('[data-pose]').evaluate((button) => {
+      button.click();
+      for (const a of document
+        .querySelector('[data-frame] .device-motion')
+        .getAnimations({ subtree: true })) {
+        a.pause();
+        a.currentTime = a.effect.getTiming().duration - 2;
+      }
+    });
+    await page.waitForFunction((profile) => {
+      const live = document
+        .querySelector('[data-playground] flt-glass-pane')
+        .shadowRoot.querySelector('canvas');
+      const copies = document.querySelectorAll('.device-motion [data-geometry=' + profile + '] .fold-print');
+      return (
+        live.width > live.height === (profile === 'duo') &&
+        copies.length === (profile === 'duo' ? 2 : 1) &&
+        [...copies].every((c) => c.width === live.width && c.height === live.height)
+      );
+    }, profile);
+    const matched = await stage.evaluate(async (stage, profile) => {
+      // A backing store can resize a frame ahead of its pixels.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 80;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      function sample(source) {
+        ctx.clearRect(0, 0, 80, 80);
+        ctx.drawImage(source, 0, 0, 80, 80);
+        return ctx.getImageData(0, 0, 80, 80).data;
+      }
+      const live = sample(
+        stage.querySelector('[data-playground] flt-glass-pane').shadowRoot.querySelector('canvas'),
+      );
+      const copies = stage.querySelectorAll('.device-motion [data-geometry=' + profile + '] .fold-print');
+      return [...copies].every((copy) => {
+        const pixels = sample(copy);
+        return pixels.reduce((sum, v, i) => sum + Math.abs(v - live[i]), 0) / pixels.length < 1;
+      });
+    }, profile);
+    assert.ok(matched, profile + ' must already show the new layout');
+    await stage.evaluate((stage) =>
+      stage
+        .getAnimations({ subtree: true })
+        .filter((a) => a.playState === 'paused')
+        .forEach((a) => a.finish()),
+    );
+    await stage.locator('.device-motion').waitFor({ state: 'detached' });
+  }
+});
+
+test('Duo turns keep the selected date through a reversal, cover navigation and reduced motion', async (t) => {
+  const { page, mode, row } = await playground(t);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('index.html?example=schedule&device=duo', page.url()).href);
+  const duo = page.locator('[data-duo]');
+  const fold = page.locator('[data-fold]');
+  const animation = duo.locator('.device-motion');
+  const selected = () => duo.locator('.sc-list [aria-pressed=true]').getAttribute('data-day');
+  await duo.locator('.sc-list').waitFor();
+  await duo.locator('[data-day="6"]').click();
+  await row('duo-free').click();
+  await page.locator('[data-form=empty-state] [data-prop=label] input').fill('Rest day');
+  assert.equal(await selected(), '6');
+  assert.equal(await duo.locator('.sc-free').textContent(), 'Rest day');
+  await mode('preview');
+  await duo.locator('[data-day="8"]').click();
+  await fold.click();
+  await animation.waitFor();
+  await page.waitForTimeout(165);
+  await fold.click();
+  await animation.waitFor({ state: 'detached' });
+  assert.equal(await selected(), '8');
+  assert.equal(await duo.locator('.device-body[inert]').count(), 0);
+  await fold.click();
+  await animation.waitFor({ state: 'detached' });
+  assert.equal(new URL(page.url()).searchParams.get('device'), 'cover');
+  await duo.locator('[data-action=back]').click();
+  assert.equal(await selected(), '8');
+  await duo.locator('[data-day="12"]').click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fold.click();
+  assert.equal(await animation.count(), 0);
+  assert.equal(await selected(), '12');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('[data-mode-set=design]').getAttribute('aria-pressed'), 'true');
+  await page.goto(new URL('index.html?example=schedule&device=cover', page.url()).href);
+  await duo.locator('[data-action=back]').click();
+  assert.equal(await selected(), '11');
+});
+
+test('select controls reserve the chevron gutter and both devices follow one data edit', async (t) => {
+  const { page, row, doc, action } = await playground(t);
+  async function checkSelects(scope) {
+    const styles = await page.locator(scope + ' select:visible').evaluateAll((selects) =>
+      selects.map((el) => {
+        const s = getComputedStyle(el);
+        return [
+          s.appearance,
+          s.backgroundImage.includes('svg'),
+          parseFloat(s.paddingRight),
+          s.backgroundPositionX,
+        ];
+      }),
+    );
+    assert.ok(styles.length, scope);
+    for (const [appearance, svg, gutter, position] of styles) {
+      assert.equal(appearance, 'none');
+      assert.ok(svg && gutter >= 29 && /(?:11|8)px/.test(position), [scope, gutter, position].join(' '));
+    }
+  }
+  await page.locator('[data-study]').selectOption('schedule');
+  await row('periods').click();
+  await checkSelects('.pg-panel');
+  const entries = (await doc()).tables.find((t) => t.id === 'events').rows;
+  const index = entries.findIndex((r) => r.day === '2026-12-11');
+  assert.ok(index >= 0);
+  await action('data').click();
+  const dialog = page.locator('[data-tables-dialog]');
+  await dialog.locator('[data-table=events]').click();
+  await checkSelects('[data-tables-dialog]');
+  await dialog.locator('[data-cell="' + index + '-1"]').fill('Collection route');
+  await dialog.locator('[data-apply]').click();
+  await page.locator('[data-device=duo]').click();
+  const title = page.locator('[data-duo] .sc-route strong');
+  assert.equal(await title.textContent(), 'Collection route');
+  assert.match(
+    await page.locator('[data-duo] [aria-pressed=true] .sc-job').textContent(),
+    /Collection route/,
+  );
+  await row('duo-range').click();
+  await checkSelects('.pg-panel');
+  await action('undo').click();
+  await page.locator('[data-device=duo]').click();
+  assert.equal(await title.textContent(), entries[index].title);
+  await page.goto(new URL('../quality/index.html', page.url()).href);
+  await checkSelects('.q-tools');
+});
+
+async function dragConfirm({ phone, page }, end = 320) {
+  const box = await phone.boundingBox();
+  const x = (v) => box.x + (v * box.width) / 360,
+    y = box.y + (590 * box.height) / 720;
+  await page.mouse.move(x(44), y);
+  await page.mouse.down();
+  await page.mouse.move(x(end), y, { steps: 15 });
+  await page.mouse.up();
+  await page.mouse.move(425, 435);
+  await page.waitForTimeout(570);
+}
+
+async function clockFrames(editor, index, version) {
+  const { page, click, mode, phone } = editor;
+  await mode(version);
+  await page.waitForTimeout(525);
+  assert.equal(
+    await phone.getAttribute('data-scene'),
+    version === 'preview' ? 'playground' : index ? 'time-dashboard' : 'clock-shift',
+  );
+  const frames = {};
+  async function capture(key) {
+    await page.mouse.move(425, 435);
+    await page.waitForTimeout(290);
+    frames[key] = await phone.screenshot();
+  }
+  await capture('opening');
+  if (index === 1) {
+    for (const [delta, key] of [
+      [410, 'periods'],
+      [1200, 'days'],
+    ]) {
+      await page.mouse.move(726, 480);
+      await page.mouse.wheel(0, delta);
+      await page.mouse.move(425, 435);
+      await page.waitForTimeout(1600);
+      await capture(key);
+    }
+    return frames;
+  }
+  await dragConfirm(editor, 135);
+  await capture('short slide');
+  assert.ok(frames.opening.equals(frames['short slide']), 'a partial slide must not create a record');
+  await dragConfirm(editor);
+  await capture('clock in');
+  // Wait for the toast to clear the bottom close button.
+  await page.waitForTimeout(5200);
+  await capture('working');
+  await click(312, 475);
+  await capture('choose out');
+  await click(312, 676);
+  await capture('canceled');
+  assert.ok(frames.working.equals(frames.canceled), 'cancel returns to the previous state');
+  for (const [label, y] of [
+    ['meal', 548],
+    ['break', 616],
+    ['end', 475],
+  ]) {
+    await click(312, y);
+    await capture('choose ' + label);
+    await dragConfirm(editor);
+    await capture(label);
+    if (label !== 'end') {
+      await dragConfirm(editor);
+      await capture(label + ' return');
+    }
+  }
+  await page.waitForTimeout(5200);
+  await capture('total');
+  assert.equal(
+    new Set(
+      ['opening', 'clock in', 'meal', 'meal return', 'break', 'break return', 'total'].map((k) =>
+        frames[k].toString('base64'),
+      ),
+    ).size,
+    7,
+  );
+  return frames;
+}
+
+test('rebuild Clock from empty and match all six actions, the shift total and Today', async (t) => {
+  const editor = await playground(t);
+  const { page, doc, mode, screen } = editor;
+  await page.locator('[data-study]').selectOption('clock');
+  const built = await assemble(editor);
+  assert.deepEqual(
+    built.map((x) => x.label),
+    ['A shift', 'Today'],
+  );
+  const before = (await doc()).tables;
+  for (const i of [0, 1]) {
+    await screen(i);
+    const rebuilt = await clockFrames(editor, i, 'preview');
+    const original = await clockFrames(editor, i, 'original');
+    const differences = Object.keys(original).filter((key) => !original[key].equals(rebuilt[key]));
+    if (differences.length) {
+      const path = await mkdtemp(join(tmpdir(), 'aura-clock-'));
+      t.diagnostic('Clock comparison frames in ' + path);
+      for (const key of differences) {
+        await writeFile(join(path, key + '-original.png'), original[key]);
+        await writeFile(join(path, key + '-rebuilt.png'), rebuilt[key]);
+      }
+    }
+    assert.deepEqual(differences, [], built[i].label);
+    await mode('design');
+    assert.deepEqual((await doc()).tables, before);
+  }
+});
+
+test('Clock follows edited transitions, a live timer and shared plan fields without changing authored rows', async (t) => {
+  const editor = await playground(t);
+  const { page, phone, doc, screen, mode, row, action } = editor;
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('index.html?example=clock&backdrop=moon-jelly', page.url()).href);
+  await row('actions').waitFor();
+  const section = async (y, h) => {
+    const box = await phone.boundingBox();
+    return page.screenshot({ clip: { x: box.x + 16, y: box.y + y, width: box.width - 32, height: h } });
+  };
+  const still = async (y, h) => {
+    await page.waitForTimeout(550);
+    return section(y, h);
+  };
+  await mode('preview');
+  await dragConfirm(editor);
+  const working = await still(84, 35);
+  const clock = await section(121, 47);
+  await page.waitForTimeout(1250);
+  assert.ok(!clock.equals(await section(121, 47)), 'seconds advance during preview');
+  await mode('design');
+  await row('meal').click();
+  const paused = await still(84, 35);
+  assert.ok(!paused.equals(working));
+  const held = await section(121, 240);
+  await page.waitForTimeout(1150);
+  assert.ok(held.equals(await section(121, 240)), 'inspecting a path should not start a timer');
+  await row('in').click();
+  await page.locator('[data-form=transition] [data-bind=next-state]').selectOption('meal');
+  await mode('preview');
+  await dragConfirm(editor);
+  assert.ok((await still(84, 35)).equals(paused), 'the first action now reaches the selected state');
+  await mode('design');
+  await row('meal').click();
+  await action('remove').click();
+  assert.equal(find(await doc(), 'in').item.nextState, '');
+  await action('undo').click();
+  assert.equal(find(await doc(), 'in').item.nextState, 'meal');
+  await screen(1);
+  const original = await still(252, 85);
+  await action('data').click();
+  const dialog = page.locator('[data-tables-dialog]');
+  await dialog.locator('[data-table=plan]').click();
+  await dialog.locator('[data-cell="0-3"]').fill('13');
+  await dialog.locator('[data-apply]').click();
+  assert.ok(!original.equals(await still(252, 85)), 'a later planned hour changes the countdown');
+  await screen(0);
+  await row('meal').click();
+  assert.ok(!held.equals(await still(121, 240)), 'the same edit changes the simulated history');
+});
+
+test('rebuild Pay from empty with two forms and linked summaries', async (t) => {
+  const editor = await playground(t);
+  const { page, click, mode, frame, doc, phone } = editor;
+  await page.locator('[data-study]').selectOption('pay');
+  await assemble(editor);
+  const saved = await doc();
+  const next = () => click(104, 666);
+  const still = async () => {
+    await page.mouse.move(420, 440);
+    return frame();
+  };
+  await mode('preview');
+  const home = await still();
+  await click(300, 270);
+  const empty = await still();
+  assert.ok(!home.equals(empty));
+  await next();
+  assert.ok(empty.equals(await still()), 'required account gates Continue');
+  await click(143, 265);
+  await click(114, 174);
+  await next();
+  const all = await still();
+  await click(254, 349);
+  assert.ok(!all.equals(await still()), 'Percent reveals a number input');
+  await click(116, 485);
+  await page.keyboard.type('35');
+  await page.waitForTimeout(180);
+  await next();
+  const review = await still();
+  assert.ok(!all.equals(review));
+  for (const [selector, size] of [
+    ['[data-resize=duo]', '890x626'],
+    ['[data-pose]', '466x678'],
+    ['[data-resize=ipad]', '1152x864'],
+    ['[data-pose]', '864x1152'],
+    ['[data-resize=iphone]', '360x720'],
+  ]) {
+    await page.locator(selector).click();
+    await page.waitForTimeout(325);
+    assert.equal(await phone.getAttribute('data-screen'), size);
+  }
+  assert.ok(review.equals(await still()), 'the review and answers survive fold, rotate and return');
+  await next();
+  await page.waitForTimeout(3700);
+  const result = await still();
+  assert.ok(!home.equals(result) && !review.equals(result), 'Apply shows a linked card on Pay');
+  await click(300, 270);
+  await next();
+  await next();
+  assert.ok(review.equals(await still()), 'reopening preselects the committed account and percent');
+  await click(307, 664);
+  await click(130, 350);
+  await click(315, 89);
+  await click(300, 270);
+  await next();
+  await next();
+  assert.ok(review.equals(await still()), 'closing an edit discards the changed allocation');
+  await mode('design');
+  assert.deepEqual(await doc(), saved);
+  await mode('preview');
+  const final = await still();
+  assert.ok(home.equals(final), 'Design discards every preview write');
+});
+
+test('Pay branches skip hidden answers, validate amounts and follow changes to the original card', async (t) => {
+  const { page, click, mode, frame, screen, row, doc, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  const next = () => click(102, 667),
+    back = () => click(304, 664);
+  const still = async () => {
+    await page.mouse.move(421, 421);
+    return frame();
+  };
+  const open = async () => {
+    await mode('preview');
+    await click(307, 452);
+    await click(145, 269);
+    await click(174, 308);
+    await next();
+  };
+  await open();
+  await next();
+  const skipped = await still();
+  await back();
+  await click(139, 348);
+  await next();
+  assert.ok(!skipped.equals(await still()), 'Yes includes Amount before Review');
+  await click(124, 401);
+  await page.keyboard.type('0');
+  await click(20, 145);
+  const invalid = await still();
+  await next();
+  assert.ok(invalid.equals(await still()), 'an amount below the minimum cannot advance');
+  await click(109, 401);
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('25');
+  await page.waitForTimeout(180); // Allow Flutter to enable Review after validation.
+  await next();
+  const extra = await still();
+  assert.ok(!skipped.equals(extra) && !invalid.equals(extra));
+  await next();
+  await page.waitForTimeout(3700);
+  await click(307, 452);
+  await next();
+  await next();
+  await next();
+  assert.ok(extra.equals(await still()), 'the applied filing status and extra amount survive reopening');
+  await back();
+  await back();
+  await click(254, 349);
+  await next();
+  const after = await still();
+  assert.ok(skipped.equals(after), 'switching to No skips Amount and removes its stale value');
+  await mode('design');
+  await screen(1);
+  await row('receipt').click();
+  await page.locator('[data-form=card] [data-prop=gap] [data-choice]').selectOption('close');
+  await screen(0);
+  await open();
+  await next();
+  assert.ok(
+    !skipped.equals(await still()),
+    'changes to the deposit card also reach the withholding instance',
+  );
+  await mode('design');
+  await action('undo').click();
+  assert.equal(find(await doc(), 'receipt').item.gap, 'none');
+});
+
+test('form bindings follow IDs, disallow forward conditions, and detach deleted sources', () => {
+  const design = payExample();
+  const share = find(design, 'share');
+  const ids = bindingOptions(share, 'condition', design).map((x) => x.id);
+  assert.ok(ids.includes('split-pay') && !ids.includes('share'));
+  assert.ok(!bindingOptions(find(design, 'split-pay'), 'condition', design).some((x) => x.id === 'share'));
+  let i = 0;
+  const copy = duplicate(find(design, 'allocation').item, () => String(++i));
+  assert.equal(copy.children[1].showIf, copy.children[0].id);
+  assert.ok(!accepts(find(design, 'receipt'), layer('instance', 'recursive', { template: 'receipt' })));
+  find(design, 'account-fact').item.port = 'Renamed';
+  reconcile(design);
+  assert.equal(find(design, 'tax-facts-status').item.input, 'account-fact');
+  design.layers.splice(1, 1);
+  reconcile(design);
+  assert.equal(find(design, 'tax-facts').item.template, '');
+  assert.equal(find(design, 'tax-facts-status').item.input, '');
+  assert.equal(find(design, 'account-result').item.showIf, '');
+});
+
+test('nested screens return to their caller after a form and interrupted device turns', async (t) => {
+  const { page, doc, screen, row, action, click, mode, frame, phone } = await playground(t);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('index.html?example=pay&backdrop=moon-jelly', page.url()).href);
+  await row('deposit-link').waitFor();
+  await page.locator('[data-new-page]').selectOption('full-page');
+  const details = (await doc()).selected;
+  const target = page.locator('[data-form]:visible [data-prop=target] select');
+  await action('inside').click();
+  await page.locator('[data-add=button]').click();
+  await target.selectOption('deposit');
+  await screen(0);
+  await row('deposit-link').click();
+  await target.selectOption(details);
+  await screen(0);
+  await mode('preview');
+  const still = async () => {
+    await page.mouse.move(420, 440);
+    return frame();
+  };
+  const home = await still();
+  await click(300, 270);
+  const middle = await still();
+  assert.ok(!home.equals(middle));
+  await click(152, 159);
+  const form = await still();
+  assert.ok(!form.equals(middle) && !form.equals(home), 'the intermediate button opens a form');
+  for (const [device, size] of [
+    ['duo', '890x626'],
+    ['ipad', '1152x864'],
+  ]) {
+    await page.locator('[data-resize=' + device + ']').click();
+    const pose = page.locator('[data-pose]');
+    await pose.click();
+    await page.locator('[data-frame] .device-motion').waitFor({ state: 'attached' });
+    await pose.click();
+    await page.locator('[data-frame] .device-motion').waitFor({ state: 'detached' });
+    assert.equal(await phone.getAttribute('data-screen'), size);
+    assert.equal(await phone.count(), 1);
+  }
+  await page.locator('[data-resize=iphone]').click();
+  assert.ok(form.equals(await still()), 'turns keep the active form');
+  await click(315, 89);
+  assert.ok(middle.equals(await still()), 'closing the form returns to Details');
+  await click(315, 89);
+  assert.ok(home.equals(await still()), 'closing Details returns to the first screen');
+});
+
+for (const study of Object.keys(exercises)) {
+  test('exercise ' + study + ' from empty', async (t) => {
+    const editor = await playground(t);
+    const { page, doc, mode } = editor;
+    await page.locator('[data-study]').selectOption(study);
+    assert.deepEqual((await doc()).layers, exercises[study].create().layers);
+    await assemble(editor);
+    const saved = await doc();
+    const { click, phone } = editor;
+    // Crop out the status bar and transient toast. Move the pointer off the
+    // device so pressed and hovered treatments don't count as data changes.
+    async function region(top = 135, height = 430) {
+      await page.mouse.move(415, 440);
+      await page.waitForTimeout(310);
+      const box = await phone.boundingBox();
+      return page.screenshot({
+        clip: {
+          x: Math.round(box.x) + 10,
+          y: Math.round(box.y + (top * box.height) / 720),
+          width: Math.floor(box.width) - 20,
+          height: Math.floor((height * box.height) / 720),
+        },
+      });
+    }
+    await mode('preview');
+    const home = await region();
+    if (study === 'expenses') {
+      await click(129, 248);
+      const merchant = await region(150, 145);
+      await page.keyboard.type('X');
+      assert.ok(
+        merchant.equals(await region(150, 145)),
+        'the row press must not focus an input underneath it',
+      );
+      await page.mouse.move(726, 480);
+      await page.mouse.wheel(0, 340);
+      await page.waitForTimeout(440);
+      await click(103, 463);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('191');
+      await click(100, 670);
+      const over = await region();
+      assert.ok(!home.equals(over), 'editing one amount updates the total and limit guard');
+      await click(151, 549);
+      assert.ok(over.equals(await region()), 'a report over its limit cannot be submitted');
+      await click(115, 248);
+      await click(261, 670);
+      await click(244, 414);
+      assert.ok(!over.equals(await region()), 'removing the row brings the total below the limit');
+      await click(296, 678);
+      assert.ok(over.equals(await region()), 'undo restores the edited amount at its original position');
+    }
+    if (study === 'benefits') {
+      const premium = await region(135, 61);
+      await click(262, 477);
+      assert.ok(!premium.equals(await region(135, 61)), 'changing plans recalculates the premium');
+      await click(300, 678);
+      assert.ok(home.equals(await region()), 'undo restores both plan selections and the deduction');
+    }
+    if (study === 'marketplace') {
+      await click(90, 505);
+      const conflict = await region();
+      assert.ok(!home.equals(conflict));
+      await click(160, 355);
+      assert.ok(conflict.equals(await region()), 'overlapping shift is blocked');
+      await click(316, 92);
+      await click(134, 579);
+      const adjacent = await region();
+      await click(175, 314);
+      assert.ok(!adjacent.equals(await region()), 'a shift beginning at the previous end opens the picker');
+      await click(126, 170);
+      await click(168, 398);
+      assert.ok(!home.equals(await region()), 'paired shifts leave the available list together');
+      await click(299, 678);
+      assert.ok(home.equals(await region()), 'one undo restores both records');
+    }
+    if (study === 'directory') {
+      const all = await region(300, 330);
+      await click(122, 161);
+      await page.keyboard.type('Sam');
+      assert.ok(!all.equals(await region(300, 330)), 'the first click focuses search');
+      await click(139, 374);
+      const employee = await region();
+      await click(111, 440);
+      assert.ok(!employee.equals(await region()), 'the related manager opens a new profile');
+      await click(317, 92);
+      assert.ok(employee.equals(await region()), 'back returns to the same employee');
+      for (const profile of ['duo', 'ipad', 'iphone']) {
+        await page.locator('[data-resize=' + profile + ']').click();
+        await page.waitForTimeout(820);
+      }
+      assert.ok(
+        employee.equals(await region()),
+        'returning from wide detail preserves the selected employee',
+      );
+    }
+    if (study === 'inbox') {
+      await click(99, 388);
+      await click(92, 453);
+      const selected = await region();
+      assert.ok(!home.equals(selected));
+      await click(96, 232);
+      await page.waitForTimeout(950);
+      const failed = await region();
+      assert.ok(!selected.equals(failed), 'a simulated failure reveals Retry');
+      await click(95, 270);
+      await page.waitForTimeout(950);
+      assert.ok(!failed.equals(await region()), 'retry commits the selected batch');
+      await click(297, 678);
+      assert.ok(home.equals(await region()), 'undo restores both records and clears selection');
+    }
+    await mode('design');
+    assert.deepEqual((await doc()).tables, saved.tables);
+    await mode('preview');
+    assert.ok(home.equals(await region()), 'returning to Design resets preview records, views and queries');
+  });
+}
+
+test('collection scenarios recover locally and exiting Preview cancels an in-flight decision', async (t) => {
+  const { page, row, click, mode, frame, doc } = await playground(t);
+  await page.locator('[data-study]').selectOption('inbox');
+  const initial = await doc();
+  const capture = async () => {
+    await page.mouse.move(425, 445);
+    return frame();
+  };
+  await mode('preview');
+  const ready = await capture();
+  await click(128, 384);
+  await click(269, 230);
+  await mode('design');
+  await mode('preview');
+  await page.waitForTimeout(990);
+  assert.ok(ready.equals(await capture()), 'the delayed decision cannot reach the next preview');
+  for (const scenario of ['empty', 'failed', 'offline', 'loading']) {
+    await mode('design');
+    await row('queue').click();
+    await page.locator('[data-form=collection] [data-prop=scenario] [data-choice]').selectOption(scenario);
+    await mode('preview');
+    assert.ok(!ready.equals(await capture()), scenario + ' has a distinct initial presentation');
+    if (scenario === 'empty') continue;
+    if (scenario !== 'loading') await click(175, 338);
+    assert.ok(ready.equals(await capture()), scenario + ' resolves to the original inbox');
+  }
+  await mode('design');
+  assert.deepEqual((await doc()).tables, initial.tables);
+});
+
+test('collection bindings cannot silently move to a different row or field', () => {
+  const design = exercises.expenses.create();
+  const claims = design.tables[0];
+  const amount = find(design, 'ask-amount');
+  const merchant = find(design, 'ask-merchant');
+  assert.deepEqual(
+    bindingOptions(amount, 'form-field', design).map((f) => f.id),
+    ['amount'],
+  );
+  assert.ok(!bindingOptions(merchant, 'form-field', design).some((f) => f.id === 'receipt'));
+  const list = find(design, 'drafts');
+  assert.equal(accepts(list, layer('layout', 'recursive', { repeat: claims.id })), false);
+  assert.equal(accepts(list, layer('collection', 'other')), false);
+  claims.fields = claims.fields.filter((f) => f.id !== 'amount');
+  reconcile(design);
+  assert.equal(amount.item.writeField, '');
+  assert.equal(find(design, 'total').item.amountField, '');
+  assert.equal(find(design, 'send').item.limitField, '');
+  assert.equal(merchant.item.writeField, 'merchant');
+});
+
+test('a schema edit cannot turn a sum into a count or remove a submission rule', async (t) => {
+  const { page, doc, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('expenses');
+  const before = await doc();
+  await action('data').click();
+  const dialog = page.locator('[data-tables-dialog]');
+  const kind = dialog.locator('thead select').nth(2);
+  const save = dialog.locator('[data-apply]');
+  assert.ok(await save.isEnabled(), 'valid form and parent references are not broken');
+  const amount = dialog.locator('[data-cell="0-2"]');
+  for (const value of ['1.234', '1234567890123456.12']) {
+    await amount.fill(value);
+    assert.ok(await save.isDisabled(), 'the form and table both require representable USD amounts');
+  }
+  await amount.fill('185.00');
+  assert.ok(await save.isEnabled());
+  await kind.selectOption('text');
+  assert.ok(await save.isDisabled());
+  assert.match(await dialog.locator('[data-message]').textContent(), /Amount.*Reimbursement.*Sum/);
+  await kind.selectOption('number');
+  assert.ok(await save.isEnabled());
+  await dialog.getByRole('button', { name: 'Remove field 6', exact: true }).click();
+  assert.ok(await save.isDisabled(), 'removing the status filter would broaden a write');
+  await dialog.locator('[data-cancel]').click();
+  assert.deepEqual((await doc()).tables, before.tables);
+  assert.deepEqual((await doc()).layers, before.layers);
+});
+
+test('Directory keeps one manager with duplicate names and can link the account button to a screen', async (t) => {
+  const { page, frame, click, action, row, mode, screen } = await playground(t);
+  await page.locator('[data-study]').selectOption('directory');
+  const capture = async () => {
+    await page.mouse.move(415, 445);
+    return frame();
+  };
+  await mode('preview');
+  await click(92, 441);
+  const profile = await capture();
+  await mode('design');
+  await action('data').click();
+  await page.locator('[data-cell="2-0"]').fill('Maya Chen');
+  await page.locator('[data-apply]').click();
+  await mode('preview');
+  await click(92, 441);
+  assert.ok(profile.equals(await capture()), 'a different person called Maya is not a second manager');
+  await mode('design');
+  await screen(1);
+  await mode('preview');
+  const defaultProfile = await capture();
+  await mode('design');
+  await screen(0);
+  await row('heading').click();
+  await page.locator('[data-form="top-nav"] [data-prop="accountTarget"] select').selectOption('profile');
+  await mode('preview');
+  const list = await capture();
+  await click(39, 90);
+  assert.ok(!defaultProfile.equals(list));
+  assert.ok(defaultProfile.equals(await capture()), 'tapping Account opens the authored profile screen');
+});
+
+test('design checks distinguish standalone screens, stale links and impossible rules', () => {
+  for (const id of ['time-off', 'schedule', 'timecard', 'clock', 'pay', ...Object.keys(exercises)]) {
+    const findings = checkDesign(example(id, []));
+    assert.deepEqual(
+      findings.filter((f) => !f.standalone),
+      [],
+      id,
+    );
+    assert.deepEqual(
+      findings.map((f) => f.id),
+      id === 'clock' ? ['dashboard'] : [],
+      id,
+    );
+  }
+  const design = exercises.expenses.create();
+  const amount = find(design, 'ask-amount').item;
+  amount.maximum = '0';
+  find(design, 'send').item.ceiling = 'no limit';
+  find(design, 'past').item.navigation = 'back';
+  const issues = checkDesign(design);
+  assert.ok(issues.some((f) => f.key === 'maximum' && f.id === amount.id));
+  assert.ok(issues.some((f) => f.key === 'ceiling'));
+  assert.ok(
+    issues.some((f) => f.id === 'history' && f.standalone),
+    'a hidden destination is not a route',
+  );
+  const queue = exercises.inbox.create();
+  find(queue, 'queue').item.interaction = 'none';
+  assert.equal(checkDesign(queue).filter((f) => f.key === 'scope').length, 2);
+  const trade = exercises.marketplace.create();
+  const accept = find(trade, 'accept').item;
+  accept.pairWrite = accept.property;
+  assert.ok(checkDesign(trade).some((f) => f.id === 'accept' && f.key === 'pairWrite'));
+});
+
+test('connection review treats field IDs and row numbers as local to a table', () => {
+  const d = exercises.expenses.create();
+  d.tables.push({ ...structuredClone(d.tables[0]), id: 'other', name: 'Second set' });
+  const before = structuredClone(d);
+  const draft = structuredClone(d);
+  find(draft, 'send').item.source = 'other';
+  const affected = reviewConnections(d, draft);
+  assert.deepEqual(affected.map((v) => v.key).sort(), ['limitField', 'property', 'where']);
+  assert.deepEqual(
+    affected
+      .find((v) => v.key === 'limitField')
+      .choices()
+      .map((c) => c.id),
+    ['amount'],
+  );
+  assert.equal(find(draft, 'send').item.limitField, '');
+  assert.deepEqual(d, before);
+  const people = exercises.directory.create();
+  const copy = structuredClone(people);
+  find(copy, 'profile').item.source = '';
+  const lost = reviewConnections(people, copy);
+  assert.ok(lost.some((c) => c.key === 'record'));
+  assert.equal(lost.filter((c) => c.key === 'parentKey').length, 2);
+  const deposit = payExample();
+  const changed = structuredClone(deposit);
+  find(changed, 'allocation').item.children.reverse();
+  assert.ok(reviewConnections(deposit, changed).some((c) => c.key === 'showIf'));
+});
+
+test('connection review keeps the live action intact until remapping, with one undo', async (t) => {
+  const { page, doc, row, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('expenses');
+  await action('data').click();
+  const grid = page.locator('[data-tables-dialog]');
+  await grid.getByRole('button', { name: 'New table', exact: true }).click();
+  await grid.locator('[data-table-name]').fill('Travel');
+  for (const [name, type] of [
+    ['Fare', 'number'],
+    ['Decision', 'text'],
+  ]) {
+    await grid.getByRole('button', { name: 'Add field', exact: true }).click();
+    await grid.locator('[data-field-name]').last().fill(name);
+    await grid.locator('thead select').last().selectOption(type);
+  }
+  await grid.locator('[data-apply]').click();
+  await row('send').click();
+  const original = await doc(),
+    other = original.tables[1];
+  const source = page.locator('[data-form=record-action] [data-prop=source] select');
+  const review = page.locator('[data-review]');
+  const apply = review.locator('[data-apply-review]');
+  await source.selectOption(other.id);
+  assert.ok(await review.isVisible());
+  assert.ok(await apply.isDisabled());
+  assert.deepEqual((await doc()).layers, original.layers);
+  await page.keyboard.press('Escape');
+  await review.waitFor({ state: 'hidden' });
+  assert.equal(await source.inputValue(), 'claims');
+  await source.selectOption(other.id);
+  const reconnect = (k) => review.locator('[data-reconnect="' + k + '"]');
+  assert.equal(await review.locator('select').count(), 3);
+  assert.equal(
+    await reconnect('limitField').locator('option').count(),
+    3,
+    'exactly one compatible number field',
+  );
+  for (const k of ['where', 'property']) await reconnect(k).selectOption(other.fields[1].id);
+  assert.ok(await apply.isDisabled());
+  await reconnect('limitField').selectOption(other.fields[0].id);
+  await apply.click();
+  const after = find(await doc(), 'send').item;
+  assert.equal(after.source, other.id);
+  assert.equal(after.limitField, other.fields[0].id);
+  assert.equal(after.where, other.fields[1].id);
+  assert.equal(after.property, after.where);
+  assert.equal(after.ceiling, '250');
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, original.layers);
+  await action('redo').click();
+  assert.deepEqual(find(await doc(), 'send').item, after);
+});
+
+test('design checks navigate to a broken relationship and its data cell, and follow Undo', async (t) => {
+  const { page, action, doc } = await playground(t);
+  await page.locator('[data-study]').selectOption('directory');
+  const grid = page.locator('[data-tables-dialog]');
+  const checks = action('checks');
+  const review = page.locator('[data-review]');
+  assert.equal(await checks.getAttribute('data-alert'), null);
+  await action('data').click();
+  const duplicate = grid.locator('[data-cell="2-6"]');
+  await duplicate.fill('E01');
+  await grid.locator('[data-apply]').click();
+  assert.match(await checks.textContent(), /1 issue/);
+  await checks.click();
+  await review.locator('[data-finding=boss]').click();
+  assert.equal((await doc()).selected, 'boss');
+  assert.ok(await duplicate.evaluate((el) => el === document.activeElement));
+  await duplicate.fill('E03');
+  await grid.locator('[data-apply]').click();
+  assert.equal(await checks.getAttribute('data-alert'), null);
+  await action('undo').click();
+  assert.match(await checks.textContent(), /1 issue/);
+  await action('redo').click();
+  assert.equal(await checks.getAttribute('data-alert'), null);
+  await page.locator('[data-study]').selectOption('expenses');
+  await page.locator('[data-select=send]').click();
+  const ceiling = page.locator('[data-form=record-action] [data-prop=ceiling] input');
+  await ceiling.fill('oops');
+  await checks.click();
+  await review.locator('[data-finding=send]').click();
+  assert.ok(await ceiling.evaluate((el) => el === document.activeElement));
+  await ceiling.fill('250');
+  assert.equal(await checks.getAttribute('data-alert'), null);
+});
+
+test('design checks respect one-to-many links, ignore blank keys and locate missing IDs', () => {
+  const d = exercises.directory.create(),
+    people = d.tables[0];
+  assert.deepEqual(checkDesign(d), []);
+  people.rows[1].managerId = 'no-such-employee';
+  assert.deepEqual(
+    checkDesign(d).map((f) => f.cell),
+    [{ table: 'staff', field: 'managerId', row: 1 }],
+  );
+  people.rows[1].managerId = '  ';
+  assert.deepEqual(checkDesign(d), []);
+  people.rows[2].employeeId = ' E01 ';
+  assert.deepEqual(
+    checkDesign(d).map((f) => f.cell),
+    [{ table: 'staff', field: 'employeeId', row: 2 }],
+  );
+  find(d, 'boss').item.singleMatch = false;
+  assert.deepEqual(checkDesign(d), [], 'a collection allowing many matches is not an identity constraint');
+});
+
+test('design checks catch invalid dates in either layout and impossible choice conditions', () => {
+  const d = withDuo(example('schedule', []), 'schedule', []);
+  const dates = d.tables.find((t) => t.id === 'dates');
+  dates.rows.push({ begin: '2026-12-12', finish: '2026-12-10' });
+  for (const layout of [d, orient(d, true)]) {
+    assert.ok(
+      checkDesign(layout).some(
+        (f) => f.cell?.table === 'dates' && f.cell.field === 'finish' && f.cell.row === 0,
+      ),
+    );
+  }
+  const pay = payExample();
+  find(pay, 'split-pay').item.options = 'All | Flat amount';
+  assert.ok(checkDesign(pay).some((f) => f.id === 'share' && f.key === 'equals'));
+});
+
+test('composition inputs suggest only unambiguous local fields and respect the original row scope', () => {
+  const design = exercises.directory.create();
+  const orig = find(design, 'identity').item;
+  const instance = find(design, 'person-detail');
+  const parts = () => inputs(design, orig);
+  assert.deepEqual(
+    parts().map((p) => p.name),
+    ['Initials', 'Name', 'Position'],
+  );
+  assert.deepEqual(linkedSources(design, find(design, 'person')), []);
+  assert.ok(parts().every((p) => !inputOptions(design, instance, p).suggestion));
+  const other = structuredClone(design.tables[0]);
+  other.id = 'visitors';
+  other.name = 'Visitors';
+  design.tables.push(other);
+  instance.parents[0].source = other.id;
+  assert.equal(outsideSource(design)[instance.item.id], 'People');
+  assert.deepEqual(
+    parts().map((p) => inputOptions(design, instance, p).suggestion?.key),
+    ['column:name', 'column:name', 'column:position'],
+  );
+  other.fields.push({ id: 'alias', name: ' NAME ', type: 'text' });
+  assert.equal(inputOptions(design, instance, parts()[1]).suggestion, undefined);
+  find(design, 'job').item.format = 'usd';
+  assert.equal(inputOptions(design, instance, parts()[2]).choices.length, 0);
+  other.fields.push({ id: 'pay', name: 'Position', type: 'number' });
+  assert.equal(inputOptions(design, instance, parts()[2]).suggestion.id, 'pay');
+  orig.repeat = 'staff';
+  assert.ok(parts().every((p) => !inputOptions(design, instance, p).choices.length));
+  const pay = payExample();
+  const link = find(pay, 'tax-facts');
+  const field = find(pay, 'account-fact').item;
+  field.port = find(pay, 'filing').item.label;
+  const options = () => inputOptions(pay, link, inputs(pay, find(pay, 'receipt').item)[0]);
+  assert.equal(options().suggestion, undefined, 'never replace an existing answer');
+  link.item.children = [];
+  assert.equal(options().suggestion.id, 'filing');
+  field.port = 'Account type';
+  assert.equal(options().suggestion, undefined, 'a question on another screen is a manual choice');
+  field.port = 'type';
+  assert.ok(checkDesign(pay).some((f) => f.id === 'receipt' && f.key === 'inputs'));
+});
+
+test('composition inputs can be published from scratch, linked, customized, and restored with one undo', async (t) => {
+  const { page, doc, action, row } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  await action('blank').click();
+  await action('library').click();
+  await page.locator('[data-add=card]').click();
+  const source = (await doc()).selected;
+  assert.equal((await doc()).layers[0].underStatus, true, 'an empty screen reserves the status bar');
+  for (const type of ['text', 'badge']) {
+    await row(source).click();
+    await action('inside').click();
+    await page.locator('[data-add=' + type + ']').click();
+  }
+  await row(source).click();
+  const before = await doc();
+  await action('inputs').click();
+  const dialog = page.locator('[data-input-dialog]');
+  const names = dialog.locator('[data-port-name]');
+  const save = dialog.locator('[data-save-inputs]');
+  await dialog.locator('[data-composition-name]').fill('Status card');
+  await names.first().fill('Title');
+  await names.last().fill(' title ');
+  assert.ok(await save.isDisabled());
+  assert.equal(await dialog.locator('[data-port-name][aria-invalid=true]').count(), 2);
+  await names.last().fill('Status');
+  assert.equal(await dialog.locator('[aria-invalid=true]').count(), 0);
+  await save.click();
+  const published = find(await doc(), source).item;
+  assert.deepEqual(
+    published.children.map((n) => n.port),
+    ['Title', 'Status'],
+  );
+  assert.equal(published.reusable, true);
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+  await action('redo').click();
+  await action('save').click();
+  await action('library').click();
+  assert.equal(await page.locator('[data-saved-index]').count(), 1);
+  await page.locator('[data-link-original="' + source + '"]').click();
+  const added = await doc();
+  const id = added.selected;
+  assert.equal(find(added, id).item.template, source);
+  assert.equal(find(added, id).item.children.length, 0);
+  const edit = async () => {
+    await action('inputs').click();
+    await dialog.getByLabel('Value for Title').selectOption('text');
+    assert.ok(await save.isDisabled());
+    await dialog.getByLabel('Text for Title').fill('Ready for review');
+    await dialog.getByLabel('Value for Status').selectOption('text');
+    await dialog.getByLabel('Text for Status').fill('Open');
+  };
+  await edit();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual((await doc()).layers, added.layers);
+  await edit();
+  await save.click();
+  const changed = await doc();
+  assert.deepEqual(
+    find(changed, id).item.children.map((n) => n.value),
+    ['Ready for review', 'Open'],
+  );
+  assert.deepEqual(find(changed, source).item, published);
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, added.layers);
+  await action('redo').click();
+  await action('source').click();
+  await action('inputs').click();
+  assert.ok(await dialog.getByRole('checkbox').first().isDisabled());
+  await names.first().fill('Headline');
+  await save.click();
+  await page.locator('[data-instance-uses] summary').click();
+  await page.locator('[data-jump-instance="' + id + '"]').click();
+  await action('inputs').click();
+  assert.equal(await dialog.getByLabel('Text for Headline').inputValue(), 'Ready for review');
+  await dialog.getByLabel('Value for Headline').selectOption('');
+  await save.click();
+  assert.deepEqual(find(await doc(), id).item.children, [find(changed, id).item.children[1]]);
+  await action('library').click();
+  await page.locator('[data-saved-index]').click();
+  const copies = await doc();
+  const copy = find(copies, copies.selected).item;
+  assert.equal(copy.reusable, false);
+  assert.equal(copy.children[0].port, 'Title');
+  assert.notEqual(copy.children[0].id, published.children[0].id);
+});
+
+test('linked composition in a different collection requires explicit matches and follows the new rows', async (t) => {
+  const { page, doc, action, frame } = await playground(t);
+  await page.locator('[data-study]').selectOption('directory');
+  await action('data').click();
+  const grid = page.locator('[data-tables-dialog]');
+  const press = (name) => grid.getByRole('button', { name, exact: true }).click();
+  await press('New table');
+  await grid.locator('[data-table-name]').fill('Visitors');
+  for (const name of ['Position', 'Name']) {
+    await press('Add field');
+    await grid.locator('[data-field-name]').last().fill(name);
+  }
+  await press('Add row');
+  await grid.locator('[data-cell="0-0"]').fill('Photographer');
+  await grid.locator('[data-cell="0-1"]').fill('Tom Lee');
+  await grid.locator('[data-apply]').click();
+  const visitors = (await doc()).tables[1];
+  await action('library').click();
+  await page.locator('[data-add=collection]').click();
+  await page.locator('[data-form=collection] [data-prop=source] select').selectOption(visitors.id);
+  await action('inside').click();
+  await page.locator('[data-link-original=identity]').click();
+  const added = await doc(),
+    id = added.selected;
+  assert.deepEqual(find(added, id).item.children, []);
+  assert.ok(checkDesign(added).some((f) => f.id === id && f.key === 'inputs'));
+  await action('checks').click();
+  await page.locator('[data-finding="' + id + '"]').click();
+  const dialog = page.locator('[data-input-dialog]');
+  assert.equal(await dialog.locator('select[aria-invalid=true]').count(), 3);
+  const bounds = await dialog.boundingBox();
+  await dialog.getByRole('button', { name: 'Use 3 matches' }).click();
+  assert.equal(await dialog.locator('select[aria-invalid=true]').count(), 0);
+  assert.deepEqual(
+    await dialog.boundingBox(),
+    bounds,
+    'accepting suggested fields keeps the dialog in place',
+  );
+  assert.deepEqual((await doc()).layers, added.layers);
+  await dialog.locator('[data-save-inputs]').click();
+  const changed = await doc();
+  assert.deepEqual(
+    find(changed, id).item.children.map((n) => n.column),
+    [1, 1, 0].map((i) => visitors.fields[i].id),
+  );
+  assert.ok(!checkDesign(changed).some((f) => f.id === id));
+  const bound = await frame();
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, added.layers);
+  assert.ok(!(await frame()).equals(bound));
+  await action('redo').click();
+  assert.deepEqual((await doc()).layers, changed.layers);
+});
+
+test('linked composition preserves Pay answers across renames and reviews removal of a connected input', async (t) => {
+  const { page, doc, action, row, screen } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  await screen(2);
+  await row('tax-facts').click();
+  const original = await doc();
+  await action('inputs').click();
+  const dialog = page.locator('[data-input-dialog]');
+  const first = dialog.locator('[data-port=account-fact]');
+  assert.equal(await first.inputValue(), 'answer:filing');
+  await first.selectOption('answer:adjust');
+  await dialog.getByLabel('Label for Account').fill('Adjustment');
+  await dialog.getByLabel('Text for Account').fill('No change');
+  await dialog.locator('[data-save-inputs]').click();
+  const changed = await doc();
+  const args = find(changed, 'tax-facts').item.children;
+  assert.deepEqual(args[0], {
+    ...find(original, 'tax-facts-status').item,
+    label: 'Adjustment',
+    value: 'No change',
+    answer: 'adjust',
+  });
+  assert.deepEqual(args.slice(1), find(original, 'tax-facts').item.children.slice(1));
+  await action('source').click();
+  await row('account-fact').click();
+  const port = page.locator('[data-form=definition-row] [data-prop=port] input');
+  await port.fill('');
+  await port.fill('Destination');
+  assert.equal(find(await doc(), 'tax-facts-status').item.input, 'account-fact');
+  await action('remove').click();
+  const review = page.locator('[data-review]');
+  assert.ok(await review.isVisible());
+  assert.ok((await review.locator('[data-reconnect=input]').count()) >= 2);
+  await page.keyboard.press('Escape');
+  assert.equal(find(await doc(), 'account-fact').item.port, 'Destination');
+});
+
+test('restoring a linked input clears its label, source and fallback together, and respects Cancel and Undo', async (t) => {
+  const { page, doc, screen, row, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  await screen(2);
+  await row('tax-facts').click();
+  const before = await doc();
+  const dialog = page.locator('[data-input-dialog]');
+  const restore = dialog.getByRole('button', { name: 'Restore original Account' });
+  const account = dialog.getByLabel('Value for Account');
+  await action('inputs').click();
+  await restore.click();
+  assert.ok(await account.evaluate((el) => el === document.activeElement));
+  assert.equal(await account.inputValue(), '');
+  assert.equal(await dialog.getByLabel('Label for Account').inputValue(), '');
+  assert.ok(await dialog.getByLabel('Text for Account').isHidden());
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual((await doc()).layers, before.layers);
+  await action('inputs').click();
+  await restore.click();
+  await dialog.locator('[data-save-inputs]').click();
+  assert.deepEqual(
+    find(await doc(), 'tax-facts').item.children,
+    find(before, 'tax-facts').item.children.slice(1),
+  );
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+});
+
+test('linked composition can reconnect its overrides when the original card is replaced', async (t) => {
+  const { page, doc, screen, row, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  await screen(1);
+  await row('receipt').click();
+  await action('copy').click();
+  const before = await doc();
+  const copy = find(before, before.selected).item;
+  await row('receipt').click();
+  await action('remove').click();
+  const review = page.locator('[data-review]');
+  const originals = review.locator('[data-reconnect=template]');
+  const ports = review.locator('[data-reconnect=input]');
+  assert.equal(await originals.count(), 3);
+  assert.equal(await ports.count(), 6);
+  assert.deepEqual(await review.locator('section h3').evaluateAll((titles) => titles.map((h) => h.title)), [
+    'Pay / Deposit summary',
+    'Pay / Withholding summary',
+    'Federal withholding / Withholding summary',
+  ]);
+  assert.ok(await ports.first().isDisabled());
+  const next = review.getByRole('button', { name: 'Next unresolved connection' });
+  await next.click();
+  assert.ok(await originals.first().evaluate((el) => el === document.activeElement));
+  await next.click();
+  assert.ok(await originals.nth(1).evaluate((el) => el === document.activeElement));
+  assert.equal(await ports.first().locator('option').count(), 2);
+  await originals.nth(1).selectOption(copy.id);
+  assert.ok(await ports.first().isEnabled());
+  assert.ok(await ports.last().isDisabled());
+  await next.click();
+  assert.ok(await ports.first().evaluate((el) => el === document.activeElement));
+  await ports.first().selectOption(copy.children[0].id);
+  await originals.nth(1).selectOption({ index: (await originals.nth(1).locator('option').count()) - 1 });
+  assert.equal(
+    await ports.first().evaluate((el) => el.selectedIndex),
+    0,
+    'changing the original clears stale matches',
+  );
+  assert.deepEqual((await doc()).layers, before.layers);
+  for (const select of await originals.all()) await select.selectOption(copy.id);
+  for (const [index, select] of (await ports.all()).entries())
+    await select.selectOption(copy.children[index % 3].id);
+  assert.ok(await next.isHidden());
+  await review.locator('[data-apply-review]').click();
+  const after = await doc();
+  assert.equal(find(after, 'receipt'), undefined);
+  assert.equal(find(after, 'tax-facts').item.template, copy.id);
+  assert.deepEqual(
+    find(after, 'tax-facts').item.children.map((a) => a.input),
+    copy.children.map((n) => n.id),
+  );
+  assert.equal(find(after, 'tax-facts-status').item.answer, 'filing');
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+});
+
+test('workspace search follows the insertion point and stays keyboard accessible', async (t) => {
+  const { page, doc, action, row } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  const start = await doc();
+  const query = page.locator('[data-find]');
+  const selected = async (selector) => page.evaluate((s) => document.activeElement.matches(s), selector);
+  await action('library').click();
+  assert.ok(await selected('[data-find]'));
+  await query.fill('payment sum');
+  assert.equal(await page.locator('[data-library] button:visible').count(), 1);
+  await query.press('ArrowDown');
+  assert.ok(await selected('[data-link-original=receipt]'));
+  await page.keyboard.press('ArrowUp');
+  assert.ok(await selected('[data-find]'));
+  await query.fill('missing component');
+  assert.ok(await page.locator('[data-no-matches]').isVisible());
+  await query.press('Escape');
+  assert.equal(await query.inputValue(), '');
+  await query.press('Escape');
+  assert.ok(await selected('[data-do=library]'));
+  assert.deepEqual((await doc()).layers, start.layers);
+  await action('library').click();
+  await query.fill('card');
+  await query.press('Enter');
+  const added = await doc();
+  assert.equal(find(added, added.selected).item.type, 'card');
+  await row(added.selected).click();
+  await action('inside').click();
+  await query.press('Escape');
+  assert.ok(await selected('[data-do=inside]'));
+  await action('inside').click();
+  await query.fill('card');
+  assert.ok(await page.locator('[data-no-matches]').isVisible());
+  await query.fill('badge');
+  await query.press('Enter');
+  const nested = await doc();
+  assert.equal(find(nested, nested.selected).parents.at(-1).id, added.selected);
+  assert.equal(find(nested, nested.selected).item.type, 'badge');
+});
+test('workspace sections reveal flagged fields and the data grid can reach wide columns', async (t) => {
+  const { page, action, row } = await playground(t);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('[data-study]').selectOption('expenses');
+  await row('send').click();
+  const validation = page.locator('[data-form=record-action] [data-section=Validation]');
+  const ceiling = validation.locator('[data-prop=ceiling] input');
+  await ceiling.fill('bad');
+  await validation.locator('summary').click();
+  assert.ok(await ceiling.isHidden());
+  await action('checks').click();
+  await page.locator('[data-finding=send]').first().click();
+  assert.ok(await ceiling.isVisible());
+  assert.ok(await ceiling.evaluate((n) => document.activeElement === n));
+  await page.locator('[data-study]').selectOption('directory');
+  await action('data').click();
+  const wrap = page.locator('.pg-grid-scroll');
+  assert.ok(await wrap.evaluate((n) => n.scrollWidth > n.clientWidth));
+  await page.getByRole('button', { name: 'Next columns' }).click();
+  assert.ok(await wrap.evaluate((n) => n.scrollLeft > 0));
+  await page.getByRole('button', { name: 'Previous columns' }).click();
+  assert.equal(await wrap.evaluate((n) => n.scrollLeft), 0);
+  await page.keyboard.press('Escape');
+  for (const w of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    for (const device of ['ipad', 'iphone']) {
+      await page.locator('[data-device=' + device + ']').click();
+      assert.ok(
+        await page.evaluate(() => {
+          const box = (s) => document.querySelector(s).getBoundingClientRect();
+          const l = box('.pg-left'),
+            r = box('.pg-right'),
+            toolbar = box('.pg-tools');
+          return (
+            toolbar.x > l.right &&
+            toolbar.right < r.x &&
+            toolbar.bottom <= innerHeight &&
+            Math.abs(l.height - r.height) < 1
+          );
+        }),
+        device + ' at ' + w,
+      );
+    }
+  }
+});
+
+test('authoring canvas follows painted rows, measures, isolates and moves without stealing Preview', async (t) => {
+  const { page, phone, doc, action, mode } = await playground(t);
+  await page.waitForTimeout(350);
+  const box = await phone.boundingBox();
+  const xy = (x, y) => [box.x + (box.width * x) / 360, box.y + (box.height * y) / 720];
+  const guide = page.locator('[data-canvas-guide]');
+  const point = async (x, y) => {
+    await page.mouse.move(...xy(x, y));
+    await page.waitForTimeout(65);
+  };
+  const before = await doc();
+  await point(100, 156);
+  assert.equal(await guide.getAttribute('data-layer-id'), 'heading');
+  await page.keyboard.down('Alt');
+  await point(89, 376);
+  assert.match(await guide.textContent(), /×.*Insets/);
+  await page.keyboard.up('Alt');
+  await page.mouse.dblclick(...xy(89, 376));
+  assert.equal((await doc()).focus, 'key-row');
+  await page.keyboard.press('Escape');
+  assert.equal((await doc()).focus, '');
+  await page.waitForTimeout(250);
+  for (const cancel of [true, false]) {
+    await point(100, 156);
+    await page.mouse.down();
+    await point(100, 235);
+    assert.equal(await guide.getAttribute('data-canvas-guide'), 'after');
+    const card = page.locator('[data-drag-card]');
+    assert.ok(await page.locator('[data-origin]').isVisible());
+    assert.ok(await page.locator('[data-node=heading][data-moving]').isVisible());
+    assert.ok(await page.locator('[data-node=rail][data-line=after]').isVisible());
+    assert.match(await card.locator('strong').textContent(), /Section header/);
+    assert.match(await card.locator('small').textContent(), /After Sequence rail/);
+    const line = await guide.locator('i').boundingBox();
+    assert.ok((await card.boundingBox()).y > line.y + line.height);
+    if (cancel) await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.ok(await card.isHidden());
+    assert.ok(await page.locator('[data-origin]').isHidden());
+    assert.equal(await page.locator('[data-dragging],[data-moving],[data-drop],[data-line]').count(), 0);
+    if (cancel) assert.deepEqual((await doc()).layers, before.layers);
+  }
+  assert.equal((await doc()).layers[0].children[2].id, 'heading');
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+  await mode('preview');
+  await point(100, 156);
+  assert.ok(await guide.isHidden());
+});
+
+test('authoring drag crosses between the tree and canvas and cancels blocked and unchanged moves', async (t) => {
+  const { page, phone, doc, row, action } = await playground(t);
+  const original = await doc();
+  const box = await phone.boundingBox();
+  const point = (x, y) => [box.x + (box.width * x) / 360, box.y + (box.height * y) / 720];
+  const start = async (id) => {
+    await row(id).hover();
+    await page.mouse.down();
+  };
+  const moveTo = async (coords) => {
+    await page.mouse.move(...coords, { steps: 5 });
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  };
+  const card = page.locator('[data-drag-card]');
+  await start('hours');
+  await moveTo(point(185, 376));
+  assert.match(await card.textContent(), /Already in this position/);
+  assert.equal(await page.locator('[data-line]').count(), 0);
+  await page.mouse.up();
+  assert.deepEqual((await doc()).layers, original.layers);
+  await start('hours');
+  await moveTo(point(52, 376));
+  assert.ok(await page.locator('[data-canvas-guide=before][data-across]').isVisible());
+  assert.ok(await page.locator('[data-node=name][data-line=before]').isVisible());
+  assert.match(await card.textContent(), /Available hours.*Before Text · Policy/);
+  await page.mouse.up();
+  assert.equal(find(await doc(), 'hours').index, 1);
+  await action('undo').click();
+  await page.waitForTimeout(250);
+  await page.mouse.move(...point(100, 156));
+  await page.mouse.down();
+  const hours = await row('hours').boundingBox();
+  await moveTo([hours.x + 60, hours.y + 6]);
+  assert.equal(await card.getAttribute('data-drag-card'), 'blocked');
+  assert.equal(await page.locator('[data-line]').count(), 0);
+  await page.mouse.up();
+  assert.deepEqual((await doc()).layers, original.layers);
+  await page.mouse.move(...point(100, 156));
+  await page.mouse.down();
+  const rail = await row('rail').boundingBox();
+  await moveTo([rail.x + 60, rail.y + rail.height - 5]);
+  assert.ok(await page.locator('[data-node=rail][data-line=after]').isVisible());
+  await page.mouse.up();
+  assert.equal(find(await doc(), 'heading').index, 2);
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, original.layers);
+});
+
+test('authoring drag respects isolation and cancels when the editor loses capture', async (t) => {
+  const { page, doc, action, row } = await playground(t);
+  await row('key-row').click();
+  await action('focus').click();
+  const original = await doc();
+  const drag = async (id) => {
+    await row('hours').hover();
+    await page.mouse.down();
+    const box = await row(id).boundingBox();
+    await page.mouse.move(box.x + 55, box.y + 4, { steps: 6 });
+  };
+  const card = page.locator('[data-drag-card]');
+  await drag('key-row');
+  await card.waitFor();
+  assert.match(await card.innerText(), /Exit isolation/);
+  assert.equal(await page.locator('[data-line]').count(), 0);
+  await page.mouse.up();
+  assert.deepEqual(await doc(), original);
+
+  // Force a real capture loss, then release over a legal reorder target.
+  await page.locator('[data-pg]').evaluate((root) => {
+    root.addEventListener('gotpointercapture', (event) => root.releasePointerCapture(event.pointerId), {
+      once: true,
+    });
+  });
+  await drag('name');
+  await page.mouse.up();
+  assert.ok(await card.isHidden());
+  assert.equal(await page.locator('[data-moving],[data-drop],[data-line]').count(), 0);
+  assert.deepEqual(await doc(), original);
+  assert.ok(await action('undo').isDisabled());
+  await drag('name');
+  await page.keyboard.press('Space');
+  assert.ok(await card.isVisible());
+  await page.mouse.up();
+  assert.equal(find(await doc(), 'hours').index, 1);
+  assert.equal((await doc()).focus, 'key-row');
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, original.layers);
+});
+
+test('authoring drag distinguishes inserting into a card from moving after its last child', async (t) => {
+  const { page, phone, doc, row, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  await row('deposit-link').waitFor();
+  await action('blank').click();
+  async function add(type, where = 'library') {
+    await action(where).click();
+    await page.locator('[data-add=' + type + ']').click();
+    return (await doc()).selected;
+  }
+  const text = await add('text'),
+    card = await add('card'),
+    badge = await add('badge', 'inside');
+  const bounds = await row(card).boundingBox();
+  const box = await phone.boundingBox();
+  const original = await doc();
+  await row(text).hover();
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 60, bounds.y + bounds.height - 3, { steps: 4 });
+  const line = page.locator('[data-line=after]');
+  await line.waitFor();
+  assert.equal(await line.getAttribute('data-node'), badge);
+  assert.equal(await page.locator('[data-drop=after]').getAttribute('data-node'), card);
+  await page.mouse.move(box.x + (box.width * 23) / 360, box.y + (box.height * 145) / 720, { steps: 6 });
+  await page.locator('[data-canvas-guide=inside]').waitFor();
+  assert.equal(await page.locator('[data-drop=inside]').getAttribute('data-node'), card);
+  assert.equal(await line.count(), 0);
+  await page.mouse.up();
+  assert.deepEqual(
+    find(await doc(), card).item.children.map((n) => n.id),
+    [badge, text],
+  );
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, original.layers);
+});
+
+test('authoring flow stages edits across screens, follows links and undoes the group', async (t) => {
+  const { page, doc, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  const before = await doc();
+  const map = page.locator('[data-flow]');
+  const link = map.locator('[data-route=deposit-link]');
+  await action('flow').click();
+  assert.equal(await map.locator('[data-route]:visible').count(), 2);
+  assert.equal(await map.locator('[data-wires] path').count(), 2);
+  const size = await map.locator('[data-fit]').textContent();
+  await map.locator('[data-out]').click();
+  assert.notEqual(await map.locator('[data-fit]').textContent(), size);
+  await map.locator('[data-fit]').click();
+  await link.click();
+  await page.keyboard.press('Escape');
+  assert.ok(await map.isVisible());
+  await link.click();
+  await map.locator('[data-flow-page=withholding]').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+  await map.locator('[data-cancel-flow]').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+  await action('flow').click();
+  await link.click();
+  await map.locator('[data-destination]').selectOption('withholding');
+  await map.getByLabel('Connect action on Pay', { exact: true }).selectOption({ label: 'Account' });
+  await map.locator('[data-flow-page=deposit]').click();
+  await map.locator('[data-apply-flow]').click();
+  assert.equal(find(await doc(), 'deposit-link').item.target, 'withholding');
+  assert.equal(find(await doc(), 'pay-title').item.accountTarget, 'deposit');
+  await action('flow').click();
+  const account = map.locator('[data-route=pay-title][data-key=accountTarget]');
+  await account.click();
+  await map.locator('[data-destination]').selectOption('');
+  assert.ok(await account.isVisible());
+  assert.equal(await account.getAttribute('data-edited'), '');
+  await account.click();
+  await map.locator('[data-flow-page=deposit]').click();
+  assert.ok(await map.locator('[data-apply-flow]').isDisabled());
+  await map.locator('[data-cancel-flow]').click();
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+  await action('flow').click();
+  await map.locator('[data-flow-step=allocation]').click();
+  assert.equal((await doc()).selected, 'allocation');
+});
+
+test('authoring flow traces and drags a link, cancels cleanly and stages a valid drop at zoom', async (t) => {
+  const { page, action, doc } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  const before = await doc();
+  const map = page.locator('[data-flow]');
+  const source = map.locator('[data-route=deposit-link]');
+  const target = map.locator('[data-flow-page=withholding]');
+  const apply = map.locator('[data-apply-flow]');
+  const center = async (locator) => {
+    const b = await locator.boundingBox();
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  const drag = async (destination) => {
+    await source.hover();
+    await page.mouse.down();
+    await page.mouse.move(...(await center(destination)), { steps: 7 });
+    await map.locator('[data-preview-wire]').waitFor({ state: 'attached' });
+  };
+  await action('flow').click();
+  await map.locator('[data-in]').click();
+  await source.hover();
+  assert.equal(await map.locator('path[data-traced]').count(), 1);
+  assert.ok(await map.locator('article[data-traced] [data-flow-page=deposit]').isVisible());
+  await drag(target);
+  assert.ok(await map.locator('article[data-landing] [data-flow-page=withholding]').isVisible());
+  assert.ok(await map.locator('[data-original-wire]').count());
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.ok(await map.isVisible());
+  assert.ok(await apply.isDisabled());
+  assert.equal(
+    await map.locator('[data-linking],[data-landing],[data-preview-wire],[data-original-wire]').count(),
+    0,
+  );
+  await drag(map.locator('[data-flow-page=main]'));
+  assert.equal(await map.locator('[data-landing]').count(), 0);
+  await page.mouse.up();
+  assert.ok(await apply.isDisabled());
+  await drag(map.locator('[data-flow-step]').last());
+  await page.mouse.up();
+  assert.ok(await apply.isEnabled());
+  assert.equal(await map.locator('[data-edited]').count(), 1);
+  assert.ok(await map.locator('[data-destination]').isHidden());
+  assert.deepEqual((await doc()).layers, before.layers);
+  await apply.click();
+  assert.equal(find(await doc(), 'deposit-link').item.target, 'withholding');
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, before.layers);
+  await action('flow').click();
+  assert.equal(await map.locator('[data-wires] path').count(), 2);
+  assert.equal(await map.locator('[data-edited]').count(), 0);
+});
+
+test('authoring flow tracks wheel scrolling under a held link and ignores keyboard activation mid-drag', async (t) => {
+  const { page, action, doc } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  const original = await doc();
+  await action('flow').click();
+  const map = page.locator('[data-flow]');
+  for (let i = 0; i < 4; i++) await map.locator('[data-in]').click();
+  await map.locator('[data-route=deposit-link]').hover();
+  await page.mouse.down();
+  const b = await map.locator('[data-flow-page=withholding]').boundingBox();
+  await page.mouse.move(b.x + 32, b.y - 70, { steps: 6 });
+  await map.locator('[data-landing] [data-flow-page=deposit]').waitFor();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  assert.equal(await map.locator('[data-preview-wire]').count(), 1);
+  assert.ok(await map.locator('[data-destination]').isHidden());
+  await page.mouse.wheel(0, 650);
+  await map.locator('[data-landing] [data-flow-page=withholding]').waitFor();
+  assert.match(await map.locator('footer small').innerText(), /→ Federal withholding/);
+  await page.mouse.up();
+  assert.deepEqual((await doc()).layers, original.layers);
+  await map.locator('[data-route=deposit-link]').focus();
+  await page.keyboard.press('Enter');
+  assert.ok(await map.locator('[data-destination]').isVisible());
+  await page.keyboard.press('Escape');
+  await map.locator('[data-apply-flow]').click();
+  assert.equal(find(await doc(), 'deposit-link').item.target, 'withholding');
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, original.layers);
+});
+
+test('authoring flow orders destinations by action, pans on the background and separates self links', async (t) => {
+  const { page, action, doc } = await playground(t);
+  await page.locator('[data-study]').selectOption('timecard');
+  const before = await doc();
+  await action('flow').click();
+  const map = page.locator('[data-flow]'),
+    view = map.locator('.pg-map-view');
+  const order = await map
+    .locator('[data-columns]>div:nth-child(2) [data-flow-page] strong')
+    .allTextContents();
+  assert.deepEqual(order, ['The summary', 'A day', 'A missing punch']);
+  for (let i = 0; i < 3; i++) await map.locator('[data-in]').click();
+  const b = await view.boundingBox();
+  const start = await view.evaluate((v) => v.scrollLeft);
+  await page.mouse.move(b.x + 250, b.y + 43);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 85, b.y + 35, { steps: 6 });
+  assert.ok(await map.locator('[data-panning]').count());
+  await page.mouse.up();
+  assert.ok((await view.evaluate((v) => v.scrollLeft)) > start + 100);
+  await map.locator('[data-fit]').click();
+  assert.equal(await view.evaluate((v) => v.scrollLeft), 0);
+  await page.keyboard.press('Escape');
+  assert.deepEqual((await doc()).layers, before.layers);
+  await page.locator('[data-study]').selectOption('directory');
+  await action('flow').click();
+  const loops = await map.locator('[data-wires] path').evaluateAll((paths) =>
+    paths
+      .map((path) => path.getBBox())
+      .filter((b) => b.width < 60)
+      .map((b) => b.width),
+  );
+  assert.equal(loops.length, 2);
+  assert.notEqual(loops[0], loops[1]);
+});
+
+test('authoring studio previews, names and restores isolated states without changing data or undo', async (t) => {
+  const { page, doc, frame, action, mode } = await playground(t);
+  await page.locator('[data-study]').selectOption('directory');
+  const before = await doc();
+  const screen = await frame();
+  const studio = page.locator('[data-studio]');
+  const preset = (name) => studio.getByRole('button', { name, exact: true }).click();
+  await action('studio').click();
+  for (const [label, id] of [
+    ['Loading', 'loading'],
+    ['Empty', 'empty'],
+    ['Offline', 'offline'],
+    ['Error', 'failed'],
+  ]) {
+    await preset(label);
+    assert.equal(find(await doc(), 'employees').item.scenario, id);
+    assert.deepEqual((await doc()).tables, before.tables);
+  }
+  assert.ok(!(await frame()).equals(screen));
+  await studio.locator('[data-long]').check();
+  await studio.getByLabel('Scenario name').fill('Unavailable');
+  await preset('Save');
+  await preset('As designed');
+  assert.deepEqual((await doc()).layers, before.layers);
+  await studio.locator('[data-recall]').selectOption('Unavailable');
+  assert.equal(find(await doc(), 'employees').item.scenario, 'failed');
+  assert.ok(await studio.locator('[data-long]').isChecked());
+  await mode('preview');
+  assert.deepEqual((await doc()).layers, before.layers);
+  await mode('design');
+  await action('studio').click();
+  await studio.locator('[data-recall]').selectOption('Unavailable');
+  await studio.locator('[data-forget]').click();
+  assert.ok(await studio.locator('[data-recall]').isHidden());
+  await page.keyboard.press('Escape');
+  assert.ok(await studio.isHidden());
+  assert.ok(await action('undo').isDisabled());
+  assert.deepEqual((await doc()).layers, before.layers);
+});
+
+test('authoring guidance explains a blocked insert and proposes exact, optional bindings', async (t) => {
+  const { page, doc, row, action } = await playground(t);
+  await page.locator('[data-study]').selectOption('pay');
+  await row('deposit-link').click();
+  const field = page.locator('[data-form=action-row] [data-prop=target]');
+  await field.locator('select').selectOption('');
+  assert.equal(find(await doc(), 'deposit-link').item.target, '');
+  assert.ok((await action('checks').getAttribute('data-alert')) !== null);
+  await field.getByRole('button', { name: /Use Direct deposit/ }).click();
+  assert.equal(find(await doc(), 'deposit-link').item.target, 'deposit');
+  await action('library').click();
+  await page.locator('[data-add=card]').click();
+  await action('inside').click();
+  await page.locator('[data-find]').fill('card');
+  assert.match(await page.locator('[data-no-matches]').textContent(), /Cards cannot nest/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-study]').selectOption('directory');
+  await row('employee').click();
+  const read = page.locator('[data-form=text] [data-prop=column]');
+  await read.locator('select').selectOption('');
+  assert.equal(find(await doc(), 'employee').item.column, '');
+  await read.getByRole('button', { name: /Use Name/ }).click();
+  assert.equal(find(await doc(), 'employee').item.column, 'name');
+  await action('undo').click();
+  assert.equal(find(await doc(), 'employee').item.column, '');
+});
+
+test('authoring map ranks cycles and disconnected pages once and omits inactive actions', () => {
+  const design = payExample(),
+    target = find(design, 'deposit-link').item;
+  const submit = find(design, 'deposit-review-next').item;
+  submit.target = 'main';
+  target.action = 'none';
+  const graph = routes(design);
+  assert.ok(!graph.some((l) => l.entry.item === target));
+  assert.ok(graph.some((l) => l.entry.item === submit && l.target === 'main'));
+  assert.ok(checkDesign(design).some((f) => f.id === 'deposit' && f.standalone));
+  target.action = 'open';
+  const ranked = flowColumns(design.layers, routes(design));
+  assert.deepEqual(
+    ranked.map((g) => g.map((p) => p.id)),
+    [['main'], ['deposit', 'withholding']],
+  );
+  assert.ok(!checkDesign(design).some((f) => f.standalone));
+  assert.equal(routes(initial()).filter((l) => l.fixed && l.target === 'request').length, 1);
+});
+
+test('authoring recommendations skip ambiguous matches and existing bindings', () => {
+  const d = exercises.directory.create();
+  const employee = find(d, 'employee');
+  const choices = bindingOptions(employee, 'field', d, 'column');
+  assert.equal(recommend(employee, 'column', choices, d), undefined);
+  employee.item.column = '';
+  assert.equal(recommend(employee, 'column', choices, d).id, 'name');
+  assert.equal(recommend(employee, 'column', [...choices, { id: 'copy', name: ' NAME ' }], d), undefined);
+  const people = find(d, 'employees');
+  people.item.target = '';
+  find(d, 'profile').item.source = 'other-table';
+  assert.equal(recommend(people, 'target', bindingOptions(people, 'destination', d, 'target'), d), undefined);
+});
+
+test('authoring placement distinguishes horizontal moves, nesting and dropping back on the same slot', () => {
+  const d = initial(),
+    index = new Map(entries(d.layers).map((e) => [e.item.id, e]));
+  const from = index.get('hours'),
+    to = index.get('name');
+  assert.deepEqual(placement(from, to, index, 0.02, 0.8), {
+    id: 'key-row',
+    at: to.index,
+    side: 'before',
+    across: true,
+  });
+  assert.equal(placement(from, to, index, 0.98, 0.1), undefined);
+  assert.equal(placement(index.get('legend'), to, index, 0.4, 0.4), undefined);
+  assert.equal(placement(index.get('top'), to, index, 0.1, 0.1), undefined);
+});

@@ -22,6 +22,7 @@ class SceneStatusBar extends StatelessWidget {
     final AuraThemeData aura = context.aura;
     final AuraSpacing spacing = aura.spacing;
     final Color ink = aura.colors.ink.primary;
+    final wide = MediaQuery.sizeOf(context).shortestSide >= 600;
     // The housing: a third of the screen wide, centred on the bar's middle line.
     final Size housing = Size(spacing.s9 * 2, spacing.s7);
     final double glyph = spacing.s3;
@@ -34,8 +35,10 @@ class SceneStatusBar extends StatelessWidget {
               height: heightOf(aura),
               child: Row(
                 children: <Widget>[
+                  if (wide) SizedBox(width: spacing.s7),
                   Expanded(
-                    child: Center(
+                    child: Align(
+                      alignment: wide ? Alignment.centerLeft : Alignment.center,
                       child: Text(
                         '9:41',
                         maxLines: 1,
@@ -43,20 +46,23 @@ class SceneStatusBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox.fromSize(
-                    size: housing,
-                    child: const DecoratedBox(
-                      decoration: ShapeDecoration(color: AuraRamp.black, shape: StadiumBorder()),
+                  if (!wide)
+                    SizedBox.fromSize(
+                      size: housing,
+                      child: const DecoratedBox(
+                        decoration: ShapeDecoration(color: AuraRamp.black, shape: StadiumBorder()),
+                      ),
                     ),
-                  ),
                   Expanded(
-                    child: Center(
+                    child: Align(
+                      alignment: wide ? Alignment.centerRight : Alignment.center,
                       child: CustomPaint(
                         size: _Indicators.sizeFor(glyph),
                         painter: _Indicators(ink: ink, quiet: aura.colors.ink.secondary),
                       ),
                     ),
                   ),
+                  if (wide) SizedBox(width: spacing.s7),
                 ],
               ),
             ),

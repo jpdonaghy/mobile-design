@@ -57,6 +57,7 @@ class AuraBinaryChoice<T> extends StatefulWidget {
     this.showQuestion = true,
     this.last = false,
     this.divider = true,
+    this.contained = false,
   });
 
   final String question;
@@ -70,6 +71,9 @@ class AuraBinaryChoice<T> extends StatefulWidget {
   final bool showQuestion;
   final bool last;
   final bool divider;
+
+  /// The parent supplies the horizontal gutter.
+  final bool contained;
 
   @override
   State<AuraBinaryChoice<T>> createState() => _AuraBinaryChoiceState<T>();
@@ -167,7 +171,10 @@ class _AuraBinaryChoiceState<T> extends State<AuraBinaryChoice<T>> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: _rowMinHeight),
           child: Padding(
-            padding: EdgeInsetsDirectional.symmetric(horizontal: spacing.padScreen, vertical: spacing.s3),
+            padding: EdgeInsetsDirectional.symmetric(
+              horizontal: widget.contained ? 0 : spacing.padScreen,
+              vertical: spacing.s3,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,

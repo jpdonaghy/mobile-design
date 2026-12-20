@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:aura/aura.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../src/persona.dart';
 import '../src/scene.dart';
 import '../src/stage.dart';
+import '../src/trim_bottom.dart';
 import 'schedule.dart' show SchedulePage;
 
 /// The Schedule feature, one day opened: the week's page with a sheet over it for Friday's
@@ -132,7 +130,7 @@ class ShiftAllocation extends StatelessWidget {
         slotted ? const SceneSlot(id: 'location', child: location) : location,
         // The last row keeps room under its words for a line it does not draw. The card's own
         // padding is the room there, so the row gives that much back.
-        _Foot(
+        TrimBottom(
           by: aura.spacing.s3,
           child: const AuraDefinitionRow(
             term: 'Department',
@@ -181,49 +179,5 @@ class _Shift extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// [child], laid out as it is and counted [by] shorter at its foot.
-class _Foot extends SingleChildRenderObjectWidget {
-  const _Foot({required this.by, required super.child});
-
-  final double by;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderFoot(by);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderFoot renderObject) => renderObject.by = by;
-}
-
-class _RenderFoot extends RenderProxyBox {
-  _RenderFoot(this._by);
-
-  double _by;
-  set by(double value) {
-    if (value == _by) return;
-    _by = value;
-    markNeedsLayout();
-  }
-
-  Size _less(BoxConstraints constraints, Size child) =>
-      constraints.constrain(Size(child.width, math.max(0, child.height - _by)));
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _less(constraints, child?.getDryLayout(constraints) ?? Size.zero);
-
-  @override
-  double computeMinIntrinsicHeight(double width) => math.max(0, super.computeMinIntrinsicHeight(width) - _by);
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => math.max(0, super.computeMaxIntrinsicHeight(width) - _by);
-
-  @override
-  void performLayout() {
-    final RenderBox? child = this.child;
-    child?.layout(constraints, parentUsesSize: true);
-    size = _less(constraints, child?.size ?? Size.zero);
   }
 }

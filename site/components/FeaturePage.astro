@@ -1,4 +1,5 @@
 ---
+import DeviceShell from './DeviceShell.astro';
 /** A single reusable preview for every registered feature and its device layouts. */
 import Demo from '../layouts/Demo.astro';
 import '../../chrome/styles/glass.css';
@@ -92,15 +93,7 @@ const parts = madeOf(self).flatMap((id) => {
   </div>
   <div class="device-canvas">
     <div class="device-body reel-phone">
-      <div class="phone-shell" aria-hidden="true">
-        <i class="phone-return"></i><i class="phone-rail"><i></i><i></i><i></i><i></i></i>
-        <i class="device-lens"></i>
-        <div class="phone-plan">
-          <i class="phone-axis"></i><i class="phone-width"></i><i class="phone-height"></i>
-          <i class="phone-register"></i><i class="phone-register"></i>
-          <i class="phone-register"></i><i class="phone-register"></i>
-        </div>
-      </div>
+      <DeviceShell />
       <div class="device-screen gc-tile__stage">
         <div class="ft-phone__view" data-aura-view data-aura-lazy data-scene={screens[0]!.scene} data-inspectable data-mode="tile" data-screen="360x720 full" data-material="glass" data-scene-scroll hidden></div>
         <div class="device-example" hidden></div>

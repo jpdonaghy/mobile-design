@@ -55,7 +55,7 @@ Part ids, back to front: `row-container`, `question`, `required-mark`, `segmente
 | Part | Value |
 |---|---|
 | Row min height | `s9 − s1` = 52 |
-| Row padding | horizontal `padScreen` (20 / 16 / 24); vertical `s3` (12) |
+| Row padding | horizontal `padScreen` (20 / 16 / 24), or 0 when `contained`, vertical `s3` (12) |
 | Bottom hairline | 1 px `hairlines.line` (`#DCDFE9` / `#393D50`) |
 | Question | `body` 16/24 · 400, `ink.primary` (`#121524` / `#F0F2F6`), wraps; the required mark after its last word, `s1/2` (2) from it and on its baseline, never alone on a new line. The mark is the one a Field draws: an asterisk, `requiredMark` 15 · 700, `negative.color` (`#820500` / `#FFABA6`) in every state |
 | Control radius | `radius.md` (soft 14; sharp 6; pill 999) |
@@ -114,6 +114,7 @@ Reduced motion: the slide is instant (0 ms); the fade keeps its duration.
 | `showQuestion` | `bool` | true | Show visible question and mark |
 | `last` | `bool` | false | Suppress hairline |
 | `divider` | `bool` | true | Draw hairline |
+| `contained` | `bool` | false | Omit horizontal padding when the parent already supplies the gutter |
 
 `AuraBinaryChoiceOption<T>`: `value` (T, required), `label` (String, required), `semanticLabel` (String?).
 

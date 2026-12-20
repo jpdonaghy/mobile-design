@@ -1,0 +1,399 @@
+import { outsideSource } from './compositions.ts';
+import { components, type Layer } from './catalog.ts';
+import {
+  bindingOptions,
+  bindingTable,
+  entries,
+  sourceOf,
+  type Design,
+  type Entry,
+  type Table,
+} from './model.ts';
+
+// A lost rule can broaden an action, change a sum to a count or silently drop an answer.
+export function protectsRule(layer: Layer, key: string) {
+  return (
+    ['record-action', 'rollup'].includes(layer.type) ||
+    layer.type === 'argument' ||
+    key === 'template' ||
+    ['where', 'relation', 'parentKey', 'showIf'].includes(key) ||
+    key.startsWith('write')
+  );
+}
+
+export type Connection = {
+  entry: Entry;
+  key: string;
+  label: string;
+  previous: string;
+  fallback: string;
+  from?: string;
+  to?: string;
+  choices: () => { id: string; name: string }[];
+};
+
+// Work only on the proposed tree. The live document, undo history and Flutter
+// preview stay unchanged until the author resolves every affected connection.
+export function reviewConnections(before: Design, draft: Design) {
+  const old = new Map(entries(before.layers).map((e) => [e.item.id, e]));
+  const changes: Connection[] = [];
+  for (const entry of entries(draft.layers)) {
+    const { item } = entry;
+    const prior = old.get(item.id);
+    if (!prior) continue;
+    for (const { key, binding, name, placeholder } of components[item.type]!.props) {
+      const value = item[key];
+      if (!binding || !value || prior.item[key] !== value || binding === 'table') continue;
+      const table = bindingTable(prior, binding, before, key);
+      const destination = bindingTable(entry, binding, draft, key);
+      const moved = table && table.id !== destination?.id;
+      const edge =
+        key === 'showIf' &&
+        item.type === 'step' &&
+        (entry.index === 0 || entry.index === entry.parents.at(-1)!.children!.length - 1);
+      const choices = () => (edge ? [] : bindingOptions(entry, binding, draft, key));
+      if (!moved && (!protectsRule(item, key) || choices().some((f) => f.id === value))) continue;
+      // Field IDs are local to a table. Even an identical ID in a different
+      // table requires a decision. A row number has no identity across tables.
+      const previous = bindingOptions(prior, binding, before, key).find((f) => f.id === value)?.name;
+      changes.push({
+        entry,
+        key,
+        label: name,
+        previous: previous ?? String(value),
+        from: table?.name,
+        to: destination?.name,
+        fallback: placeholder && !placeholder.startsWith('Choose') ? placeholder : '',
+        choices,
+      });
+    }
+  }
+  for (const { entry, key } of changes) entry.item[key] = '';
+  return changes;
+}
+
+export type Cell = { table: string; field: string; row: number };
+export type Finding = {
+  id: string;
+  key: string;
+  path: string;
+  message: string;
+  cell?: Cell;
+  standalone?: boolean;
+};
+const text = (value: unknown) => String(value ?? '').trim();
+const parts = (value: unknown) =>
+  text(value)
+    .split('|')
+    .map((s) => s.trim());
+const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
+const inScope = (n: Layer, row: Record<string, string>) =>
+  !n.where || parts(n.matches).includes(text(row[String(n.where)]));
+
+function relationship(
+  n: Layer,
+  table: Table,
+  parent: Table,
+  report: (key: string, message: string, cell?: Cell) => void,
+) {
+  const key = String(n.relation),
+    from = String(n.parentKey);
+  const field = table.fields.find((f) => f.id === key),
+    link = parent.fields.find((f) => f.id === from);
+  if (!field || !link) return;
+  if (field.type !== link.type) {
+    report('parentKey', 'Choose two fields of the same type for this relationship.');
+    return;
+  }
+  // A reverse link such as direct reports is intentionally one-to-many.
+  if (!n.singleMatch) return;
+  const ids = new Map<string, number>();
+  for (const [row, record] of table.rows.entries()) {
+    const value = text(record[key]);
+    if (!value || !inScope(n, record)) continue;
+    const first = ids.get(value);
+    if (first !== undefined) {
+      report(
+        'singleMatch',
+        field.name +
+          ' repeats in rows ' +
+          (first + 1) +
+          ' and ' +
+          (row + 1) +
+          '. Use a unique value for each match.',
+        { table: table.id, field: key, row },
+      );
+      return;
+    }
+    ids.set(value, row);
+  }
+  const row = parent.rows.findIndex((record) => text(record[from]) && !ids.has(text(record[from])));
+  if (row >= 0)
+    report(
+      'parentKey',
+      link.name +
+        ' in row ' +
+        (row + 1) +
+        ' has no match in ' +
+        field.name +
+        '. Correct the value or leave it blank.',
+      { table: parent.id, field: from, row },
+    );
+}
+
+// Only follow destinations that Preview can actually open. A sheet's backdrop
+// and a hidden target left over after switching to Back are not navigation.
+function activeRoute(n: Layer, key: string, form: boolean) {
+  if (key === 'filterTarget') return !!n.filter;
+  if (key === 'toolTarget') return !!n.tool;
+  if (n.type === 'button') return form ? n.action === 'submit' : n.navigation === 'open';
+  if (n.type === 'collection') return n.interaction === 'open';
+  if (n.type === 'action-row') return n.action !== 'none';
+  if (n.type === 'timeline-entry') return !!n.tappable;
+  return true;
+}
+
+// Checks and the editable map must agree about inactive actions. An empty
+// optional destination is an available connection, not a broken link.
+export function routes(design: Design, all = entries(design.layers)) {
+  const result: { entry: Entry; page: Layer; key: string; name: string; target: string; fixed: boolean }[] =
+    [];
+  for (const entry of all) {
+    const n = entry.item,
+      page = entry.parents[0] ?? n;
+    if (page.type === 'screen' && n.type === 'action-row' && n.action === 'open') {
+      const request = design.layers.find((p) => p.adapter === 'absence');
+      if (request)
+        result.push({ entry, page, key: 'target', name: n.label, target: request.id, fixed: true });
+      continue;
+    }
+    for (const prop of components[n.type]!.props) {
+      if (prop.binding !== 'destination' || !activeRoute(n, prop.key, page.type === 'modal')) continue;
+      const name =
+        prop.key === 'target'
+          ? n.label || components[n.type]!.name
+          : prop.key === 'toolTarget'
+            ? String(n.tool)
+            : prop.name;
+      result.push({ entry, page, key: prop.key, name, target: String(n[prop.key] || ''), fixed: false });
+    }
+  }
+  return result;
+}
+
+export function checkDesign(design: Design): Finding[] {
+  const all = entries(design.layers);
+  const byId = new Map(all.map(({ item }) => [item.id, item]));
+  const pages = new Map(design.layers.map((n) => [n.id, n]));
+  const links = new Map(design.layers.map((n) => [n.id, new Set<string>()]));
+  const findings: Finding[] = [];
+  for (const { entry, page, key, target } of routes(design, all)) {
+    if (!target) continue;
+    if (pages.has(target)) links.get(page.id)!.add(target);
+    else
+      findings.push({
+        id: entry.item.id,
+        key,
+        path: page.label + ' / ' + (entry.item.label || components[entry.item.type]!.name),
+        message: 'Choose a screen that still exists.',
+      });
+  }
+  const outside = outsideSource(design, all);
+  const originals = new Set(all.filter((e) => e.item.template).map((e) => e.item.template));
+  const selectable = new Set(
+    all
+      .filter(({ item: n }) => n.type === 'collection' && n.interaction === 'multiple')
+      .map(({ item: n }) => n.source),
+  );
+  for (const e of all) {
+    const n = e.item,
+      page = e.parents[0] ?? n;
+    const name = n.label || components[n.type]!.name;
+    const path = n === page ? name : page.label + '  /  ' + name;
+    const report = (key: string, message: string, cell?: Cell) => {
+      findings.push({ id: n.id, key, path, message, cell });
+    };
+    const table = sourceOf(e, design.tables);
+    const form = page.type === 'modal';
+    if (
+      !(page.type === 'screen' && n.type === 'action-row' && n.action === 'open') &&
+      !n.target &&
+      ((n.type === 'collection' && n.interaction === 'open') ||
+        (n.type === 'action-row' && n.action !== 'none') ||
+        (n.type === 'button' && !form && n.navigation === 'open' && page.type !== 'screen'))
+    ) {
+      report('target', 'Choose the screen this control opens.');
+    }
+    if (n.showIf && text(n.equals)) {
+      const field = byId.get(String(n.showIf));
+      if (
+        field &&
+        ['choices', 'attachment'].includes(String(field.kind)) &&
+        !parts(field.options).includes(String(n.equals))
+      )
+        report('equals', 'Use an available answer from ' + field.label + ' or clear the match.');
+    }
+    if (n.type === 'split' && n.children?.length) {
+      if (!table) report('source', 'Choose the records shared by both panes.');
+      else if (!n.date) report('date', 'Choose the date for each record.');
+    }
+    if (n.type === 'range-nav' || (n.type === 'sequence-rail' && n.source)) {
+      if (!table) report('source', 'Choose a table of date ranges.');
+      else if (!n.dateFrom || !n.dateTo)
+        report(!n.dateFrom ? 'dateFrom' : 'dateTo', 'Choose the first and last dates of each range.');
+      else {
+        const from = String(n.dateFrom),
+          to = String(n.dateTo);
+        const row = table.rows.findIndex((r) => !r[from] || !r[to] || r[from]! > r[to]!);
+        if (row >= 0)
+          report('dateTo', 'Row ' + (row + 1) + ' needs a valid date range in ' + table.name + '.', {
+            table: table.id,
+            field: !table.rows[row]![from] ? from : to,
+            row,
+          });
+        else if (!n.record && table.rows.length && n.type === 'sequence-rail')
+          report('record', 'Choose the range to show first.');
+      }
+    }
+    if (n.sumSource) {
+      const missing = ['sumDate', 'sumStart', 'sumEnd'].find((key) => !n[key]);
+      if (missing) report(missing, 'Choose a date, start and end to total these intervals.');
+      else if (n.sumStart === n.sumEnd) report('sumEnd', 'The start and end must use different fields.');
+    }
+    if (n.type === 'instance' && !n.template)
+      report('template', 'Choose the original card or layout to display.');
+    if (n.type === 'argument' && !n.input)
+      report('input', 'Choose the input to override or remove this override.');
+    if (n.reusable || originals.has(n.id)) {
+      const names = new Set<string>();
+      for (const { item } of entries(n.children ?? [])) {
+        if (!item.port) continue;
+        const name = String(item.port).trim().toLowerCase();
+        if (names.has(name)) {
+          report('inputs', 'Give each input a unique name. “' + item.port + '” is used more than once.');
+          break;
+        }
+        names.add(name);
+      }
+    }
+    if (n.type === 'instance' && outside[n.id]) {
+      const source = byId.get(String(n.template));
+      const unbound = entries(source?.children ?? []).filter(({ item, parents }) => {
+        if (parents.some((p) => p.repeat)) return false;
+        const override = n.children?.find((a) => a.input === item.id);
+        return (
+          (item.termColumn && !override?.label) ||
+          (item.column &&
+            !override?.column &&
+            !override?.answer &&
+            !override?.value &&
+            !(item.type !== 'definition-row' && override?.label))
+        );
+      });
+      if (unbound.length) {
+        const unnamed = unbound.some((e) => !e.item.port);
+        report(
+          unnamed ? 'template' : 'inputs',
+          'This instance is outside ' +
+            outside[n.id] +
+            '. ' +
+            (unnamed
+              ? 'Name the original’s row inputs or use it in its own table.'
+              : 'Connect ' + unbound.map((e) => e.item.port).join(', ') + ' here.'),
+        );
+      }
+    }
+    if (n.type === 'transition' && !n.nextState)
+      report('nextState', 'Choose the state to enter after this action.');
+    if (n.type === 'question') {
+      if (n.kind === 'select' && (!n.source || !n.option))
+        report(n.source ? 'option' : 'source', 'Connect a table and its option label.');
+      if (n.kind === 'number') {
+        if (n.minimum && !numeric(n.minimum)) report('minimum', 'Enter a number or clear the minimum.');
+        if (n.maximum && !numeric(n.maximum)) report('maximum', 'Enter a number or clear the maximum.');
+        if (numeric(n.minimum) && numeric(n.maximum) && Number(n.minimum) > Number(n.maximum))
+          report('maximum', 'The maximum is below the minimum. No answer can pass.');
+      }
+    }
+    if (!['collection', 'rollup', 'record-action', 'timeline'].includes(n.type)) continue;
+    if (!table) {
+      report('source', 'Choose a table for this layer.');
+      continue;
+    }
+    if (n.type === 'timeline' && !n.date) report('date', 'Choose the date for each timeline entry.');
+    if (n.type === 'collection') {
+      const parent = design.tables.find((t) => t.id === page.source);
+      if (n.relation && (!parent || !n.parentKey))
+        report(parent ? 'parentKey' : 'relation', 'Match this field to a field on the detail screen.');
+      else if (n.relation && parent) relationship(n, table, parent, report);
+      const target = pages.get(String(n.target));
+      if (n.interaction === 'open' && target?.source && target.source !== n.source)
+        report('target', 'The destination uses another table. Use the same table to pass the selected row.');
+    }
+    if (n.type === 'rollup' && n.factorTable && !n.unitCost)
+      report('unitCost', 'Choose the rate to add for each related row.');
+    if (n.type !== 'record-action') continue;
+    if (n.scope === 'selected' && !selectable.has(n.source))
+      report(
+        'scope',
+        'Add a Select many collection for ' + table.name + ' or change which rows this acts on.',
+      );
+    if (n.scope === 'row') {
+      const host = [...e.parents].reverse().find((p) => p.type === 'collection' || p.repeat) ?? page;
+      if ((host.source || host.repeat) !== n.source)
+        report('source', 'Use the table that supplies the current row or change which rows this acts on.');
+    }
+    if (['set', 'exclusive'].includes(String(n.effect)) && !n.property)
+      report('property', 'Choose the field this action updates.');
+    if (n.effect === 'exclusive' && n.scope !== 'row')
+      report('scope', 'Choose one needs a single current row.');
+    if (n.limitField && !numeric(n.ceiling))
+      report('ceiling', 'Enter a numeric maximum or remove the total check.');
+    if (n.checkOverlap) {
+      const missing = ['dayField', 'startField', 'endField', 'statusField'].find((k) => !n[k]);
+      if (missing)
+        report(missing, 'Choose the day, start, end and status fields to check overlapping intervals.');
+      else if (n.startField === n.endField)
+        report('endField', 'The start and end must use different fields.');
+    }
+    if (n.effect === 'set' && n.scope === 'row' && n.pair !== 'none') {
+      const missing = ['pairField', 'pairName', 'pairWrite'].find((k) => !n[k]);
+      if (missing)
+        report(missing, 'Choose the related rows, a unique label and a field for the saved choice.');
+      else if (n.pairWrite === n.property)
+        report('pairWrite', 'Save the related choice in a separate field from the update.');
+      else {
+        const labels = new Set<string>();
+        for (const [row, record] of table.rows.entries()) {
+          if (!parts(n.pairValue).includes(text(record[String(n.pairField)]))) continue;
+          const label = text(record[String(n.pairName)]);
+          if (!label || labels.has(label)) {
+            report(
+              'pairName',
+              'Give each eligible choice a unique, nonempty label. Check row ' + (row + 1) + '.',
+              { table: table.id, field: String(n.pairName), row },
+            );
+            break;
+          }
+          labels.add(label);
+        }
+      }
+    }
+  }
+  const reached = new Set<string>();
+  if (design.layers.length) reached.add(design.layers[0]!.id);
+  for (const page of reached) for (const id of links.get(page) ?? []) reached.add(id);
+  for (const page of design.layers)
+    if (!reached.has(page.id))
+      findings.push({
+        id: page.id,
+        key: '',
+        path: page.label,
+        standalone: true,
+        message:
+          'No path from ' +
+          design.layers[0]!.label +
+          '. Link a control to this screen if it belongs in the flow.',
+      });
+  return findings;
+}

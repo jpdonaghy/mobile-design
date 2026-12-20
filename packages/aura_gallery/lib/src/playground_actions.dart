@@ -1,0 +1,239 @@
+part of 'playground.dart';
+
+// Occupied intervals are half-open, so consecutive shifts can touch.
+bool _overlaps(_Data n, _Data target, List<_Data> rows) {
+  if (n['statusField'] == '' || n['startField'] == n['endField']) return true;
+  final start = _number(target, n['startField']);
+  final end = _number(target, n['endField']);
+  final day = _cell(target, n['dayField']);
+  if (day.isEmpty || start == null || end == null || start >= end) return true;
+  return rows.any((other) {
+    if (other['index'] == target['index'] ||
+        _cell(other, n['dayField']) != day ||
+        !_matches(_cell(other, n['statusField']), n['reserved'])) {
+      return false;
+    }
+    final from = _number(other, n['startField']);
+    final to = _number(other, n['endField']);
+    return from != null && to != null && from < end && start < to;
+  });
+}
+
+extension _RecordActions on _CanvasState {
+  void _result(BuildContext context, String message, [bool Function()? undo]) {
+    _records.toast?.dismiss();
+    if (message.isEmpty) return;
+    _records.toast = showAuraToast(
+      context,
+      message: message,
+      tone: AuraBannerTone.success,
+      actionLabel: undo == null ? null : 'Undo',
+      onAction: undo == null
+          ? null
+          : () {
+              if (mounted && _preview && undo()) _update(() {});
+            },
+    );
+  }
+
+  Future<void> _deleteFormRow(BuildContext context, _Data button) async {
+    final form = _form;
+    final row = _picks[_baseId];
+    if (row == null || form['source'] == '' || _records.busy != null) return;
+    final session = _records.session;
+    final yes = await showAuraConfirmDialog(
+      context,
+      title: 'Remove this record?',
+      confirmLabel: button['label'],
+      cancelLabel: 'Cancel',
+      tone: AuraConfirmDialogTone.destructive,
+    );
+    if (!context.mounted || session != _records.session || yes != true || _baseId != form['id']) return;
+    final undo = _model.change(form['source'], {row['index']: null});
+    _update(() {
+      _forms.finish(form);
+      _records.selected[form['source']]?.remove(row['index']);
+      _popPage();
+    });
+    _result(context, 'Record removed', undo);
+  }
+
+  // Show the same subset in Design and Preview. A selected hidden layer
+  // can still be inspected from the tree without showing every alternative.
+  bool _showAction(_Data n, _Data? row) {
+    if (n['type'] != 'record-action' || n['scope'] != 'row') return true;
+    if (!_preview && (_selected == n['id'] || row == null)) return true;
+    return row != null && row['tableId'] == n['source'] && _included(n, row);
+  }
+
+  Widget _recordAction(BuildContext context, _Data n, _Data? row) {
+    final source = n['source'] as String;
+    // A repeated button already has its row. Only materialize the full table
+    // for operations that actually inspect sibling records.
+    final pair = n['effect'] == 'set' && n['scope'] == 'row' ? n['pair'] : 'none';
+    final single =
+        n['scope'] == 'row' && n['effect'] != 'exclusive' && n['checkOverlap'] != true && pair == 'none';
+    final rows = single ? <_Data>[?row] : _rows(source);
+    final selected = _records.selected[source] ?? const <int>{};
+    final scope = n['scope'];
+    final targets = rows
+        .where(
+          (r) =>
+              _included(n, r) &&
+              switch (scope) {
+                'selected' => selected.contains(r['index']),
+                'row' => row?['tableId'] == source && row?['index'] == r['index'],
+                _ => true,
+              },
+        )
+        .toList();
+    if (_preview && scope == 'row' && targets.isEmpty) return const SizedBox.shrink();
+    final effect = n['effect'];
+    final chosen =
+        effect == 'exclusive' && targets.length == 1 && _cell(targets.first, n['property']) == n['setValue'];
+    final candidates = pair != 'none' && targets.length == 1
+        ? rows
+              .where(
+                (r) =>
+                    _matches(_cell(r, n['pairField']), n['pairValue']) &&
+                    r['index'] != targets.single['index'] &&
+                    _cell(r, n['pairName']).isNotEmpty &&
+                    (pair == 'choose' || _cell(r, n['pairName']) == _cell(targets.single, n['pairWrite'])),
+              )
+              .toList()
+        : const <_Data>[];
+    final minimum = n['countTable'] == '' ? 0 : _rows(n['countTable']).length;
+    final limit = _number(n, 'ceiling');
+    final blocked =
+        targets.isNotEmpty &&
+        ((n['limitField'] != '' &&
+                (limit == null ||
+                    targets.any((r) => _number(r, n['limitField']) == null) ||
+                    targets.fold<num>(0, (sum, r) => sum + _number(r, n['limitField'])!) > limit)) ||
+            (n['countTable'] != '' && targets.any((r) => minimum < (_number(r, n['minRows']) ?? 1))) ||
+            (n['checkOverlap'] == true && targets.any((r) => _overlaps(n, r, rows))) ||
+            (pair != 'none' &&
+                (candidates.isEmpty ||
+                    candidates.map((r) => _cell(r, n['pairName'])).toSet().length != candidates.length)));
+    final id = (n['id'] as String) + (scope == 'row' ? '/${row?['index']}' : '');
+    final failed = _records.failed == id;
+    final disabled =
+        blocked ||
+        chosen ||
+        targets.isEmpty ||
+        _records.busy != null ||
+        (effect == 'exclusive' && targets.length != 1) ||
+        (['set', 'exclusive'].contains(effect) && n['property'] == '') ||
+        (pair != 'none' && (n['pairField'] == '' || n['pairWrite'] == '' || n['pairWrite'] == n['property']));
+    final count = scope == 'selected' && targets.isNotEmpty ? ' (${targets.length})' : '';
+    final label = failed
+        ? 'Retry$count'
+        : chosen
+        ? 'Selected'
+        : '${n['label']}$count';
+    final button = AuraButton(
+      label: label,
+      variant: AuraButtonVariant.values.byName(n['variant']),
+      full: true,
+      loading: _records.busy == id,
+      onPressed: disabled || _state(n) == 'disabled'
+          ? null
+          : !_preview
+          ? _noop
+          : () => _applyRecords(context, n, id, rows, targets, candidates),
+    );
+    if (!failed && (!blocked || n['blocked'] == '')) return button;
+    final warning = failed
+        ? (n['response'] == 'offline' ? 'Offline. Reconnect and retry.' : 'Update failed. Nothing changed.')
+        : n['blocked'] as String;
+    return Column(
+      spacing: context.aura.spacing.s2,
+      children: [
+        AuraInlineAlert(message: warning, tone: AuraBannerTone.warning),
+        button,
+      ],
+    );
+  }
+
+  Future<void> _applyRecords(
+    BuildContext context,
+    _Data n,
+    String id,
+    List<_Data> rows,
+    List<_Data> targets,
+    List<_Data> candidates,
+  ) async {
+    if (_records.busy != null) return;
+    final session = _records.session;
+    final page = _baseId;
+    bool live() => mounted && session == _records.session && _preview && page == _baseId;
+    _Data? related;
+    if (candidates.isNotEmpty && n['pair'] == 'linked') related = candidates.single;
+    if (candidates.isNotEmpty && n['pair'] == 'choose') {
+      final choice = await showAuraSelect<String>(
+        context,
+        title: n['label'],
+        barrierLabel: 'Close list',
+        closeSemanticLabel: 'Close',
+        commitMode: AuraSelectCommitMode.immediate,
+        options: [
+          for (final r in candidates)
+            AuraSelectOption(value: '${r['index']}', label: _cell(r, n['pairName'])),
+        ],
+      );
+      if (!context.mounted || !live() || choice == null) return;
+      related = candidates.firstWhere((r) => '${r['index']}' == choice);
+    }
+    final paired = related == null ? null : _cell(related, n['pairName']);
+    final relatedIndex = related?['index'];
+    if (n['confirm'] != '') {
+      final yes = await showAuraConfirmDialog(
+        context,
+        title: n['confirm'],
+        message: paired,
+        confirmLabel: n['label'],
+        cancelLabel: 'Cancel',
+      );
+      if (!context.mounted || !live() || yes != true) return;
+    }
+    void finish() {
+      if (!live() || !context.mounted) return;
+      _update(() {
+        _records.busy = null;
+        if (['fail', 'offline'].contains(n['response']) && _records.retried.add(id)) {
+          _records.failed = id;
+          return;
+        }
+        final table = n['source'] as String;
+        final effect = n['effect'];
+        bool Function()? undo;
+        if (effect != 'notice') {
+          undo = _model.change(table, {
+            if (relatedIndex != null && n['pairSet'] != '')
+              relatedIndex: {n['pairField'] as String: n['pairSet']},
+            if (effect == 'exclusive')
+              for (final r in rows)
+                if (_included(n, r)) r['index']: {n['property'] as String: n['otherValue']},
+            for (final r in targets)
+              r['index']: effect == 'remove'
+                  ? null
+                  : {n['property'] as String: n['setValue'], n['pairWrite'] as String: ?paired},
+          });
+          _records.selected.remove(table);
+        }
+        final message = effect == 'notice' ? _optional(_cell(targets.first, n['messageField'])) : null;
+        _result(context, message ?? n['toast'], n['undoable'] == true ? undo : null);
+        if (n['closeAfter'] == true) _popPage();
+      });
+    }
+
+    _records.failed = null;
+    _records.toast?.dismiss();
+    if (n['response'] == 'instant') {
+      finish();
+      return;
+    }
+    _update(() => _records.busy = id);
+    _records.pending = Timer(const Duration(milliseconds: 800), finish);
+  }
+}

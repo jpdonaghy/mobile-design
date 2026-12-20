@@ -55,4 +55,6 @@ For a custom preview, list the slots available across both poses of each device.
 
 ## Explore a flow before implementation
 
+Use [Playground](../reference/gallery.md#rebuild-schedule-or-timecard) to assemble phone screens from Aura components, bind local records and compare the result with a registered feature. Follow [Schedule on Duo](../reference/gallery.md#rebuild-schedule-on-duo) to build a two-pane layout over the same records and check both cover views. Follow [Clock](../reference/gallery.md#rebuild-clock) to author states, timed actions and a running total. Follow [Pay](../reference/gallery.md#rebuild-pay) for multi-step forms, conditional steps, linked compositions and responsive previews. Use the [five collection exercises](../reference/gallery.md#exercise-collections) for editable records, calculated totals, linked details and batch actions.
+
 Use the [feature design bench](../reference/feature-designs.md) for requirements, permissions, state transitions and missing data. Follow [Swap and cover](../../features/schedule/requests/screens.ts), register the design in [the design index](../../features/index.ts) and wire the [bench page](../../site/pages/features/schedule/requests/index.astro). Run `npm run designs` and `node tools/designs.mjs --check`. Keep external source names and private material out of the repository.

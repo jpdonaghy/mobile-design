@@ -1,0 +1,454 @@
+/// One phone, one editable document. The feature scenes are only used by the
+/// separate reference view. Design and Preview walk the same layer tree.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:math' as math;
+
+import 'package:aura/aura.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
+import 'persona.dart';
+import 'scene.dart';
+import 'stage.dart';
+import 'trim_bottom.dart';
+import 'playground_data.dart';
+
+part 'playground_activity.dart';
+part 'playground_controls.dart';
+part 'playground_forms.dart';
+part 'playground_records.dart';
+part 'playground_actions.dart';
+part 'playground_layout.dart';
+part 'playground_screens.dart';
+part 'playground_intervals.dart';
+
+Scene playgroundScene(web.Element host) => Scene(
+  id: 'playground',
+  name: 'Playground',
+  slots: const <SceneSlotInfo>[(id: 'canvas', component: 'screen')],
+  live: const ['canvas'],
+  builder: (_) => LocalOverlay(
+    page: (_) => SceneSlot(id: 'canvas', child: _Canvas(host)),
+  ),
+);
+
+typedef _Data = Map<String, dynamic>;
+List<_Data> _children(_Data node) => (node['children'] as List? ?? []).cast<_Data>();
+Iterable<_Data> _walk(List<_Data> items) sync* {
+  for (final item in items) {
+    yield item;
+    yield* _walk(_children(item));
+  }
+}
+
+String _cell(_Data? record, dynamic field) => record?[field]?.toString().trim() ?? '';
+String _suffix(String value, String suffix) => value.isEmpty ? '' : '$value $suffix'.trim();
+void _noop() {}
+void _pick(String _) {}
+
+class _Canvas extends StatefulWidget {
+  const _Canvas(this.host);
+  final web.Element host;
+  @override
+  State<_Canvas> createState() => _CanvasState();
+}
+
+class _CanvasState extends State<_Canvas> {
+  void _update(VoidCallback change) => setState(change);
+  final _keys = <String, GlobalKey>{};
+  late final web.MutationObserver _observer;
+  final _values = <String, dynamic>{};
+  final _note = TextEditingController();
+  final _model = PlaygroundData();
+  final _activity = _Activity();
+  var _newest = GlobalKey();
+  _Data _doc = {};
+  bool _open = false, _missed = false, _ends = false, _announce = false;
+  int _step = 0;
+  bool get _custom => _layers.isNotEmpty && _layers.first['type'] != 'screen';
+  String? _baseId, _sheetId;
+  final _history = <({String id, _Data? pick, int step})>[];
+  final _forms = _FormState();
+  final _records = _RecordState();
+  bool _raised = false;
+  final _picks = <String, _Data>{};
+  final _decisions = <(String?, int?), _Decision>{};
+  bool get _preview => _doc['preview'] == true;
+  String? _pickedOnCanvas;
+  String? get _selected => _doc['selected'] as String?;
+  List<_Data> get _layers => (_doc['layers'] as List? ?? []).cast<_Data>();
+  _Data get _form => _custom ? _node(_baseId)! : _layers.last;
+  List<_Data> get _steps => _forms.steps(_form);
+  List<_Data> _rows(dynamic table, [dynamic scope]) {
+    final rows = _model.rows(_doc, table);
+    if (rows.isEmpty || (scope != 'first' && scope != 'last')) return rows;
+    return [
+      {...(scope == 'last' ? rows.last : rows.first), 'single': true},
+    ];
+  }
+
+  final _spans = <String, (double, double)>{};
+  String _state(_Data item) {
+    if (_preview) return '';
+    if (item['id'] == _selected && _doc['state'] != '') return _doc['state'] ?? '';
+    return _doc['states']?[item['id']] ?? '';
+  }
+
+  Widget _held(_Data item, Widget child) {
+    final state = _state(item);
+    if (state.isEmpty) return child;
+    return AuraShownState(
+      hovered: state == 'hovered',
+      pressed: state == 'pressed',
+      focused: state == 'focused',
+      child: child,
+    );
+  }
+
+  // Timeline uses typed slots rather than a separate widget for each string.
+  bool _active(_Data item) =>
+      item['id'] == _selected ||
+      (const ['timeline', 'milestones', 'quick-links', 'activity-list'].contains(item['type']) &&
+          _walk(_children(item)).any((n) => n['id'] == _selected));
+
+  @override
+  void initState() {
+    super.initState();
+    widget.host.addEventListener('aura:probe', _probe);
+    widget.host.setAttribute('data-samples', jsonEncode(PlaygroundData.samples));
+    _read();
+    _observer = web.MutationObserver(_changed.toJS)
+      ..observe(
+        widget.host,
+        web.MutationObserverInit(attributes: true, attributeFilter: ['data-playground'.toJS].toJS),
+      );
+  }
+
+  // Ask Flutter for the actual hit path at the pointer. This also handles
+  // nested scroll views, repeated rows, transformed views and pinned chrome.
+  // There is no frame callback or tree scan when the pointer is idle.
+  late final JSFunction _probe = ((web.CustomEvent event) {
+    if (!mounted || _preview) return;
+    final root = context.findRenderObject();
+    if (root is! RenderBox || !root.attached || !root.hasSize) return;
+    RenderBox view = root;
+    while (view.parent is RenderBox) {
+      view = view.parent! as RenderBox;
+    }
+    if (!view.hasSize || view.size.isEmpty) return;
+    final size = view.size;
+    final point = jsonDecode((event.detail as JSString).toDart);
+    final hit = BoxHitTestResult();
+    view.hitTest(hit, position: Offset(point[0] * size.width, point[1] * size.height));
+    final result = <List<Object>>[];
+    for (final target in hit.path.map((e) => e.target).whereType<_LayerBox>()) {
+      final bounds = MatrixUtils.transformRect(target.getTransformTo(view), target.paintBounds);
+      final rect = bounds.intersect(Offset.zero & size);
+      if (!rect.isFinite || rect.isEmpty) continue;
+      result.add([
+        target.id,
+        rect.left / size.width,
+        rect.top / size.height,
+        rect.width / size.width,
+        rect.height / size.height,
+      ]);
+    }
+    widget.host.dispatchEvent(
+      web.CustomEvent('aura:hit', web.CustomEventInit(detail: jsonEncode(result).toJS)),
+    );
+  }).toJS;
+
+  void _changed(JSArray<web.MutationRecord> _, web.MutationObserver observer) {
+    if (!mounted) return;
+    if (_preview && jsonDecode(widget.host.getAttribute('data-playground')!)['preview'] != true) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+    setState(_read);
+  }
+
+  void _read() {
+    final old = _doc;
+    final oldSelection = _selected;
+    final wasPreview = _preview;
+    final oldIndex = _walk(_layers).toList().indexWhere((n) => n['id'] == oldSelection);
+    _doc = jsonDecode(widget.host.getAttribute('data-playground') ?? '{}') as _Data;
+    if (_layers.isEmpty) return;
+    final nodes = _walk(_layers).toList();
+    final ids = {for (final n in nodes) n['id']};
+    _keys.removeWhere((id, _) => !ids.contains(id));
+    if (!_preview || !wasPreview || old['focus'] != _doc['focus']) {
+      _spans.clear();
+      _open = _doc['page'] == 1;
+      _step = _doc['step'] ?? 0;
+      _records.reset();
+      _model.reset();
+      _activity.reset();
+      _forms.reset(nodes, _preview, _selected);
+      if (_custom) {
+        _values.clear();
+        _spans.clear();
+        _picks.clear();
+        _decisions.clear();
+        _missed = false;
+        final page = _layers[_doc['page']];
+        _raised = page['type'] == 'sheet';
+        _sheetId = _raised ? page['id'] : null;
+        _baseId = _raised ? page['under'] : page['id'];
+        _history.clear();
+        if (page['type'] == 'modal') _startForm(page, at: _step);
+        if (!_preview && page['type'] == 'board') _activity.inspect(page, _record(page), _selected);
+        if (_raised && _children(page).any((n) => n['behavior'] == 'confirm')) _decision.confirmed = false;
+      } else {
+        _resetAnswers(examples: _step);
+      }
+    }
+    // A mouse selection is already in view. Never move the action under
+    // the pointer when the user picks the face of a row to edit it.
+    final clicked = _pickedOnCanvas == _selected;
+    _pickedOnCanvas = null;
+    if (!_preview &&
+        !clicked &&
+        (oldSelection != _selected ||
+            wasPreview ||
+            oldIndex != nodes.indexWhere((n) => n['id'] == _selected) ||
+            old['focus'] != _doc['focus'])) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reveal(_keys[nodes.where(_active).firstOrNull?['id']]);
+      });
+    }
+  }
+
+  void _reveal(GlobalKey? key, {bool always = false}) {
+    final target = key?.currentContext;
+    if (target == null || !target.mounted) return;
+    final scroll = Scrollable.maybeOf(target, axis: Axis.vertical);
+    if (scroll == null) return;
+    final at = target.findRenderObject()! as RenderBox;
+    final viewport = scroll.context.findRenderObject()! as RenderBox;
+    final y = at.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    final margin = context.aura.spacing.s9 * 2;
+    if (always) {
+      final nav = _keys[_children(_layers.first).first['id']]?.currentContext?.findRenderObject();
+      if (nav is! RenderBox) return;
+      final top = nav.localToGlobal(Offset(0, nav.size.height), ancestor: viewport).dy;
+      final targetY = key == _newest ? top + (viewport.size.height - top) / 3 : top;
+      final position = scroll.position;
+      final to = (position.pixels + y - targetY).clamp(position.minScrollExtent, position.maxScrollExtent);
+      final motion = context.aura.motion;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        position.jumpTo(to);
+      } else {
+        position.animateTo(to, duration: motion.durSlow, curve: motion.decelerate);
+      }
+      return;
+    }
+    // Centering a collection taller than the usable viewport can hide its
+    // filters underneath the fixed navigation. Reveal the start instead.
+    if (at.size.height > viewport.size.height - 2 * margin) {
+      if (y >= margin && y <= 2 * margin) return;
+      final position = scroll.position;
+      final to = (position.pixels + y - margin).clamp(position.minScrollExtent, position.maxScrollExtent);
+      if (MediaQuery.disableAnimationsOf(target)) {
+        position.jumpTo(to);
+      } else {
+        position.animateTo(to, duration: target.aura.motion.durBase, curve: target.aura.motion.easeOut);
+      }
+      return;
+    }
+    if (y >= 0 && y + at.size.height <= viewport.size.height - margin) return;
+    Scrollable.ensureVisible(
+      target,
+      alignment: .45,
+      duration: MediaQuery.disableAnimationsOf(target) ? Duration.zero : target.aura.motion.durBase,
+      curve: target.aura.motion.easeOut,
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.host.removeEventListener('aura:probe', _probe);
+    _activity.dispose();
+    _records.reset();
+    _forms.dispose();
+    _observer.disconnect();
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _select(String id) {
+    if (_selected != id) _pickedOnCanvas = id;
+    widget.host.dispatchEvent(web.CustomEvent('aura:select-layer', web.CustomEventInit(detail: id.toJS)));
+  }
+
+  // Never reuse the same GlobalKey for two occurrences of a repeated template.
+  Widget _layer(BuildContext context, _Data item, {_Data? record, bool last = true, bool contained = false}) {
+    final child = _part(context, item, record: record, last: last, contained: contained);
+    if (item['linked'] == true) return child;
+    return _handle(item, child, record: record);
+  }
+
+  Widget _handle(_Data item, Widget child, {_Data? record}) {
+    final id = item['id'] as String;
+    final first =
+        record == null ||
+        (record['firstVisible'] as bool? ?? (record['index'] == 0 || record['single'] == true));
+    return _Handle(
+      id: id,
+      key: first ? _keys.putIfAbsent(id, GlobalKey.new) : null,
+      edit: !_preview,
+      selected: _active(item),
+      // The real action lane wins taps. The face still selects the layer.
+      allowChildTaps: item['children'] != null || (item['type'] == 'action-row' && item['action'] == 'open'),
+      onSelect: () => _select(id),
+      child: first ? _held(item, child) : child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_layers.isEmpty) return const SizedBox.shrink();
+    final base = context.aura;
+    final theme = _doc['compact'] == true
+        ? AuraThemeData.compose(
+            brightness: base.brightness,
+            palette: base.palette,
+            density: AuraDensity.compact,
+            radius: base.radius,
+            card: base.cardStyle,
+            material: base.material,
+            fontFamily: base.fontFamily,
+            fontFamilyFallback: base.fontFamilyFallback,
+          )
+        : base;
+    return AuraTheme(data: theme, child: _canvas(context));
+  }
+
+  Widget _canvas(BuildContext context) {
+    final focus = _walk(_layers).where((n) => n['id'] == _doc['focus']).firstOrNull;
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear((_doc['scale'] as num).toDouble())),
+      child: Builder(
+        builder: (context) {
+          if (focus != null) {
+            final s = context.aura.spacing;
+            return SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(s.padScreen),
+                  child: _layer(
+                    context,
+                    focus,
+                    record:
+                        _rows(_doc['focusTable'], _doc['focusScope']).firstOrNull ??
+                        (_custom ? _record(_layers[_doc['page']]) : null),
+                  ),
+                ),
+              ),
+            );
+          }
+          if (_custom) return _screens(context);
+          final page = _layers.first;
+          final items = _children(page);
+          final main = ScenePage(
+            top: _layer(context, items.first),
+            page: AuraScreen(
+              children: [
+                for (final item in items.skip(1).take(items.length - 2).where(_forms.visible))
+                  if (const ['sequence-rail', 'switch', 'timeline', 'definition-row'].contains(item['type']))
+                    _layer(context, item).fullBleed()
+                  else
+                    _layer(context, item),
+              ],
+            ),
+            bar: _layer(context, items.last),
+          );
+          if (!_preview) return _open ? _modal(context) : main;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              main,
+              RaisedInPlace.page(
+                shown: _open,
+                onGone: () {
+                  if (!_announce || !mounted) return;
+                  _announce = false;
+                  showAuraToast(context, message: _layers.last['toast'], tone: AuraBannerTone.success);
+                  final fallback = _children(_layers.first)
+                      .where((e) => e['type'] == 'range-picker')
+                      .firstOrNull;
+                  _reveal(_newest.currentContext != null ? _newest : _keys[fallback?['id']], always: true);
+                },
+                child: _modal(context),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The selection outline is paint only, so turning it off never moves a pixel.
+/// Preserve the layout markers consulted by AuraScreen.
+class _Handle extends StatelessWidget implements AuraSectionHeaderMarker, AuraTopInsetMarker {
+  const _Handle({
+    super.key,
+    required this.id,
+    required this.edit,
+    required this.selected,
+    required this.allowChildTaps,
+    required this.onSelect,
+    required this.child,
+  });
+  final String id;
+  final bool edit, selected, allowChildTaps;
+  final VoidCallback onSelect;
+  final Widget child;
+  @override
+  bool get isSectionHeader => auraIsSectionHeader(child);
+  @override
+  double topInset(AuraThemeData aura) => auraTopInsetOf(child, aura);
+  @override
+  Widget build(BuildContext context) {
+    if (!edit) return child;
+    return _LayerRegion(
+      id: id,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onSelect,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(context.aura.radii.sm),
+              border: selected ? Border.all(color: context.aura.colors.info.color) : null,
+            ),
+            child: ExcludeFocus(
+              child: IgnorePointer(ignoring: !allowChildTaps, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LayerRegion extends SingleChildRenderObjectWidget {
+  const _LayerRegion({required this.id, required super.child});
+  final String id;
+  @override
+  _LayerBox createRenderObject(BuildContext context) => _LayerBox(id);
+  @override
+  void updateRenderObject(BuildContext context, _LayerBox renderObject) => renderObject.id = id;
+}
+
+class _LayerBox extends RenderProxyBox {
+  _LayerBox(this.id);
+  String id;
+}

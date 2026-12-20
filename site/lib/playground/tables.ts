@@ -1,0 +1,444 @@
+import { components } from './catalog.ts';
+import { protectsRule, type Cell } from './checks.ts';
+import {
+  bindingOptions,
+  bindingTable,
+  entries,
+  layouts,
+  reconcile,
+  type Design,
+  type Table,
+  type Field,
+} from './model.ts';
+
+const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '') => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+};
+function control(title: string, run: () => void, mark = title) {
+  const button = element('button', mark);
+  button.type = 'button';
+  button.ariaLabel = title;
+  button.title = title;
+  button.onclick = run;
+  return button;
+}
+function input(name: string, value: string, update: (value: string) => void) {
+  const box = element('input');
+  box.ariaLabel = name;
+  box.value = value;
+  box.autocomplete = 'off';
+  box.maxLength = 100;
+  box.oninput = () => update(box.value);
+  return box;
+}
+const unique = (names: string[]) => new Set(names.map((n) => n.trim().toLowerCase())).size === names.length;
+function issue(tables: Table[], money: Set<Field>) {
+  if (tables.some((t) => !t.name.trim()) || !unique(tables.map((t) => t.name)))
+    return 'Give each table a unique name.';
+  for (const t of tables) {
+    if (t.fields.some((f) => !f.name.trim()) || !unique(t.fields.map((f) => f.name)))
+      return 'Give each field in ' + t.name + ' a unique name.';
+    for (const f of t.fields) {
+      for (const [i, row] of t.rows.entries()) {
+        const value = row[f.id]?.trim();
+        if (!value) continue;
+        if (f.type === 'number' && !Number.isFinite(Number(value)))
+          return t.name + ' · Row ' + (i + 1) + ' needs a number in ' + f.name + '.';
+        if (f.type === 'number' && money.has(f)) {
+          // Match the USD form. Beyond 2^46 a double cannot distinguish adjacent cents.
+          if (!/^-?(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) || Math.abs(Number(value)) >= 2 ** 46)
+            return t.name + ' · Row ' + (i + 1) + ' needs a USD amount accurate to cents in ' + f.name + '.';
+        }
+        if (
+          f.type === 'date' &&
+          (!/^\d{4}-\d\d-\d\d$/.test(value) ||
+            isNaN(Date.parse(value)) ||
+            new Date(value).toISOString().slice(0, 10) !== value)
+        )
+          return t.name + ' · Row ' + (i + 1) + ' needs a date in YYYY-MM-DD format.';
+      }
+    }
+  }
+  return '';
+}
+
+// A table edit is a transaction. IDs survive renames, moves and undo.
+export function editTables(
+  dialog: HTMLDialogElement,
+  design: Design,
+  selected: string | undefined,
+  id: () => string,
+  apply: (next: Design) => void,
+  cell?: Cell,
+) {
+  const tables = structuredClone(design.tables);
+  // Hold the dialog steady while typing, adding rows and changing tables.
+  dialog.style.setProperty('--rows', String(Math.max(0, ...tables.map((t) => t.rows.length))));
+  let resize: ResizeObserver | undefined;
+  dialog.onclose = () => resize?.disconnect();
+  let current = tables.find((t) => t.id === selected) ?? tables[0];
+  const list = dialog.querySelector<HTMLElement>('[data-tables]')!;
+  const body = dialog.querySelector<HTMLElement>('[data-grid]')!;
+  const save = dialog.querySelector<HTMLButtonElement>('[data-apply]')!;
+  const notice = dialog.querySelector<HTMLElement>('[data-message]')!;
+  const note = dialog.querySelector<HTMLElement>('[data-uses]')!;
+  // Remember row objects while editing so moving or removing a row cannot
+  // redirect a sheet or change the rail's initial selection to its neighbour.
+  const selectedRows = new Map<string, Record<string, string>>();
+  const money = new Set<Field>();
+  const references = layouts(design)
+    .flatMap((layout) => entries(layout.layers))
+    .flatMap((entry) => {
+      const layer = entry.item;
+      const name = [
+        'layout',
+        'button',
+        'section-container',
+        'sheet',
+        'full-page',
+        'record-action',
+        'rollup',
+        'collection',
+        'question',
+      ].includes(layer.type)
+        ? layer.label
+        : components[layer.type]!.name;
+      return components[layer.type]!.props.flatMap(({ key, binding, name: label }) => {
+        if (!binding || !layer[key]) return [];
+        const table = bindingTable(entry, binding, design, key)?.id;
+        if (!table) return [];
+        if (
+          (layer.display === 'usd' && ['amountField', 'unitCost'].includes(key)) ||
+          (layer.format === 'usd' && ['writeField', 'column'].includes(key))
+        ) {
+          const field = tables.find((t) => t.id === table)?.fields.find((f) => f.id === layer[key]);
+          if (field) money.add(field);
+        }
+        const row =
+          binding === 'record' ? tables.find((t) => t.id === table)?.rows[Number(layer[key]) - 1] : undefined;
+        if (row) selectedRows.set(layer.id, row);
+        const critical = protectsRule(layer, key);
+        const valid = () =>
+          bindingOptions(entry, binding, { ...design, tables }, key).some((option) => option.id === layer[key]);
+        return [{ table, row, field: layer[key], binding, usage: name + ' · ' + label, name, critical, valid }];
+      });
+    });
+  let impact = '';
+  let conflict = '';
+  function validate() {
+    const message = conflict || issue(tables, money);
+    save.disabled = !!message;
+    notice.textContent =
+      message || impact || 'Changes stay in this tab. Undo restores the previous tables and bindings.';
+    notice.toggleAttribute('data-invalid', !!message);
+  }
+  function changeTable(table: Table | undefined) {
+    current = table;
+    draw();
+    body.scrollTop = 0;
+  }
+  function add() {
+    const table: Table = { id: id(), name: 'Table ' + (tables.length + 1), fields: [], rows: [] };
+    tables.push(table);
+    changeTable(table);
+    body.querySelector<HTMLInputElement>('[data-table-name]')?.select();
+  }
+  function nav() {
+    list.replaceChildren();
+    for (const t of tables) {
+      const b = control(t.name, () => changeTable(t));
+      const count = element('small', String(t.rows.length));
+      b.append(count);
+      b.dataset.table = t.id;
+      b.ariaPressed = String(t === current);
+      list.append(b);
+    }
+    list.append(control('New table', add, '＋ New table'));
+  }
+  function draw() {
+    resize?.disconnect();
+    const old = body.querySelector<HTMLElement>('.pg-grid-scroll');
+    const preserve =
+      old && old.dataset.gridId === current?.id ? { left: old.scrollLeft, top: old.scrollTop } : null;
+    nav();
+    const lost = references.filter((ref) =>
+      ref.binding === 'record'
+        ? !ref.row || !tables.find((t) => t.id === ref.table)?.rows.includes(ref.row)
+        : !ref.valid(),
+    );
+    const count = lost.length;
+    const rule = lost.find((ref) => ref.critical);
+    conflict = '';
+    if (rule) {
+      const source = design.tables.find((t) => t.id === rule.table)!;
+      const field = source.fields.find((f) => f.id === rule.field)?.name ?? source.name;
+      conflict = field + ' is used by ' + rule.usage + '. Rebind or clear it in the inspector first.';
+    }
+    impact = count
+      ? 'Applying will disconnect ' +
+        count +
+        (count === 1 ? ' binding.' : ' bindings.') +
+        ' Undo will restore them.'
+      : '';
+    validate();
+    body.replaceChildren();
+    note.textContent = '';
+    const t = current;
+    if (!t) {
+      const e = element('section');
+      e.className = 'pg-no-data';
+      e.append(
+        element('h3', 'Create your first table'),
+        element('p', 'Give your design its own fields and records. Reuse them across screens.'),
+        control('Create table', add, '＋ Create table'),
+      );
+      body.append(e);
+      return;
+    }
+    const linked = [
+      ...new Set(references.filter((r) => r.table === t.id && r.binding === 'table').map((r) => r.name)),
+    ];
+    note.textContent = linked.length
+      ? 'Used by ' +
+        linked.slice(0, 3).join(', ') +
+        (linked.length > 3 ? ' and ' + (linked.length - 3) + ' more' : '')
+      : 'No connections yet';
+    note.title = linked.join(', ');
+    const tools = element('div');
+    tools.className = 'pg-table-tools';
+    const title = input('Table name', t.name, (value) => {
+      t.name = value;
+      nav();
+      validate();
+    });
+    title.dataset.tableName = '';
+    const addField = () => {
+      const f: Field = { id: id(), name: 'Field ' + (t.fields.length + 1), type: 'text' };
+      t.fields.push(f);
+      draw();
+      body.querySelector<HTMLInputElement>('[data-field-name="' + f.id + '"]')?.select();
+    };
+    const addRow = () => {
+      t.rows.push({});
+      draw();
+      body.querySelector<HTMLInputElement>('tbody tr:last-child input')?.focus();
+    };
+    const plus = control('Add row', addRow, '＋ Row');
+    plus.disabled = !t.fields.length;
+    const remove = control(
+      'Delete table',
+      () => {
+        tables.splice(tables.indexOf(t), 1);
+        changeTable(tables[0]);
+      },
+      'Delete table',
+    );
+    remove.className = 'pg-danger';
+    const addColumn = control('Add field', addField, '＋ Field');
+    addColumn.className = plus.className = 'pg-table-add';
+    tools.append(title, addColumn, plus, remove);
+    body.append(tools);
+    if (!t.fields.length) {
+      const e = element('section');
+      e.className = 'pg-no-data';
+      e.append(
+        element('h3', 'Define the fields'),
+        element(
+          'p',
+          'Choose text, number or date for each field. Then enter rows or paste cells from a spreadsheet.',
+        ),
+        control('Add first field', addField, '＋ Add field'),
+      );
+      body.append(e);
+      return;
+    }
+    const wrap = element('div');
+    wrap.className = 'pg-grid-scroll';
+    wrap.dataset.gridId = t.id;
+    const info = element('p', 'Select a cell to see its connections or paste rows from a spreadsheet.');
+    info.dataset.impact = '';
+    const explain = (f: Field) => {
+      const links = references.filter((r) => r.table === t.id && r.field === f.id);
+      info.replaceChildren(
+        element('strong', f.name),
+        document.createTextNode(
+          links.length ? ' → ' + links.map((r) => r.usage).join('   /   ') : ' · No bindings yet',
+        ),
+      );
+    };
+    const grid = element('table');
+    grid.ariaLabel = t.name;
+    // Size columns from the draft once per structural edit, never as a
+    // side effect of typing in a cell. Keep the cursor and viewport stable.
+    const measure = document.createElement('canvas').getContext('2d');
+    if (measure) measure.font = '14px ' + getComputedStyle(dialog).fontFamily;
+    const header = grid.createTHead().insertRow();
+    header.append(element('th', '#'));
+    t.fields.forEach((f, i) => {
+      const th = element('th');
+      const measureWidth = (s: string) => measure?.measureText(s).width ?? s.length * 8;
+      let width = Math.max(112, measureWidth(f.name) + 56);
+      for (const row of t.rows) {
+        width = Math.max(width, measureWidth(row[f.id] ?? '') + 30);
+        if (width >= 252) break;
+      }
+      th.style.setProperty('--field-width', Math.min(252, Math.ceil(width)) + 'px');
+      const name = input('Field ' + (i + 1) + ' name', f.name, (v) => {
+        f.name = v;
+        validate();
+      });
+      name.dataset.fieldName = f.id;
+      name.onfocus = () => explain(f);
+      const type = element('select');
+      type.ariaLabel = 'Field ' + (i + 1) + ' type';
+      for (const k of ['text', 'number', 'date']) type.add(new Option(k[0]!.toUpperCase() + k.slice(1), k));
+      type.value = f.type;
+      type.onfocus = () => explain(f);
+      type.onchange = () => {
+        f.type = type.value as Field['type'];
+        draw();
+      };
+      const del = control(
+        'Remove field ' + (i + 1),
+        () => {
+          t.fields.splice(i, 1);
+          for (const r of t.rows) delete r[f.id];
+          draw();
+        },
+        '×',
+      );
+      del.className = 'pg-field-remove';
+      th.append(name, del, type);
+      header.append(th);
+    });
+    header.append(element('th'));
+    const rows = grid.createTBody();
+    t.rows.forEach((r, i) => {
+      const row = rows.insertRow();
+      row.insertCell().textContent = String(i + 1);
+      t.fields.forEach((f, j) => {
+        const cell = input(f.name + ' · Row ' + (i + 1), r[f.id] ?? '', (v) => {
+          r[f.id] = v;
+          validate();
+        });
+        cell.dataset.cell = i + '-' + j;
+        cell.title = cell.value;
+        cell.addEventListener('change', () => (cell.title = cell.value));
+        cell.onfocus = () => explain(f);
+        if (f.type === 'number') cell.inputMode = 'decimal';
+        if (f.type === 'date') cell.placeholder = 'YYYY-MM-DD';
+        cell.onpaste = (event) => {
+          const raw = event.clipboardData?.getData('text/plain')?.replace(/\r?\n$/, '');
+          if (!raw || !/[\t\n]/.test(raw)) return;
+          event.preventDefault();
+          const cells = raw.split(/\r?\n/).map((line) => line.split('\t'));
+          if (cells.some((values) => values.length + j > t.fields.length)) {
+            notice.textContent = 'Add enough fields for every column before pasting.';
+            return;
+          }
+          cells.forEach((values, k) => {
+            const target = t.rows[i + k] ?? (t.rows[i + k] = {});
+            values.forEach((v, index) => (target[t.fields[j + index]!.id] = v));
+          });
+          draw();
+        };
+        row.insertCell().append(cell);
+      });
+      const actions = row.insertCell();
+      actions.className = 'pg-row-edit';
+      const up = control(
+        'Move row ' + (i + 1) + ' up',
+        () => {
+          t.rows.splice(i, 1);
+          t.rows.splice(i - 1, 0, r);
+          draw();
+        },
+        '↑',
+      );
+      up.disabled = i === 0;
+      actions.append(
+        up,
+        control(
+          'Remove row ' + (i + 1),
+          () => {
+            t.rows.splice(i, 1);
+            draw();
+          },
+          '×',
+        ),
+      );
+    });
+    wrap.append(grid);
+    const detail = element('div');
+    detail.className = 'pg-grid-summary';
+    detail.append(
+      element(
+        'span',
+        t.rows.length +
+          (t.rows.length === 1 ? ' row' : ' rows') +
+          ' · ' +
+          t.fields.length +
+          (t.fields.length === 1 ? ' field' : ' fields'),
+      ),
+      info,
+    );
+    const arrows = element('div');
+    arrows.className = 'pg-scroll-fields';
+    const scroll = (direction: number) => {
+      const calm =
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.dataset.motion === 'reduced';
+      wrap.scrollBy({
+        left: direction * Math.max(110, wrap.clientWidth - 180),
+        behavior: calm ? 'instant' : 'smooth',
+      });
+    };
+    const prev = control('Previous columns', () => scroll(-1), '‹');
+    const next = control('Next columns', () => scroll(1), '›');
+    arrows.append(prev, next);
+    detail.append(arrows);
+    body.append(wrap, detail);
+    if (preserve) {
+      wrap.scrollLeft = preserve.left;
+      wrap.scrollTop = preserve.top;
+    }
+    function sync() {
+      arrows.hidden = wrap.scrollWidth <= wrap.clientWidth + 1;
+      prev.disabled = wrap.scrollLeft < 1;
+      next.disabled = wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 1;
+    }
+    resize = new ResizeObserver(sync);
+    resize.observe(wrap);
+    wrap.onscroll = sync;
+    sync();
+  }
+  save.onclick = () => {
+    if (conflict || issue(tables, money)) return;
+    const next = { ...structuredClone(design), tables };
+    for (const layout of layouts(next)) {
+      for (const { item } of entries(layout.layers)) {
+        const current = selectedRows.get(item.id);
+        if (!current) continue;
+        const index = tables.find((t) => t.id === item.source)?.rows.indexOf(current) ?? -1;
+        item.record = index < 0 ? '' : String(index + 1);
+      }
+      reconcile({ ...layout, tables });
+    }
+    if (JSON.stringify(tables) !== JSON.stringify(design.tables)) apply(next);
+    dialog.close();
+  };
+  dialog.querySelector<HTMLButtonElement>('[data-cancel]')!.onclick = () => dialog.close();
+  draw();
+  const active = list.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+  if (active) active.autofocus = true;
+  dialog.showModal();
+  if (cell && current?.id === cell.table) {
+    const column = current.fields.findIndex((f) => f.id === cell.field);
+    const target = body.querySelector<HTMLInputElement>('[data-cell="' + cell.row + '-' + column + '"]');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', inline: 'center' });
+    target?.select();
+  }
+}

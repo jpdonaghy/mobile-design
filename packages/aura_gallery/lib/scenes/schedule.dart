@@ -172,6 +172,10 @@ class SchedulePage extends StatelessWidget {
   }
 }
 
+/// A week's days as this page draws them, for a page that is made by hand and has no page of
+/// this kind under it (`lib/src/compose.dart`).
+Widget scheduleDays(int week, {required bool scheduled}) => _days(week, scheduled: scheduled);
+
 /// A [week]'s days, the [scheduled] ones or the others, the first of each month under its name.
 /// A day with a shift or a day off asked for is a scheduled one: it has something on it. The
 /// day off stands under the shift while it waits, and by itself once the shift is gone. The

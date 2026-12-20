@@ -128,7 +128,8 @@ class Scene {
 
   /// The slot requested for inspection. A scene can open in the state that reveals a
   /// conditional control without changing its ordinary, interactive starting state.
-  static String? targetOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_SceneScope>()?.slot;
+  static String? targetOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SceneScope>()?.slot;
 
   /// For what stands in [overlay]: how far up from the screen's foot a bar floating over the
   /// page is drawn (a [ScenePage]'s bar, to the top of its pill), or 0 when there is none. A
@@ -291,7 +292,10 @@ class SceneSlot extends StatelessWidget implements AuraSectionHeaderMarker, Aura
 /// when it has. Under a top that stands over it the page keeps the room the top takes at rest,
 /// so nothing under the top moves when the top changes height.
 class ScenePage extends StatefulWidget {
-  const ScenePage({super.key, this.top, required this.page, this.bar});
+  const ScenePage({super.key, this.top, required this.page, this.bar, this.maxBodyWidth});
+
+  /// Limit reading width after accounting for floating chrome and scroll insets.
+  final double? maxBodyWidth;
 
   /// Whether the page of the scene page above [context] has scrolled off its top. False where
   /// there is no scene page above: on a specimen's own sheet, say.
@@ -439,6 +443,15 @@ class _ScenePageState extends State<ScenePage> {
         ? _aboveTheBar(page, aura, head: over ? _top : 0)
         : page;
     if (foot != null) under = AuraFabAnchor(bottom: _bar, child: under);
+    if (widget.maxBodyWidth case final width?) {
+      under = Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width),
+          child: under,
+        ),
+      );
+    }
     under = KeyedSubtree(key: _pageKey, child: under);
     under = NotificationListener<ScrollMetricsNotification>(
       onNotification: (ScrollMetricsNotification note) {
@@ -772,7 +785,9 @@ class _SceneViewState extends State<SceneView> {
   ScrollPosition? _pagePosition([Offset? at]) {
     final List<ScrollableState> all = _scrollers();
     if (all.isEmpty) return null;
-    final List<RenderObject> hit = at == null ? const <RenderObject>[] : (_link.root?.hitsAt(at) ?? const <RenderObject>[]);
+    final List<RenderObject> hit = at == null
+        ? const <RenderObject>[]
+        : (_link.root?.hitsAt(at) ?? const <RenderObject>[]);
     if (hit.isEmpty || all.length == 1) return all.first.position;
     final Map<RenderObject, ScrollableState> boxes = <RenderObject, ScrollableState>{
       for (final ScrollableState state in all)

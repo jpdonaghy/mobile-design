@@ -14,6 +14,7 @@ Widget _choice({
   String? requiredLabel,
   String? errorText,
   bool showQuestion = true,
+  bool contained = false,
   bool last = false,
   bool enabled = true,
 }) => SizedBox(
@@ -27,6 +28,7 @@ Widget _choice({
     requiredLabel: requiredLabel,
     errorText: errorText,
     showQuestion: showQuestion,
+    contained: contained,
     last: last,
   ),
 );
@@ -42,6 +44,12 @@ void main() {
       <Widget>[_choice(enabled: false, value: 'yes'), _choice(showQuestion: false, last: true)],
     ]);
   }, size: const Size(880, 520));
+
+  testWidgets('contained choice uses the full width inside a form gutter', (tester) async {
+    final parts = await pumpAuraParts(tester, _choice(contained: true));
+    expect(parts.rectOf('segmented-control')!.width, 360);
+    expect(parts.rectOf('segment')!.height, 44);
+  });
 
   testWidgets('dimensions: segments 44 tall, half the width each, pill inset 3', (tester) async {
     final AuraPartRegistry parts = await pumpAuraParts(tester, _choice(value: 'yes'));
@@ -72,7 +80,11 @@ void main() {
   });
 
   testWidgets('right to left: the first answer sits at the right', (tester) async {
-    final AuraPartRegistry parts = await pumpAuraParts(tester, _choice(value: 'yes'), direction: TextDirection.rtl);
+    final AuraPartRegistry parts = await pumpAuraParts(
+      tester,
+      _choice(value: 'yes'),
+      direction: TextDirection.rtl,
+    );
     expect(tester.getCenter(find.text('Yes')).dx, greaterThan(tester.getCenter(find.text('No')).dx));
     expect(parts.rectOf('segmented-control')!.right - parts.rectOf('selection-pill')!.right, 1 + 3);
   });
@@ -85,7 +97,10 @@ void main() {
 
   testWidgets('semantics: question label, answer value, error hint, exclusive buttons', (tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
-    await pumpAuraParts(tester, _choice(value: 'no', errorText: 'Choose an answer.', requiredLabel: 'Required'));
+    await pumpAuraParts(
+      tester,
+      _choice(value: 'no', errorText: 'Choose an answer.', requiredLabel: 'Required'),
+    );
     expect(
       tester.getSemantics(find.text('No')),
       matchesSemantics(

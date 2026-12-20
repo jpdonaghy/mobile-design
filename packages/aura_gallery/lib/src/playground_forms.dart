@@ -1,0 +1,369 @@
+part of 'playground.dart';
+
+// Values belong to stable field IDs. Drafts are local to a visit. Other
+// screens only see the last applied values, and Design starts a new session.
+class _FormState {
+  final fields = <String, _Data>{};
+  final _committed = <String, String>{};
+  final _draft = <String, String>{};
+  final _hidden = <String>{};
+  final _controllers = <String, TextEditingController>{};
+  bool preview = false;
+  String? selected;
+
+  void dispose() {
+    for (final control in _controllers.values) {
+      control.dispose();
+    }
+    _controllers.clear();
+  }
+
+  void reset(List<_Data> nodes, bool live, String? selection) {
+    selected = selection;
+    dispose();
+    fields.clear();
+    _committed.clear();
+    _draft.clear();
+    _hidden.clear();
+    preview = live;
+    for (final n in nodes.where((n) => n['type'] == 'question')) {
+      fields[n['id']] = n;
+    }
+  }
+
+  String read(String id) => _hidden.contains(id)
+      ? ''
+      : _draft[id] ?? _committed[id] ?? (preview ? '' : (fields[id]?['initial'] ?? ''));
+  String display(String id, {String fallback = ''}) {
+    final raw = read(id).trim();
+    if (raw.isEmpty) return fallback;
+    final field = fields[id];
+    if (field?['kind'] != 'number') return raw;
+    final number = double.tryParse(raw);
+    if (number == null || !number.isFinite) return fallback;
+    return switch (field?['format']) {
+      'usd' => '\$${number.toStringAsFixed(2)}',
+      'percent' => '$raw%',
+      _ => raw,
+    };
+  }
+
+  TextEditingController control(String id) =>
+      _controllers.putIfAbsent(id, () => TextEditingController(text: read(id)));
+
+  bool visible(_Data node) {
+    final id = node['showIf'];
+    if (id == null || id == '') return true;
+    // A conditional layer stays reachable through Layers even when its
+    // starting values keep it hidden on the canvas.
+    if (!preview && _walk([node]).any((n) => n['id'] == selected)) return true;
+    final current = read(id).trim();
+    final test = _cell(node, 'equals');
+    return test.isEmpty ? current.isNotEmpty : current == test;
+  }
+
+  List<_Data> steps(_Data page) {
+    final all = _children(_children(page).first);
+    if (!preview) return all;
+    return [
+      for (final step in all)
+        if (step == all.first || step == all.last || visible(step)) step,
+    ];
+  }
+
+  // Each same-form condition points to an earlier field. One forward pass
+  // prevents a hidden answer from activating any later questions.
+  void _refresh(_Data page) {
+    final shown = steps(page);
+    for (final step in _children(_children(page).first)) {
+      final active = step == shown.first || step == shown.last || visible(step);
+      for (final field in _children(step).where((n) => n['type'] == 'question')) {
+        if (active && visible(field)) {
+          _hidden.remove(field['id']);
+        } else {
+          _hidden.add(field['id']);
+        }
+      }
+    }
+  }
+
+  void begin(_Data page, {bool restart = false, _Data? row}) {
+    for (final q in _walk([page]).where((n) => n['type'] == 'question')) {
+      final id = q['id'] as String;
+      _draft[id] = row != null && q['writeField'] != ''
+          ? _cell(row, q['writeField'])
+          : ((restart || page['source'] != '' ? null : _committed[id]) ?? q['initial']);
+      _controllers.remove(id)?.dispose();
+    }
+    _refresh(page);
+  }
+
+  void set(_Data page, String id, String value) {
+    _draft[id] = value;
+    _refresh(page);
+  }
+
+  void finish(_Data page, {bool apply = false}) {
+    for (final q in _walk([page]).where((n) => n['type'] == 'question')) {
+      final id = q['id'] as String;
+      if (apply) _committed[id] = read(id).trim();
+      _hidden.remove(id);
+      _draft.remove(id);
+    }
+  }
+}
+
+extension _Forms on _CanvasState {
+  void _startForm(_Data page, {int at = 0, bool restart = false}) {
+    _forms.begin(page, restart: restart, row: restart ? null : _picks[page['id']]);
+    _missed = false;
+    final all = _children(_children(page).first);
+    final shown = _forms.steps(page);
+    _step = math.max(0, shown.indexOf(all[at.clamp(0, all.length - 1)]));
+  }
+
+  List<String> _optionsFor(_Data n) => n['kind'] == 'select'
+      ? _options(n).map((o) => o.value).toList()
+      : (n['options'] as String).split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
+
+  String? _issue(_Data q) {
+    final v = _forms.read(q['id']).trim();
+    if (v.isEmpty) return q['required'] == true ? 'Required' : null;
+    if (q['kind'] == 'number') {
+      final n = double.tryParse(v);
+      if (n == null || !n.isFinite || !RegExp(r'^-?(?:\d+\.?\d*|\.\d+)$').hasMatch(v)) {
+        return 'Enter a number';
+      }
+      final min = _number(q, 'minimum'), max = _number(q, 'maximum');
+      if (min != null && n < min) return 'Enter at least $min';
+      if (max != null && n > max) return 'Enter no more than $max';
+      if (q['format'] == 'usd') {
+        if (v.contains('.') && v.split('.').last.length > 2) return 'Use up to two decimal places';
+        // Above 2^46 adjacent doubles are more than one cent apart.
+        if (n.abs() >= 0x400000000000) return 'Enter a smaller amount';
+      }
+    }
+    if (['choices', 'select', 'attachment'].contains(q['kind']) && !_optionsFor(q).contains(v)) {
+      return 'Choose an available option';
+    }
+    return null;
+  }
+
+  bool _valid(_Data step) => _children(step)
+      .where(_forms.visible)
+      .every(
+        (q) => q['type'] == 'question'
+            ? _issue(q) == null
+            : q['type'] != 'field-shell' ||
+                  q['required'] != true ||
+                  _values[_children(q).first['key']] != null,
+      );
+
+  bool _canContinue(_Data button) {
+    if (!_preview || (_custom && _node(_baseId)?['type'] != 'modal')) return true;
+    final steps = _steps;
+    return button['action'] == 'submit' ? steps.every(_valid) : _valid(steps[_step]);
+  }
+
+  void _formAction(String action, _Data? button) {
+    final form = _form;
+    if (action == 'close') {
+      _forms.finish(form);
+      _popPage();
+      return;
+    }
+    if (action == 'restart') {
+      _startForm(form, restart: true);
+      return;
+    }
+    final steps = _steps;
+    if (action == 'back') {
+      _missed = false;
+      if (_step > 0) _step--;
+      return;
+    }
+    final submit = action == 'submit';
+    final invalid = submit ? steps.indexWhere((s) => !_valid(s)) : (_valid(steps[_step]) ? -1 : _step);
+    _missed = invalid != -1;
+    if (_missed) {
+      _step = invalid;
+      return;
+    }
+    if (submit) {
+      if (form['source'] != '') {
+        final changes = <String, dynamic>{
+          for (final q in _walk([form]))
+            if (q['type'] == 'question' && q['writeField'] != '')
+              q['writeField'] as String: _forms.read(q['id']).trim(),
+        };
+        if (changes.isEmpty) {
+          _notice('Bind a field to a column before saving.');
+          return;
+        }
+        final index = _picks[form['id']]?['index'];
+        if (index == null) {
+          _model.insert(form['source'], changes);
+        } else {
+          _model.save(form['source'], index, changes);
+        }
+      }
+      _forms.finish(form, apply: true);
+      final target = button?['target'];
+      _popPage();
+      if (_node(target) != null && target != _baseId) _go(target);
+      _result(context, form['toast']);
+    } else if (_step + 1 < steps.length) {
+      _step++;
+    } else {
+      _notice('Choose Submit for the last step in Design.');
+    }
+  }
+
+  Widget _question(BuildContext context, _Data q) {
+    final id = q['id'] as String;
+    final value = _forms.read(id);
+    final kind = q['kind'];
+    final enabled = _state(q) != 'disabled';
+    final number = kind == 'number';
+    final options = ['choices', 'select', 'attachment'].contains(kind) ? _optionsFor(q) : const <String>[];
+    final issue = _issue(q);
+    final error = _state(q) == 'error' || ((_missed || value.isNotEmpty) && issue != null);
+    void change(String v) => _update(() => _forms.set(_form, id, v));
+    final errorText = error ? (_optional(q['error']) ?? issue ?? 'Required') : null;
+    if (kind == 'choices' && options.length == 2) {
+      AuraBinaryChoiceOption<String> choice(String option) =>
+          AuraBinaryChoiceOption(value: option, label: option);
+      final binary = AuraBinaryChoice<String>(
+        question: q['label'],
+        contained: true,
+        firstOption: choice(options.first),
+        secondOption: choice(options.last),
+        selectedValue: _optional(value),
+        onChanged: enabled ? (v) => change(v ?? '') : null,
+        divider: false,
+        requiredLabel: q['required'] == true ? 'Required' : null,
+        errorText: errorText,
+      );
+      if (_optional(q['help']) == null) return binary;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          binary,
+          Text(q['help'], style: context.aura.typography.body(color: context.aura.colors.ink.secondary)),
+        ],
+      );
+    }
+    final control = switch (kind) {
+      'choices' when options.length >= 3 && options.length <= 6 => AuraChoiceGroup<String>(
+        contained: true,
+        options: [for (final label in options) AuraSelectionOption(value: label, label: label)],
+        value: options.contains(value) ? value : null,
+        onChanged: !enabled
+            ? null
+            : (v) {
+                if (v != null) change(v);
+              },
+      ),
+      'select' || 'choices' || 'attachment' => AuraSelectField<String>(
+        placeholder:
+            _optional(q['prompt']) ?? (kind == 'attachment' ? 'Attach a sample file' : 'Choose an option'),
+        selectedOption: !options.contains(value) ? null : AuraSelectOption(value: value, label: value),
+        expanded: _values['choosing'] == id,
+        loadingLabel: 'Loading',
+        onPressed: !enabled || options.isEmpty
+            ? null
+            : () async {
+                if (_values['choosing'] != null) return;
+                _update(() => _values['choosing'] = id);
+                final choice = await showAuraSelect<String>(
+                  context,
+                  title: kind == 'attachment' ? 'Sample files' : q['label'],
+                  barrierLabel: 'Close list',
+                  closeSemanticLabel: 'Close',
+                  options: [
+                    for (final v in options) AuraSelectOption(value: v, label: v),
+                    if (kind == 'attachment' && value.isNotEmpty)
+                      const AuraSelectOption(value: '', label: 'Remove attachment'),
+                  ],
+                  commitMode: AuraSelectCommitMode.immediate,
+                  initialValue: options.contains(value) ? value : null,
+                );
+                if (!mounted || !_preview || _values['choosing'] != id) return;
+                _update(() {
+                  _values.remove('choosing');
+                  if (choice != null) _forms.set(_form, id, choice);
+                });
+              },
+      ),
+      _ => AuraTextInput(
+        controller: _forms.control(id),
+        enabled: enabled,
+        contentType: number ? AuraTextInputContentType.amount : AuraTextInputContentType.prose,
+        signed: number && (_number(q, 'minimum') ?? -1) < 0,
+        fractionDigits: number && q['format'] == 'usd' ? 2 : null,
+        unit: !number
+            ? null
+            : switch (q['format']) {
+                'usd' => 'USD',
+                'percent' => '%',
+                _ => null,
+              },
+        placeholder: _optional(q['prompt']),
+        onChanged: change,
+      ),
+    };
+    return AuraField(
+      label: q['label'],
+      requiredLabel: q['required'] == true ? 'Required' : null,
+      helpText: _optional(q['help']),
+      errorText: errorText,
+      fixedHeight: control is! AuraChoiceGroup<String>,
+      collapseEmptyFoot: control is AuraSelectField<String>,
+      enabled: enabled,
+      child: control,
+    );
+  }
+
+  // Resolve the source at render time. Only declared ports accept overrides.
+  // The instance owns selection, so repeated source subtrees need no GlobalKeys.
+  _Data _linkedComposition(_Data item, _Data source) {
+    final arguments = {for (final n in _children(item)) n['input']: n};
+    final outside = _doc['outsideSource']?[item['id']] != null;
+    _Data copy(_Data n, bool foreignRow) {
+      // A repeat inside the original supplies its own records.
+      final disconnected = foreignRow && _optional(n['repeat']) == null;
+      final arg = arguments[n['id']];
+      final label = _optional(arg?['label']);
+      final value = _optional(arg?['value']);
+      final column = _optional(arg?['column']);
+      final answer = column == null ? _optional(arg?['answer']) : null;
+      final content = n['type'] == 'text' || n['type'] == 'badge' || n['type'] == 'avatar';
+      return {
+        ...n,
+        'id': "${item['id']}/${n['id']}",
+        'linked': true,
+        if (disconnected) ...{
+          if (_optional(n['column']) != null) 'column': '',
+          if (_optional(n['termColumn']) != null) 'termColumn': '',
+          if (_optional(n['until']) != null) 'until': '',
+        },
+        'label': ?label,
+        if (content && column == null && (answer != null || value != null))
+          'label': _forms.display(answer ?? '', fallback: value ?? label ?? n['label']),
+        'value': ?value,
+        if (label != null && n['type'] == 'definition-row') 'termColumn': '',
+        if (column != null)
+          'column': column
+        else if (arg != null && (value != null || answer != null || label != null && content))
+          'column': '',
+        if (n['type'] == 'badge' && arg != null) 'follow': false,
+        if (answer != null || value != null || column != null) ...{'answer': answer ?? '', 'bind': 'literal'},
+        if (n['children'] != null)
+          'children': _children(n).map((child) => copy(child, disconnected)).toList(),
+      };
+    }
+
+    return {...copy(source, outside), if (item['elevation'] != 'inherit') 'elevation': item['elevation']};
+  }
+}

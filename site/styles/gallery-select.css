@@ -1,0 +1,28 @@
+/* Keep the native picker and keyboard behavior. Reserve room for the icon
+   independently of each control's height and the length of its label. */
+:is(.pg,.quality .q-tools) select:not([multiple]) {
+  --select-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23c2d2e8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  appearance:none;
+  box-sizing:border-box;
+  padding-inline:12px 34px;
+  background-image:var(--select-chevron);
+  background-repeat:no-repeat;
+  background-size:16px;
+  background-position:right 11px center;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+}
+
+.pg .pg-tables select:not([multiple]) {padding-inline:8px 29px;background-position:right 8px center;}
+:is(.pg,.quality .q-tools) select:not([multiple]):enabled:hover {background-color:#253044;border-color:#a3cdff50;}
+:is(.pg,.quality .q-tools) select:disabled {cursor:default;opacity:.55;}
+:is(.pg,.quality .q-tools) select:focus-visible {
+  outline:2px solid var(--chrome-accent,#a6d8ff);
+  outline-offset:2px;
+  background-color:#1e293c;
+}
+:is(.pg,.quality .q-tools) select option {color:#eef6ff;background:#161e2c;}
+@media(forced-colors:active) {
+  :is(.pg,.quality .q-tools) select:not([multiple]) {appearance:auto;background-image:none;padding-inline:8px;}
+}
