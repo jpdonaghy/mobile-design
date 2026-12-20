@@ -190,7 +190,7 @@ const datePickerPanel: Model = {
         dims: [
           { kind: 'h', id: 'weekday-band.column', label: 'Column', token: 'a seventh', x1: pad, x2: pad + col, ya: dowY, yb: dowY, edge: 0, side: 'above' },
           { kind: 'v', id: 'weekday-band.padTop', label: 'Top padding', token: 's2', y1: 0, y2: dowY, xa: pad, xb: pad, edge: 0, side: 'start' },
-          { kind: 'v', id: 'weekday-band.line', label: 'Line height', token: 'weekday 12/16', y1: dowY, y2: dowY + 16, xa: pad, xb: pad, edge: 0, side: 'start' },
+          { kind: 'v', id: 'weekday-band.line', label: 'Line height', token: 'weekday 12/16', y1: dowY, y2: dowY + 16, xa: pad, xb: pad, edge: 0, side: 'start', level: 1 },
           { kind: 'v', id: 'weekday-band.below', label: 'Gap below', token: 's3', y1: dowY + 16, y2: monthsTop, xa: W - pad, xb: W - pad, edge: W - pad, side: 'end' },
         ],
       },

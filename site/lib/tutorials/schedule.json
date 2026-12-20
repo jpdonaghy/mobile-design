@@ -1,0 +1,1475 @@
+[
+  {
+    "id": "01-weeks",
+    "section": "Practice data",
+    "title": "Start with a week",
+    "summary": "Build the calendar that both layouts will use.",
+    "duration": 98,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Choose Schedule in Playground. Start in Design on iPhone."
+      },
+      {
+        "time": 8.738,
+        "text": "Look at the week selector. Its captions and date ranges will come from our first table."
+      },
+      {
+        "time": 14.409,
+        "text": "Choose Start empty once. This clears both layouts and tables in the example."
+      },
+      {
+        "time": 19.65,
+        "text": "Check Layers and Data. You should see one screen and zero tables."
+      },
+      {
+        "time": 24.461,
+        "text": "In the Inspector, change the screen name to “The week”."
+      },
+      {
+        "time": 28.897,
+        "text": "Choose Data above Layers. We’ll keep the calendar separate from the shifts."
+      },
+      {
+        "time": 34.098,
+        "text": "Click New table, then name it Weeks."
+      },
+      {
+        "time": 38.534,
+        "text": "Click + Field. Name it Caption and leave the type set to Text."
+      },
+      {
+        "time": 43.228,
+        "text": "Add From. Change its type to Date so the rail can use it as a boundary."
+      },
+      {
+        "time": 48.273,
+        "text": "Add Through as another Date. Both ends of the week count."
+      },
+      {
+        "time": 53.205,
+        "text": "Add State as Text. This sample leaves it blank."
+      },
+      {
+        "time": 57.641,
+        "text": "Click + Row. Put “Last week” in the first cell."
+      },
+      {
+        "time": 62.435,
+        "text": "Enter 2026-11-29 under From. Use year, month, day."
+      },
+      {
+        "time": 66.871,
+        "text": "Enter 2026-12-05 under Through. This gives us Sunday through Saturday."
+      },
+      {
+        "time": 71.877,
+        "text": "Add a second row. Click its Caption cell."
+      },
+      {
+        "time": 76.313,
+        "text": "In the course player, copy the remaining Weeks rows. Paste them here."
+      },
+      {
+        "time": 81.28,
+        "text": "Read across row 2. “This week” starts on December 6 and ends on December 12."
+      },
+      {
+        "time": 86.521,
+        "text": "Click Apply changes. The screen stays blank until we connect a layer to Weeks."
+      },
+      {
+        "time": 91.84,
+        "text": "Four weeks, one screen. Check that This week is row 2 and covers December 6–12. Keep this Playground tab open for the whole build."
+      }
+    ],
+    "sample": {
+      "name": "Weeks",
+      "fields": [
+        {
+          "name": "Caption",
+          "type": "text"
+        },
+        {
+          "name": "From",
+          "type": "date"
+        },
+        {
+          "name": "Through",
+          "type": "date"
+        },
+        {
+          "name": "State",
+          "type": "text"
+        }
+      ],
+      "rows": [
+        [
+          "Last week",
+          "2026-11-29",
+          "2026-12-05",
+          ""
+        ],
+        [
+          "This week",
+          "2026-12-06",
+          "2026-12-12",
+          ""
+        ],
+        [
+          "Next week",
+          "2026-12-13",
+          "2026-12-19",
+          ""
+        ],
+        [
+          "In 2 weeks",
+          "2026-12-20",
+          "2026-12-26",
+          ""
+        ]
+      ]
+    }
+  },
+  {
+    "id": "02-shifts",
+    "section": "Practice data",
+    "title": "Give each shift a row",
+    "summary": "Model timed shifts, approved leave and days with no record.",
+    "duration": 100,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Open Data again. Keep Weeks and create a second table."
+      },
+      {
+        "time": 8.877,
+        "text": "Choose New table. Name it Schedule."
+      },
+      {
+        "time": 13.515,
+        "text": "Add Day as a Date. Each row will fall inside one of the week ranges."
+      },
+      {
+        "time": 18.814,
+        "text": "Add Title as Text. This is the name people will see in the list."
+      },
+      {
+        "time": 23.803,
+        "text": "Add Start as a Number. We store time in decimal hours, so 8.5 means 8:30 AM."
+      },
+      {
+        "time": 29.282,
+        "text": "Add End as a Number too. The design will calculate the duration."
+      },
+      {
+        "time": 34.27,
+        "text": "Add Status as Text. We’ll use Approved to change the badge color."
+      },
+      {
+        "time": 39.3,
+        "text": "Add Leave hours as a Number. It covers records with no start or end time."
+      },
+      {
+        "time": 44.656,
+        "text": "Add Work as Text. This field will feed the heading on the day sheet."
+      },
+      {
+        "time": 49.808,
+        "text": "Add a row. Enter 2026-11-30 in Day and “Delivery route” in Title."
+      },
+      {
+        "time": 57.093,
+        "text": "Set Start to 8 and End to 16. That’s an eight-hour shift."
+      },
+      {
+        "time": 62.339,
+        "text": "Skip Status and Leave hours. Enter “Delivery route” under Work."
+      },
+      {
+        "time": 67.287,
+        "text": "Add a second row and click its Day cell."
+      },
+      {
+        "time": 71.925,
+        "text": "Copy the remaining Schedule rows from the player. Paste into that cell."
+      },
+      {
+        "time": 77.199,
+        "text": "Find row 6. Sick leave has no clock times, but it has a status and eight leave hours."
+      },
+      {
+        "time": 83.046,
+        "text": "Find row 10. December 11 runs from 9 to 16. We’ll use it as the starting shift."
+      },
+      {
+        "time": 88.647,
+        "text": "Click Apply changes. The two tables are ready to use on both devices."
+      },
+      {
+        "time": 93.84,
+        "text": "Twenty records. Look for Monday’s approved leave in row 6. Friday’s seven-hour shift belongs in row 10."
+      }
+    ],
+    "sample": {
+      "name": "Schedule",
+      "fields": [
+        {
+          "name": "Day",
+          "type": "date"
+        },
+        {
+          "name": "Title",
+          "type": "text"
+        },
+        {
+          "name": "Start",
+          "type": "number"
+        },
+        {
+          "name": "End",
+          "type": "number"
+        },
+        {
+          "name": "Status",
+          "type": "text"
+        },
+        {
+          "name": "Leave hours",
+          "type": "number"
+        },
+        {
+          "name": "Work",
+          "type": "text"
+        }
+      ],
+      "rows": [
+        [
+          "2026-11-30",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-01",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-02",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-03",
+          "Delivery route",
+          "7",
+          "17",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-04",
+          "Delivery route",
+          "8",
+          "15",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-07",
+          "Sick",
+          "",
+          "",
+          "Approved",
+          "8",
+          ""
+        ],
+        [
+          "2026-12-08",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-09",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-10",
+          "Delivery route",
+          "7",
+          "17",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-11",
+          "Delivery route",
+          "9",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-12",
+          "Delivery route",
+          "9",
+          "13",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-14",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-15",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-16",
+          "Delivery route",
+          "7",
+          "17",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-17",
+          "Vacation",
+          "",
+          "",
+          "Approved",
+          "8",
+          ""
+        ],
+        [
+          "2026-12-18",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-21",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-22",
+          "Delivery route",
+          "8",
+          "16",
+          "",
+          "",
+          "Delivery route"
+        ],
+        [
+          "2026-12-22",
+          "Volunteer service",
+          "",
+          "",
+          "Pending",
+          "8",
+          ""
+        ],
+        [
+          "2026-12-23",
+          "Delivery route",
+          "8",
+          "14",
+          "",
+          "",
+          "Delivery route"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "03-week-controls",
+    "section": "iPhone",
+    "title": "Frame the week",
+    "summary": "Put navigation, dates and filters in place on the phone.",
+    "duration": 96,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select The week in Layers. Use its Add button to put a child inside this screen."
+      },
+      {
+        "time": 9.566,
+        "text": "Search for Top nav and click the result. It becomes the first layer."
+      },
+      {
+        "time": 14.991,
+        "text": "Set Title to Schedule. The screen name stays “The week” in the editor."
+      },
+      {
+        "time": 19.932,
+        "text": "Select The week again. Add a Sequence rail as a sibling of Top nav."
+      },
+      {
+        "time": 26.637,
+        "text": "In the Inspector, give the rail the accessible name “Weeks”."
+      },
+      {
+        "time": 31.192,
+        "text": "Choose Weeks for Table. Its four records become the choices in the rail."
+      },
+      {
+        "time": 36.209,
+        "text": "Set Show row to the second record, This week."
+      },
+      {
+        "time": 40.587,
+        "text": "Set First date to From. This anchors the start of each range."
+      },
+      {
+        "time": 45.18,
+        "text": "Set Last date to Through to close the range on Saturday."
+      },
+      {
+        "time": 49.581,
+        "text": "Choose Caption for Caption. Check the words above the dates."
+      },
+      {
+        "time": 54.136,
+        "text": "Return to The week and add a Segmented control below the rail."
+      },
+      {
+        "time": 60.884,
+        "text": "Set its accessible name to Show."
+      },
+      {
+        "time": 65.261,
+        "text": "Change First segment to Scheduled."
+      },
+      {
+        "time": 69.639,
+        "text": "Change Second segment to Not scheduled."
+      },
+      {
+        "time": 74.017,
+        "text": "Reselect Sequence rail. Turn on Pin under navigation to keep dates visible as you scroll."
+      },
+      {
+        "time": 79.69,
+        "text": "Choose Preview and try the second segment. The list will come next."
+      },
+      {
+        "time": 84.515,
+        "text": "Switch back to Scheduled, then return to Design."
+      },
+      {
+        "time": 89.84,
+        "text": "Check the date rail. The second week should be selected. Both filters should be visible above the space for the timeline."
+      }
+    ]
+  },
+  {
+    "id": "04-timeline",
+    "section": "iPhone",
+    "title": "Build the timeline",
+    "summary": "Use one entry to describe every scheduled day in a week.",
+    "duration": 98,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "In Layers, select The week. Add a Timeline below the filters."
+      },
+      {
+        "time": 11.347,
+        "text": "Set Table to Schedule. The timeline can now read the 20 records."
+      },
+      {
+        "time": 16.157,
+        "text": "Set Group by day to Day. Multiple shifts on a date can share one heading."
+      },
+      {
+        "time": 21.321,
+        "text": "Choose Weeks under Date range from. Now the rail controls the visible dates."
+      },
+      {
+        "time": 26.604,
+        "text": "Under Filter with, select the Show control."
+      },
+      {
+        "time": 31.075,
+        "text": "Set Second segment to Days without rows. A day off has no Schedule record."
+      },
+      {
+        "time": 36.279,
+        "text": "Enter “Not scheduled” as the second empty message."
+      },
+      {
+        "time": 40.75,
+        "text": "For the first empty message, enter “No time recorded”."
+      },
+      {
+        "time": 45.222,
+        "text": "Select the Timeline and add an Entry inside it. This is the repeated part."
+      },
+      {
+        "time": 50.426,
+        "text": "Inside Entry, add Title. A single Title layer will serve every row."
+      },
+      {
+        "time": 55.354,
+        "text": "Set Read from to Title. Watch the names appear on the phone."
+      },
+      {
+        "time": 60.006,
+        "text": "Select Entry again and add Subtitle alongside Title."
+      },
+      {
+        "time": 66.609,
+        "text": "Set Read from to Start. These numbers represent hours on a clock."
+      },
+      {
+        "time": 71.458,
+        "text": "Set End hour to End. Check the time range under Tuesday’s title."
+      },
+      {
+        "time": 76.268,
+        "text": "Type “Full day” under When no start. This covers the Sick record."
+      },
+      {
+        "time": 81.117,
+        "text": "Compare Monday with Tuesday. One uses the fallback and one shows a time range."
+      },
+      {
+        "time": 86.479,
+        "text": "Notice that Layers contains just one Entry. The table supplies the repetition."
+      },
+      {
+        "time": 91.84,
+        "text": "One template, many shifts. Monday should say Sick and Full day. Tuesday should show a delivery route with a start and end time."
+      }
+    ]
+  },
+  {
+    "id": "05-hours-and-leave",
+    "section": "iPhone",
+    "title": "Show hours and leave",
+    "summary": "Make badges and totals respond to the contents of each row.",
+    "duration": 100,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select the Entry inside Timeline. Add a Badge alongside its two text layers."
+      },
+      {
+        "time": 11.549,
+        "text": "Read from Status. Only rows with a value have a badge to show."
+      },
+      {
+        "time": 16.423,
+        "text": "Choose Warning for Tone. We’ll give approved leave a more specific color."
+      },
+      {
+        "time": 21.742,
+        "text": "Enter Approved under When the value equals. Leave the matching tone at Success."
+      },
+      {
+        "time": 27.306,
+        "text": "Look at Sick. The badge uses the matching color, while regular shifts have no badge."
+      },
+      {
+        "time": 33.072,
+        "text": "Return to Entry. Add Value to show the amount at the trailing edge."
+      },
+      {
+        "time": 39.653,
+        "text": "Read from Start and set Format to Interval."
+      },
+      {
+        "time": 44.627,
+        "text": "Set End hour to End. The value now uses the difference between the two hours."
+      },
+      {
+        "time": 50.109,
+        "text": "Choose Leave hours for Fallback field. This fills Monday’s missing interval."
+      },
+      {
+        "time": 55.551,
+        "text": "For Missing value, enter an em dash. This is the last resort if both sources are empty."
+      },
+      {
+        "time": 61.439,
+        "text": "Select The week and add Nav pill at screen level. Keep it outside the timeline."
+      },
+      {
+        "time": 68.296,
+        "text": "Switch to Preview. Read the hours beside Monday and Tuesday."
+      },
+      {
+        "time": 73.089,
+        "text": "Choose Not scheduled. Sunday is the only date this week without a row."
+      },
+      {
+        "time": 78.287,
+        "text": "Switch back to Scheduled. Monday belongs here because approved leave is a record."
+      },
+      {
+        "time": 83.931,
+        "text": "Choose Original to compare the reference labels, spacing and values."
+      },
+      {
+        "time": 89.048,
+        "text": "Return to Design. Next we’ll give a shift somewhere to open."
+      },
+      {
+        "time": 93.84,
+        "text": "Read two rows. Sick leave and Tuesday’s delivery shift both show eight hours. Each gets that value from a different place."
+      }
+    ]
+  },
+  {
+    "id": "06-day-sheet",
+    "section": "iPhone",
+    "title": "Open a shift",
+    "summary": "Route a timeline tap to a sheet that knows which shift you chose.",
+    "duration": 96,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Open + Screen beside Schedule and choose Sheet. Keep the week as the first screen."
+      },
+      {
+        "time": 9.727,
+        "text": "Change the sheet name to “A day”. This is the destination we’ll connect to Entry."
+      },
+      {
+        "time": 15.175,
+        "text": "Set Screen underneath to The week. The list should stay behind the sheet."
+      },
+      {
+        "time": 20.31,
+        "text": "Choose Schedule for Table. All the children of the sheet can use this row."
+      },
+      {
+        "time": 25.484,
+        "text": "In Show row, select row 10, December 11. It gives us a sample while designing."
+      },
+      {
+        "time": 30.815,
+        "text": "With A day selected, add a Sheet header."
+      },
+      {
+        "time": 36.215,
+        "text": "Bind Title date to Day. The header now reads Friday, December 11."
+      },
+      {
+        "time": 41.037,
+        "text": "Set Subtitle to “Work shift”."
+      },
+      {
+        "time": 45.482,
+        "text": "Enter Scheduled under Badge. Leave the tone at its default."
+      },
+      {
+        "time": 50.069,
+        "text": "Return to The week using the screen tabs above Layers."
+      },
+      {
+        "time": 54.515,
+        "text": "Select Entry inside Timeline. This is where a tap begins."
+      },
+      {
+        "time": 59.023,
+        "text": "Turn on Show as tappable."
+      },
+      {
+        "time": 63.468,
+        "text": "Set Open screen to A day. This sends the tapped record to the sheet."
+      },
+      {
+        "time": 68.407,
+        "text": "Choose Start under Open only with. A leave record has no start time."
+      },
+      {
+        "time": 73.346,
+        "text": "In Preview, tap Monday’s Sick entry. The week should stay open."
+      },
+      {
+        "time": 78.177,
+        "text": "Tap Tuesday’s Delivery route. The sheet should open with December 8 in the header."
+      },
+      {
+        "time": 83.664,
+        "text": "Return to Design and choose A day. The sample goes back to Friday."
+      },
+      {
+        "time": 89.84,
+        "text": "Follow the date. The design sample starts on Friday. A Tuesday tap should open Tuesday, December 8. Leave the sheet selected in Design."
+      }
+    ]
+  },
+  {
+    "id": "07-shift-card",
+    "section": "iPhone",
+    "title": "Compose the shift card",
+    "summary": "Nest a time range and a duration below the name of the work.",
+    "duration": 107.32,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "With A day selected, add a Card and name it Shift."
+      },
+      {
+        "time": 11.232,
+        "text": "Inside Shift, add a Layout. Name it Shift details."
+      },
+      {
+        "time": 17.809,
+        "text": "Leave Direction at Column. Choose Tight for Spacing to bring the two lines closer."
+      },
+      {
+        "time": 22.993,
+        "text": "Add Text inside Shift details. Under Read from, choose Work."
+      },
+      {
+        "time": 29.134,
+        "text": "Set Type to Strong. This is the first thing a reader should notice."
+      },
+      {
+        "time": 33.763,
+        "text": "Select Shift details. Add a second Layout beneath the text."
+      },
+      {
+        "time": 40.508,
+        "text": "Name this layout “Time and duration”. Set Direction to Row."
+      },
+      {
+        "time": 45.657,
+        "text": "Set Spacing to None. We’ll let the time range use the remaining space."
+      },
+      {
+        "time": 50.397,
+        "text": "Inside the row, add Text. Choose Start under Read from."
+      },
+      {
+        "time": 56.529,
+        "text": "Set Format to Time range and End hour to End."
+      },
+      {
+        "time": 61.138,
+        "text": "Enter “In” under Incomplete range. Turn on Secondary ink for this text."
+      },
+      {
+        "time": 65.915,
+        "text": "Select Time and duration again. Add another Text layer for the total."
+      },
+      {
+        "time": 72.56,
+        "text": "Read from Start. This time set Format to Duration."
+      },
+      {
+        "time": 76.981,
+        "text": "Set End hour to End. Friday’s seven hours come from the same two fields."
+      },
+      {
+        "time": 81.795,
+        "text": "Enter “No hours yet” for an incomplete range. De-emphasize the missing value."
+      },
+      {
+        "time": 86.982,
+        "text": "Set Suffix to hours and choose Strong for Type."
+      },
+      {
+        "time": 91.642,
+        "text": "Turn on Fit to text. The total takes only the width it needs."
+      },
+      {
+        "time": 96.049,
+        "text": "Trace the two Text layers in the row. They share data but use different formats."
+      },
+      {
+        "time": 101.159,
+        "text": "Check the hierarchy. Look for Delivery route above a single line with 9 AM to 4 PM on the left and seven hours on the right."
+      }
+    ]
+  },
+  {
+    "id": "08-shift-times",
+    "section": "iPhone",
+    "title": "Plot the shift",
+    "summary": "Build five milestones inside the shift card, one label at a time.",
+    "duration": 100,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select Shift in Layers. Add a Step list beside the layout, outside the time row."
+      },
+      {
+        "time": 11.839,
+        "text": "Give it the accessible name “Shift times”."
+      },
+      {
+        "time": 16.091,
+        "text": "Set Completed steps to 1. We’ll place the current time after the first stop."
+      },
+      {
+        "time": 21.116,
+        "text": "Add a Step label inside Shift times. Name it In."
+      },
+      {
+        "time": 26.74,
+        "text": "Choose Start under Read status."
+      },
+      {
+        "time": 30.993,
+        "text": "Turn on Format as clock time. Nine becomes 9 AM on Friday."
+      },
+      {
+        "time": 35.343,
+        "text": "Select Shift times again. Add another Step label and name it Now."
+      },
+      {
+        "time": 42.898,
+        "text": "Set Status to 9:02 AM. This is a fixed example time."
+      },
+      {
+        "time": 47.15,
+        "text": "Add the third Step label under Shift times. Name it “Meal 30m”."
+      },
+      {
+        "time": 54.962,
+        "text": "Set Status to “12:00 – 12:30 PM”. The label and interval are separate."
+      },
+      {
+        "time": 59.761,
+        "text": "Return to Shift times. Add a Step label named “Break 15m”."
+      },
+      {
+        "time": 67.586,
+        "text": "Enter “2:30 – 2:45 PM” under Status."
+      },
+      {
+        "time": 71.839,
+        "text": "Add the last Step label under Shift times. Name it Out."
+      },
+      {
+        "time": 79.366,
+        "text": "Choose End under Read status so the exit time follows the selected record."
+      },
+      {
+        "time": 84.316,
+        "text": "Turn on Format as clock time. Friday’s shift ends at 4 PM."
+      },
+      {
+        "time": 88.666,
+        "text": "Select Shift times. Check the sequence from In through Now, Meal, Break and Out."
+      },
+      {
+        "time": 93.84,
+        "text": "Check the endpoints. In and Out should read 9 AM and 4 PM for Friday. The three middle labels use fixed sample times."
+      }
+    ]
+  },
+  {
+    "id": "09-allocation",
+    "section": "iPhone",
+    "title": "Finish the phone",
+    "summary": "Add labor allocation and follow a different record into the finished sheet.",
+    "duration": 103.5,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select A day at the top of Layers. Add a second Card below Shift."
+      },
+      {
+        "time": 11.414,
+        "text": "Name it Allocation. Set Spacing to None so the rows control their own padding."
+      },
+      {
+        "time": 16.798,
+        "text": "Inside Allocation, add Text. Enter “Labor allocation”."
+      },
+      {
+        "time": 23.517,
+        "text": "Set Type to Strong to give the card a clear heading."
+      },
+      {
+        "time": 27.717,
+        "text": "Select Allocation and add a Definition row."
+      },
+      {
+        "time": 34.903,
+        "text": "Enter Location for Term and “North depot” for Value."
+      },
+      {
+        "time": 39.825,
+        "text": "Return to Allocation and add a second Definition row."
+      },
+      {
+        "time": 46.935,
+        "text": "Set Term to Department and Value to Delivery."
+      },
+      {
+        "time": 51.846,
+        "text": "Turn on Use card bottom padding for the last row."
+      },
+      {
+        "time": 56.046,
+        "text": "Read the finished sheet from top to bottom. The heading and hours use Friday’s record."
+      },
+      {
+        "time": 61.378,
+        "text": "Choose The week and switch to Preview."
+      },
+      {
+        "time": 66.536,
+        "text": "Tap Tuesday’s shift. Follow the date, the time range and the amount into the sheet."
+      },
+      {
+        "time": 71.757,
+        "text": "Check for 8 AM to 4 PM and eight hours. In and Out should follow that record too."
+      },
+      {
+        "time": 76.904,
+        "text": "The depot and department stay the same. We entered both as fixed values."
+      },
+      {
+        "time": 81.718,
+        "text": "Return to Design and select A day. Friday is still the sample record."
+      },
+      {
+        "time": 86.794,
+        "text": "Switch to Original for the same sheet and compare the cards."
+      },
+      {
+        "time": 91.423,
+        "text": "Return to Design and select The week. Keep the screen and tables intact for Duo."
+      },
+      {
+        "time": 97.344,
+        "text": "The phone is complete. Tuesday should open with an eight-hour shift, the five milestones and both allocation rows. Keep these tables for Duo."
+      }
+    ]
+  },
+  {
+    "id": "10-split-layout",
+    "section": "Duo",
+    "title": "Make room for Duo",
+    "summary": "Share the phone’s data while giving Duo its own two-pane layout.",
+    "duration": 98,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Choose Duo below the phone. Do this on the same project and keep both tables."
+      },
+      {
+        "time": 9.426,
+        "text": "Look for Split screen in Layers. A new layout gives us room for a week and a day."
+      },
+      {
+        "time": 14.766,
+        "text": "Select Split screen. Name the layout “Week and day”."
+      },
+      {
+        "time": 19.296,
+        "text": "Choose Schedule under Table. This is the same table you used on the phone."
+      },
+      {
+        "time": 24.367,
+        "text": "Set Show row to row 10, December 11. Today will bring us back to this record."
+      },
+      {
+        "time": 29.553,
+        "text": "Set Date of each record to Day. Now both panes can refer to the same date."
+      },
+      {
+        "time": 34.625,
+        "text": "Leave Open cover on Detail. Folding will show the selected shift first."
+      },
+      {
+        "time": 39.581,
+        "text": "Inside Week and day, add a List pane. Name it Week."
+      },
+      {
+        "time": 45.589,
+        "text": "Inside Week, add Top nav. Give it the title Schedule."
+      },
+      {
+        "time": 51.81,
+        "text": "Enter MA under Initials to add the avatar."
+      },
+      {
+        "time": 56.167,
+        "text": "Set Return to starting date to Today. This creates a way back after browsing."
+      },
+      {
+        "time": 61.353,
+        "text": "Select Week and add Range navigation below Top nav."
+      },
+      {
+        "time": 67.807,
+        "text": "Use Weeks for the accessible name and select Weeks for Table."
+      },
+      {
+        "time": 72.384,
+        "text": "Choose row 2, This week. The range still needs its boundaries."
+      },
+      {
+        "time": 76.995,
+        "text": "Bind First date to From and Last date to Through."
+      },
+      {
+        "time": 81.352,
+        "text": "Set Number of ranges to 3. Only Duo limits navigation to the first three weeks."
+      },
+      {
+        "time": 86.615,
+        "text": "Check the left pane. The range should read Dec 6 – 12, with 2026 alongside it."
+      },
+      {
+        "time": 91.84,
+        "text": "Check the range. Look for Schedule, the MA avatar, Today and December 6–12 in the left pane. The right pane is still empty."
+      }
+    ]
+  },
+  {
+    "id": "11-date-list",
+    "section": "Duo",
+    "title": "Fill the week pane",
+    "summary": "Show all seven dates, including a day off and approved leave.",
+    "duration": 102.65,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select Week. Add a Date list below Range navigation and name it Days."
+      },
+      {
+        "time": 12.135,
+        "text": "Choose Weeks under Date range from. This links Days to the navigation above."
+      },
+      {
+        "time": 17.097,
+        "text": "Enter “Day off” as the title without a record."
+      },
+      {
+        "time": 21.297,
+        "text": "Enter “No shift” as the subtitle without a record."
+      },
+      {
+        "time": 25.497,
+        "text": "Inside Days, add Title. Choose Title under Read from. The dates can now render."
+      },
+      {
+        "time": 31.227,
+        "text": "Look at Sunday. The date list supplies the date even though Schedule has no row."
+      },
+      {
+        "time": 36.337,
+        "text": "Select Days. Add Subtitle, then read from Start."
+      },
+      {
+        "time": 43.627,
+        "text": "Choose End under End hour. Regular shifts now show their time ranges."
+      },
+      {
+        "time": 48.33,
+        "text": "Set When no start to “Full day”. This applies to leave records like Monday."
+      },
+      {
+        "time": 53.255,
+        "text": "Select Days again and add Value for the number at the right of each row."
+      },
+      {
+        "time": 59.499,
+        "text": "Choose Start and set Format to Interval."
+      },
+      {
+        "time": 64.123,
+        "text": "Set End hour to End. Compare Thursday’s ten hours with Friday’s seven."
+      },
+      {
+        "time": 68.863,
+        "text": "Choose Leave hours under Fallback field. Monday now has an amount too."
+      },
+      {
+        "time": 73.603,
+        "text": "Add a Badge under Days. Set Read from to Status and Tone to Success."
+      },
+      {
+        "time": 82.215,
+        "text": "In Preview, go forward one week. Look for Vacation on Thursday, December 17."
+      },
+      {
+        "time": 87.302,
+        "text": "Choose Today to restore the starting week and Friday’s selection."
+      },
+      {
+        "time": 91.857,
+        "text": "Return to Design. Next we’ll show the selected record on the right."
+      },
+      {
+        "time": 96.486,
+        "text": "Look for seven dates. Sunday has no record. Monday has leave hours and a badge. Tuesday has a title, time range and duration."
+      }
+    ]
+  },
+  {
+    "id": "12-detail-pane",
+    "section": "Duo",
+    "title": "Show the selected day",
+    "summary": "Give the selected row a heading, a status and a full-height shift card.",
+    "duration": 109.34,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select Week and day. Add a Detail pane beside Week and name it Selected day."
+      },
+      {
+        "time": 12.128,
+        "text": "Set Back label to Schedule. This is the way back to the week on the folded cover."
+      },
+      {
+        "time": 17.275,
+        "text": "Inside Selected day, add a Date heading. It reads the split screen’s selection."
+      },
+      {
+        "time": 22.348,
+        "text": "Set Show badge with to Start. This keeps shift badges off empty days and leave."
+      },
+      {
+        "time": 27.421,
+        "text": "Set Badge to Scheduled. Enter “In progress” for the badge on the starting date."
+      },
+      {
+        "time": 32.494,
+        "text": "Return to Selected day. Add a Card and name it Shift."
+      },
+      {
+        "time": 40.047,
+        "text": "Set Height to Fill space so the card can hold a timeline or an empty state."
+      },
+      {
+        "time": 44.972,
+        "text": "For days without a record, use “Day off” as the title and “No shift” as the subtitle."
+      },
+      {
+        "time": 50.267,
+        "text": "Set Value suffix to hours. We’ll supply the amount with a separate layer."
+      },
+      {
+        "time": 55.118,
+        "text": "Inside Shift, add Title and bind it to Title."
+      },
+      {
+        "time": 61.297,
+        "text": "Add Subtitle under Shift. Read from Start and choose End under End hour."
+      },
+      {
+        "time": 70.297,
+        "text": "Use “Full day” as the fallback for records without a start time."
+      },
+      {
+        "time": 74.815,
+        "text": "Return to Shift and add Value. Bind it to Start and choose Interval."
+      },
+      {
+        "time": 83.815,
+        "text": "Set End hour to End and Fallback field to Leave hours."
+      },
+      {
+        "time": 88.408,
+        "text": "Switch to Preview. Select Thursday and check that the detail pane shows ten hours."
+      },
+      {
+        "time": 93.592,
+        "text": "Choose Today. The heading and amount return to Friday’s record together."
+      },
+      {
+        "time": 98.406,
+        "text": "Return to Design. Leave space below the time range for the shift steps."
+      },
+      {
+        "time": 103.183,
+        "text": "Select a different shift. Thursday should show ten hours and a Scheduled badge. Today should restore Friday’s seven hours and In progress."
+      }
+    ]
+  },
+  {
+    "id": "13-conditional-steps",
+    "section": "Duo",
+    "title": "Let the hours decide",
+    "summary": "Use the length and end of each shift to decide which steps to show.",
+    "duration": 110.57,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Inside Shift, add a Step list. Give it the accessible name “Shift times”."
+      },
+      {
+        "time": 12.538,
+        "text": "Bind Start hour to Start and End hour to End. The rules need both numbers."
+      },
+      {
+        "time": 17.426,
+        "text": "Add a Step label inside Shift times and name it In."
+      },
+      {
+        "time": 22.993,
+        "text": "Set Time from to Start. Set On starting date to Done."
+      },
+      {
+        "time": 27.27,
+        "text": "Add another Step label inside Shift times. Name it Now and set Status to 9:02 AM."
+      },
+      {
+        "time": 35.825,
+        "text": "Set Show to Starting date. Choose Current under On starting date."
+      },
+      {
+        "time": 40.38,
+        "text": "Under Shift times, add a Step label named Meal. Give it the supporting label 30m."
+      },
+      {
+        "time": 48.695,
+        "text": "Set Status to “12:00 – 12:30 PM”."
+      },
+      {
+        "time": 52.895,
+        "text": "Choose Duration ≥ under Show. Set Hours to 6. This checks the length of the shift."
+      },
+      {
+        "time": 58.079,
+        "text": "Add a Step label named Break. Enter 15m as its supporting label."
+      },
+      {
+        "time": 66.466,
+        "text": "Use “2:30 – 2:45 PM” for Status."
+      },
+      {
+        "time": 70.666,
+        "text": "Set Show to End ≥ and Hours to 15. This compares the end time with 3 PM."
+      },
+      {
+        "time": 76.113,
+        "text": "Add the last Step label under Shift times. Name it Out and read the time from End."
+      },
+      {
+        "time": 85.096,
+        "text": "In Preview, check Friday. Both rules pass and Now marks the starting date."
+      },
+      {
+        "time": 89.984,
+        "text": "Choose Saturday. Four hours ending at 1 PM qualify for neither pause."
+      },
+      {
+        "time": 94.687,
+        "text": "Select Thursday. Both pauses return, while Now stays on Friday."
+      },
+      {
+        "time": 99.168,
+        "text": "Choose Today and return to Design."
+      },
+      {
+        "time": 104.406,
+        "text": "Test a short shift. Saturday runs from 9 AM to 1 PM. Only In and Out should remain. Friday should show all five steps."
+      }
+    ]
+  },
+  {
+    "id": "14-day-states",
+    "section": "Duo",
+    "title": "Design the quiet days",
+    "summary": "Distinguish approved leave from a day off and hide irrelevant details.",
+    "duration": 101.87,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Select Shift, the card that holds the Step list. Add an Empty state to the card."
+      },
+      {
+        "time": 10.919,
+        "text": "For No record, enter “No shifts scheduled”. Sunday will use this message."
+      },
+      {
+        "time": 15.77,
+        "text": "For Record without a value, enter “Time off approved”. This covers Monday."
+      },
+      {
+        "time": 20.658,
+        "text": "Choose Start under Hide when filled. A timed shift should hide both messages."
+      },
+      {
+        "time": 25.657,
+        "text": "Select Selected day. Add a second Card beside Shift. Name it Allocation."
+      },
+      {
+        "time": 33.466,
+        "text": "Set Show only with to Start. Only timed shifts will get this card."
+      },
+      {
+        "time": 38.058,
+        "text": "Add Heading inside Allocation. Enter “Labor allocation”."
+      },
+      {
+        "time": 44.887,
+        "text": "Select Allocation again and add a Definition row for Location."
+      },
+      {
+        "time": 53.474,
+        "text": "Choose the Location icon. Enter “North depot” for Value."
+      },
+      {
+        "time": 57.848,
+        "text": "Add another Definition row inside Allocation. Label it Department."
+      },
+      {
+        "time": 66.522,
+        "text": "Choose the Work icon and set Value to Delivery."
+      },
+      {
+        "time": 70.722,
+        "text": "Switch to Preview. Check the allocation card under Friday’s shift."
+      },
+      {
+        "time": 75.314,
+        "text": "Select Sunday. The shift card says “No shifts scheduled” and Allocation disappears."
+      },
+      {
+        "time": 80.535,
+        "text": "Select Monday. Sick leave has a record, eight hours and a different message."
+      },
+      {
+        "time": 85.497,
+        "text": "Select Tuesday. Its clock times bring the step list and allocation card back."
+      },
+      {
+        "time": 90.496,
+        "text": "Choose Today and return to Design. Both device layouts are now built."
+      },
+      {
+        "time": 95.715,
+        "text": "Check all three states. Sunday should show no shifts. Monday should show approved leave. A timed shift should bring back labor allocation."
+      }
+    ]
+  },
+  {
+    "id": "15-fold-and-verify",
+    "section": "Duo",
+    "title": "Take it through the fold",
+    "summary": "Check selection, navigation and empty states across the open display and cover.",
+    "duration": 96,
+    "steps": [
+      {
+        "time": 4.92,
+        "text": "Choose Preview. Start with the open Duo and find the highlighted Friday."
+      },
+      {
+        "time": 9.12,
+        "text": "Select Tuesday, December 8. The detail pane should show 8 AM to 4 PM."
+      },
+      {
+        "time": 13.887,
+        "text": "Choose Fold. The cover should keep Tuesday’s detail in view."
+      },
+      {
+        "time": 18.317,
+        "text": "Tap Schedule at the top of the cover. The week comes back with Tuesday selected."
+      },
+      {
+        "time": 23.497,
+        "text": "Select Thursday. Check the ten-hour shift from 7 AM to 5 PM."
+      },
+      {
+        "time": 27.927,
+        "text": "Choose Unfold. The selection on the left and the details on the right should agree."
+      },
+      {
+        "time": 33.22,
+        "text": "Choose Saturday. Both pauses disappear for this short shift."
+      },
+      {
+        "time": 37.65,
+        "text": "Choose Sunday, then fold. The cover should show a day off without an allocation card."
+      },
+      {
+        "time": 43.202,
+        "text": "Return to Schedule on the cover and tap Monday’s Sick entry."
+      },
+      {
+        "time": 47.808,
+        "text": "Unfold again. Leave should still be selected and the right side should say Time off approved."
+      },
+      {
+        "time": 53.475,
+        "text": "Move forward a week. Choose Thursday, December 17, to check Vacation."
+      },
+      {
+        "time": 58.369,
+        "text": "Choose Today. Friday, December 11, returns with all five steps."
+      },
+      {
+        "time": 62.912,
+        "text": "Switch to Original. Compare the starting date and both cards with the gallery design."
+      },
+      {
+        "time": 68.279,
+        "text": "Return to Design. Select iPhone to check that the phone layout is intact."
+      },
+      {
+        "time": 73.463,
+        "text": "In Preview, tap Tuesday. Its shift opens in the day sheet on this layout."
+      },
+      {
+        "time": 78.475,
+        "text": "Return to Design, choose Duo, then Preview. The same tables still drive both layouts."
+      },
+      {
+        "time": 84.998,
+        "text": "Pick Tuesday one last time. Compare the same eight hours in both panes."
+      },
+      {
+        "time": 89.84,
+        "text": "You built Schedule. Both layouts now share four weeks and twenty records. Try a different end time and predict which steps will remain."
+      }
+    ]
+  }
+]

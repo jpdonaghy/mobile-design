@@ -20,18 +20,20 @@ const { homeHref, searchHref, title = 'Gallery', subtitle, redlines = false, the
 
 <header class="gc-masthead" transition:persist="masthead">
   <slot name="back" />
-  <a class="gc-wordmark glass glass--capsule" href={homeHref}>
-    {
-      // A host's own mark, before the words. The kit has none.
-      Astro.slots.has('mark') && (
-        <span class="gc-wordmark__mark">
-          <slot name="mark" />
-        </span>
-      )
-    }
-    <span class="gc-wordmark__title">{title}</span>
-    {subtitle && <span class="gc-wordmark__subtitle">{subtitle}</span>}
-  </a>
+  <slot name="wordmark">
+    <a class="gc-wordmark glass glass--capsule" href={homeHref}>
+      {
+        // A host's own mark, before the words. The kit has none.
+        Astro.slots.has('mark') && (
+          <span class="gc-wordmark__mark">
+            <slot name="mark" />
+          </span>
+        )
+      }
+      <span class="gc-wordmark__title">{title}</span>
+      {subtitle && <span class="gc-wordmark__subtitle">{subtitle}</span>}
+    </a>
+  </slot>
   <SearchTrigger href={searchHref} />
   <div class="gc-masthead__toggles">
     <slot name="controls" />

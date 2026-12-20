@@ -7,7 +7,6 @@
 import { ACTS } from './lib/acts.ts';
 import { reveal, still } from './lib/choreography.ts';
 import { refreshAdapt, startAdapt } from '../chrome/scripts/adapt.ts';
-import { refreshLens } from '../chrome/scripts/lens.ts';
 
 const root = document.documentElement;
 
@@ -207,7 +206,7 @@ function leader(): void {
 
 addEventListener('resize', leader, { passive: true });
 
-/** Sandbox controls: glass or solid, reading direction. */
+/** Apply a choice from the component dock or a Foundation practice control. */
 function setDemo(key: string, value: string): void {
   if (key === 'dir') {
     root.dir = value === 'rtl' ? 'rtl' : '';
@@ -290,20 +289,6 @@ document.addEventListener('keydown', (event) => {
   step(forward ? 1 : -1);
 });
 
-// A slider retunes one variable on the root: the kit's own (the text guard), or one of the
-// sandbox's that demo.css hands on to the cards (their blur, their frost).
-document.addEventListener('input', (event) => {
-  const input = event.target;
-  if (!(input instanceof HTMLInputElement) || !input.dataset.demoRange) return;
-  const unit = input.dataset.demoUnit ?? '';
-  root.style.setProperty(input.dataset.demoRange, `${input.value}${unit}`);
-  const out = document.querySelector(`[data-demo-readout="${input.dataset.demoRange}"]`);
-  if (out) out.textContent = unit ? `${Number(input.value).toFixed(1)} ${unit}` : Number(input.value).toFixed(2);
-  // The lens is fitted from the stylesheet's numbers, so it is fitted again.
-  refreshLens();
-  refreshAdapt();
-});
-
 // A client-side navigation replaces the root's attributes; carry the state across.
 document.addEventListener('astro:before-swap', (event) => {
   const incoming = (event as Event & { newDocument?: Document }).newDocument?.documentElement;
@@ -313,11 +298,6 @@ document.addEventListener('astro:before-swap', (event) => {
     if (value !== undefined) incoming.dataset[name] = value;
   }
   if (root.dir) incoming.dir = root.dir;
-  for (const input of document.querySelectorAll<HTMLInputElement>('[data-demo-range]')) {
-    const name = input.dataset.demoRange ?? '';
-    const value = root.style.getPropertyValue(name);
-    if (value) incoming.style.setProperty(name, value);
-  }
 });
 
 document.addEventListener('astro:page-load', () => {

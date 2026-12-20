@@ -91,10 +91,12 @@ const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
 }));
 
 // The gallery's own pages. Decide only once its page exists.
-const pages = import.meta.glob('../pages/*/index.astro', { query: '?raw', import: 'default' });
+const pages = import.meta.glob(['../pages/*/index.astro', '../pages/playground/*/index.astro'], { query: '?raw', import: 'default' });
 const has = (route: string): boolean => `../pages/${route}/index.astro` in pages;
 
 const gallery: [name: string, route: string, summary: string][] = [
+  ['Playground', 'playground', 'Compose screens and connect data.'],
+  ['Tutorials', 'playground/build-schedule', 'Build Schedule in Playground for iPhone and Duo.'],
   ['Board', 'board', 'What is built, and what is next.'],
   ['Gallery quality', 'quality', 'Review artwork, anatomy, usage, accessibility and performance.'],
   ['Decide', 'decide', 'The choices waiting on the owner.'],

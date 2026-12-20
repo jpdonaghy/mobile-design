@@ -260,7 +260,8 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     fallback.hidden = !!useGPU;
     surface = useGPU ? canvas : fallback;
     const t = Number(root.dataset.demoTime);
-    simple = reduced.matches || root.dataset.motion === 'reduced' || renderer !== gpu;
+    // A video page needs a single still behind the player, even during playback.
+    simple = reduced.matches || root.dataset.motion === 'reduced' || renderer !== gpu || !!main?.querySelector('[data-still-backdrop]');
     frozen = Number.isFinite(t) ? t : simple ? 0 : undefined;
     const mainSearch = !!main?.querySelector('[data-demo-cycle]');
     opacity = mainSearch ? searchOpacity : galleryOpacity;

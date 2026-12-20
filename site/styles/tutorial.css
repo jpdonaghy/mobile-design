@@ -1,0 +1,172 @@
+/* Keep the artwork at the edges. Only the transport changes during playback. */
+body:has(.tutorial) .demo-dust { mask-image: linear-gradient(#0008, #0003 40%, #0006); }
+.tutorial {
+  --rule: color-mix(in srgb, var(--chrome-ink-2) 17%, transparent);
+  --highlight: color-mix(in srgb, var(--chrome-accent) 70%, white);
+  --wash: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
+  width: min(94%, 1500px);
+  margin-inline: auto;
+  padding-block: calc(var(--chrome-masthead-h) + 24px) 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(288px, 24vw, 355px);
+  align-items: start;
+  gap: 27px clamp(24px, 3vw, 56px);
+  font: 400 var(--chrome-text-md)/1.45 var(--chrome-font);
+  color-scheme: dark;
+}
+.tutorial [hidden] { display: none !important; }
+.tutorial :is(h1,h2,h3,p) { margin: 0; text-wrap: pretty; }
+.tutorial h1 { font-size: clamp(36px, 3vw, 50px); font-weight: 500; line-height: 1.06; letter-spacing: -.055em; }
+.tutorial h2 { font-size: clamp(23px, 2vw, 30px); font-weight: 500; line-height: 1.2; letter-spacing: -.035em; }
+.tutorial h3, .tutorial strong { font-size: 17px; font-weight: 500; letter-spacing: -.015em; }
+.tutorial p { margin-top: 6px; color: var(--chrome-ink-2); }
+.tutorial header p span { padding-inline: 5px; }
+.tutorial svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.tutorial :is(header, footer, .tutorial-steps, .tutorial-summary, .tutorial-sample) {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+}
+.tutorial > header { grid-column: 1/-1; }
+.tutorial .open-editor {
+  font-weight: 500;
+  padding: 12px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.tutorial button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+  border-radius: var(--chrome-radius-md);
+  padding: 0;
+}
+.tutorial :is(input, button):focus-visible { outline: var(--chrome-focus-w) solid var(--chrome-accent); outline-offset: 2px; }
+.tutorial :is([data-next], .tutorial-help button, [data-video-file]) { color: var(--highlight); font-weight: 500; }
+.tutorial :is([data-next], .tutorial-help button):hover { text-decoration: underline; text-underline-offset: 4px; }
+.tutorial time, .tutorial-list span { font-size: var(--chrome-text-sm); font-variant-numeric: tabular-nums; }
+.tutorial-viewer {
+  position: relative;
+  scroll-margin-block-start: var(--chrome-masthead-h);
+  overflow: hidden;
+  border-radius: var(--chrome-radius-xl);
+  box-shadow: 0 0 0 1px var(--rule), 0 12px 38px #0408194d;
+  background: var(--chrome-surface);
+}
+.tutorial-viewer:fullscreen { display: flex; flex-direction: column; }
+.tutorial-viewer:fullscreen video { flex: 1; min-height: 0; }
+.tutorial video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; cursor: pointer; }
+.tutorial .tutorial-start {
+  position: absolute;
+  top: 50%;
+  left: 78%;
+  translate: -50% -50%;
+  width: clamp(50px, 6vw, 80px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ebf7ff90, 0 6px 24px #0003;
+  background: #b6deff33;
+  backdrop-filter: blur(12px);
+}
+.tutorial-start svg, .tutorial [data-play] svg { stroke: none; fill: currentColor; }
+.tutorial-start:hover { background: #b6deff55; }
+.tutorial-controls {
+  border-top: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px;
+  background: var(--chrome-surface);
+}
+.tutorial-controls button { min-width: 32px; height: 36px; display: grid; place-items: center; }
+.tutorial-controls button:hover { color: var(--highlight); }
+.tutorial-viewer[data-playing] .play-shape, .tutorial-viewer:not([data-playing]) .pause-shape { display: none; }
+.tutorial-controls [data-speed] { width: 46px; font-size: var(--chrome-text-sm); }
+.tutorial [data-seek] {
+  min-width: 24px;
+  flex: 1;
+  margin: 0;
+  height: 28px;
+  appearance: none;
+  background: linear-gradient(90deg, var(--highlight) var(--played,0%), var(--chrome-line-strong) 0) center / 100% 4px no-repeat;
+  accent-color: var(--highlight);
+  cursor: pointer;
+}
+.tutorial [data-seek]::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--highlight); }
+.tutorial-summary { padding-block: 22px; }
+.tutorial [data-next] { flex-shrink: 0; min-height: var(--chrome-target); }
+.tutorial-steps, .tutorial-sample, .tutorial-help { border-top: 1px solid var(--rule); padding-block: 16px; }
+.tutorial-steps label { display: flex; align-items: center; gap: 6px; color: var(--chrome-ink-2); font-size: var(--chrome-text-sm); cursor: pointer; }
+.tutorial-steps input { accent-color: var(--highlight); }
+.tutorial-list button, .tutorial [data-steps] button {
+  width: 100%;
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: 48px 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--chrome-ink-2);
+}
+.tutorial-list button { grid-template-columns: 24px 1fr auto; padding-block: 8px; color: var(--chrome-ink); }
+.tutorial-list h3 { display: flex; align-items: center; gap: 14px; margin: 16px 12px 7px; color: var(--chrome-ink-2); font-size: var(--chrome-text-sm); }
+.tutorial-list h3:first-child { margin-top: 0; }
+.tutorial-list h3::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+.tutorial-list :is(time,span) { color: var(--chrome-ink-2); }
+.tutorial-list .finished span { color: var(--aura-ramp-green-300); }
+.tutorial :is(.tutorial-list, [data-steps]) button:hover { background: var(--wash); }
+.tutorial :is(.tutorial-list, [data-steps]) button[aria-current] {
+  background: var(--chrome-accent-soft);
+  color: var(--highlight);
+}
+.tutorial [data-steps] time { color: var(--highlight); }
+.tutorial-help { margin: 25px 12px 0; font-size: var(--chrome-text-sm); }
+.tutorial-help button { margin: 12px 16px 0 0; }
+.tutorial-sample p, .tutorial dialog { font-size: var(--chrome-text-sm); }
+.tutorial-sample > div:last-child { display: flex; gap: 8px; }
+.tutorial :is(.tutorial-sample,dialog) button {
+  white-space: nowrap;
+  background: var(--wash);
+  padding: 9px 13px;
+  font-weight: 500;
+}
+.tutorial :is(.tutorial-sample,dialog) [data-copy] { background: var(--highlight); color: var(--chrome-surface); }
+.tutorial :is(.tutorial-sample,dialog) button:hover { background: var(--chrome-ink); color: var(--chrome-surface); }
+.tutorial dialog {
+  width: min(92%, 980px);
+  padding: 24px;
+  box-sizing: border-box;
+  color: var(--chrome-ink);
+  background: var(--chrome-surface);
+  border: 1px solid var(--chrome-line-strong);
+  border-radius: var(--chrome-radius-xl);
+}
+.tutorial dialog::backdrop { background: #010516bc; }
+.tutorial dialog textarea { width: 100%; height: 6em; }
+.tutorial-table { max-height: 50vh; overflow: auto; margin: 18px 0; border: 1px solid var(--rule); border-radius: var(--chrome-radius-md); }
+.tutorial-table table { border-collapse: collapse; text-align: start; width: 100%; white-space: nowrap; }
+.tutorial-table :is(th,td) { border-bottom: 1px solid var(--rule); padding: 10px; text-align: start; }
+.tutorial-table th { position: sticky; top: 0; background: var(--chrome-surface-raised); }
+.tutorial-table small { display: block; font-weight: 400; color: var(--chrome-ink-2); }
+.tutorial-table tr:nth-child(even) { background: var(--wash); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) .tutorial button { transition: background-color var(--aura-dur-fast) var(--aura-ease-out), color var(--aura-dur-fast) var(--aura-ease-out); }
+}
+@media (max-width: 64em) {
+  .tutorial { grid-template-columns: minmax(0, 1fr); }
+  .tutorial-list { display: grid; grid-template-columns: 1fr 1fr; }
+  .tutorial-list h3 { grid-column: 1/-1; }
+  .tutorial [data-steps] { max-height: 30vh; overflow-y: auto; }
+}
+@media (max-width: 44em) {
+  .tutorial > header, .tutorial-sample, .tutorial-summary { flex-direction: column; align-items: start; gap: 10px; }
+  .tutorial-list { grid-template-columns: 1fr; }
+  .tutorial-controls { gap: 6px; padding: 2px 8px; }
+}

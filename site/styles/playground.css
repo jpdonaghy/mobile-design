@@ -74,6 +74,10 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg-panel h2 svg { color:var(--muted); width:18px; height:18px; }
 .pg-panel button.pg-icon { color:var(--soft); border-radius:50%; width:33px; height:33px; }
 .pg-panel button.pg-icon svg { width:18px; height:18px; }
+.pg-tutorial { display:grid; place-items:center; width:33px; height:33px; color:var(--accent); border-radius:50%; }
+.pg-tutorial:hover { background:var(--wash); color:var(--chrome-ink); }
+.pg-tutorial:focus-visible { outline:var(--chrome-focus-w) solid var(--accent); }
+.pg-tutorial svg { width:18px; height:18px; }
 .pg-panel button[data-do=library] { background:#d6e6ff16; }
 .pg-panel button[data-do=library][aria-expanded=true] svg { rotate:45deg; }
 .pg-panel button[data-do=remove], .pg-panel [data-do=blank] { margin-left:auto; }

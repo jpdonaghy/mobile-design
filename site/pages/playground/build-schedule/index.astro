@@ -1,0 +1,101 @@
+---
+import Demo from '../../../layouts/Demo.astro';
+import { asset, href } from '../../../lib/paths.ts';
+import '../../../styles/tutorial.css';
+import lessons from '../../../lib/tutorials/schedule.json';
+
+const first = lessons[0]!;
+const duration = Math.round(lessons.reduce((total, lesson) => total + lesson.duration, 0));
+const clock = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+const media = (id: string) => asset('tutorials/schedule/' + id);
+---
+
+<Demo title="Tutorials" theme={false}>
+  <section class="tutorial" data-tutorial data-still-backdrop aria-labelledby="course-name">
+    <header>
+      <div>
+        <h1 id="course-name">Build Schedule</h1>
+        <p>{lessons.length} lessons <span>·</span> {clock(duration)} <span>·</span> iPhone and Duo</p>
+      </div>
+      <a class="open-editor glass glass--capsule" href={href('playground') + '?example=schedule'} target="_blank" rel="noopener">
+        Open Schedule in Playground
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg>
+        <span class="demo-unseen">(opens in a new tab)</span>
+      </a>
+    </header>
+
+    <div class="tutorial-main">
+      <div class="tutorial-viewer">
+        <video controls playsinline preload="none" poster={media(first.id)+'.webp'} src={media(first.id)+'.mp4'} aria-label={first.title}></video>
+        <button class="tutorial-start" aria-label="Play lesson" hidden>
+          <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6q0-2 2-1l15 10q1.5 1 0 2L12 27q-2 1-2-1Z" /></svg>
+        </button>
+        <div class="tutorial-controls" hidden>
+          <button data-play aria-label="Play">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
+              <path class="play-shape" d="M6 3.6q0-1.1 1-.6l14 8.3q1 .7 0 1.4L7 21q-1 .6-1-.6Z" />
+              <path class="pause-shape" d="M5 4h5v16H5zM14 4h5v16h-5z"/>
+            </svg>
+          </button>
+          <time data-elapsed>0:00</time>
+          <input data-seek type="range" step="0.1" min="0" value="0" aria-label="Video position"/>
+          <time data-length></time>
+          <button data-speed aria-label="Playback speed">1×</button>
+          <button data-expand aria-label="Full screen">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5"/></svg>
+          </button>
+        </div>
+      </div>
+      <p role="status" data-video-error hidden>Couldn’t play this lesson. <a data-video-file>Open the video file</a></p>
+      <div class="tutorial-summary">
+        <div aria-live="polite">
+          <h2 data-title>{first.title}</h2>
+          <p data-summary>{first.summary}</p>
+        </div>
+        <button data-next>Next lesson →</button>
+      </div>
+      <div class="tutorial-sample" hidden>
+        <div><strong data-table-title></strong><p data-paste></p></div>
+        <div><button data-view>View data</button><button data-copy></button></div>
+      </div>
+      <div class="tutorial-steps">
+        <h3>Jump to a step</h3>
+        <label><input type="checkbox" data-complete /> Completed</label>
+      </div>
+      <div data-steps></div>
+    </div>
+
+    <aside>
+      <nav class="tutorial-list" aria-label="Schedule lessons">
+        {lessons.map(({title, section, duration, id}, index) => (
+          <>
+            {section !== lessons[index-1]?.section && <h3>{section}</h3>}
+            <button data-lesson={id} data-media={media(id)} aria-current={index===0?'true':undefined}>
+              <span>{String(index+1).padStart(2,'0')}</span>
+              {title}
+              <time>{clock(Math.round(duration))}</time>
+            </button>
+          </>
+        ))}
+      </nav>
+      <div class="tutorial-help">
+        <h3>Follow along</h3>
+        <p>Choose Start empty once in a fresh Playground tab. Keep it open between lessons. Reloading resets your design.</p>
+        <p>Instructions appear on screen. All lessons are silent.</p>
+        {lessons.map(({ sample }, i) => sample && <button data-sample={i}>{sample.name} data</button>)}
+      </div>
+    </aside>
+
+    <dialog aria-labelledby="tutorial-data-name">
+      <header><h2 id="tutorial-data-name"></h2><form method="dialog"><button>Close</button></form></header>
+      <p data-instructions></p>
+      <div class="tutorial-table"><table></table></div>
+      <textarea aria-label="Rows to copy" readonly hidden></textarea>
+      <footer><span data-status role="status"></span><button data-copy></button></footer>
+    </dialog>
+  </section>
+</Demo>
+
+<script>
+  import '../../../lib/tutorials/player.ts';
+</script>

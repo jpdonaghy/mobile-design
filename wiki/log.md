@@ -125,3 +125,15 @@ Documented [how to check a suggested binding](reference/gallery.md#edit-on-the-c
 ## [2026-12-20] ingest | Playground state and binding review
 
 Updated [Try screen states](reference/gallery.md#try-screen-states) with visible controls, comparison scroll recovery and incompatible scenarios. Added [Inspector guidance](reference/gallery.md#edit-on-the-canvas) on choosing numeric or plain text bindings.
+
+## [2026-12-20] ingest | Playground and Schedule tutorial
+
+Documented both [Gallery entry points](reference/gallery.md#playground-study), the two-tab walkthrough and how to update a lesson without breaking its link.
+
+## [2026-12-20] decision | Gallery navigation
+
+The [title menu](chrome/contract.md) opens Home, Playground and Tutorials. [Build Schedule](reference/gallery.md#playground-study) is the first course. Lessons open separately from Playground to preserve the current design. Removed the sandbox controls and kept the [frame gauge](chrome/overview.md) available by URL.
+
+## [2026-12-20] ingest | Exploded views
+
+Updated the [exploded model guide](reference/site.md#a-component-page) and [desktop checks](guides/verification.md#desktop-checks) for adaptive state labels, assembly controls, pinned measurements and fitting dimensions on short screens.

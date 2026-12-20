@@ -240,6 +240,13 @@ these and does not bind them: the gallery's scripts own theme and redlines. The 
 a glyph only. The label is in the page, clipped: it is the button's name, so keep writing
 the theme's name to `data-theme-label`.
 
+**The host can replace the home link.** The optional `wordmark` slot in
+[Masthead](../../chrome/components/Masthead.astro) accepts the whole title control.
+The [Gallery](../../site/components/GalleryMenu.astro) supplies a button and navigation
+popover there. Keep the `.gc-wordmark` class on the button for the shared glass and
+transition. The header persists, so refresh page-specific labels and links on
+`astro:page-load`. Hosts that omit this slot keep the `homeHref` link and `mark` slot.
+
 **The header takes a mark.** `Masthead` has an optional slot, `mark`, for the gallery's own
 logo: `<Masthead …><svg slot="mark" …></svg></Masthead>`. It goes inside the wordmark link,
 before the title, in `.gc-wordmark__mark`, centred on the capsule's height; the title and

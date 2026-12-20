@@ -39,7 +39,8 @@ const { model, section = false } = Astro.props;
   <div class="xv__hold" id={section ? 'parts' : undefined} data-xv-hold>
   <div class="xv__pin" data-xv-pin>
   {/* The drawing is laid out left to right whatever way the page reads: the model is. */}
-  <div class="xv__bench" dir="ltr" data-xv-bench tabindex="0" role="application" aria-label={`${model.name}, taken apart`}>
+  <div class="xv__bench" dir="ltr" data-xv-bench tabindex="0" role="group" aria-label={`${model.name}, taken apart`} aria-describedby="xv-help">
+    <span id="xv-help" class="xv__hidden">Choose a layer to inspect it. Use the up and down arrows to move between layers, Space to assemble or explode, and Escape to close.</span>
     <i class="xv__room" data-xv-room aria-hidden="true"></i>
     <div class="xv__sheet" data-xv-sheet>
       <svg class="xv__lines" data-xv-lines aria-hidden="true"></svg>
@@ -58,7 +59,7 @@ const { model, section = false } = Astro.props;
       </ol>
     </div>
 
-    <article class="xv__plate" data-xv-plate>
+    <article class="xv__plate" data-xv-plate aria-labelledby="xv-piece-name">
       <div class="xv__well" data-xv-well>
         <svg class="xv__grid" data-xv-grid aria-hidden="true"></svg>
         <div class="xv__backing" data-xv-backing aria-hidden="true"></div>
@@ -66,24 +67,38 @@ const { model, section = false } = Astro.props;
         <span class="xv__scale" data-xv-scale></span>
       </div>
       <div class="xv__read">
-        <h2 class="xv__name" data-xv-name></h2>
-        <ul class="xv__rows" data-xv-rows></ul>
+        <div class="xv__heading">
+          <h2 class="xv__name" id="xv-piece-name" data-xv-name aria-live="polite"></h2>
+          <button type="button" data-xv-close aria-label="Close measurements" data-hint="Close measurements (Esc)">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
+        <ul class="xv__rows" data-xv-rows aria-label="Measurements in pixels"></ul>
       </div>
     </article>
 
     <div class="xv__space xv__space--flight" data-xv-flight aria-hidden="true"></div>
   </div>
 
-  <div class="xv__controls">
+  <div class="xv__controls" data-glass-adapt="off">
     <slot name="before" />
-    <label class="xv__pull glass glass--capsule">
-      <span class="xv__hidden">Pull apart</span>
-      <input type="range" min="0" max="1" step="0.001" value="1" data-xv-pull />
-    </label>
-    <aura-segments class="xv__states" role="group" aria-label="State">
+    <div class="xv__pull glass glass--capsule" role="group" aria-label="Layer spacing">
+      <button type="button" data-xv-apart="0" aria-label="Assemble" data-hint="Assemble">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m2 9 8-4 8 4-8 4zM2 12l8 4 8-4" />
+        </svg>
+      </button>
+      <input type="range" min="0" max="1" step="0.01" value="1" data-xv-pull aria-label="Pull apart" aria-valuetext="Fully exploded" />
+      <button type="button" data-xv-apart="1" aria-label="Explode" data-hint="Explode">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m2 6 8-4 8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4" />
+        </svg>
+      </button>
+    </div>
+    <aura-segments class="xv__states glass glass--capsule" role="group" aria-label="State">
       {
         model.states.map((state, index) => (
-          <button class="xv__state glass glass--capsule" type="button" data-xv-state={state.id} aria-pressed={index === 0 ? 'true' : 'false'}>
+          <button class="xv__state" type="button" data-xv-state={state.id} aria-pressed={index === 0 ? 'true' : 'false'}>
             {state.label}
           </button>
         ))

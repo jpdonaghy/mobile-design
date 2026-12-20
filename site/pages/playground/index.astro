@@ -12,6 +12,7 @@ import { inputs } from '../../lib/playground/time-off.ts';
 import { spec, specHref, useLists } from '../../lib/specs.ts';
 import { specimenOf } from '../../lib/specimens.ts';
 import { initial } from '../../lib/playground/model.ts';
+import { href } from '../../lib/paths.ts';
 import '../../styles/devices.css';
 import '../../styles/playground.css';
 import '../../styles/playground-tools.css';
@@ -220,6 +221,10 @@ const design = initial();
       <footer>
         <button class="pg-icon" data-do="undo" data-hint="Undo (⌘Z)" aria-label="Undo" disabled><Fragment set:html={icon(art.undo)}/></button>
         <button class="pg-icon" data-do="redo" data-hint="Redo (⇧⌘Z)" aria-label="Redo" disabled><Fragment set:html={icon(art.redo)}/></button>
+        <a class="pg-tutorial" href={href('playground/build-schedule')} target="_blank" rel="noopener"
+          aria-label="Tutorials (opens in a new tab)" data-hint="Tutorials">
+          <Fragment set:html={icon(art.book)}/>
+        </a>
         <button class="pg-quiet" data-do="blank" data-hint="Keep only the screen and request frames">Start empty</button>
         <button class="pg-quiet" data-do="reset" disabled>Reset</button>
       </footer>

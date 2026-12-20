@@ -150,11 +150,19 @@ function contrast(a: string, ground: string): number {
 
 let stop: (() => void) | null = null;
 
+// The bench is solid paper. Switch the controls with the specimen in the
+// same paint, without sampling the outgoing theme during a reveal.
+function syncGlass(controls: HTMLElement): void {
+  controls.dataset.glassScheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
 function setup(): void {
   stop?.();
   stop = null;
   const root = document.querySelector<HTMLElement>('[data-xv]');
   if (!root) return;
+  const controls = root.querySelector<HTMLElement>('.xv__controls')!;
+  syncGlass(controls);
   const off = new AbortController();
   const { signal } = off;
   stop = () => off.abort();
@@ -166,7 +174,10 @@ function setup(): void {
     const face = getComputedStyle(root).getPropertyValue('--aura-type-family').split(',')[0]!.trim().replace(/['"]/g, '') || 'sans-serif';
     const faces = Promise.allSettled([400, 500, 700].map(weight => document.fonts.load(`${weight} 64px "${face}"`)));
     const [file] = await Promise.all([load(), faces]);
-    if (!signal.aborted) start(root, file.default, signal);
+    if (!signal.aborted) {
+      syncGlass(controls);
+      start(root, file.default, controls, signal);
+    }
   };
   if (root.dataset.xv !== 'section') return void prepare();
   const bench = root.querySelector<HTMLElement>('[data-xv-bench]')!;
@@ -181,7 +192,7 @@ function setup(): void {
   signal.addEventListener('abort', () => near.disconnect());
 }
 
-function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
+function start(root: HTMLElement, model: Model, controls: HTMLElement, signal: AbortSignal): void {
   const need = <T extends Element>(name: string) => root.querySelector<T>(`[data-xv-${name}]`)!;
   const bench = need<HTMLElement>('bench');
   const ground = need<HTMLElement>('room');
@@ -194,6 +205,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   const nameEl = need<HTMLElement>('name');
   const rowsEl = need<HTMLElement>('rows');
   const pull = need<HTMLInputElement>('pull');
+  const close = need<HTMLButtonElement>('close');
   const flightHome = need<HTMLElement>('flight');
   const names = need<HTMLElement>('names');
   const tags = new Map<string, HTMLButtonElement>();
@@ -217,7 +229,8 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   const OUT = { tilt: knob('outTilt'), yaw: knob('outYaw') };
   const MOST = knob('most');
   const PLATE_MOST = knob('plateMost');
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = () => reduced.matches || document.documentElement.dataset.motion === 'reduced';
 
   // ---------------------------------------------------------------- the model
 
@@ -388,7 +401,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
 
   let clock = performance.now();
   let frame = 0;
-  let counting = 0;
+  let revealLines = 0;
   let visible = root.dataset.xv !== 'section';
   const wake = () => {
     if (visible && !document.hidden && !frame) frame = requestAnimationFrame(tick);
@@ -505,6 +518,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   let chosen: string | null = null;
   let landed = false;
   let hot: string | null = null;
+  let pinnedDim: string | null = null;
   let apart = 1;
   let box = bench.getBoundingClientRect();
   let wellBox = { cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0 };
@@ -538,6 +552,8 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
 
   function measure(): void {
     box = bench.getBoundingClientRect();
+    // A wrapped toolbar takes space from the drawing, never from its labels.
+    root.style.setProperty('--xv-controls-h', controls.offsetHeight + 'px');
     const g = ground.getBoundingClientRect();
     room = { left: g.left - box.left, top: g.top - box.top, right: g.right - box.left, bottom: g.bottom - box.top };
     // The plate and its well are measured where they stand when a piece is out, wherever they are now.
@@ -555,6 +571,9 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     over.style.inlineSize = `${w.width}px`;
     over.style.blockSize = `${w.height}px`;
     over.style.borderRadius = getComputedStyle(well).borderRadius;
+    const count = Math.max(...sides.map(side => side.parts.length));
+    const step = Math.floor(g.height / Math.max(1, count));
+    root.style.setProperty('--xv-tag-h', clamp(step - 4, 24, 32) + 'px');
     for (const [id, tag] of tags) tagSize.set(id, { w: tag.offsetWidth, h: tag.offsetHeight });
     widen();
   }
@@ -631,9 +650,28 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   }
 
   function stageOf(piece: Piece) {
-    const s = [...TUNE.steps].reverse().find((step) => step <= Math.min(PLATE_MOST, (wellBox.w - 2 * TUNE.marginX) / piece.frame.w, (wellBox.h - 2 * TUNE.marginY) / piece.frame.h)) ?? 1;
-    const ox = Math.round(wellBox.w / 2 - (piece.frame.x + piece.frame.w / 2) * s);
-    const oy = Math.round(wellBox.h / 2 - (piece.frame.y + piece.frame.h / 2) * s);
+    // A close-up may deliberately crop context. Always include the measured
+    // edges and allow tall sheets to fit below 1× on shorter screens.
+    const { x, y, w, h } = piece.frame;
+    const xs = [x, x + w], ys = [y, y + h];
+    for (const dim of piece.dims) {
+      if (dim.kind === 'v') {
+        xs.push(dim.edge);
+        ys.push(dim.y1, dim.y2);
+      } else if (dim.kind === 'r') {
+        xs.push(dim.x, dim.x + dim.r);
+        ys.push(dim.y, dim.y + dim.r);
+      } else {
+        xs.push(dim.x1, dim.x2);
+        ys.push(dim.kind === 'h' ? dim.edge : dim.y);
+      }
+    }
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
+    const fit = Math.min(PLATE_MOST, (wellBox.w - 2 * TUNE.marginX) / (right - left), (wellBox.h - 2 * TUNE.marginY) / (bottom - top));
+    const s = TUNE.steps.findLast(step => step <= fit) ?? Math.max(0.1, Math.floor(fit * 20) / 20);
+    const ox = Math.round((wellBox.w - (left + right) * s) / 2);
+    const oy = Math.round((wellBox.h - (top + bottom) * s) / 2);
     return { s, ox, oy, sx: wellBox.left + ox + footC[0] * s - box.width / 2, sy: wellBox.top + oy + footC[1] * s - box.height / 2 };
   }
 
@@ -664,6 +702,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
         row.type = 'button';
         row.className = 'xv__row';
         row.dataset.dim = dim.id;
+        row.setAttribute('aria-pressed', String(dim.id === pinnedDim));
         const value = dim.kind === 'h' || dim.kind === 'in' ? dim.x2 - dim.x1 : dim.kind === 'v' ? dim.y2 - dim.y1 : dim.r;
         row.innerHTML = `<span></span><b></b>${dim.token ? '<code></code>' : ''}`;
         row.children[0]!.textContent = dim.label;
@@ -678,7 +717,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   function fillPlate(id: string): void {
     const piece = byId.get(id)!;
     const flight = flights.get(id)!;
-    scaleTag.textContent = `${fmt(flight.s)}x`;
+    scaleTag.textContent = `${flight.s}×`;
     // What it sits on, faint, in true position.
     const under = sheet(piece.context, flight.s, 'whole');
     if (piece.rest) under.append(...sheet([id], flight.s, 'rest').children);
@@ -690,14 +729,23 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     drawGrid(flight);
   }
 
-  /** A ground to read sizes off: the system's 4 px unit, in register with the piece. It runs a
-      step past the well on every side, so it can slide a little and still cover it. */
+  // Preserve the model's 4 px rhythm. Thin out minor rules before they
+  // become a haze, especially when a whole sheet fits inside the well.
+  const gridStep = (s: number) => s * (s < 0.5 ? 32 : s < 1 ? 16 : s < 2 ? 8 : 4);
   function drawGrid(flight: Flight): void {
-    const step = 4 * flight.s;
-    let d = '';
-    for (let x = (((flight.ox % step) + step) % step) - step; x < wellBox.w + step; x += step) d += `M${Math.round(x) + 0.5} ${-step}V${wellBox.h + step}`;
-    for (let y = (((flight.oy % step) + step) % step) - step; y < wellBox.h + step; y += step) d += `M${-step} ${Math.round(y) + 0.5}H${wellBox.w + step}`;
-    grid.innerHTML = `<path d="${d}"/>`;
+    const step = gridStep(flight.s);
+    let minor = '', major = '';
+    for (const vertical of [true, false]) {
+      const origin = vertical ? flight.ox : flight.oy;
+      const limit = vertical ? wellBox.w : wellBox.h;
+      for (let i = Math.floor(-origin / step); origin + i * step < limit + step; i++) {
+        const at = Math.round(origin + i * step) + 0.5;
+        const rule = vertical ? `M${at} ${-step}V${wellBox.h + step}` : `M${-step} ${at}H${wellBox.w + step}`;
+        if (i % 4) minor += rule;
+        else major += rule;
+      }
+    }
+    grid.innerHTML = `<path d="${minor}"/><path class="xv__major" d="${major}"/>`;
   }
 
   /** The plate's view goes to a new place: a state has moved the piece it frames, or what it
@@ -719,7 +767,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     }
     // The grid is the same everywhere but for where its lines fall: it slides the part of a step
     // that is left over.
-    const step = 4 * flight.s;
+    const step = gridStep(flight.s);
     drawGrid(flight);
     grid.style.transition = 'none';
     grid.style.translate = `${-(dx % step)}px ${-(dy % step)}px`;
@@ -732,7 +780,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
       They draw on as a piece lands. Set again under a piece that is already there, for a new theme
       or a new size of window, they are simply there. */
   function drawRed(id: string, atOnce = false): void {
-    cancelAnimationFrame(counting);
+    cancelAnimationFrame(revealLines);
     const piece = byId.get(id)!;
     const flight = flights.get(id)!;
     const X = (x: number) => Math.round(flight.ox + x * flight.s) + 0.5;
@@ -740,11 +788,11 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     red.replaceChildren();
     red.classList.remove('is-on', 'has-hot');
     red.classList.toggle('is-set', atOnce);
-    const figures: Array<{ el: SVGTextElement; value: number; wait: number }> = [];
+    const labels: Array<{ left: number; right: number; y: number }> = [];
     piece.dims.forEach((dim, index) => {
       const g = svgEl('g', 'xv__dim', red);
       g.dataset.dim = dim.id;
-      g.style.setProperty('--xv-wait', `${index * 90}ms`);
+      g.style.setProperty('--xv-wait', `${index * 55}ms`);
       const path = (d: string, cls: string) => {
         const el = svgEl('path', cls, g);
         el.setAttribute('d', d);
@@ -752,13 +800,25 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
         return el;
       };
       const figure = (x: number, y: number, value: number, anchor = 'middle') => {
+        // Labels use fixed-width figures. Pack them without forcing SVG layout
+        // between writes. Neighbouring short dimensions can share a baseline.
+        const text = fmt(value);
+        const width = text.length * 7.5;
+        const offset = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
+        const left = clamp(x - offset, 6, wellBox.w - width - 6);
+        const dir = anchor === 'start' ? 1 : -1;
+        const gap = (pos: number) => labels.every(other =>
+          Math.abs(y - other.y) >= 17 || pos >= other.right + 6 || pos + width <= other.left - 6);
+        const start = [0, 1, -1, 2, -2].map(i => left + dir * i * (width + 12))
+          .find(pos => pos >= 5 && pos + width < wellBox.w - 4 && gap(pos)) ?? left;
+        labels.push({ left: start, right: start + width, y });
+        x = start + offset;
         const el = svgEl('text', 'xv__figure', g);
         el.setAttribute('x', String(x));
         el.setAttribute('y', String(y));
         el.setAttribute('text-anchor', anchor);
         el.setAttribute('dominant-baseline', 'central');
-        el.textContent = fmt(value);
-        figures.push({ el, value, wait: index * 90 + 120 });
+        el.textContent = text;
       };
       if (dim.kind === 'h') {
         const dir = dim.side === 'above' ? -1 : 1;
@@ -777,8 +837,12 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
         const dir = dim.side === 'start' ? -1 : 1;
         const ya = Y(dim.y1);
         const yb = Y(dim.y2);
-        const x = X(dim.edge) + dir * (24 + (dim.level ?? 0) * 28);
         const mid = (ya + yb) / 2;
+        // An inset is measured right at the edge. Give a height at the
+        // same midpoint its own outer dimension line.
+        const inset = dim.side === 'start' && piece.dims.some(d =>
+          d.kind === 'in' && Math.abs(Y(d.y) - mid) < 17 && Math.abs(X(d.x1) - X(dim.edge)) < 16);
+        const x = X(dim.edge) + dir * (inset ? 66 : 24 + (dim.level ?? 0) * 28);
         path(`M${X(dim.xa) + dir * 4} ${ya}H${x + dir * 5}M${X(dim.xb) + dir * 4} ${yb}H${x + dir * 5}`, 'xv__ext xv__draw');
         path(`M${x} ${mid}V${ya}`, 'xv__draw');
         path(`M${x} ${mid}V${yb}`, 'xv__draw');
@@ -808,44 +872,34 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
         figure(mx - 20, my - 20, dim.r, 'end');
       }
     });
-    if (atOnce) {
-      red.classList.add('is-on');
-      return;
-    }
-    // The figures count up to their values as the lines arrive.
-    const born = performance.now();
-    const count = (now: number) => {
-      let busy = false;
-      for (const item of figures) {
-        const p = still() ? 1 : clamp((now - born - item.wait) / 420, 0, 1);
-        item.el.textContent = fmt(item.value * EASE.out(p));
-        if (p < 1) busy = true;
-      }
-      if (busy && visible && !document.hidden && landed) counting = requestAnimationFrame(count);
-      else for (const item of figures) item.el.textContent = fmt(item.value);
-    };
-    counting = requestAnimationFrame((now) => {
-      red.classList.add('is-on');
-      count(now);
-    });
+    // The drawing can animate, but a measurement must always read true.
+    setHotDim(null);
+    if (atOnce || still()) red.classList.add('is-on');
+    else revealLines = requestAnimationFrame(() => red.classList.add('is-on'));
   }
 
   function setHotDim(id: string | null): void {
+    id ??= pinnedDim;
     red.classList.toggle('has-hot', id !== null);
     red.querySelectorAll<SVGGElement>('.xv__dim').forEach((g) => g.classList.toggle('is-hot', g.dataset.dim === id));
-    rowsEl.querySelectorAll<HTMLElement>('.xv__row').forEach((row) => row.classList.toggle('is-hot', row.dataset.dim === id));
+    rowsEl.querySelectorAll<HTMLElement>('.xv__row').forEach(row => {
+      row.classList.toggle('is-hot', row.dataset.dim === id);
+      row.setAttribute('aria-pressed', String(row.dataset.dim === pinnedDim));
+    });
   }
 
   // ---------------------------------------------------------------- choices
 
   function choose(id: string | null): void {
     if (id === chosen || (id !== null && byId.get(id)?.absent)) return;
+    if (id && apart < 0.72) setApart(1, 'step');
     const before = chosen;
     chosen = id;
-    cancelAnimationFrame(counting);
+    cancelAnimationFrame(revealLines);
     landed = false;
     root.classList.remove('is-landed');
     red.classList.remove('is-on');
+    pinnedDim = null;
     setHotDim(null);
     if (before) {
       partOf(before).out.to(0, TUNE.home, 0, EASE.standard);
@@ -854,6 +908,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
       if (leaving) leaving.plane.style.marginLeft = leaving.plane.style.marginTop = '0px';
     }
     root.classList.toggle('has-chosen', id !== null);
+    plate.inert = !id;
     if (id) fillWords(id);
     measure();
     if (id) {
@@ -877,10 +932,13 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   }
 
   function setHot(id: string | null): void {
+    if (apart < 0.3) id = null;
     if (id === hot) return;
+    const previous = hot;
     hot = id;
     for (const part of parts) {
       const on = part.piece.id === id;
+      if (!on && part.piece.id !== previous) continue;
       part.lift.to(on ? TUNE.lift : 0, TUNE.hover, 0, EASE.out);
       part.plane.firstElementChild!.classList.toggle('is-hot', on);
       part.rest?.firstElementChild!.classList.toggle('is-hot', on);
@@ -894,7 +952,12 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
 
   function setApart(value: number, how: 'scrub' | 'step'): void {
     apart = clamp(value, 0, 1);
+    if (apart < 0.3) setHot(null);
+    if (apart < 0.05 && chosen) choose(null);
     pull.value = String(apart);
+    const percent = Math.round(apart * 100);
+    pull.style.setProperty('--xv-position', percent + '%');
+    pull.setAttribute('aria-valuetext', !apart ? 'Assembled' : apart === 1 ? 'Fully exploded' : percent + '% apart');
     parts.forEach((part) => {
       if (how === 'scrub') part.apart.to(apart, 90, 0, EASE.line);
       else part.apart.to(apart, TUNE.open, part.piece.level * TUNE.stagger, EASE.standard);
@@ -921,22 +984,32 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     clock = now;
     for (const anim of all) anim.step(now);
 
-    const yaw = cam.yaw.v;
-    const tilt = cam.tilt.v;
-    const s = place.s.v;
+    // Follow the actual spacing, including a reversal mid-flight. Face the
+    // reader when assembled and leave the working pose alone at full spread.
+    const shown = parts.filter(part => !part.piece.absent);
+    const spread = shown.reduce((sum, part) => sum + part.apart.v, 0) / shown.length;
+    const turn = clamp(spread / 0.62, 0, 1);
+    const angle = turn * turn * (3 - 2 * turn);
+    const yaw = cam.yaw.v * angle;
+    const tilt = cam.tilt.v * angle;
+    const front = Math.min(MOST, (room.right - room.left) / Math.max(foot.w, TUNE.leastW) * 0.86,
+      (room.bottom - room.top) / Math.max(foot.h, TUNE.leastH) * 0.88);
+    const s = mix(front, place.s.v, angle);
+    const x = place.x.v * angle;
+    const y = mix((room.top + room.bottom - box.height) / 2, place.y.v, angle);
+    const detail = clamp(spread * 5, 0, 1).toFixed(3);
+    lines.style.opacity = detail;
+    space.style.setProperty('--xv-detail', detail);
     // The plate, and what is drawn over it, where the clock has them.
     slid = [stageFrom[0] * (1 - stage.v), stageFrom[1] * (1 - stage.v)];
     plate.style.translate = over.style.translate = `${slid[0].toFixed(1)}px ${slid[1].toFixed(1)}px`;
     plate.style.visibility = over.style.visibility = stage.v > 0.001 ? 'visible' : 'hidden';
-    const base = chain(move(place.x.v, place.y.v, 0), scale(s), leanBack(tilt), turnTable(yaw));
+    const base = chain(move(x, y, 0), scale(s), leanBack(tilt), turnTable(yaw));
     const centre = chain(scale(1 / unit), move((-foot.w * unit) / 2, (-foot.h * unit) / 2, 0));
     space.style.setProperty('--hair', `${(1.2 * unit) / s}px`);
     space.style.setProperty('--hair-n', (1.2 / s).toFixed(4));
-    const shown = parts.filter((part) => !part.piece.absent);
-    const n = shown.length;
     const home = (part: (typeof parts)[number]) => (part.piece.level - (levels - 1) / 2) * REST.gap;
     const zs = parts.map((part) => home(part) * part.apart.v + part.index * 0.02 + part.lift.v);
-    const spread = shown.reduce((sum, part) => sum + part.apart.v, 0) / n;
     const floor = Math.min(...shown.map((part) => zs[part.index]!)) - 10 - (FLOOR - 10) * spread;
 
     parts.forEach((part, index) => {
@@ -966,7 +1039,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
       // Out to the plate: it travels, turns to face on and grows as one move.
       const to = Math.round(yaw / 360) * 360;
       const pose = chain(
-        move(mix(place.x.v, flight.sx, out), mix(place.y.v, flight.sy, out), 0),
+        move(mix(x, flight.sx, out), mix(y, flight.sy, out), 0),
         scale(mix(s, flight.s, out) * (1 + 0.05 * Math.sin(Math.PI * out))),
         leanBack(mix(tilt, 0, out)),
         turnTable(mix(yaw, to, out)),
@@ -977,7 +1050,8 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
       flight.plane.style.transform = css(pose);
       flight.plane.style.setProperty('--hair', `${(1.2 * flight.s) / mix(s, flight.s, out)}px`);
       flight.plane.style.setProperty('--hair-n', (1.2 / mix(s, flight.s, out)).toFixed(4));
-      flight.plane.style.setProperty('--xv-k', (1 - out ** 2).toFixed(3));
+      // Keep a fine key around low-contrast shapes on the inspection grid.
+      flight.plane.style.setProperty('--xv-k', (1 - 0.66 * out ** 2).toFixed(3));
       // Shut in by the well as it lands, so a piece larger than the well is cut by its edge.
       const shut = out ** 4;
       const edge = (inset: number) => `${mix(-900, inset, shut).toFixed(1)}px`;
@@ -1056,7 +1130,7 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
       const wanted = group.map((part) => reach(part, home(part))[0][1]);
       const set = [...wanted];
       // The names stand a step apart, or closer where the room is short, so the column always fits.
-      const step = Math.min(TAG_STEP, Math.max(34, (lot.bottom.v - lot.top.v - 32) / Math.max(1, set.length - 1)));
+      const step = Math.min(TAG_STEP, (lot.bottom.v - lot.top.v - 32) / Math.max(1, set.length - 1));
       for (let k = 1; k < set.length; k++) set[k] = Math.min(set[k]!, set[k - 1]! - step);
       const drift = set.reduce((sum, y, k) => sum + (y - wanted[k]!), 0) / set.length;
       // Then the column is kept in the room it has: pushed up from the bottom of it, then down
@@ -1123,7 +1197,11 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     },
     { signal },
   );
-  bench.addEventListener('pointermove', (event) => setHot(pieceAt(event.target)), { signal });
+  // Follow the hand, not a moving layer crossing a stationary pointer.
+  bench.addEventListener('pointermove', event => {
+    const tag = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-xv-tag]') : null;
+    setHot(tag?.dataset.xvTag ?? pieceAt(event.target));
+  }, { signal });
   bench.addEventListener(
     'pointerup',
     (event) => {
@@ -1152,12 +1230,13 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   bench.addEventListener(
     'keydown',
     (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key === ' ' && event.target !== bench) return;
       const order = pieces.filter((piece) => !piece.absent).map((piece) => piece.id);
       const at = chosen ? order.indexOf(chosen) : hot ? order.indexOf(hot) : -1;
       const step = (by: number) => choose(order[clamp(at + by, 0, order.length - 1)]!);
       if (event.key === 'ArrowUp') step(at < 0 ? order.length : 1);
       else if (event.key === 'ArrowDown') step(at < 0 ? 1 : -1);
-      else if (event.key === 'Escape') choose(null);
       else if (event.key === ' ') setApart(apart > 0.5 ? 0 : 1, 'step');
       else if (event.key === '+' || event.key === '=') setApart(apart + 0.1, 'scrub');
       else if (event.key === '-') setApart(apart - 0.1, 'scrub');
@@ -1168,10 +1247,24 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   );
   for (const [id, tag] of tags) {
     tag.addEventListener('click', () => choose(id === chosen ? null : id), { signal });
-    tag.addEventListener('pointerenter', () => setHot(id), { signal });
-    tag.addEventListener('pointerleave', () => setHot(null), { signal });
     tag.addEventListener('focus', () => setHot(id), { signal });
     tag.addEventListener('blur', () => setHot(null), { signal });
+  }
+  const dismiss = () => {
+    const tag = chosen && tags.get(chosen);
+    choose(null);
+    if (tag && !names.inert) tag.focus({ preventScroll: true });
+    else bench.focus({ preventScroll: true });
+  };
+  close.addEventListener('click', dismiss, { signal });
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !chosen || event.defaultPrevented) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss();
+  }, { signal });
+  for (const button of controls.querySelectorAll<HTMLButtonElement>('[data-xv-apart]')) {
+    button.addEventListener('click', () => setApart(Number(button.dataset.xvApart), 'step'), { signal });
   }
   pull.addEventListener('input', () => setApart(Number(pull.value), 'scrub'), { signal });
   pull.addEventListener('dblclick', () => setApart(1, 'step'), { signal });
@@ -1204,24 +1297,30 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     settleBacking();
     root.querySelectorAll('[data-xv-state]').forEach((other) => other.setAttribute('aria-pressed', String((other as HTMLElement).dataset.xvState === id)));
     if (chosen) {
+      if (!byId.get(chosen)!.dims.some(dim => dim.id === pinnedDim)) pinnedDim = null;
+      fillWords(chosen);
+      const oldHeight = wellBox.h;
+      measure();
       // The plate keeps its piece framed. A frame of another size is set again whole.
       const flight = flights.get(chosen);
       const next = stageOf(byId.get(chosen)!);
-      if (flight && next.s !== flight.s) {
+      if (flight && (next.s !== flight.s || oldHeight !== wellBox.h)) {
         flightFor(chosen);
         fillPlate(chosen);
       } else if (flight && (next.ox !== flight.ox || next.oy !== flight.oy)) pan(flight, next.ox, next.oy);
-      fillWords(chosen);
       if (landed) drawRed(chosen, atOnce);
     }
     wake();
   }
   root.querySelectorAll<HTMLButtonElement>('[data-xv-state]').forEach((button) => {
-    button.addEventListener('click', () => setState(button.dataset.xvState!), { signal });
+    button.addEventListener('click', () => {
+      if (button.dataset.xvState !== root.dataset.state) setState(button.dataset.xvState!);
+    }, { signal });
   });
   // The page's own settings change the system's colours and corners: draw the pieces again.
   let repaint = false;
   const settings = new MutationObserver(() => {
+    syncGlass(controls);
     if (visible) setState(root.dataset.state!, true);
     else repaint = true;
   });
@@ -1229,6 +1328,11 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
   signal.addEventListener('abort', () => settings.disconnect());
   const dimAt = (target: EventTarget | null) => (target instanceof Element ? (target.closest<HTMLElement | SVGGElement>('[data-dim]')?.dataset.dim ?? null) : null);
   for (const zone of [rowsEl, red] as Element[]) {
+    zone.addEventListener('click', event => {
+      const id = dimAt(event.target);
+      pinnedDim = id === pinnedDim ? null : id;
+      setHotDim(null);
+    }, { signal });
     zone.addEventListener('pointerover', (event) => setHotDim(dimAt(event.target)), { signal });
     zone.addEventListener('pointerleave', () => setHotDim(null), { signal });
     zone.addEventListener('focusin', (event) => setHotDim(dimAt(event.target)), { signal });
@@ -1251,10 +1355,11 @@ function start(root: HTMLElement, model: Model, signal: AbortSignal): void {
     else resize = true;
   });
   sized.observe(bench);
+  sized.observe(controls);
   signal.addEventListener('abort', () => {
     sized.disconnect();
     cancelAnimationFrame(frame);
-    cancelAnimationFrame(counting);
+    cancelAnimationFrame(revealLines);
     delete (window as unknown as Record<string, unknown>).auraExploded;
     over.remove();
     for (const flight of flights.values()) flight.space.remove();

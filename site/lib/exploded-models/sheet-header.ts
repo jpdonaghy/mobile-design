@@ -173,7 +173,7 @@ const sheetHeader: Model = {
         context: ['kicker', 'kicker-accessory'],
         frame: { x: -14, y: -14, w: rowW + 28, h: kickerH + s1 + 28 },
         dims: [
-          { kind: 'v', id: 'kicker-row.height', label: 'Height', token: 'kicker 14/20', y1: 0, y2: kickerH, xa: identW, xb: identW, edge: identW, side: 'end' },
+          { kind: 'v', id: 'kicker-row.height', label: 'Height', token: 'kicker 14/20', y1: 0, y2: kickerH, xa: rowW, xb: rowW, edge: rowW, side: 'end' },
           { kind: 'h', id: 'kicker-row.gap', label: 'Gap between', token: 's3', x1: kickerW, x2: accX, ya: kickerH, yb: kickerH, edge: kickerH, side: 'below' },
         ],
       },
@@ -188,7 +188,7 @@ const sheetHeader: Model = {
         context: ['kicker-row'],
         frame: { x: -14, y: -14, w: rowW + 28, h: kickerH + 28 },
         dims: [
-          { kind: 'v', id: 'kicker.line', label: 'Line height', token: 'kicker 14/20', y1: 0, y2: kickerH, xa: identW, xb: identW, edge: identW, side: 'end' },
+          { kind: 'v', id: 'kicker.line', label: 'Line height', token: 'kicker 14/20', y1: 0, y2: kickerH, xa: rowW, xb: rowW, edge: rowW, side: 'end' },
           { kind: 'h', id: 'kicker.gap', label: 'Gap to accessory', token: 's3', x1: kickerW, x2: accX, ya: kickerH, yb: kickerH, edge: kickerH, side: 'below' },
         ],
       },
@@ -219,7 +219,7 @@ const sheetHeader: Model = {
         context: [],
         frame: { x: -14, y: titleY - 14, w: titleW + 28, h: titleH + 28 },
         dims: [
-          { kind: 'v', id: 'title.line', label: 'Line height', token: 'sheetTitle 24/28', y1: titleY, y2: titleY + titleH, xa: identW, xb: identW, edge: identW, side: 'end' },
+          { kind: 'v', id: 'title.line', label: 'Line height', token: 'sheetTitle 24/28', y1: titleY, y2: titleY + titleH, xa: titleW, xb: titleW, edge: titleW, side: 'end' },
         ],
       },
       {
@@ -233,7 +233,7 @@ const sheetHeader: Model = {
         context: ['subtitle', 'status-badge'],
         frame: { x: -14, y: suppY - 14, w: suppW + 28, h: suppH + 28 },
         dims: [
-          { kind: 'v', id: 'supporting-row.height', label: 'Height', token: 'body 16/24', y1: suppY, y2: suppY + suppH, xa: identW, xb: identW, edge: identW, side: 'end' },
+          { kind: 'v', id: 'supporting-row.height', label: 'Height', token: 'body 16/24', y1: suppY, y2: suppY + suppH, xa: suppW, xb: suppW, edge: suppW, side: 'end' },
           { kind: 'h', id: 'supporting-row.gap', label: 'Gap between', token: 's2', x1: subW, x2: stX, ya: suppY + suppH, yb: suppY + suppH, edge: suppY + suppH, side: 'below' },
         ],
       },
@@ -248,7 +248,7 @@ const sheetHeader: Model = {
         context: ['supporting-row'],
         frame: { x: -14, y: suppY - 14, w: suppW + 28, h: suppH + 28 },
         dims: [
-          { kind: 'v', id: 'subtitle.line', label: 'Line height', token: 'body 16/24', y1: suppY, y2: suppY + suppH, xa: identW, xb: identW, edge: identW, side: 'end' },
+          { kind: 'v', id: 'subtitle.line', label: 'Line height', token: 'body 16/24', y1: suppY, y2: suppY + suppH, xa: suppW, xb: suppW, edge: suppW, side: 'end' },
           { kind: 'h', id: 'subtitle.gap', label: 'Gap to status', token: 's2', x1: subW, x2: stX, ya: suppY + suppH, yb: suppY + suppH, edge: suppY + suppH, side: 'below' },
         ],
       },
