@@ -17,11 +17,11 @@ const options = ['Afterlight', 'Draft'];
     <path d="M9 7 4 17M11 7 16 17M4 10Q10 16 16 10M10 1.8V3" />
   </svg>
   {options.map(name => <span data-theme-mark={name.toLowerCase()} aria-hidden="true">{name}</span>)}
-  <svg class="presentation-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+  <svg class="masthead-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
     <path d="m2.5 4.5 3.5 3.4 3.5-3.4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 </button>
-<div class="presentation-picker glass glass--panel" id="presentation-picker" role="group" aria-labelledby="presentation-title" popover="auto">
+<div class="masthead-picker glass glass--panel" id="presentation-picker" role="group" aria-labelledby="presentation-title" popover="auto">
   <p id="presentation-title">Presentation theme</p>
   {options.map(name => (
     <button type="button" data-presentation-choice={name.toLowerCase()} aria-pressed="false">

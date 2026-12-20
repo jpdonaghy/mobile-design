@@ -12,7 +12,9 @@
      script is starting. */
   --hair: 4px;
   --hair-n: 1;
-  --xv-red: var(--shown-alert);
+  --xv-red: var(--aura-if-theme-light, var(--aura-ramp-red-600)) var(--aura-if-theme-dark, var(--aura-ramp-red-300));
+  --xv-accent: var(--aura-brand-accent);
+  --xv-controls-h: 40px;
   /* The stage's ground, the plate's ground on it, and the ink the drawing's own marks are in.
      The ground is the components', in their theme, so the ink goes with that theme too
      (styles/chrome-tokens.css): the page's own ink would be lost on a light stage. */
@@ -20,14 +22,9 @@
   --xv-plate: var(--aura-surfaces-surface);
   --xv-ink: var(--shown-ink);
   --xv-ink-quiet: var(--shown-ink-quiet);
-  /* A name that is raised off the ground: a lighter face and the shadow under it. */
-  --xv-raised: var(--aura-if-theme-light, var(--aura-surfaces-surface))
-    var(--aura-if-theme-dark, color-mix(in oklab, var(--xv-ink) 16%, var(--aura-surfaces-surface)));
-  --xv-raised-shadow: var(--aura-if-theme-light, var(--aura-shadow-nav-resting))
-    var(--aura-if-theme-dark, 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4));
   /* What the drawing keeps clear of: the header above, the controls below, the window's sides. */
   --xv-top: calc(var(--chrome-masthead-h) + 2 * var(--chrome-masthead-inset));
-  --xv-bottom: calc(var(--chrome-control-h) + 2 * var(--chrome-space-5));
+  --xv-bottom: calc(var(--xv-controls-h) + 2 * var(--chrome-space-5));
   --xv-side: var(--chrome-space-5);
 
   position: relative;
@@ -46,7 +43,7 @@
    page's column, and its controls keep above the dock. */
 .xv--section {
   --xv-dock: calc(var(--dock-inset, 16px) + var(--dock-h, 56px) + var(--chrome-space-3));
-  --xv-bottom: calc(var(--xv-dock) + var(--chrome-control-h) + var(--chrome-space-5));
+  --xv-bottom: calc(var(--xv-dock) + var(--xv-controls-h) + var(--chrome-space-4));
   padding-block-start: 96px;
 }
 
@@ -107,27 +104,11 @@
   scroll-snap-align: start;
 }
 
-/* Which component is on the bench. */
-.xv__models {
-  display: flex;
-  gap: var(--chrome-space-2);
-}
-
-.xv__models .xv__state {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.xv__models .xv__state[aria-current='page'] {
-  box-shadow: inset 0 0 0 1.5px var(--glass-ink);
-}
-
 /* ------------------------------------------------------------------ bench */
 
 .xv__bench {
   --xv-latent: color-mix(in oklab, var(--xv-ink) 58%, transparent);
-  --xv-guide: color-mix(in oklab, var(--xv-ink) 36%, transparent);
+  --xv-guide: color-mix(in srgb, var(--xv-ink) 26%, transparent);
   position: relative;
   overflow: clip;
   block-size: 100svh;
@@ -140,7 +121,7 @@
 }
 
 .xv__bench:focus-visible {
-  outline: var(--chrome-focus-w) solid var(--xv-ink);
+  outline: var(--chrome-focus-w) solid var(--xv-accent);
   outline-offset: calc(-1 * var(--chrome-focus-w));
 }
 
@@ -184,17 +165,18 @@
 /* A name's line is quiet until its piece is the one in hand. While a piece is out, the other
    lines step back further still. */
 .xv__lines .xv__leader {
-  stroke: color-mix(in oklab, var(--xv-ink) 42%, transparent);
+  stroke: color-mix(in srgb, var(--xv-ink) 50%, transparent);
   transition: stroke var(--chrome-dur-fast) var(--chrome-ease-out);
 }
 
 .xv.has-chosen .xv__lines .xv__leader {
-  stroke: color-mix(in oklab, var(--xv-ink) 24%, transparent);
+  stroke: color-mix(in srgb, var(--xv-ink) 32%, transparent);
 }
 
 .xv .xv__lines .xv__leader.is-hot,
 .xv .xv__lines .xv__leader.is-chosen {
-  stroke: var(--xv-ink);
+  stroke: var(--xv-accent);
+  stroke-width: 1.5px;
 }
 
 .xv__lines circle {
@@ -208,7 +190,8 @@
 
 .xv .xv__lines circle.is-hot,
 .xv .xv__lines circle.is-chosen {
-  fill: var(--xv-ink);
+  fill: var(--xv-accent);
+  r: 3px;
 }
 
 
@@ -219,6 +202,10 @@
   perspective-origin: 50% 50%;
   pointer-events: none;
 }
+
+/* Synthetic edges and unpainted hit areas belong to the exploded drawing. */
+[data-xv-space] { --xv-k: var(--xv-detail, 1); }
+[data-xv-space] [data-paint='none'] { opacity: var(--xv-detail, 1); }
 
 .xv__plane {
   position: absolute;
@@ -234,16 +221,16 @@
     margin 220ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.xv.has-chosen .xv__space:not(.xv__space--flight) .xv__plane:not(.is-chosen) {
-  opacity: 0.5;
+.xv.has-chosen .xv__space:not(.xv__space--flight) .xv__plane:not(.is-chosen, :has(.is-hot)) {
+  opacity: 0.62;
 }
 
 .xv__shade {
   position: absolute;
   inset: 0;
   border-radius: calc(var(--xv-r) * var(--u));
-  background: black;
-  filter: blur(calc(7 * var(--u)));
+  background: var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-700)) var(--aura-if-theme-dark, black);
+  filter: blur(calc(9 * var(--u)));
 }
 
 /* ----------------------------------------------------------- the button */
@@ -251,8 +238,8 @@
 /* Each piece is drawn at --u px to the system's px, so it is sharp at any size it is shown.
    The script sets its place, its shape and what it paints (data-paint). A piece the colour of the
    ground would be lost on it, so such a piece (data-key) has one fine line of ink round it, as a
-   drawing has: --hair is that line, about a pixel on the screen at any size. --xv-k takes the
-   line away as a piece lands on the plate, where it is on its own ground. */
+   drawing has: --hair is that line, about a pixel on the screen at any size. --xv-k softens it
+   on the plate and removes it when the component is assembled. */
 .xv__piece {
   --xv-key: color-mix(in oklab, var(--xv-ink) calc(var(--xv-k, 1) * 100%), transparent);
   --xv-glow: color-mix(in oklab, var(--xv-ink) calc(var(--xv-k, 1) * 26%), transparent);
@@ -345,7 +332,7 @@
   outline-color: var(--xv-ink);
 }
 
-/* Under the pointer: it steps out (the script lifts it) and its line doubles. */
+/* The script lifts a piece under the pointer. The glow follows its silhouette. */
 .xv__piece.is-hot {
   filter: drop-shadow(0 0 calc(var(--hair) * 4) var(--xv-glow));
 }
@@ -357,10 +344,10 @@
 /* Where a piece came from, while it is out on the plate: its place, drawn in ink. The rest of the
    stack steps back, so this is the one strong shape in it. */
 .xv__piece.is-out {
-  outline: calc(var(--hair) * 1.7) solid var(--xv-ink) !important;
+  outline: calc(var(--hair) * 1.7) solid var(--xv-accent) !important;
   outline-offset: calc(var(--hair) * -0.85);
   border-color: transparent !important;
-  background: color-mix(in oklab, var(--xv-ink) 10%, transparent) !important;
+  background: color-mix(in srgb, var(--xv-accent) 12%, transparent) !important;
   box-shadow: none !important;
   color: transparent !important;
   -webkit-text-stroke-color: transparent !important;
@@ -379,9 +366,9 @@
 
 .xv__piece[data-each='1'].is-out > .xv__bit {
   visibility: visible;
-  outline: calc(var(--hair) * 1.4) solid var(--xv-ink);
+  outline: calc(var(--hair) * 1.4) solid var(--xv-accent);
   outline-offset: calc(var(--hair) * -0.7);
-  background: color-mix(in oklab, var(--xv-ink) 10%, transparent) !important;
+  background: color-mix(in srgb, var(--xv-accent) 12%, transparent) !important;
   box-shadow: none;
   color: transparent !important;
   -webkit-text-stroke-color: transparent;
@@ -432,12 +419,12 @@
 
 .xv__tag {
   display: block;
-  min-block-size: var(--chrome-space-7);
-  padding: 0 var(--chrome-space-4);
+  min-block-size: var(--xv-tag-h, var(--chrome-space-7));
+  padding: 0 var(--chrome-space-3);
   border: 0;
   border-radius: var(--chrome-radius-pill);
   /* Solid, so a line that passes a name passes behind it. */
-  background: color-mix(in oklab, var(--xv-ink) 8%, var(--xv-well));
+  background: color-mix(in srgb, var(--xv-ink) 6%, var(--xv-well));
   color: var(--xv-ink);
   font: inherit;
   font-size: var(--chrome-text-sm);
@@ -445,38 +432,32 @@
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow:
-    0 0 0 1px transparent,
-    0 0 0 transparent,
-    0 0 0 transparent;
   transition:
-    background-color var(--chrome-dur-base) var(--chrome-ease-out),
-    box-shadow var(--chrome-dur-medium) var(--chrome-ease-out),
-    translate var(--chrome-dur-medium) var(--chrome-ease-out);
+    color var(--aura-dur-fast) var(--aura-ease-out),
+    background-color var(--aura-dur-base) var(--aura-ease-out),
+    box-shadow var(--aura-dur-base) var(--aura-ease-out);
 }
 
 .xv__tag.is-hot {
-  background: color-mix(in oklab, var(--xv-ink) 16%, var(--xv-well));
+  color: var(--xv-accent);
+  background: color-mix(in srgb, var(--xv-accent) 9%, var(--xv-well));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xv-accent) 40%, transparent);
 }
 
-/* The name of the piece in hand rises a little off the ground. */
 .xv__tag[aria-pressed='true'] {
-  background: var(--xv-raised);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--xv-ink) 10%, transparent),
-    var(--xv-raised-shadow);
-  translate: 0 -1px;
+  color: var(--xv-accent);
+  background: var(--xv-plate);
+  box-shadow: inset 0 0 0 1.5px var(--xv-accent), 0 3px 10px color-mix(in srgb, var(--xv-accent) 12%, transparent);
 }
 
 .xv__tag:focus-visible {
-  outline: var(--chrome-focus-w) solid var(--xv-ink);
+  outline: var(--chrome-focus-w) solid var(--xv-accent);
   outline-offset: var(--chrome-focus-gap);
 }
 
 /* ------------------------------------------------------------------ plate */
 
-/* The still stage: a sheet laid on the ground at one side, with its words under it. It fades and
-   never shifts: the piece flying in is the move, and its landing place is measured. */
+/* The piece and plate travel together. Once landed, the drawing stays still. */
 .xv__plate {
   position: absolute;
   inset-block: var(--xv-top) var(--xv-bottom);
@@ -497,7 +478,7 @@
 
 .xv__well {
   position: relative;
-  min-block-size: 240px;
+  min-block-size: 0;
   overflow: hidden;
   border-radius: calc(var(--chrome-card-well-r) - var(--chrome-card-gap));
   background: var(--xv-plate);
@@ -515,7 +496,7 @@
 
 .xv__grid path {
   fill: none;
-  stroke: color-mix(in oklab, var(--aura-ink-primary) 7%, transparent);
+  stroke: color-mix(in srgb, var(--xv-ink) 5%, transparent);
   stroke-width: 1;
 }
 
@@ -559,11 +540,18 @@
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--xv-ink) 34%, transparent);
 }
 
+.xv__grid .xv__major {
+  stroke: color-mix(in srgb, var(--xv-ink) 8%, transparent);
+}
+
 .xv__scale {
   position: absolute;
   inset-block-end: var(--chrome-space-3);
   inset-inline-end: var(--chrome-space-4);
-  color: color-mix(in oklab, var(--aura-ink-primary) 55%, transparent);
+  padding: 2px 6px;
+  border-radius: var(--chrome-radius-sm);
+  background: var(--xv-plate);
+  color: var(--xv-ink-quiet);
   font-family: var(--chrome-font-mono);
   font-size: var(--chrome-text-xs);
   font-variant-numeric: tabular-nums;
@@ -572,7 +560,11 @@
   transition: opacity var(--chrome-dur-fast) var(--chrome-ease-out);
 }
 
-.xv.is-landed .xv__scale {
+.xv.is-landed .xv__grid .xv__major {
+  stroke: color-mix(in srgb, var(--xv-ink) 8%, transparent);
+}
+
+.xv__scale {
   opacity: 1;
 }
 
@@ -607,7 +599,7 @@
   stroke-linejoin: round;
   paint-order: stroke;
   font-family: var(--chrome-font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   opacity: 0;
@@ -622,7 +614,7 @@
 
 .xv__red .xv__dim {
   transition: opacity var(--chrome-dur-fast) var(--chrome-ease-out);
-  pointer-events: stroke;
+  pointer-events: visiblePainted;
   cursor: pointer;
 }
 
@@ -646,7 +638,7 @@
 }
 
 .xv__red.has-hot .xv__dim:not(.is-hot) {
-  opacity: 0.28;
+  opacity: 0.48;
 }
 
 .xv__red .xv__dim.is-hot path:not(.xv__hit) {
@@ -655,9 +647,43 @@
 
 .xv__read {
   display: grid;
-  gap: var(--chrome-space-3);
-  padding: var(--chrome-card-inset) calc(var(--chrome-card-inset) - var(--chrome-card-gap)) calc(var(--chrome-card-inset) - var(--chrome-card-gap));
+  gap: var(--chrome-space-2);
+  padding: var(--chrome-space-3) var(--chrome-space-2) 0;
 }
+
+.xv__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.xv__heading button, .xv__pull button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--aura-dur-fast) var(--aura-ease-out);
+}
+.xv__heading button {
+  color: var(--xv-ink);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.xv__heading svg, .xv__pull svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.55;
+}
+.xv__pull button:hover, .xv__heading button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.xv__pull button:active, .xv__heading button:active { background: color-mix(in srgb, currentColor 16%, transparent); }
 
 .xv__name {
   margin: 0;
@@ -670,8 +696,8 @@
 
 .xv__rows {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 2px var(--chrome-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
+  gap: var(--chrome-space-1) var(--chrome-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -679,12 +705,13 @@
 
 .xv__row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: var(--chrome-space-2);
+  gap: 3px var(--chrome-space-2);
   inline-size: 100%;
-  padding: var(--chrome-space-1) var(--chrome-space-2);
-  margin-inline: calc(-1 * var(--chrome-space-2));
+  min-block-size: 32px;
+  padding: 6px var(--chrome-space-2);
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: var(--chrome-radius-sm);
   background: none;
@@ -698,8 +725,15 @@
 .xv__row.is-hot,
 .xv__row:hover,
 .xv__row:focus-visible {
-  background: color-mix(in oklab, var(--xv-ink) 8%, transparent);
-  outline: none;
+  background: color-mix(in srgb, var(--xv-red) 7%, transparent);
+}
+.xv__row[aria-pressed=true] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xv-red) 48%, transparent);
+}
+.xv__row:is(.is-hot, [aria-pressed=true]) b { color: var(--xv-red); }
+.xv__row:focus-visible, .xv__heading button:focus-visible {
+  outline: 2px solid var(--xv-accent);
+  outline-offset: 2px;
 }
 
 .xv__row b {
@@ -734,38 +768,97 @@
   pointer-events: auto;
 }
 
-.xv__pull {
-  display: flex;
+/* One surface per control. The sliding selection uses the very same adaptive
+   ink as its track, including on light glass and opaque fallback sheets. */
+.xv__states, .xv__pull {
+  display: inline-flex;
   align-items: center;
-  min-block-size: var(--chrome-control-h);
-  padding: 0 var(--chrome-space-4);
+  padding: 4px;
+  gap: 2px;
+  box-sizing: border-box;
+  min-block-size: 40px;
+  max-inline-size: 100%;
+}
+.xv__states {
+  --segment-ink: var(--glass-ink);
+  --segment-fill: color-mix(in srgb, var(--glass-ink) 13%, transparent);
+  --segment-shadow: inset 0 1px 0 #ffffff38, 0 1px 3px #03071d1f;
+}
+.xv__state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 32px;
+  padding: 0 clamp(9px, 1vw, 16px);
+  color: var(--glass-ink-quiet);
+  background: transparent;
+  border: 0;
+  border-radius: var(--chrome-radius-pill);
+  text-decoration: none;
+  white-space: nowrap;
+  font: 550 var(--chrome-text-sm)/1.15 var(--chrome-font);
+  cursor: pointer;
+}
+.xv__state:not([aria-current], [aria-pressed=true]):hover {
+  color: var(--glass-ink);
+  background: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+}
+.xv__controls :is(button, a, input):focus-visible {
+  outline: 2px solid var(--glass-ink);
+  outline-offset: -2px;
 }
 
+.xv__pull { gap: 6px; }
 .xv__pull input {
-  inline-size: 180px;
+  --xv-track: color-mix(in srgb, currentColor 19%, transparent);
+  --xv-progress: linear-gradient(currentColor, currentColor) left center / var(--xv-position, 100%) 100% no-repeat;
+  --xv-knob-shadow: 0 0 0 2px var(--glass-ink), 0 1px 5px #080d2133;
+  appearance: none;
+  background: transparent;
+  color: var(--glass-ink);
+  inline-size: clamp(106px, 11vw, 168px);
+  block-size: 32px;
   margin: 0;
-  accent-color: var(--glass-ink);
+  border-radius: 10px;
   cursor: ew-resize;
 }
-
-.xv__states {
-  --segment-layer: 1;
-  --segment-fill: transparent;
-  --segment-shadow: inset 0 0 0 1.5px var(--glass-ink);
-  padding: 0;
-  display: flex;
-  gap: var(--chrome-space-2);
+.xv__pull input:dir(rtl) { --xv-progress: linear-gradient(currentColor, currentColor) right center / var(--xv-position, 100%) 100% no-repeat; }
+.xv__pull input::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--xv-progress), var(--xv-track);
 }
-
-.xv__state {
-  min-block-size: var(--chrome-control-h);
-  padding: 0 var(--chrome-space-4);
-  border: 0;
-  color: var(--glass-ink);
-  font: inherit;
-  font-size: var(--chrome-text-sm);
-  font-weight: 500;
-  cursor: pointer;
+.xv__pull input::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--xv-progress), var(--xv-track);
+}
+.xv__pull input::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--glass-ink);
+  box-shadow: var(--xv-knob-shadow);
+}
+.xv__pull input::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: none;
+  border-radius: 50%;
+  background: var(--glass-ink);
+  box-shadow: var(--xv-knob-shadow);
+}
+.xv__pull input:is(:hover, :active) {
+  --xv-knob-shadow: 0 0 0 2px var(--glass-ink), 0 0 0 6px color-mix(in srgb, currentColor 12%, transparent);
+}
+@media (forced-colors: active) {
+  .xv__pull input { appearance: auto; }
+  .xv__tag[aria-pressed=true], .xv__row[aria-pressed=true] { outline: 2px solid Highlight; }
+}
+@media (max-width: 52em) {
+  .xv__states { overflow-x: auto; scrollbar-width: none; }
 }
 
 @media (max-width: 860px) {
@@ -779,23 +872,13 @@
     min-block-size: 960px;
   }
 
-  .xv {
-    --xv-bottom: calc(3 * var(--chrome-control-h) + 3 * var(--chrome-space-5));
-  }
+  .xv { --xv-bottom: calc(var(--xv-dock, 0px) + var(--xv-controls-h) + var(--chrome-space-4)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xv__plane,
-  .xv__piece,
-  .xv__tag,
-  .xv__grid,
-  .xv__backing,
-  .xv__red .xv__draw,
-  .xv__red text,
-  .xv__red .xv__dim {
-    transition: none;
-  }
+  .xv *, .xv .xv__controls { transition: none !important; }
 }
+:root[data-motion=reduced] .xv * { transition: none !important; }
 
 /* Preserve the stage's exact scroll extent and selection while releasing
    its drawing layers outside the viewport. */

@@ -111,18 +111,32 @@ for (const button of buttons) {
     show();
   });
 }
-picker.addEventListener('keydown', (event) => {
-  if (!['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(event.key)) return;
-  event.preventDefault();
-  buttons.find((b) => b !== document.activeElement)?.focus();
-});
+// Both native popovers live in the persistent masthead. Leave Tab, Escape,
+// outside clicks and returning focus to the browser.
+const menus = document.querySelectorAll<HTMLElement>('.gc-masthead .masthead-picker');
+for (const menu of menus) {
+  const choices = [...menu.querySelectorAll<HTMLElement>('button, a')];
+  menu.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = choices.findIndex(item => item === document.activeElement);
+    const next = {
+      ArrowUp: index - 1, ArrowLeft: index - 1,
+      ArrowDown: index + 1, ArrowRight: index + 1,
+      Home: 0, End: choices.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    choices.at(next % choices.length)?.focus();
+  });
+}
 document.addEventListener('astro:before-swap', (event) => {
   const { newDocument, to } = event as Event & { newDocument: Document; to: URL };
   chooseBackdrop(newDocument, to);
   const request = to.searchParams.get('presentation');
   newDocument.documentElement.dataset.presentation =
     request === 'draft' || request === 'afterlight' ? request : root.dataset.presentation;
-  if (picker.matches(':popover-open')) picker.hidePopover();
+  for (const menu of menus) if (menu.matches(':popover-open')) menu.hidePopover();
   prints?.disconnect();
   removeDraft?.();
   removeDraft = undefined;

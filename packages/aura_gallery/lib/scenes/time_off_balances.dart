@@ -27,12 +27,24 @@ final Scene scene = Scene(
   builder: (BuildContext context) => const _Chosen(),
 );
 
+/// A host comparing the two feature screens can link Start to the request
+/// scene. Plain gallery specimens keep only the history range interactive.
+Scene linkedBalances(VoidCallback onRequest) => Scene(
+  id: scene.id,
+  name: scene.name,
+  slots: scene.slots,
+  live: [...scene.live, 'request'],
+  builder: (_) => _Chosen(onRequest: onRequest),
+);
+
 /// The span of the request history a page starts on, in months either side of today.
 const (double, double) timeOffSpan = (-3, 6);
 
 /// The page with its span held, so the scene's live place has something to change.
 class _Chosen extends StatefulWidget {
-  const _Chosen();
+  const _Chosen({this.onRequest});
+
+  final VoidCallback? onRequest;
 
   @override
   State<_Chosen> createState() => _ChosenState();
@@ -44,6 +56,9 @@ class _ChosenState extends State<_Chosen> {
   @override
   Widget build(BuildContext context) => TimeOffBalancesPage(
     span: _span,
+    request: widget.onRequest == null
+        ? null
+        : SceneSlot(id: 'request', child: TimeOffStart(onPressed: widget.onRequest)),
     onSpan: ((double, double) span) => setState(() => _span = span),
   );
 }

@@ -70,9 +70,10 @@
     [data-prism]:not([data-glass='solid'])
       .glass:not([role='option']):is(
         .gc-wordmark,
+        .open-editor,
         .gc-search-trigger,
         .gc-toggle,
-        .presentation-picker,
+        .masthead-picker,
         .gc-field__bar,
         .gc-field__group,
         .gc-field__empty,
@@ -91,8 +92,7 @@
         .cp-rows,
         .foundation-statements,
         .foundation-table,
-        .xv__pull,
-        .xv__state,
+        .xv__states,
         .decide-pick,
         .color-rules__card,
         .demo-sheet,
@@ -149,7 +149,7 @@
         --prism-radius: 19px;
         --prism-opacity: 0.94;
       }
-      &:is(.reel-phone, .ft-phone, .cm-phone, .ls-phone, .lg-phone, .presentation-picker) {
+      &:is(.reel-phone, .ft-phone, .cm-phone, .ls-phone, .lg-phone, .masthead-picker) {
         --prism-power: 19%;
         --prism-return: 15%;
         --prism-lift: 14px;
@@ -224,6 +224,7 @@
       }
       &:is(
         .gc-wordmark,
+        .open-editor,
         .gc-toggle,
         .gc-search-trigger,
         .gc-field__group,
@@ -232,8 +233,7 @@
         .glass--capsule[role='group'],
         .reel-zoom-out,
         .decide-pick,
-        .xv__state,
-        .xv__pull
+        .xv__states
       ) {
         &:is(:hover, :focus-visible, :focus-within):not(:disabled) {
           --prism-opacity: 1;

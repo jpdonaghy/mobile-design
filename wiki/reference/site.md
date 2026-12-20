@@ -36,6 +36,16 @@ shows it when the file exists. The ids of its pieces are the ids the widget give
 model yet. Nothing checks that a model's pieces match the widget. `button` and `switch`
 have models that only the lab shows (`STUDY_ONLY` in `lib/exploded-models.ts`).
 
+Check a new model at `#parts` in both specimen themes. Use **Assemble** to see the
+front and **Explode** to inspect the stack. Select a part, then select a measurement
+to keep its redline highlighted. Press Escape to return to the part. The
+[shared view](../../site/lib/exploded.ts) fits the model's `frame` and dimension
+anchors together. Place measurements at the edges of the part they describe.
+For adjacent short dimensions, use `level: 1` to move the second line outward,
+as in [Date picker panel](../../site/lib/exploded-models/date-picker-panel.ts).
+Keep all states in the [shared segmented control](../../site/components/Exploded.astro)
+so the selection uses the same adaptive ink as its glass.
+
 **Scene pick.** A scene is a Dart file in `packages/aura_gallery/lib/scenes/`. After
 adding or changing one, run `node tools/scenes.mjs`. Then say where a component
 stands with `lib/scene-picks/<id>.json`. The shape is described at the top of
@@ -177,8 +187,7 @@ These go in the address. The first block is read by an inline script in
 | `?size=<n>` | dot size in the motion Lab | `lib/dots.ts` |
 | `?colours=<name>` | the dots' colours in the motion Lab | `lib/particles.ts` |
 | `?tune=` `?tunepanel=` | retune capsules or panels | `layouts/Demo.astro` |
-| `?config=1` | opens the sandbox controls | `lib/config.ts` |
-| `?fps=1` | shows the frame gauge | `lib/gauge.ts` |
+| `?fps=1` | loads the frame gauge for this page only | `lib/gauge.ts` |
 | `?logo=<letter or name>` | which logo fan | `lib/head-logo.ts` |
 | `?slow=on` | slow glass, lab glass only | `lib/lab-glass.ts` |
 | `?wash=0..1` | how far scenes wash back, lab scenes only | `lib/lab-scenes.ts` |

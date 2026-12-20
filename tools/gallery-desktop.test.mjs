@@ -47,29 +47,122 @@ async function session(t) {
   return {errors,page,root};
 }
 
-test('the home title never captures a second glass search bar', async t => {
+test('the home title opens navigation without restarting the page or flashing a second search bar', async t => {
   const {page,root,errors}=await session(t);
+  const title = page.locator('.gc-masthead .gc-wordmark');
+  const menu = page.locator('#gallery-menu');
   for (const suffix of ['', '?presentation=draft']) {
     await page.goto(root+'index.html'+suffix);
     const header = page.locator('.gc-masthead [data-search-trigger]');
     await page.waitForSelector('html[data-search-lead=in]');
     assert.equal(await header.evaluate(el=>getComputedStyle(el).viewTransitionName),'none');
-    // The hidden control used to generate a frosted capsule in the transition
-    // even though the control itself stayed at zero opacity the whole time.
     await page.evaluate(()=>{
-      document.addEventListener('astro:before-swap',({viewTransition})=>{
-        viewTransition.ready.then(()=>{
-          window.searchLayers = document.getAnimations()
-            .filter(a=>a.effect.pseudoElement?.includes('masthead-search')).length;
-        });
-      },{once:true});
+      window.navigations = 0;
+      document.addEventListener('astro:before-preparation',()=>window.navigations++);
     });
-    await page.locator('.gc-wordmark').click();
-    await page.waitForFunction(()=>window.searchLayers!==undefined);
-    assert.equal(await page.evaluate(()=>window.searchLayers),0);
+    await title.click();
+    await menu.locator('[aria-current=page]:focus').waitFor();
+    assert.ok(await menu.evaluate(el=>el.getAnimations().some(a=>a.transitionProperty==='transform')));
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await menu.locator(':focus').innerText(),'Tutorials');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await menu.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>window.navigations),0);
+    await title.click();
+    await page.keyboard.press('Escape');
+    await menu.waitFor({state:'hidden'});
+    assert.ok(await title.evaluate(el=>el===document.activeElement));
+    await title.click();
+    await page.locator('[data-presentation-trigger]').click();
+    await menu.waitFor({state:'hidden'});
+    await page.locator('#presentation-picker:popover-open').waitFor();
+    await page.keyboard.press('Escape');
     await page.locator('main [data-search-trigger]').click();
     await page.locator('dialog[open] [data-field-input]:focus').waitFor();
   }
+  assert.deepEqual(errors,[]);
+});
+
+test('developer controls stay removed and the frame gauge only runs when requested', async t => {
+  const {page,root,errors}=await session(t);
+  await page.addInitScript(()=>{
+    localStorage.setItem('demo-config','1');
+    localStorage.setItem('demo-fps','1');
+  });
+  const controls = page.locator('.demo-config, .demo-controls, [data-demo-config], .demo-fps');
+  await page.goto(root+'index.html?config=1');
+  await page.waitForSelector('html[data-search-lead=in]');
+  assert.equal(await controls.count(),0);
+  await page.goto(root+'index.html?fps=1');
+  await page.locator('.demo-fps:popover-open').getByText(/fps/).waitFor();
+  await page.locator('[popovertarget=gallery-menu]').click();
+  await page.locator('#gallery-menu a').last().click();
+  await page.locator('.tutorial-start:visible').waitFor();
+  assert.equal(await controls.count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('home opens Playground and the Schedule course without preloading lessons', async t => {
+  const {page,root,errors}=await session(t);
+  const requests=new Set();
+  page.on('request', req=>{ if (req.url().endsWith('.mp4')) requests.add(req.url()); });
+  const home=root+'index.html', editor=root+'playground/index.html', course=root+'playground/build-schedule/index.html';
+  const title=page.locator('[popovertarget=gallery-menu]');
+  const menu=page.locator('#gallery-menu');
+  const launch=menu.locator('a');
+  for (const [width,style] of [[390,'draft'],[1440,'afterlight']]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto(home+'?presentation='+style);
+    await page.waitForSelector('html[data-search-lead=in]');
+    await title.click();
+    await menu.locator('img:visible').first().waitFor();
+    assert.deepEqual(await launch.evaluateAll(links=>links.map(link=>link.href)),[home,editor,course]);
+    assert.deepEqual(await launch.allInnerTexts(),['Home','Playground','Tutorials']);
+    assert.equal(await menu.locator('img:visible').count(),3);
+    assert.equal(await menu.locator('img:visible').last().getAttribute('data-art-name'),style);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
+  }
+  await launch.last().click();
+  await page.waitForURL(course);
+  await page.locator('.tutorial-start:visible').waitFor();
+  assert.equal(await page.title(),'Tutorials');
+  assert.equal(await page.locator('#course-name').innerText(),'Build Schedule');
+  assert.equal(await page.locator('.open-editor').evaluate(a=>a.href),editor+'?example=schedule');
+  assert.equal(await page.locator('[data-lesson]').count(),15);
+  assert.equal(requests.size,0);
+  await page.locator('[data-view]').click();
+  assert.equal(await page.locator('.tutorial-table tbody tr').count(),4);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-lesson]').last().click();
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+  assert.equal(await page.locator('.tutorial-start, .tutorial-sample').filter({visible:true}).count(),0);
+  assert.equal(requests.size,1);
+  assert.ok([...requests][0].endsWith('/15-fold-and-verify.mp4'));
+  await page.locator('[data-steps] button').nth(5).click();
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>20);
+  await title.click();
+  assert.equal(await menu.locator('[aria-current=page]').innerText(),'Tutorials');
+  await launch.nth(1).click();
+  await page.waitForURL(editor);
+  await page.locator('[data-playground][data-aura-ready]').waitFor();
+  assert.deepEqual(await page.locator('.pg-tutorial').evaluate(a=>[a.href,a.target]),[course,'_blank']);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await title.click();
+  assert.deepEqual(await menu.evaluate(el=>el.getAnimations().map(a=>a.transitionProperty)),[]);
+  assert.equal(await menu.locator('[aria-current=page]').innerText(),'Playground');
+  assert.equal(await launch.last().getAttribute('target'),'_blank');
+  const welcome=page.waitForEvent('popup');
+  await launch.last().click();
+  const lessons=await welcome;
+  await lessons.waitForURL(course);
+  await lessons.close();
+  assert.equal(page.url(),editor);
+  await title.click();
+  await launch.first().click();
+  await page.waitForURL(home);
+  await page.waitForSelector('html[data-search-lead=in]');
+  assert.equal(await launch.last().getAttribute('target'),null);
   assert.deepEqual(errors,[]);
 });
 
@@ -657,6 +750,94 @@ test('section navigation animates only the endpoints and honours the latest inpu
   assert.equal(await page.evaluate(()=>history.length),initial);
   await link('avoid').click();
   await page.locator('.use-reel [data-kind=not][data-centre] [data-aura-ready]').waitFor();
+  assert.deepEqual(errors,[]);
+});
+
+test('exploded state labels contrast with their moving glass selection across themes', async t => {
+  const {page,root,errors} = await session(t);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const active = page.locator('[data-xv-state][aria-pressed=true]');
+  const luminance = rgb => {
+    const [r,g,b] = Array.from(rgb, x => x/255).map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
+    return .2126*r + .7152*g + .0722*b;
+  };
+  for (const mode of ['theme=light', 'theme=dark&presentation=draft', 'theme=light&glass=solid']) {
+    await page.goto(root+'components/segmented-control/index.html?'+mode+'#parts');
+    await page.locator('[data-xv-held] .xv__names:not([inert])').waitFor();
+    await active.press('ArrowRight');
+    assert.equal(await active.innerText(),'Second');
+    assert.equal(await page.locator('[data-xv-state]:focus').count(),1);
+    // Sample the actual backplate above the type. A CSS background alone
+    // misses the backdrop filter, the moving thumb and the drawing below.
+    const surface = await active.screenshot();
+    const pixel = await sharp(surface).extract({left:15,top:5,width:1,height:1}).removeAlpha().raw().toBuffer();
+    const ink = await active.evaluate(el => getComputedStyle(el).color.match(/\d+/g).map(Number));
+    const [hi,lo] = [luminance(pixel),luminance(ink)].sort((a,b)=>b-a);
+    assert.ok((hi+.05)/(lo+.05) >= 4.5,mode+' '+ink+' over '+pixel.toString('hex'));
+    assert.equal(await page.locator('.xv__states [data-segment-thumb]').count(),1);
+    if (mode === 'theme=light') {
+      // The new ink has to be present in the first frame of the new theme.
+      const inks = await page.evaluate(async () => {
+        const read = () => getComputedStyle(document.querySelector('[data-xv-state][aria-pressed=true]')).color;
+        const toggle = document.querySelector('.dock__theme');
+        const result = [read()];
+        for (let i=0; i<2; i++) {
+          toggle.click();
+          await new Promise(resolve=>requestAnimationFrame(resolve));
+          result.push(read());
+        }
+        return result;
+      });
+      assert.notEqual(inks[0],inks[1]);
+      assert.equal(inks[0],inks[2]);
+    }
+  }
+  assert.deepEqual(errors,[]);
+});
+
+test('exploded inspection tracks the chosen layer, pins dimensions and reassembles cleanly', async t => {
+  const {page,root,errors} = await session(t);
+  await page.setViewportSize({width:1280,height:720});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const landed = page.locator('[data-xv].is-landed');
+  const names = page.locator('[data-xv-names]:not([inert])');
+  const tag = page.locator('[data-xv-tag=indicator]');
+  await page.goto(root+'components/checkbox/index.html#parts');
+  await names.waitFor();
+  await tag.hover();
+  await tag.hover({position:{x:12,y:12}});
+  assert.equal(await page.locator('.xv__leader.is-hot').count(),1);
+  await tag.press('Space');
+  await landed.waitFor();
+  const border = page.locator('.xv__row[data-dim="indicator.border"]');
+  await border.press('Space');
+  await page.mouse.move(8,95);
+  assert.equal(await border.getAttribute('aria-pressed'),'true');
+  await page.locator('.xv__dim.is-hot[data-dim="indicator.border"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await tag.evaluate(el=>el===document.activeElement));
+  await page.locator('[data-xv-apart="0"]').click();
+  await page.locator('[data-xv-names][inert]').waitFor({state:'attached'});
+  assert.equal(await page.locator('[data-xv-pull]').getAttribute('aria-valuetext'),'Assembled');
+  assert.equal(await page.locator('.xv__space--flight .xv__plane').count(),0);
+  assert.equal(await page.locator('[data-xv-lines]').evaluate(el=>getComputedStyle(el).opacity),'0');
+  await page.locator('[data-xv-apart="1"]').click();
+  await names.waitFor();
+  for (const [id,piece] of [['checkbox','indicator'],['multi-select-sheet','surface'],['sheet-header','kicker'],['date-picker-panel','weekday-band']]) {
+    if (id !== 'checkbox') await page.goto(root+'components/'+id+'/index.html?presentation=draft#parts');
+    await names.waitFor();
+    await page.locator('[data-xv-tag="'+piece+'"]').click();
+    await landed.waitFor();
+    const rects = await page.locator('.xv__red text').evaluateAll(texts=>texts.map(el=>el.getBoundingClientRect().toJSON()));
+    const well = await page.locator('[data-xv-well]').boundingBox();
+    assert.ok(rects.length>=2);
+    for (const a of rects) {
+      assert.ok(a.left>=well.x && a.right<=well.x+well.width && a.top>=well.y && a.bottom<=well.y+well.height,id);
+      assert.ok(rects.every(b=>a===b || a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top),id);
+    }
+    await page.locator('[data-xv-close]').click();
+    await landed.waitFor({state:'detached'});
+  }
   assert.deepEqual(errors,[]);
 });
 

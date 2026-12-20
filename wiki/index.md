@@ -9,10 +9,13 @@
 | Add a component, change a variant or improve a usage example | [Components](guides/components.md) | Pages, navigation, variants, usage cards and relationships |
 | Edit guidance, change a token or make a new exhibit | [Foundations](guides/foundations.md) | Shared layout, full reference, search and section links |
 | Connect screens, add device layouts or work out a flow | [Features](guides/features.md) | Device frames, controls, fallback and scene inspection |
+| Rebuild an example or connect data and screens | [Playground](reference/gallery.md#playground-study) | Editable layers, [Schedule on Duo](reference/gallery.md#rebuild-schedule-on-duo) and [Clock actions](reference/gallery.md#rebuild-clock), [Pay forms and linked compositions](reference/gallery.md#rebuild-pay), [collections and record actions](reference/gallery.md#exercise-collections) |
 | Find missing examples, incomplete anatomy or browser issues | [Gallery quality](guides/quality.md) | Live catalog checks, Chrome evidence and performance comparisons |
 | Check a change, rename something or find a missing render | [Verification](guides/verification.md) | Impact reports, generated files, browser checks and release gates |
 
 Run `npm run wiki -- "scene pick"` from the repository root to search this wiki. For a change that spans several areas, start with [what drives the gallery](sources.md).
+
+**Pinned for planning** · [Playground projects and portability](reference/gallery.md#persistence-and-sharing) belong to Aura’s broader persistence and sharing strategy.
 
 ## Design and implementation
 

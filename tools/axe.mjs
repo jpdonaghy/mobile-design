@@ -29,8 +29,7 @@ for (const path of pages) {
       await page.waitForTimeout(300);
     }
     await page.addScriptTag({ content: source });
-    // The demo's own furniture (the strip, the sample backdrops) is not the kit.
-    const result = await page.evaluate(() => window.axe.run({ exclude: [[".demo-config"]] }, { resultTypes: ['violations'] }));
+    const result = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
     const lines = result.violations.map((v) => `  ${v.id} (${v.impact}, ${v.nodes.length}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
     failed += lines.length;
     console.log(`${path} · ${state}: ${lines.length ? '\n' + lines.join('\n') : 'no violations'}`);

@@ -45,3 +45,95 @@ Added the [gallery motion guide](chrome/overview.md#gallery-choreography) for sh
 ## [2026-12-19] ingest | Component section navigation
 
 Documented [short scrolls and longer jumps](decisions/component-page.md#section-navigation), including how the [navigation code](../site/lib/preview/section-travel.js) and [view pool](../site/lib/aura-views.ts) keep skipped previews idle. Added [Chrome checks](../tools/gallery-desktop.test.mjs) for rapid navigation, manual interruption and reduced motion.
+
+## [2026-12-19] ingest | Playground composition study
+
+Documented how to [edit the Time off example](reference/gallery.md#playground-study), reuse nested layouts and compare the reconstructed request with the [registered screens](../features/time-off/feature.json).
+
+## [2026-12-19] ingest | Opening a request in Playground
+
+Added the [Start and editing controls](reference/gallery.md#playground-study) and a [Chrome regression check](../tools/playground.test.mjs) for opening and closing the form.
+
+## [2026-12-19] ingest | Playground data and component states
+
+Documented [building with records](reference/gallery.md#build-with-your-own-records), including typed tables, shared bindings, timeline entries, temporary request writes and state inspection. The [Chrome test](../tools/playground.test.mjs) now recreates the input data as well as the layers.
+
+## [2026-12-19] ingest | Schedule and Timecard in Playground
+
+Added [screen assembly and data binding steps](reference/gallery.md#rebuild-schedule-or-timecard) for both features. The [Chrome checks](../tools/playground.test.mjs) rebuild each example from an empty screen and compare all seven phone scenes, including period changes, punch correction and approval.
+
+## [2026-12-19] ingest | Playground on iPhone Duo
+
+Documented [building the Schedule split screen](reference/gallery.md#rebuild-schedule-on-duo), sharing records with iPhone and checking cover navigation. Added [Chrome checks](../tools/playground.test.mjs) for the three weeks, both poses, reversible folds and [select spacing](../site/styles/gallery-select.css).
+
+## [2026-12-19] ingest | Clock in Playground
+
+Documented [building a shift and Today](reference/gallery.md#rebuild-clock) from editable states, actions, display layers and shared fields. The [Chrome checks](../tools/playground.test.mjs) cover the full shift, shortcuts, scrolling, live seconds and changing the transition graph.
+
+## [2026-12-19] ingest | Pay forms and responsive Playground previews
+
+Added [Pay](reference/gallery.md#rebuild-pay) as a fictional study. Documented editable questions, conditional steps, validation, linked compositions, local answer lifetimes and changing device sizes during a preview. The [Chrome checks](../tools/playground.test.mjs) cover rebuilding both forms from an empty document.
+
+## [2026-12-19] ingest | Playground collections and record actions
+
+Documented [five disposable exercises](reference/gallery.md#exercise-collections), how to build them from blank and how to check local changes, linked screens, simulated failures and undo. The [documents](../site/lib/playground/exercises.ts) remain separate from the feature registry.
+
+## [2026-12-20] ingest | Playground controls and adversarial checks
+
+Updated the [Playground guide](reference/gallery.md#playground-study) for control sizing, density, navigation links, conditional actions and protected table edits. Added a [stress test](reference/gallery.md#stress-test-a-playground-design) for duplicate names, long labels, interrupted actions, large lists and authoring without a recipe.
+
+## [2026-12-20] ingest | Playground design checks
+
+Documented [design checks and connection review](reference/gallery.md#check-a-playground-design), navigation to affected controls and cells, optional single-match relationships and undoing a table change in one step.
+
+## [2026-12-20] ingest | Reusable Playground compositions
+
+Added a [composition walkthrough](reference/gallery.md#reuse-a-composition) covering linked originals, independent copies, row and form bindings, optional matches and undo. Updated the [Pay rebuild](reference/gallery.md#rebuild-pay) to configure all three review rows together.
+
+## [2026-12-20] ingest | Playground workspace
+
+Updated the [Playground guide](reference/gallery.md#playground-study) for the shared device controls, keyboard search in Add, Inspector sections and wide tables. Documented how the workspace groups new catalog entries.
+
+## [2026-12-20] ingest | Playground connection review
+
+Documented [locked inputs and restoring defaults](reference/gallery.md#reuse-a-composition) and how to [review pending connections](reference/gallery.md#check-a-playground-design) by screen and layer.
+
+## [2026-12-20] ingest | Playground authoring
+
+Added [canvas editing](reference/gallery.md#edit-on-the-canvas), [feature flows](reference/gallery.md#map-a-feature), [screen states](reference/gallery.md#try-screen-states) and contextual guidance. Pinned [projects and portability](reference/gallery.md#persistence-and-sharing) for the broader persistence and sharing strategy.
+
+## [2026-12-20] ingest | Playground drag feedback and Duo folding
+
+Updated [canvas editing](reference/gallery.md#edit-on-the-canvas) with the source outline, drop positions and cross-panel moves. Documented how the [shared turn animation](../site/lib/preview/device-motion.js) captures the resized Flutter view for the incoming face.
+
+## [2026-12-20] ingest | Feature Flow interactions
+
+Expanded [the map guide](reference/gallery.md#map-a-feature) with tracing, dragging connections, panning, cancellation and staged edits.
+
+## [2026-12-20] ingest | Playground drag regression checks
+
+Added [stress checks](reference/gallery.md#stress-test-a-playground-design) for isolated groups and scrolling during a connection drag. The [browser tests](../tools/playground.test.mjs) also exercise lost pointer capture and keyboard activation during a drag.
+
+## [2026-12-20] ingest | State studio comparison
+
+Updated [Try screen states](reference/gallery.md#try-screen-states) with temporary comparison, long labels in bound and linked content, and empty-state previews that preserve the selected day on Duo.
+
+## [2026-12-20] ingest | Inspector binding previews
+
+Documented [how to check a suggested binding](reference/gallery.md#edit-on-the-canvas) using a field sample or destination details before applying it.
+
+## [2026-12-20] ingest | Playground state and binding review
+
+Updated [Try screen states](reference/gallery.md#try-screen-states) with visible controls, comparison scroll recovery and incompatible scenarios. Added [Inspector guidance](reference/gallery.md#edit-on-the-canvas) on choosing numeric or plain text bindings.
+
+## [2026-12-20] ingest | Playground and Schedule tutorial
+
+Documented both [Gallery entry points](reference/gallery.md#playground-study), the two-tab walkthrough and how to update a lesson without breaking its link.
+
+## [2026-12-20] decision | Gallery navigation
+
+The [title menu](chrome/contract.md) opens Home, Playground and Tutorials. [Build Schedule](reference/gallery.md#playground-study) is the first course. Lessons open separately from Playground to preserve the current design. Removed the sandbox controls and kept the [frame gauge](chrome/overview.md) available by URL.
+
+## [2026-12-20] ingest | Exploded views
+
+Updated the [exploded model guide](reference/site.md#a-component-page) and [desktop checks](guides/verification.md#desktop-checks) for adaptive state labels, assembly controls, pinned measurements and fitting dimensions on short screens.

@@ -169,9 +169,9 @@
 .devices .sc-past svg { display:block; width:16px; height:16px; color:var(--panel); stroke-width:2.4; }
 .sc-timeline span { font-weight:450; color:var(--sub); }
 .sc-timeline li > span { margin-left:auto; font-size:15px; }
-.sc-timeline [data-step=Now] i { border-color:var(--accent); }
-.sc-timeline [data-step=Now] i::before { background:var(--accent); width:10px; height:10px; }
-.sc-timeline [data-step=Now] :is(span,strong) { color:var(--accent); }
+.sc-timeline :is([data-step=Now],[data-current]) i { border-color:var(--accent); }
+.sc-timeline :is([data-step=Now],[data-current]) i::before { background:var(--accent); width:10px; height:10px; }
+.sc-timeline :is([data-step=Now],[data-current]) :is(span,strong) { color:var(--accent); }
 .sc-labor { padding-block:17px 9px; }
 .sc-labor > strong { display:block; margin-bottom:8px; font-size:17px; }
 .sc-labor div { color:var(--sub); gap:8px; font-size:15px; height:40px; }

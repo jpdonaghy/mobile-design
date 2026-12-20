@@ -129,7 +129,7 @@ export function mountDraft(paper: HTMLElement) {
 
   function show() {
     stop();
-    simple = reduced.matches || root.dataset.motion === 'reduced';
+    simple = reduced.matches || root.dataset.motion === 'reduced' || !!main.querySelector('[data-still-backdrop]');
     const cycle = home && !override && !simple && !fixed && !root.hasAttribute('data-demo-time');
     const onlyWord = name === 'signature' || (hero && fixed);
     scrolling = !!hero && !onlyWord;

@@ -1,0 +1,68 @@
+---
+import { asset, href } from '../lib/paths.ts';
+
+interface Props { title: string }
+const destinations = [
+  { label: 'Home', route: '', print: 'logo' },
+  { label: 'Playground', route: 'playground', print: 'playground' },
+  { label: 'Tutorials', route: 'playground/build-schedule', print: 'build-schedule' },
+];
+---
+
+<button class="gc-wordmark glass glass--capsule" type="button" popovertarget="gallery-menu"
+  aria-controls="gallery-menu" data-hint="Gallery navigation">
+  <span class="gc-wordmark__mark"><slot /></span>
+  <span class="gc-wordmark__title">{Astro.props.title}</span>
+  <span class="head-section" data-head-section hidden></span>
+  <span class="demo-unseen">Gallery navigation</span>
+  <svg class="masthead-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="m2.5 4.5 3.5 3.4 3.5-3.4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</button>
+<nav class="masthead-picker glass glass--panel" id="gallery-menu" aria-labelledby="gallery-menu-title" popover="auto">
+  <p id="gallery-menu-title">Gallery</p>
+  {destinations.map(({ label, route, print }) => (
+    <a href={href(route)} data-destination={route} rel="noopener">
+      {['afterlight', 'draft'].map(style => (
+        <img data-art-name={style} src={asset('art/' + style + '-gallery-' + print + '.webp')}
+          alt="" width="76" height="48" loading="lazy" />
+      ))}
+      {label}
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="m2.5 8 3.6 3.6 7.5-7.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  ))}
+</nav>
+
+<script>
+  const menu = document.getElementById('gallery-menu')!;
+  const links = [...menu.querySelectorAll<HTMLAnchorElement>('a')];
+  const tutorials = menu.querySelector<HTMLAnchorElement>('[data-destination="playground/build-schedule"]')!;
+
+  // The masthead persists across page changes. Keep the current destination in
+  // sync, and protect the in-memory design when opening lessons from Playground.
+  document.addEventListener('astro:page-load', () => {
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    const current = links.find(link => link.pathname === path);
+    for (const link of links) {
+      link.autofocus = link === (current ?? links[0]);
+      if (link === current) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    if (current?.dataset.destination === 'playground') {
+      tutorials.target = '_blank';
+      tutorials.setAttribute('aria-label', 'Tutorials (opens in a new tab)');
+    } else {
+      tutorials.removeAttribute('target');
+      tutorials.removeAttribute('aria-label');
+    }
+  });
+  menu.addEventListener('click', event => {
+    const link = event.target instanceof Element && event.target.closest('a');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // Selecting the current page must not reset a design or restart a lesson.
+    if (link.hasAttribute('aria-current')) event.preventDefault();
+    menu.hidePopover();
+  });
+</script>

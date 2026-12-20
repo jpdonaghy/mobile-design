@@ -9,10 +9,12 @@ import 'package:aura/aura.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import '../scenes/time_off_balances.dart' as balances;
 import 'component_bounds.dart';
 import 'environment.dart';
 import 'layers/frame.dart';
 import 'layers/layers_view.dart';
+import 'playground.dart';
 import 'registry.dart';
 import 'scene.dart';
 import 'stage.dart';
@@ -238,6 +240,28 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   /// where that focus comes now, it came by the press. The engine tells of it after the pointer
   /// is up again, so the pointer being down says nothing.
   bool _pressed = false;
+  FocusNode? _pressedEditor;
+
+  // The view may have navigated by the time the browser sends focus. Resolve
+  // the original input at pointer-down so a newly opened form cannot receive
+  // the click that opened it.
+  FocusNode? _editorAt(Offset position) {
+    final scope = _viewScope;
+    if (_sceneId != 'playground' || scope == null) return null;
+    for (final node in _innermost(scope).traversalDescendants) {
+      final element = node.context;
+      if (element == null || !element.mounted) continue;
+      final input = element.widget is EditableText
+          ? element.widget as EditableText
+          : element.findAncestorWidgetOfExactType<EditableText>();
+      if (input == null || input.focusNode != node) continue;
+      final box = element.findRenderObject();
+      if (box is RenderBox && box.attached && box.hasSize && box.size.contains(box.globalToLocal(position))) {
+        return node;
+      }
+    }
+    return null;
+  }
 
   /// What the page was last told of the lit box (`aura:lit`), as shares of the view; null:
   /// nothing lit, which is also what a page that was never told knows.
@@ -341,8 +365,13 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   /// The scene this view draws, and the slot spotted in it (null: the scene plain); null when
   /// the view draws no scene.
   (Scene, String?)? _scene() {
+    if (_sceneId == 'playground' && _host != null) return (playgroundScene(_host), null);
     final Scene? scene = widget.scenes[_sceneId];
     if (scene == null) return null;
+    final host = _host;
+    if (scene == balances.scene && host != null && host.hasAttribute('data-playground')) {
+      return (balances.linkedBalances(() => host.dispatchEvent(web.CustomEvent('aura:open-modal'))), null);
+    }
     final String? slot = _slotId == null || _slotId!.isEmpty ? null : _slotId;
     if (slot == null || scene.has(slot)) return (scene, slot);
     // A slot the scene does not have: the specimen alone, or the scene plain if there is none.
@@ -449,8 +478,10 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   @override
   void didChangeViewFocus(ViewFocusEvent event) {
     if (event.viewId != widget.viewId) return;
-    final bool byPress = _pressed;
+    final byPress = _pressed;
+    final editor = _pressedEditor;
     _pressed = false;
+    _pressedEditor = null;
     if (event.state != ViewFocusState.focused) return;
     _enter();
     final bool first = _firstFocusOwed;
@@ -459,6 +490,10 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     if (scope == null) return;
     if (byPress) {
       final FocusScopeNode inner = _innermost(scope);
+      if (editor != null && editor.context?.mounted == true && editor.canRequestFocus) {
+        editor.requestFocus();
+        return;
+      }
       final FocusNode next = _askedFirst(inner) ?? (identical(inner, scope) ? _ground : inner);
       next.requestFocus();
       return;
@@ -529,13 +564,19 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
           // A press anywhere in the view puts the keyboard here, before what was pressed asks for it.
           child: Listener(
             behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) {
-              _pressed = true;
+            onPointerDown: (event) {
               _enter();
+              _pressed = true;
+              _pressedEditor = _editorAt(event.position);
             },
             child: FocusTraversalGroup(
               policy: ReadingOrderTraversalPolicy(),
-              child: Focus(focusNode: _ground, includeSemantics: false, onKeyEvent: _fromGround, child: child),
+              child: Focus(
+                focusNode: _ground,
+                includeSemantics: false,
+                onKeyEvent: _fromGround,
+                child: child,
+              ),
             ),
           ),
         ),
@@ -623,7 +664,9 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
                     pressed: _stateAttribute == 'pressed',
                     hovered: _stateAttribute == 'hovered',
                     focused: _stateAttribute == 'focused',
-                    child: inspect(Builder(builder: (BuildContext context) => specimen!.builder(context, args))),
+                    child: inspect(
+                      Builder(builder: (BuildContext context) => specimen!.builder(context, args)),
+                    ),
                   ),
             wash: _wash,
             scrolls: _scrollAttribute != null,

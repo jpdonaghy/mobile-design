@@ -42,15 +42,16 @@ only to the components it renders (`?theme=dark` sets those).
 | `/field/index.html` | the search field: press `/`, type, narrow it to a group with the round buttons, walk it with the arrow keys, pull it along |
 | `/logo/index.html` | logo studies: the fan of dots in six forms, the same name in eight treatments, and the earlier round set in type |
 
-The button at the bottom left opens the sandbox's controls (`?config=1` does too). They
-switch the glass between glass and solid sheets, set the text guard ([Chrome decisions](decisions.md), 10), the cards' blur and frost ([Chrome decisions](decisions.md), 15)
-and flip the reading direction. The FPS switch (or `?fps=1`) shows a gauge at the bottom
-right: frames a second now, the lowest in the last three seconds, the longest frame in that
-time, and a bar for every frame. It is off until asked for, and off again when the controls
-are shut, because a gauge that counts frames keeps the page drawing them. `?theme=dark`,
-`?glass=solid`, `?guard=0.5`, `?adapt=off`, `?dir=rtl` and `?t=3` (freeze the canvas) do the
-same from the URL. In the room, `?redlines=on` starts with the loupe up and `?act=2` on the
-third variant.
+The [title menu](../../site/components/GalleryMenu.astro) at the top left opens **Home**,
+**Playground** and **Tutorials**. The presentation menu at the top right switches between
+Afterlight and Draft. Both menus support arrow keys and Escape.
+
+For performance checks, add `?fps=1` to the page URL. The bottom-right gauge reports
+the current frame rate, the lowest rate and longest frame over the last three seconds,
+and a bar for every frame. It stops on navigation and only loads on pages that request it.
+Other preview options include `?theme=dark`, `?glass=solid`, `?guard=0.5`, `?adapt=off`,
+`?dir=rtl` and `?t=3` (freeze the canvas). In the room, `?redlines=on` opens the loupe
+and `?act=2` starts on the third variant.
 
 The home page's backdrop is the design system's name in particles ([Chrome decisions](decisions.md), 14), and other
 pages have other particle scenes; the code is in `site/lib/` (`particles.ts`, `canvases.ts`). The shape of the word is in `site/lib/wordmark.ts`, which holds no

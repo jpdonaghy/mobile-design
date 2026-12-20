@@ -16,7 +16,7 @@ if (!existsSync(NAMES)) {
   process.exit(0);
 }
 const patterns = JSON.parse(readFileSync(NAMES, 'utf8')).map(({ pattern, flags }) => new RegExp(pattern, flags ?? ''));
-const binary = /\.(png|jpe?g|gif|webp|ico|otf|ttf|woff2?|zip|wasm|lock)$/i;
+const binary = /\.(png|jpe?g|gif|webp|mp4|ico|otf|ttf|woff2?|zip|wasm|lock)$/i;
 
 const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
   .split('\0').filter(Boolean);

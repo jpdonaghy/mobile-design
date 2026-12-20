@@ -23,14 +23,15 @@
   opacity: 0;
   translate: 0 -3px;
 }
-.presentation-chevron {
-  grid-area: 1 / 3;
+.presentation-trigger .masthead-chevron { grid-area: 1 / 3; }
+.masthead-chevron {
+  align-self: center;
   opacity: 0.7;
 }
-.presentation-trigger:has(+ :popover-open) .presentation-chevron {
+[popovertarget]:has(+ .masthead-picker:popover-open) .masthead-chevron {
   rotate: 180deg;
 }
-.presentation-picker {
+.masthead-picker {
   position: fixed;
   inset: auto;
   inset-block-start: var(--chrome-masthead-h);
@@ -45,12 +46,16 @@
   background-color: color-mix(in srgb, var(--chrome-surface) 88%, transparent);
   color: var(--chrome-ink);
 }
-.presentation-picker p {
+#gallery-menu {
+  inset-inline: var(--chrome-masthead-inset) auto;
+}
+.gc-masthead .gc-wordmark[popovertarget] { cursor: pointer; }
+.masthead-picker p {
   font: 600 var(--chrome-text-sm)/1.35 var(--chrome-font);
   margin: var(--chrome-space-2) var(--chrome-space-3) var(--chrome-space-3);
   opacity: 0.75;
 }
-.presentation-picker button {
+.masthead-picker :is(button, a) {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -65,22 +70,23 @@
   color: inherit;
   font: 600 var(--chrome-text-md)/1.3 var(--chrome-font);
 }
-.presentation-picker button[aria-pressed='true'] {
+.masthead-picker a { box-sizing: border-box; text-decoration: none; }
+.masthead-picker :is([aria-pressed='true'], [aria-current='page']) {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
-.presentation-picker button[aria-pressed='false'] svg { opacity: 0; }
-.presentation-picker:not(:popover-open) { pointer-events: none; }
+.masthead-picker :is([aria-pressed='false'], a:not([aria-current])) svg { opacity: 0; }
+.masthead-picker:not(:popover-open) { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) {
-    & .presentation-chevron { transition: rotate var(--aura-dur-medium) var(--aura-ease-out); }
+    & .masthead-chevron { transition: rotate var(--aura-dur-medium) var(--aura-ease-out); }
     & .presentation-trigger [data-theme-mark],
-    & .presentation-picker button svg {
+    & .masthead-picker :is(button, a) svg {
       transition: opacity var(--aura-dur-reveal) var(--aura-ease-out), translate var(--aura-dur-base) var(--aura-ease-out);
     }
-    & .presentation-picker button { transition: background-color var(--aura-dur-fast) var(--aura-ease-out); }
+    & .masthead-picker :is(button, a) { transition: background-color var(--aura-dur-fast) var(--aura-ease-out); }
     /* Let the browser keep the popover in the top layer for the exit.
        Dismissal, focus restoration and rapid reopening all stay native. */
-    & .presentation-picker {
+    & .masthead-picker {
       --menu-time: var(--aura-dur-reveal);
       transform-origin: 75% top;
       opacity: 0;
@@ -90,29 +96,30 @@
       transition-timing-function: var(--aura-ease-out);
       transition-behavior: allow-discrete;
     }
-    & .presentation-picker:dir(rtl) { transform-origin: 25% top; }
-    & .presentation-picker:popover-open {
+    & .masthead-picker:dir(rtl), & #gallery-menu { transform-origin: 25% top; }
+    & #gallery-menu:dir(rtl) { transform-origin: 75% top; }
+    & .masthead-picker:popover-open {
       --menu-time: var(--aura-dur-medium);
       opacity: 1;
       transform: none;
     }
     @starting-style {
-      & .presentation-picker:popover-open {
+      & .masthead-picker:popover-open {
         opacity: 0;
         transform: translateY(-7px) scale(.965);
       }
     }
   }
 }
-.presentation-picker img {
+.masthead-picker img {
   border-radius: var(--chrome-radius-md);
   background: var(--chrome-surface);
   object-fit: contain;
 }
-.presentation-picker button:hover {
+.masthead-picker :is(button, a):hover {
   background: color-mix(in srgb, currentColor 15%, transparent);
 }
-.presentation-picker button:focus-visible {
+.masthead-picker :is(button, a):focus-visible {
   outline: var(--chrome-focus-w) solid var(--chrome-accent);
   outline-offset: calc(-1 * var(--chrome-focus-w));
 }
@@ -134,7 +141,7 @@
     padding: 0;
   }
   .presentation-trigger span,
-  .presentation-chevron {
+  .presentation-trigger .masthead-chevron {
     display: none;
   }
 }

@@ -27,6 +27,7 @@ With a current Flutter bundle and a fresh static build, choose the relevant row.
 
 ```sh
 node --test --test-name-pattern="component" tools/gallery-desktop.test.mjs
+node --test --test-name-pattern="exploded" tools/gallery-desktop.test.mjs
 node --test --test-name-pattern="foundation|Typography" tools/gallery-desktop.test.mjs
 node --test --test-name-pattern="feature screens" tools/gallery-desktop.test.mjs
 ```

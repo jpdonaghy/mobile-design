@@ -28,7 +28,7 @@ export function hideHint() {
 
 function present(control: HTMLElement, text: string) {
   if (!control.isConnected || !control.offsetWidth || control.matches(':disabled, [aria-disabled=true]') || control.closest('[data-dock-moving]') ||
-      document.querySelector('dialog[open], .presentation-picker:popover-open')) return hideHint();
+      document.querySelector('dialog[open], .masthead-picker:popover-open')) return hideHint();
   if (!tip) {
     tip = document.createElement('div');
     tip.className = 'gallery-hint';

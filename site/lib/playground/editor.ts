@@ -1,0 +1,1321 @@
+import {
+  caption,
+  components,
+  composable,
+  layer,
+  newForm,
+  recordForm,
+  newStep,
+  pinned,
+  type Layer,
+  type Value,
+} from './catalog.ts';
+import { exercises } from './exercises.ts';
+import { adaptiveStage, profileFromUrl, family, type Profile } from './viewport.ts';
+import { duoStage } from './duo.ts';
+import { blank, example, withDuo, type Study } from './examples.ts';
+import { linkedSources, inputs, outsideSource } from './compositions.ts';
+import { editInputs } from './inputs.ts';
+import { componentPicker } from './picker.ts';
+import { canvasTools } from './canvas.ts';
+import { showFlow } from './flow.ts';
+import { stateStudio, supportsState } from './studio.ts';
+import { recommend } from './workspace.ts';
+import { editTables } from './tables.ts';
+import { designReview } from './review.ts';
+import type { Cell } from './checks.ts';
+import { boundField } from './time-off.ts';
+import {
+  accepts,
+  placementProblem,
+  canInsert,
+  bounds,
+  duplicate,
+  entries,
+  History,
+  initial,
+  orient,
+  isSplit,
+  linkable,
+  move,
+  type Design,
+  type Entry,
+  bindingOptions,
+  bindingTable,
+  sourceOf,
+  reconcile,
+  isSlot,
+} from './model.ts';
+
+function mount() {
+  const root = document.querySelector<HTMLElement>('[data-pg]');
+  if (root) edit(root);
+}
+
+function edit(root: HTMLElement) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
+  const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+  const action = (name: string) => get<HTMLButtonElement>(`[data-do="${name}"]`);
+  const canvas = get('[data-playground]');
+  const newFormSize = entries([newForm('count')]).length;
+  const recordFormSize = entries([recordForm('count')]).length;
+  const duo = duoStage(root, signal, choose);
+  const deviceButtons = root.querySelectorAll<HTMLButtonElement>('[data-device]');
+  let split = false;
+  let profile: Profile = profileFromUrl();
+  const responsive = adaptiveStage(root, signal, (next) => {
+    profile = next;
+    render();
+  });
+  const prefersSplit = (design?: Design) =>
+    study === 'schedule' || !!(design && orient(design, true).layers[0]?.children?.length);
+  const stack = get('[data-stack]');
+  const library = get('[data-library]');
+  const template = get<HTMLTemplateElement>('[data-layer-template]');
+  const status = get('[data-status]');
+  const studio = stateStudio(root, signal, render);
+  const review = designReview(root, (finding) => {
+    focus = '';
+    choose(finding.id);
+    if (finding.key === 'inputs') return perform('inputs');
+    if (finding.cell) return openTables(finding.cell.table, finding.cell);
+    const form = get('[data-form="' + selected().item.type + '"]');
+    const prop = form.querySelector<HTMLElement>('[data-prop="' + finding.key + '"]:not([hidden])');
+    const section = prop?.closest('details');
+    if (section) section.open = true;
+    const field =
+      prop?.querySelector<HTMLElement>('select:enabled,input:enabled,button:enabled') ??
+      rows.get(finding.id)?.querySelector<HTMLElement>('[data-select]');
+    field?.focus({ preventScroll: true });
+    (prop ?? field)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  });
+  const studyPicker = get<HTMLSelectElement>('[data-study]');
+  const addScreen = get<HTMLSelectElement>('[data-new-page]');
+  const nav = get('[data-screens-nav]');
+  const compare = get<HTMLSelectElement>('[data-compare]');
+  const workspaces = new Map<
+    Study,
+    { history: History; saved: Layer[]; original: ReturnType<typeof initial> }
+  >();
+  let study: Study = 'time-off';
+  let samples: string[][][] = [];
+  let history = new History();
+  studyPicker.disabled = true;
+  function switchStudy(next: Study) {
+    history.end();
+    workspaces.set(study, { history, original, saved });
+    study = next;
+    studyPicker.value = study;
+    const stored = workspaces.get(study);
+    saved = stored?.saved ?? [];
+    split = family(profile) === 'duo' && prefersSplit(stored?.history.current);
+    original = orient(stored?.original ?? withDuo(example(study, samples), study, samples), split);
+    history = stored?.history ?? new History({ ...original });
+    history.current = orient(history.current, split);
+    shown = focus = adding = state = '';
+    step = 0;
+    folded.clear();
+    rows.clear();
+    stack.replaceChildren();
+    // pageControls owns both the cached labels and their buttons. Time Off
+    // temporarily hides this navigator and uses its own fixed tabs.
+    const url = new URL(location.href);
+    url.searchParams.delete('preview');
+    if (study === 'time-off') url.searchParams.delete('example');
+    else url.searchParams.set('example', study);
+    if (location.href !== url.href) window.history.replaceState(window.history.state, '', url);
+    render();
+  }
+  function pageControls(index: number) {
+    const refs = JSON.parse(studyPicker.selectedOptions[0]!.dataset.screens!) as {
+      label: string;
+      scene: string;
+    }[];
+    const multi = study !== 'time-off' && !split;
+    const title = studyPicker.selectedOptions[0]!.text;
+    if (studyPicker.title !== title) studyPicker.title = title;
+    get('.pg-pages').hidden = multi || split;
+    nav.hidden = addScreen.hidden = !multi;
+    addScreen.disabled = tree().length >= 120;
+    addScreen.querySelector<HTMLOptionElement>('[value=modal]')!.disabled = tree().length + newFormSize > 120;
+    addScreen.querySelector<HTMLOptionElement>('[value=record-form]')!.disabled =
+      tree().length + recordFormSize > 120;
+    compare.parentElement!.hidden = !multi || !refs.length || !!selected().parents.length;
+    if (multi) {
+      const labels = history.current.layers.map((n) => n.label);
+      if (nav.dataset.pages !== JSON.stringify(labels)) {
+        nav.toggleAttribute('data-list', labels.length > 2 || labels.some((label) => label.length > 17));
+        nav.dataset.pages = JSON.stringify(labels);
+        nav.replaceChildren(
+          ...labels.map((label, i) => {
+            const b = document.createElement('button');
+            b.dataset.page = String(i);
+            const number = document.createElement('small');
+            number.textContent = String(i + 1).padStart(2, '0');
+            number.ariaHidden = 'true';
+            const name = document.createElement('span');
+            name.textContent = label;
+            b.append(number, name);
+            b.title = label;
+            return b;
+          }),
+        );
+      }
+      if (compare.dataset.example !== study) {
+        compare.dataset.example = study;
+        compare.replaceChildren(
+          new Option('By screen order', ''),
+          ...refs.map((r) => new Option(r.label, r.scene)),
+        );
+      }
+      compare.value = String(history.current.layers[index]!.reference ?? '');
+    }
+    const scene = String(history.current.layers[index]?.reference || refs[index]?.scene || '');
+    get<HTMLButtonElement>('[data-mode-set=original]').disabled = split ? study !== 'schedule' : !scene;
+    return scene;
+  }
+  let original = initial();
+  let state = '';
+  const startTables = history.current.tables;
+  let saved: Layer[] = [];
+  const rows = new Map<string, HTMLElement>();
+  const folded = new Set(['distribution', 'type-step', 'length', 'note', 'confirm', 'dates-footer']);
+  let launchPage = 1;
+  let focus = '',
+    mode = 'design',
+    launchModal = false,
+    adding = '',
+    shown = '',
+    scale = 1,
+    compact = false,
+    serial = 0;
+  let step = 0;
+  const newId = () => 'added-' + ++serial;
+  const tree = () => entries(history.current.layers);
+  const find = (id: string) => tree().find((e) => e.item.id === id)!;
+  const selected = () => find(history.current.selected);
+  const defaults = (n: Layer) =>
+    entries(original.layers).find((e) => e.item.id === n.id)?.item ?? layer(n.type, n.id);
+  const resetProps = (n: Layer) => {
+    const result: Layer = { ...defaults(n), ...(n.children ? { children: n.children } : {}) };
+    // Restoring presentation must preserve field bindings and valid containment.
+    for (const { key, binding } of components[n.type]!.props) if (binding) result[key] = n[key];
+    if ('port' in n) result.port = n.port;
+    if ('reusable' in n) result.reusable = n.reusable;
+    if (n.key) result.key = n.key;
+    if (n.after) result.after = n.after;
+    const entry = find(n.id);
+    if (result.direction === 'row' && n.children?.some((c) => !accepts({ ...entry, item: result }, c)))
+      result.direction = 'column';
+    if (
+      result.repeat &&
+      (entry.parents.some((p) => p.repeat) ||
+        entries(n.children ?? []).some((e) => e.item.repeat || e.item.type === 'timeline'))
+    )
+      result.repeat = '';
+    return result;
+  };
+  const candidate = (type: string) => (type === 'step' ? newStep('candidate') : layer(type, 'candidate'));
+  const pageOf = (e: Entry) => e.parents[0] ?? e.item;
+  const stepOf = (e: Entry) => [...e.parents, e.item].find((n) => n.type === 'step');
+  const clearGuide = canvasTools(
+    root,
+    signal,
+    () => ({ design: history.current, focus, active: mode === 'design' && !adding }),
+    rows,
+    reposition,
+    (id) => {
+      focus = id;
+      choose(id);
+    },
+  );
+  const setPressed = (button: HTMLElement, on: boolean) => {
+    if (button.ariaPressed !== String(on)) button.ariaPressed = String(on);
+  };
+  function changeDevice(next: boolean, device: Profile = next ? 'duo' : 'iphone') {
+    profile = device;
+    if (next === split && isSplit(history.current) === split) return render();
+    history.end();
+    split = next;
+    history.current = orient(history.current, next);
+    original = orient(original, next);
+    focus = shown = adding = state = '';
+    step = 0;
+    folded.clear();
+    render();
+  }
+  function changePage(page: number) {
+    focus = '';
+    step = 0;
+    const target = history.current.layers[page]!;
+    choose(target.type !== 'modal' ? target.id : target.children![0]!.children![0]!.id);
+  }
+  function choose(id: string) {
+    history.end();
+    studio.show(false);
+    history.current = { ...history.current, selected: id };
+    adding = '';
+    render();
+  }
+  let pickerTrigger = action('library');
+  const showPicker = componentPicker(root, signal, () => {
+    libraryFor();
+    pickerTrigger.focus({ preventScroll: true });
+  });
+  function libraryFor(parent?: Layer, trigger = 'library') {
+    if (!parent && library.hidden) return;
+    if (parent && studio.open) {
+      studio.show(false);
+      render();
+    }
+    if (parent) pickerTrigger = action(trigger);
+    adding = parent?.id ?? '';
+    library.hidden = !parent;
+    stack.hidden = !!parent;
+    get('[data-left-title]').textContent = parent ? 'Add to ' + caption(parent).toLowerCase() : 'Layers';
+    action('library').ariaExpanded = String(!!parent);
+    action('library').ariaLabel = parent ? 'Back to layers' : 'Add component';
+    if (!parent) return showPicker(false);
+    const dest = find(parent.id);
+    for (const btn of library.querySelectorAll<HTMLButtonElement>('[data-add]')) {
+      const part = candidate(btn.dataset.add!);
+      const reason = placementProblem(dest, part);
+      btn.hidden = !!reason;
+      btn.disabled = !canInsert(history.current, dest, part);
+      btn.title = reason || (btn.disabled ? 'This layout has reached its layer limit.' : '');
+    }
+    get('[data-fields]').hidden = parent.type !== 'step' || pageOf(dest).adapter !== 'absence';
+    for (const btn of library.querySelectorAll<HTMLButtonElement>('[data-field]')) {
+      btn.hidden = false;
+      btn.disabled = !canInsert(history.current, dest, boundField(btn.dataset.field!, 'candidate'));
+      btn.title = btn.disabled ? 'Already in the request or at the layer limit' : '';
+    }
+    const links = get('[data-linked-shelf]');
+    const linkHeading = document.createElement('span');
+    linkHeading.className = 'pg-library-label';
+    linkHeading.textContent = 'Linked compositions';
+    links.replaceChildren(linkHeading);
+    if (canInsert(history.current, dest, candidate('instance'))) {
+      const row = get<HTMLTemplateElement>('[data-link-template]').content.querySelector('button')!;
+      for (const original of linkedSources(history.current, dest)) {
+        const button = row.cloneNode(true) as HTMLButtonElement;
+        button.dataset.linkOriginal = original.item.id;
+        button.querySelector('strong')!.textContent = original.item.label;
+        const count = inputs(history.current, original.item).filter((p) => p.item.port).length;
+        button.querySelector('small')!.textContent =
+          pageOf(original).label + ' · ' + count + (count === 1 ? ' input' : ' inputs');
+        links.append(button);
+      }
+    }
+    links.hidden = links.childElementCount === 1;
+    const shelf = get('[data-saved]');
+    shelf.replaceChildren();
+    const heading = document.createElement('span');
+    heading.className = 'pg-library-label';
+    heading.textContent = 'Saved copies';
+    shelf.append(heading);
+    saved.forEach((part, index) => {
+      if (!canInsert(history.current, dest, part)) return;
+      const button = document.createElement('button');
+      button.className = 'pg-row';
+      button.dataset.savedIndex = String(index);
+      button.textContent = part.label;
+      shelf.append(button);
+    });
+    shelf.hidden = shelf.childElementCount === 1;
+    showPicker(true);
+  }
+
+  function renderTree(top: Layer, current: Entry) {
+    const active = current.item.id;
+    const path = new Set(current.parents.map((n) => n.id));
+    current.parents.forEach((p) => folded.delete(p.id));
+    const byId = new Map(tree().map((e) => [e.item.id, e]));
+    const visible = entries([top]).filter((e) => !e.parents.some((p) => folded.has(p.id)));
+    const visibleIds = new Set(visible.map((e) => e.item.id));
+    for (const [id, row] of rows)
+      if (!visibleIds.has(id)) {
+        row.remove();
+        rows.delete(id);
+      }
+    visible.forEach(({ item, parents }, i) => {
+      let branch = rows.get(item.id);
+      if (!branch) {
+        branch = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        branch.dataset.node = item.id;
+        const row = branch.querySelector<HTMLButtonElement>('.pg-row')!;
+        row.dataset.select = item.id;
+        row.querySelector('path')!.setAttribute('d', components[item.type]!.icon);
+        rows.set(item.id, branch);
+      }
+      if (stack.children[i] !== branch) stack.insertBefore(branch, stack.children[i] ?? null);
+      branch.style.setProperty('--depth', String(parents.length));
+      const fold = branch.querySelector<HTMLButtonElement>('.pg-fold')!;
+      fold.hidden = !item.children?.length;
+      fold.ariaExpanded = String(!folded.has(item.id));
+      fold.ariaLabel = (folded.has(item.id) ? 'Expand ' : 'Collapse ') + (item.label || caption(item));
+      const row = branch.querySelector<HTMLButtonElement>('.pg-row')!;
+      setPressed(row, item.id === active);
+      row.toggleAttribute(
+        'data-movable',
+        !!parents.length && !isSlot(item) && !pinned(item) && item.id !== focus,
+      );
+      branch.toggleAttribute('data-path', path.has(item.id));
+      const title = row.querySelector('strong')!,
+        subtitle = row.querySelector('small')!;
+      const name = caption(item);
+      const summary = item.type === 'step' || composable(item) ? item.label : name;
+      const hint =
+        item.type === 'step' || composable(item)
+          ? name
+          : item.type === 'shape'
+            ? item.shape
+            : item.column
+              ? sourceOf(byId.get(item.id)!, history.current.tables)?.fields.find((f) => f.id === item.column)
+                  ?.name
+              : item.type === 'timeline'
+                ? sourceOf(byId.get(item.id)!, history.current.tables)?.name
+                : item.label;
+      if (title.textContent !== summary) title.textContent = summary;
+      const detail = hint === summary ? '' : String(hint ?? '');
+      if (subtitle.textContent !== detail) subtitle.textContent = detail;
+      const titleText = detail ? summary + ' · ' + detail : summary;
+      if (row.title !== titleText) row.title = titleText;
+    });
+    const branch = rows.get(active);
+    if (!branch || stack.hidden) return;
+    // Make room for the children of the expanded branch. Keep the list
+    // steady while editing properties or moving within the visible range.
+    const reveal =
+      shown !== active && !folded.has(active) ? Math.min(4, current.item.children?.length ?? 0) : 0;
+    const bottom = branch.offsetTop + branch.offsetHeight * (reveal + 1);
+    if (branch.offsetTop < stack.scrollTop || bottom > stack.scrollTop + stack.clientHeight)
+      stack.scrollTop = branch.offsetTop - (stack.clientHeight - branch.offsetHeight) / 2;
+  }
+
+  // The starter imports its sample rows exactly once. A blank document
+  // never sees them, even when the Flutter view is remounted for Original.
+  function receiveSamples() {
+    if (!canvas.dataset.samples) return;
+    observer.disconnect();
+    samples = JSON.parse(canvas.dataset.samples);
+    original = withDuo(initial(samples), study, samples);
+    studyPicker.disabled = false;
+    for (const b of deviceButtons) b.disabled = false;
+    for (const d of [history.current, ...history.past, ...history.future]) {
+      if (d.tables === startTables) d.tables = original.tables;
+      d.alternate ??= original.alternate;
+    }
+    const exampleKey = new URLSearchParams(location.search).get('example');
+    split = false;
+    if (exampleKey && Object.hasOwn(exercises, exampleKey)) switchStudy(exampleKey as Study);
+    else if (
+      exampleKey === 'schedule' ||
+      exampleKey === 'timecard' ||
+      exampleKey === 'clock' ||
+      exampleKey === 'pay'
+    )
+      switchStudy(exampleKey);
+    else render();
+    root.ariaBusy = 'false';
+  }
+  const observer = new MutationObserver(receiveSamples);
+  observer.observe(canvas, { attributes: true, attributeFilter: ['data-samples'] });
+  signal.addEventListener('abort', () => observer.disconnect());
+
+  // A binding can reveal controls above the field. Keep the edited select
+  // under the pointer and leave its sample above the Inspector footer.
+  function applyBinding(select: HTMLSelectElement, value: string) {
+    const prop = select.closest<HTMLElement>('[data-prop]')!;
+    const scroller = get('[data-inspector]');
+    const top = select.getBoundingClientRect().top;
+    update(prop.dataset.prop!, value);
+    if (root.querySelector('dialog[open]') || !select.getClientRects().length) return;
+    const bounds = scroller.getBoundingClientRect();
+    const row = prop.getBoundingClientRect();
+    const offset = select.getBoundingClientRect().top - top;
+    scroller.scrollTop += Math.min(
+      row.top - bounds.top - 12,
+      Math.max(offset, row.bottom - bounds.bottom + 18),
+    );
+    select.focus({ preventScroll: true });
+  }
+
+  function linkSelect(select: HTMLSelectElement, entry: Entry, key: string) {
+    const kind = select.dataset.bind!;
+    const choices = bindingOptions(entry, kind, history.current, key);
+    const table = bindingTable(entry, kind, history.current, key);
+    const prop = select.closest<HTMLElement>('[data-prop]')!;
+    const suggestion = recommend(entry, key, choices, history.current);
+    const field = table?.fields.find((f) => f.id === (suggestion?.id ?? entry.item[key]));
+    const examples: string[] = [];
+    if (field && table) {
+      for (const row of table.rows) {
+        const value = row[field.id]?.trim();
+        if (value) examples.push(value);
+        if (examples.length === 2) break;
+      }
+    }
+    const previous = prop.querySelector<HTMLButtonElement>('[data-suggest]');
+    if (suggestion) {
+      const button = previous ?? document.createElement('button');
+      const destination =
+        kind === 'destination' && history.current.layers.find((n) => n.id === suggestion.id);
+      const steps =
+        destination && destination.type === 'modal' && destination.children?.[0]?.children?.length;
+      const context = destination
+        ? steps
+          ? `Form · ${steps} ${steps === 1 ? 'step' : 'steps'}`
+          : components[destination.type]!.name
+        : [table?.name, examples[0] ?? field?.type].filter(Boolean).join(' · ');
+      const label = document.createElement('span');
+      const detail = document.createElement('small');
+      label.textContent = 'Use ' + suggestion.name;
+      if (table && field) {
+        const source = document.createElement('span');
+        source.textContent = table.name;
+        const value = document.createElement('span');
+        value.textContent = examples[0] ?? field.type;
+        if (context.length > 26) {
+          detail.dataset.stacked = '';
+          detail.append(source, value);
+        } else detail.append(source, ' · ', value);
+      } else detail.textContent = context;
+      button.replaceChildren(label, detail);
+      button.dataset.suggest = suggestion.id;
+      button.ariaLabel = label.textContent;
+      button.ariaDescription = context;
+      button.title = [label.textContent, context].filter(Boolean).join(' · ');
+      button.onclick = () => applyBinding(select, suggestion.id);
+      if (!previous) prop.append(button);
+    } else previous?.remove();
+    const sample = select.parentElement!.querySelector<HTMLElement>('[data-sample]');
+    if (sample) {
+      sample.hidden = !field || !!suggestion;
+      sample.textContent = field && !suggestion ? [field.type, ...examples].join(' · ') : '';
+    }
+    const prompt = select.dataset.placeholder!;
+    const options = [{ id: '', name: prompt }, ...choices];
+    const signature = JSON.stringify(options);
+    if (select.dataset.options !== signature) {
+      select.replaceChildren(...options.map((o) => new Option(o.name, o.id)));
+      select.dataset.options = signature;
+    }
+    select.value = String(entry.item[key] ?? '');
+    select.disabled = choices.length === 0;
+    if (select.disabled)
+      select.options[0]!.textContent =
+        kind === 'answer' || kind === 'condition'
+          ? 'Add a form field'
+          : kind === 'template'
+            ? 'Add a card'
+            : kind === 'input'
+              ? 'Name an input on the original'
+              : kind === 'next-state'
+                ? 'Add a state'
+                : kind === 'rail'
+                  ? 'Add a date rail'
+                  : kind === 'segments'
+                    ? 'Add a segmented control'
+                    : kind === 'under' || kind === 'destination'
+                      ? 'Add a screen'
+                      : kind === 'record' && table
+                        ? 'Add rows in Data'
+                        : kind === 'table'
+                          ? 'Create a table in Data'
+                          : kind === 'range'
+                            ? 'No range picker'
+                            : !sourceOf(entry, history.current.tables)
+                              ? 'Choose a table first'
+                              : 'No matching fields';
+  }
+
+  function inspector(entry: Entry) {
+    const { item, parents, index } = entry;
+    const parent = parents.at(-1);
+    const block = components[item.type]!;
+    const movable = parent && !pinned(item) && item.id !== focus;
+    const removablePage = !parent && study !== 'time-off' && history.current.layers.length > 1;
+    get('[data-layer-actions]').hidden = !movable && !removablePage;
+    if (removablePage) {
+      for (const name of ['up', 'down', 'copy']) action(name).hidden = true;
+      action('remove').disabled = false;
+    }
+    if (movable) {
+      const { first, end } = bounds(parent);
+      for (const name of ['up', 'down', 'copy']) action(name).hidden = isSlot(item);
+      action('up').disabled = index <= first;
+      action('down').disabled = index >= end - 1 || parent.children![index + 1]?.type === 'page-footer';
+      action('copy').disabled = !canInsert(history.current, find(parent.id), item);
+      action('remove').disabled =
+        (parent.type === 'page-footer' && parent.children!.length === 1) ||
+        (parent.type === 'steps' && parent.children!.length <= (pageOf(entry).adapter ? 3 : 1));
+    }
+    action('revert').disabled = JSON.stringify(item) === JSON.stringify(resetProps(item));
+    action('parent').hidden = !parent || item.id === focus;
+    if (parent) action('parent').textContent = '‹ ' + (parent.label || caption(parent));
+    get('[data-type]').textContent = block.name;
+    const launch = action('launch');
+    const destination =
+      study === 'time-off' ? 1 : history.current.layers.findIndex((n) => n.id === item.target);
+    launch.hidden = destination < 0 || item.type !== 'action-row' || item.action !== 'open';
+    if (!launch.hidden) launch.textContent = 'Preview · ' + history.current.layers[destination]!.label;
+    get('[data-container]').hidden =
+      !block.accepts || (item.type === 'timeline-entry' && item.children!.length === 4);
+    get('[data-composition]').hidden = !composable(item);
+    const linked = item.type === 'instance';
+    const original = linked ? find(String(item.template))?.item : item;
+    const ports = original && linkable(original) ? inputs(history.current, original) : [];
+    const count = ports.filter((p) => p.item.port).length;
+    const setup = action('inputs');
+    setup.hidden = !ports.length;
+    action('inside').hidden =
+      linked &&
+      !!original &&
+      !ports.some((p) => p.item.port && !item.children!.some((n) => n.input === p.item.id));
+    get('[data-do=inputs] span').textContent =
+      linked && count
+        ? 'Connect inputs · ' + count
+        : linked
+          ? 'Set up original inputs'
+          : count
+            ? 'Edit inputs · ' + count
+            : 'Set up inputs';
+    const uses = get<HTMLDetailsElement>('[data-instance-uses]');
+    const instances = linkable(item) ? tree().filter((e) => e.item.template === item.id) : [];
+    uses.hidden = !instances.length;
+    if (shown !== item.id) uses.open = false;
+    if (instances.length) {
+      uses.querySelector('summary')!.textContent =
+        'Used in ' + instances.length + (instances.length === 1 ? ' place' : ' places');
+      uses.querySelector('div')!.replaceChildren(
+        ...instances.map((e) => {
+          const jump = document.createElement('button');
+          jump.dataset.jumpInstance = e.item.id;
+          jump.textContent = pageOf(e).label + ' · ' + e.item.label;
+          return jump;
+        }),
+      );
+    }
+    const source = action('source');
+    source.hidden = item.type !== 'instance' || !item.template;
+    if (!source.hidden) source.textContent = 'Edit original · ' + find(String(item.template)).item.label;
+    const inside = action('inside');
+    inside.hidden ||= get('[data-container]').hidden;
+    inside.ariaLabel =
+      item.type === 'steps'
+        ? 'Add a step'
+        : item.type === 'timeline'
+          ? item.children!.length
+            ? 'Edit entry'
+            : 'Add an entry'
+          : linked
+            ? 'Add override'
+            : 'Add to ' + caption(item).toLowerCase();
+    action('focus').hidden = split || item.type === 'action-stack';
+    action('focus').ariaLabel = focus === item.id ? 'Show screen' : 'Isolate';
+    action('focus').setAttribute('aria-pressed', String(focus === item.id));
+    inside.dataset.hint = inside.ariaLabel;
+    get('[data-do=inside] span').textContent =
+      item.type === 'timeline' && item.children?.length ? 'Edit entry' : linked ? 'Override' : 'Add';
+    action('inside').disabled =
+      tree().length >= 120 ||
+      (item.type === 'steps' && !canInsert(history.current, entry, newStep('candidate'))) ||
+      !!(
+        (split || ['activity-list', 'action-stack'].includes(item.type)) &&
+        block.accepts &&
+        !block.accepts.some((type) => canInsert(history.current, entry, candidate(type)))
+      );
+    if (inside.disabled && split) inside.hidden = true;
+    const table =
+      history.current.tables.find((t) => t.id === item.sumSource) ?? sourceOf(entry, history.current.tables);
+    const inherited = parents.some((n) => n.repeat);
+    const rowData = inherited || !!table;
+    const inForm = pageOf(entry).type === 'modal';
+    const writes = item.type === 'button' && item.action === 'submit' && pageOf(entry).adapter === 'absence';
+    const hasData =
+      rowData ||
+      'sumSource' in item ||
+      'record' in item ||
+      isSlot(item) ||
+      item.type === 'layout' ||
+      item.type === 'select-field' ||
+      item.type === 'timeline' ||
+      writes;
+    get('[data-count]').textContent = String(history.current.tables.length);
+    action('edit-table').hidden = !hasData;
+    get('[data-do=edit-table] span').textContent = table
+      ? table.name + ' · ' + table.rows.length + (table.rows.length === 1 ? ' row' : ' rows')
+      : 'Manage tables';
+    get('[data-do=edit-table] em').textContent = table ? 'Edit' : 'Open';
+    if (item.type === 'timeline' && item.children!.length) action('inside').disabled = false;
+    const guide = get('[data-guide="' + item.type + '"]');
+    const statePicker = guide.querySelector<HTMLSelectElement>('[data-state-preview]');
+    if (statePicker) {
+      for (const opt of statePicker.options) opt.hidden = !supportsState(item, opt.value);
+      statePicker.parentElement!.hidden =
+        split || ![...statePicker.options].some((o) => o.value && !o.hidden);
+      statePicker.value = state;
+    }
+    if (shown !== item.id) {
+      for (const panel of root.querySelectorAll<HTMLElement>('[data-guide]')) panel.hidden = panel !== guide;
+      get('[data-saved-note]').textContent = '';
+      get('[data-inspector]').scrollTop = 0;
+      for (const form of root.querySelectorAll<HTMLElement>('[data-form]'))
+        form.hidden = form.dataset.form !== item.type;
+    }
+    const canWeight =
+      item.repeat &&
+      item.direction === 'row' &&
+      (!item.children?.length || (item.children.length === 1 && item.children[0]!.type === 'shape'));
+    const form = get(`[data-form="${item.type}"]`);
+    if (shown !== item.id) for (const group of form.querySelectorAll('details')) group.open = true;
+    for (const prop of form.querySelectorAll<HTMLElement>('[data-prop]')) {
+      const key = prop.dataset.prop!;
+      prop.hidden =
+        (key === 'underStatus' && item.children?.some((n) => n.type === 'top-nav') === true) ||
+        (key === 'reusable' && !linkable(item)) ||
+        (item.type === 'argument' && !!item.column && ['answer', 'value'].includes(key)) ||
+        (key === 'filterTarget' && !item.filter) ||
+        (key === 'toolTarget' && !item.tool) ||
+        (key === 'matches' && !item.where) ||
+        (key === 'descending' && !item.sortBy) ||
+        (item.type === 'modal' && key === 'source' && !!item.adapter) ||
+        (item.type === 'question' && key === 'writeField' && !pageOf(entry).source) ||
+        (item.type === 'collection' &&
+          ((['target', 'beside'].includes(key) && item.interaction !== 'open') ||
+            (key === 'relation' && !pageOf(entry).source) ||
+            (['parentKey', 'singleMatch'].includes(key) && !item.relation))) ||
+        (item.type === 'filters' &&
+          ((key === 'allLabel' && !item.facet) ||
+            (['label', 'searchField'].includes(key) && !item.searchable))) ||
+        (item.type === 'rollup' && key === 'unitCost' && !item.factorTable) ||
+        (item.type === 'record-action' &&
+          ((['setValue', 'property'].includes(key) && !['set', 'exclusive'].includes(String(item.effect))) ||
+            (key === 'otherValue' && item.effect !== 'exclusive') ||
+            (key === 'messageField' && item.effect !== 'notice') ||
+            (key === 'undoable' && item.effect === 'notice') ||
+            (key === 'minRows' && !item.countTable) ||
+            (key === 'ceiling' && !item.limitField) ||
+            (key === 'blocked' &&
+              !item.limitField &&
+              !item.countTable &&
+              !item.checkOverlap &&
+              item.pair === 'none') ||
+            (['dayField', 'startField', 'endField', 'statusField', 'reserved'].includes(key) &&
+              !item.checkOverlap) ||
+            (key.startsWith('pair') &&
+              (item.effect !== 'set' ||
+                item.scope !== 'row' ||
+                (key !== 'pair' && item.pair === 'none'))))) ||
+        (key === 'port' && !parents.some((p) => p.type === 'card' || p.type === 'layout')) ||
+        (key === 'elevation' &&
+          item.type === 'instance' &&
+          find(String(item.template))?.item.type !== 'card') ||
+        (key === 'equals' && !item.showIf) ||
+        (key === 'showIf' &&
+          item.type === 'step' &&
+          (index === 0 || index === parent!.children!.length - 1)) ||
+        (key === 'bind' && study !== 'time-off') ||
+        (item.type === 'definition-row' && key === 'answer' && (!!item.column || item.bind !== 'literal')) ||
+        (item.type === 'question' &&
+          ((['minimum', 'maximum', 'format'].includes(key) && item.kind !== 'number') ||
+            (['source', 'option'].includes(key) && item.kind !== 'select') ||
+            (key === 'options' && !['choices', 'attachment'].includes(String(item.kind))) ||
+            (key === 'prompt' && item.kind === 'choices'))) ||
+        (item.type === 'transition' &&
+          ((key === 'delay' && item.timing !== 'after') ||
+            (key === 'moment' && item.timing !== 'planned'))) ||
+        (item.type === 'badge' && item.follow && ['tone', 'label', 'column'].includes(key)) ||
+        (item.type === 'big-value' &&
+          ((['fromHour', 'toHour', 'subtract'].includes(key) && item.metric !== 'difference') ||
+            (key === 'seconds' && item.metric !== 'elapsed'))) ||
+        (item.type === 'milestone' && ['offset', 'duration'].includes(key) && !item.clock) ||
+        (item.type === 'quick-link' && key === 'count' && !!item.column) ||
+        (key === 'appendLength' && (!item.clock || !item.duration)) ||
+        (key === 'threshold' && !['duration', 'end'].includes(String(item.when))) ||
+        (split && key === 'hideFlagged') ||
+        (item.type === 'event-step' && key === 'status' && !!item.column) ||
+        (item.type === 'fact' && key === 'value' && !!item.column) ||
+        (['sumDate', 'sumStart', 'sumEnd', 'portion'].includes(key) && !item.sumSource) ||
+        (key === 'amount' && !!item.sumSource) ||
+        (key === 'railStatus' && !item.rail) ||
+        (['dateFrom', 'dateTo', 'record', 'caption', 'badgeColumn'].includes(key) && !item.source) ||
+        (key === 'height' && item.type !== 'sheet') ||
+        (item.type === 'sequence-rail' &&
+          ((['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'].includes(key) &&
+            !!item.source) ||
+            (['pin', 'tool'].includes(key) && !item.source))) ||
+        (item.type === 'timeline' &&
+          ((['filterMode', 'alternate'].includes(key) && !item.segments) ||
+            (key === 'flagValue' && !item.flag))) ||
+        (item.type === 'entry-value' && ['until', 'otherwise'].includes(key) && item.format !== 'duration') ||
+        (item.type === 'text' &&
+          ((key === 'format' && !item.column && item.format === 'plain') ||
+            (key === 'prefix' && (!item.column || item.format !== 'clock')) ||
+            (['until', 'fallback', 'mutedFallback'].includes(key) &&
+              (!item.column || item.format === 'plain' || item.format === 'clock')))) ||
+        (item.type === 'sheet-actions' &&
+          ((key === 'counter' && item.behavior !== 'confirm') ||
+            (key === 'clearField' && item.behavior !== 'save') ||
+            (['copyFrom', 'copyTo', 'clock', 'toast'].includes(key) && !item.secondary))) ||
+        (item.type === 'action-row' &&
+          ((key === 'settled' && !!item.settledField) ||
+            (key === 'settledField' && !rowData) ||
+            (['settledField', 'settled', 'doneTitle', 'doneSub', 'undoLabel'].includes(key) &&
+              item.action !== 'confirm') ||
+            (key === 'suffix' && !item.sumSource) ||
+            (key === 'target' && (item.action === 'none' || study === 'time-off')))) ||
+        (item.type === 'timeline-entry' &&
+          ['target', 'alternateTarget', 'requires'].includes(key) &&
+          !item.tappable) ||
+        (key === 'weight' && !canWeight) ||
+        (key === 'gap' && !!item.weight && !!canWeight) ||
+        (key === 'hug' && parent?.direction !== 'row') ||
+        (key === 'repeat' &&
+          (parents.some((p) => p.type === 'collection') ||
+            entries(item.children ?? []).some((e) => e.item.type === 'collection') ||
+            inherited ||
+            entries(item.children ?? []).some((e) => e.item.repeat || e.item.type === 'timeline'))) ||
+        (key === 'scope' && item.type === 'layout' && !item.repeat) ||
+        (['termColumn', 'column'].includes(key) && !rowData && !isSlot(item)) ||
+        (key === 'label' && !!item.termColumn) ||
+        (['value', 'bind'].includes(key) && item.type === 'definition-row' && !!item.column) ||
+        (key === 'label' &&
+          !!item.column &&
+          ['text', 'badge', 'section-header', 'alert'].includes(item.type)) ||
+        (key === 'value' && !!item.column && item.type === 'progress-ring') ||
+        (key === 'suffix' && item.type === 'text' && !item.column) ||
+        (['suffix', 'detailLabel'].includes(key) && item.type === 'select-field' && !item.detail) ||
+        (key === 'matchTone' && !item.match) ||
+        (item.type === 'button' &&
+          ((key === 'action' && !inForm) ||
+            (key === 'navigation' && (inForm || study === 'time-off')) ||
+            (key === 'target' && !inForm && item.navigation === 'back') ||
+            (key === 'guard' && (!inForm || !['next', 'submit'].includes(String(item.action)))) ||
+            (key === 'target' && (study === 'time-off' || (inForm && item.action !== 'submit'))) ||
+            ((key === 'source' || key.startsWith('write') || key === 'statusLabel') && !writes) ||
+            (key === 'statusLabel' && !item.writeStatus))) ||
+        (key === 'value' && item.type === 'definition-row' && item.bind !== 'literal') ||
+        (key === 'waiting' && !item.after);
+      const link = prop.querySelector<HTMLSelectElement>('select[data-bind]');
+      if (link && !prop.hidden) linkSelect(link, entry, key);
+      const choice = prop.querySelector<HTMLSelectElement>('select[data-choice]');
+      if (choice) {
+        choice.value = String(item[key]);
+        if (item.type === 'text' && key === 'format') {
+          const field = table?.fields.find((f) => f.id === item.column);
+          for (const option of choice.options)
+            option.disabled = option.value !== 'plain' && !!field && field.type !== 'number';
+        }
+        if (item.type === 'button' && key === 'action')
+          for (const option of choice.options)
+            if (option.value === 'skip') option.hidden = pageOf(entry).adapter !== 'absence';
+            else if (option.value === 'remove') option.hidden = !pageOf(entry).source;
+      }
+      const input = prop.querySelector('input');
+      if (input) {
+        if (input.type === 'checkbox') input.checked = !!item[key];
+        else if (input !== document.activeElement) input.value = String(item[key]);
+        if (input.type === 'range') {
+          const progress = (Number(item[key]) - Number(input.min)) / (Number(input.max) - Number(input.min));
+          input.style.setProperty('--progress', progress * 100 + '%');
+        }
+        const output = prop.querySelector('output');
+        if (output) output.textContent = String(item[key]);
+      }
+      for (const option of prop.querySelectorAll<HTMLButtonElement>('[data-value]')) {
+        option.hidden = option.dataset.value === 'third' && !item.third;
+        option.disabled =
+          key === 'direction' &&
+          option.dataset.value === 'row' &&
+          item.children!.some((n) => !accepts({ ...entry, item: { ...item, direction: 'row' } }, n));
+        setPressed(option, item[key] === option.dataset.value);
+      }
+    }
+  }
+
+  function render() {
+    clearGuide();
+    const current = selected();
+    if (shown !== current.item.id || mode !== 'design' || !supportsState(current.item, state)) state = '';
+    const page = pageOf(current);
+    const pageIndex = history.current.layers.indexOf(page);
+    const activeStep = stepOf(current);
+    if (activeStep) step = page.children![0]!.children!.indexOf(activeStep);
+    else if (page.type === 'modal') step = Math.min(step, page.children![0]!.children!.length - 1);
+    if (focus && !current.parents.some((n) => n.id === focus) && current.item.id !== focus) focus = '';
+    const top = focus ? find(focus).item : page;
+    const ref = mode === 'original';
+    const preview = mode === 'preview';
+    const activeSplit = isSplit(history.current);
+    root.toggleAttribute('data-split', activeSplit);
+    root.toggleAttribute('data-wide', profile !== 'iphone');
+    const device = family(profile);
+    for (const b of deviceButtons) setPressed(b, b.dataset.device === device);
+
+    const layoutSwitch = get('[data-layout-switch]');
+    layoutSwitch.hidden = device !== 'duo';
+    layoutSwitch.textContent = activeSplit ? 'Use responsive layout' : 'Edit split layout';
+    if (mode !== 'design') studio.show(false);
+    const view = studio.render(history.current, study, page, step, activeSplit);
+    const wire = JSON.stringify({
+      outsideSource: outsideSource(history.current),
+      layers: view.document.layers,
+      tables: view.document.tables,
+      states: view.states,
+      reveal: view.reveal,
+      comparing: studio.comparing || undefined,
+      selected: history.current.selected,
+      page: launchModal ? launchPage : pageIndex,
+      step: !launchModal && page.type === 'modal' ? step : 0,
+      preview,
+      scale,
+      compact,
+      focus: launchModal ? '' : focus,
+      state,
+      focusScope: focus ? find(focus).parents.find((n) => n.repeat)?.scope : '',
+      focusTable: !launchModal && focus ? (find(focus).parents.find((n) => n.repeat)?.repeat ?? '') : '',
+    });
+    if (!activeSplit && canvas.dataset.playground !== wire) canvas.dataset.playground = wire;
+    const reference = pageControls(launchModal ? launchPage : pageIndex);
+    const scene = ref ? reference : 'playground';
+    if (!activeSplit && canvas.dataset.scene !== scene) {
+      canvas.toggleAttribute('data-scene-scroll', ref);
+      canvas.dataset.scene = scene;
+    }
+    root.toggleAttribute('data-preview', mode !== 'design');
+    root.toggleAttribute('data-original', ref);
+    for (const panel of root.querySelectorAll<HTMLElement>('.pg-panel')) panel.inert = mode !== 'design';
+    for (const button of root.querySelectorAll<HTMLElement>('[data-mode-set]'))
+      setPressed(button, button.dataset.modeSet === mode);
+    for (const button of root.querySelectorAll<HTMLElement>('[data-page]'))
+      setPressed(button, Number(button.dataset.page) === pageIndex);
+    if (!nav.hidden && nav.hasAttribute('data-list') && shown !== current.item.id) {
+      const active = nav.querySelector<HTMLElement>('[aria-pressed=true]');
+      if (
+        active &&
+        (active.offsetTop < nav.scrollTop ||
+          active.offsetTop + active.offsetHeight > nav.scrollTop + nav.clientHeight)
+      )
+        nav.scrollTop = active.offsetTop - (nav.clientHeight - active.offsetHeight) / 2;
+    }
+    for (const button of root.querySelectorAll<HTMLElement>('[data-scale]'))
+      setPressed(button, Number(button.dataset.scale) === scale);
+    setPressed(action('compact'), compact);
+    action('compact').dataset.hint = compact ? 'Restore regular density' : 'Use compact density';
+    action('compact').closest<HTMLElement>('.pg-options')!.hidden = activeSplit || ref;
+    action('undo').disabled = !history.past.length;
+    action('redo').disabled = !history.future.length;
+    action('blank').dataset.hint = 'Clear both device layouts and shared tables. Undo restores them.';
+    const emptyLayout = orient(withDuo(blank(study), study, [], false), split);
+    action('blank').disabled =
+      !history.current.tables.length &&
+      JSON.stringify(history.current.layers) === JSON.stringify(emptyLayout.layers) &&
+      JSON.stringify(history.current.alternate?.layers) === JSON.stringify(emptyLayout.alternate?.layers);
+    action('reset').dataset.hint = 'Restore the example on both devices, including its shared tables.';
+    action('reset').disabled =
+      JSON.stringify(history.current.layers) === JSON.stringify(original.layers) &&
+      JSON.stringify(history.current.alternate?.layers) === JSON.stringify(original.alternate?.layers) &&
+      JSON.stringify(history.current.tables) === JSON.stringify(original.tables);
+    action('back').hidden = !focus;
+    action('return').hidden = !ref;
+    get('.pg-responsive').hidden = ref || (preview && activeSplit);
+    duo(activeSplit ? view.document : undefined, mode, studio.comparing);
+    responsive(profile, activeSplit);
+    action('library').disabled = !adding && tree().length >= 120;
+    if (!adding) libraryFor();
+    renderTree(top, current);
+    inspector(current);
+    review.refresh(history.current);
+    review.annotate(current.item.id, get('[data-form="' + current.item.type + '"]'), rows);
+    shown = current.item.id;
+  }
+
+  function commit(layers: Layer[], id: string, group?: string) {
+    const draft = { ...history.current, layers, selected: id };
+    const apply = () => {
+      history.change(reconcile(draft), group);
+      adding = '';
+      render();
+    };
+    // A text edit cannot move a layer to a different table. Keep keystrokes
+    // out of the connection review path.
+    if (group) return apply();
+    review.propose(history.current, draft, apply);
+    if (get<HTMLDialogElement>('[data-review]').open) render();
+  }
+  function update(key: string, value: Value, group?: string) {
+    const { item } = selected();
+    if (item[key] === value) return;
+    const layers = structuredClone(history.current.layers);
+    const node = entries(layers).find((e) => e.item.id === item.id)!.item;
+    node[key] = value;
+    if (node.type === 'argument' && key === 'column' && value) node.answer = '';
+    if (node.type === 'argument' && key === 'answer' && value) node.column = '';
+    if (key === 'timing') {
+      if (value !== 'after') node.delay = '';
+      if (value !== 'planned') node.moment = '';
+    }
+    if (key === 'third' && !value && node.value === 'third') node.value = 'first';
+    commit(layers, item.id, group);
+  }
+  function insert(part: Layer, inside: string, at?: number) {
+    const parent = find(inside);
+    if (!parent || !canInsert(history.current, parent, part)) return;
+    const layers = structuredClone(history.current.layers);
+    const dest = entries(layers).find((e) => e.item.id === inside)!.item;
+    const copy = duplicate(part, newId);
+    dest.children!.splice(at ?? bounds(dest).end, 0, copy);
+    folded.delete(inside);
+    commit(layers, copy.id);
+    rows.get(copy.id)?.querySelector<HTMLButtonElement>('button.pg-row')?.focus({ preventScroll: true });
+    status.textContent = caption(copy) + ' added';
+  }
+  function reposition(id: string, to: string, index: number) {
+    const next = move(history.current, id, to, index);
+    if (next) commit(next.layers, next.selected);
+  }
+  function travel(redo: boolean) {
+    history.step(redo);
+    if (isSplit(history.current) !== split) return changeDevice(!split);
+    adding = '';
+    render();
+  }
+  // Launching a linked screen must not change the selected layer, undo
+  // history or isolation. Returning to Design restores the same workspace.
+  function switchMode(next: string, open = false) {
+    launchModal = open;
+    history.end();
+    adding = '';
+    mode = next;
+    render();
+  }
+  function openTables(table?: string, cell?: Cell) {
+    editTables(
+      get<HTMLDialogElement>('[data-tables-dialog]'),
+      history.current,
+      table,
+      newId,
+      (next) => {
+        history.change(next);
+        adding = '';
+        render();
+      },
+      cell,
+    );
+  }
+  function perform(name: string) {
+    const entry = selected();
+    const { item, index, parents } = entry;
+    const parent = parents.at(-1);
+    switch (name) {
+      case 'studio':
+      case 'studio-close':
+        state = adding = '';
+        studio.show(!studio.open);
+        render();
+        if (!studio.open) action('studio').focus({ preventScroll: true });
+        return;
+      case 'flow':
+        clearGuide();
+        return showFlow(
+          get<HTMLDialogElement>('[data-flow]'),
+          history.current,
+          pageOf(entry).id,
+          (id) => {
+            focus = '';
+            choose(id);
+          },
+          commit,
+        );
+      case 'checks':
+        return review.show();
+      case 'data':
+      case 'edit-table': {
+        const table =
+          name === 'data'
+            ? undefined
+            : (history.current.tables.find((t) => t.id === entry.item.sumSource)?.id ??
+              sourceOf(entry, history.current.tables)?.id);
+        return openTables(table);
+      }
+      case 'library': {
+        const page = pageOf(entry);
+        const target = focus
+          ? find(focus).item
+          : page.type === 'modal'
+            ? page.children![0]!.children![step]
+            : page;
+        libraryFor(adding ? undefined : target);
+        return;
+      }
+      case 'launch':
+        launchPage = study === 'time-off' ? 1 : history.current.layers.findIndex((n) => n.id === item.target);
+        return switchMode('preview', true);
+      case 'return':
+        return switchMode('design');
+      case 'back':
+        focus = '';
+        return render();
+      case 'inside':
+        if (item.type === 'timeline' && item.children!.length) return choose(item.children![0]!.id);
+        if (item.type === 'steps') {
+          // Preserve the final review and its submit action.
+          const end = item.children!.at(-1)!;
+          const review = entries([end]).some((x) => x.item.type === 'button' && x.item.action === 'submit');
+          return insert(newStep('candidate'), item.id, review ? item.children!.length - 1 : undefined);
+        }
+        return libraryFor(item, 'inside');
+      case 'inputs': {
+        const original = item.type === 'instance' ? find(String(item.template)) : entry;
+        const target =
+          item.type === 'instance' && !inputs(history.current, original.item).some((p) => p.item.port)
+            ? original
+            : entry;
+        return editInputs(
+          get<HTMLDialogElement>('[data-input-dialog]'),
+          history.current,
+          target,
+          newId,
+          commit,
+        );
+      }
+      case 'source':
+        focus = '';
+        return choose(String(item.template));
+      case 'parent':
+        if (parent) choose(parent.id);
+        return;
+      case 'focus':
+        focus = focus === item.id ? '' : item.id;
+        adding = '';
+        return render();
+      case 'save':
+        {
+          const copy = structuredClone(item);
+          for (const e of entries([copy])) if (e.item.reusable) e.item.reusable = false;
+          saved.push(copy);
+        }
+        get('[data-saved-note]').textContent =
+          'Saved to + for this session. Insertions are independent copies.';
+        return;
+      case 'undo':
+      case 'redo':
+        return travel(name === 'redo');
+      case 'blank':
+      case 'reset':
+        history.change(
+          name === 'blank' ? orient(withDuo(blank(study), study, [], false), split) : { ...original },
+        );
+        state = '';
+        focus = adding = '';
+        step = 0;
+        return render();
+      case 'copy':
+        if (parent) insert(item, parent.id, index + 1);
+        return;
+      case 'up':
+      case 'down':
+        if (parent) reposition(item.id, parent.id, index + (name === 'up' ? -1 : 2));
+        return;
+      case 'remove':
+      case 'revert': {
+        const layers = structuredClone(history.current.layers);
+        const container = parent ? entries(layers).find((e) => e.item.id === parent.id)!.item : undefined;
+        const list = container?.children ?? layers;
+        if (name === 'remove' && !container && study !== 'time-off' && layers.length > 1) {
+          layers.splice(index, 1);
+          commit(layers, layers[Math.min(index, layers.length - 1)]!.id);
+          return;
+        }
+        if (name === 'remove' && container && !pinned(item)) {
+          list.splice(index, 1);
+          commit(layers, container.id);
+        } else {
+          list[index] = structuredClone(resetProps(item));
+          commit(layers, item.id);
+        }
+      }
+    }
+  }
+
+  canvas.addEventListener(
+    'aura:open-modal',
+    (event) => {
+      const id = (event as CustomEvent<string>).detail;
+      launchPage = id ? history.current.layers.findIndex((n) => n.id === id) : 1;
+      if (launchPage < 0) return;
+      switchMode(mode === 'original' ? 'original' : 'preview', true);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'aura:select-layer',
+    (event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (mode === 'design' && find(id)) choose(id);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element).closest('button');
+      if (!button || button.disabled) return;
+      const data = button.dataset;
+      if (data.modeSet) return switchMode(data.modeSet);
+      if (data.do === 'return') return switchMode('design');
+      if (data.scale) {
+        scale = Number(data.scale);
+        return render();
+      }
+      if (data.do === 'compact') {
+        compact = !compact;
+        return render();
+      }
+      if (data.resize && mode === 'preview' && !split) return changeDevice(false, data.resize as Profile);
+      if (mode !== 'design') return;
+      if (data.layoutSwitch !== undefined) return changeDevice(!split, 'duo');
+      if (data.device)
+        return changeDevice(data.device === 'duo' && prefersSplit(history.current), data.device as Profile);
+      if (data.page !== undefined) return changePage(Number(data.page));
+      if (button.classList.contains('pg-fold')) {
+        const id = button.closest<HTMLElement>('[data-node]')!.dataset.node!;
+        if (folded.has(id)) folded.delete(id);
+        else {
+          folded.add(id);
+          if (selected().parents.some((p) => p.id === id)) return choose(id);
+        }
+        return render();
+      }
+      if (data.select) {
+        if (folded.has(data.select)) folded.delete(data.select);
+        return choose(data.select);
+      }
+      if (data.add) return insert(candidate(data.add), adding);
+      if (data.field) return insert(boundField(data.field, 'candidate'), adding);
+      if (data.jumpInstance) {
+        focus = '';
+        return choose(data.jumpInstance);
+      }
+      if (data.linkOriginal) {
+        const original = find(data.linkOriginal).item;
+        return insert(
+          layer('instance', 'candidate', { template: original.id, label: original.label }),
+          adding,
+        );
+      }
+      if (data.savedIndex !== undefined) return insert(saved[Number(data.savedIndex)]!, adding);
+      if (data.value) return update(button.closest<HTMLElement>('[data-prop]')!.dataset.prop!, data.value);
+      if (data.do) perform(data.do);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'input',
+    (event) => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || mode !== 'design') return;
+      const key = input.closest<HTMLElement>('[data-prop]')?.dataset.prop;
+      if (!key) return;
+      const { item } = selected();
+      // An in-use name can be replaced, but clearing it midway through a
+      // rename must not disconnect the instances that refer to its ID.
+      if (key === 'port' && !input.value.trim() && tree().some((e) => e.item.input === item.id)) return;
+      const def = components[item.type]!.props.find((p) => p.key === key)!;
+      const group = item.id + '.' + key;
+      if (input.type === 'range') return update(key, input.valueAsNumber, group);
+      if (input.type === 'checkbox') return update(key, input.checked);
+      update(key, input.value.trim() ? input.value : def.optional ? '' : def.initial, group);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'change',
+    (event) => {
+      history.end();
+      const select = event.target;
+      if (!(select instanceof HTMLSelectElement) || mode !== 'design') return;
+      if (select === studyPicker) return switchStudy(select.value as Study);
+      if (select === addScreen && select.value) {
+        const next =
+          select.value === 'record-form'
+            ? recordForm(newId())
+            : select.value === 'modal'
+              ? newForm(newId())
+              : layer(select.value, newId());
+        step = 0;
+        select.value = '';
+        focus = '';
+        return commit([...structuredClone(history.current.layers), next], next.id);
+      }
+      if (select === compare) return update('reference', select.value);
+      if (select.hasAttribute('data-state-preview')) {
+        state = select.value;
+        render();
+      }
+      if (select.dataset.bind) return applyBinding(select, select.value);
+      if (select.hasAttribute('data-choice'))
+        update(select.closest<HTMLElement>('[data-prop]')!.dataset.prop!, select.value);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'focusout',
+    (event) => {
+      history.end();
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.type !== 'text') return;
+      const key = input.closest<HTMLElement>('[data-prop]')?.dataset.prop;
+      if (key) input.value = String(selected().item[key] ?? '');
+    },
+    { signal },
+  );
+  // The Flutter view handles keys at window capture. Document listeners
+  // otherwise miss Escape after the user has interacted with the phone.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      const escape = event.key === 'Escape' && !event.repeat;
+      if (adding && escape && (event.target as Element)?.closest?.('[data-library],[data-find]')) return;
+      const inPhone = escape && event.target instanceof Node && canvas.contains(event.target);
+      if (
+        (event.defaultPrevented && !inPhone) ||
+        event.isComposing ||
+        document.querySelector('dialog[open], :popover-open')
+      )
+        return;
+      if (escape && studio.open) {
+        event.preventDefault();
+        if (!studio.endComparison()) perform('studio-close');
+        return;
+      }
+      if (escape && (mode !== 'design' || adding || focus)) {
+        event.preventDefault();
+        if (mode !== 'design') {
+          switchMode('design');
+          get('[data-mode-set="design"]').focus();
+        } else if (adding) {
+          libraryFor();
+          action('library').focus();
+        } else perform('back');
+        return;
+      }
+      if (mode !== 'design' || (event.target as Element).closest('input,textarea,[contenteditable]')) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        travel(event.shiftKey);
+      }
+    },
+    { signal, capture: true },
+  );
+  if (canvas.dataset.samples) receiveSamples();
+  const target = new URLSearchParams(location.search).get('preview');
+  if (target === history.current.layers[1]?.id) switchMode('preview', true);
+  else render();
+}
+
+document.addEventListener('astro:page-load', mount);

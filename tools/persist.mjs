@@ -21,7 +21,7 @@ for (let i = 0; i < 3; i++) {
   // The home page has no link to that page: one is made for the click and taken away again.
   await page.evaluate(() => {
     const link = document.createElement('a');
-    link.href = new URL('foundations/typography/index.html', document.querySelector('.gc-wordmark').href).href;
+    link.href = new URL('foundations/typography/index.html', document.querySelector('#gallery-menu a').href).href;
     document.body.append(link);
     link.click();
     link.remove();
@@ -31,7 +31,8 @@ for (let i = 0; i < 3; i++) {
   filtersOnPage.push(await page.evaluate(() => document.querySelectorAll('[data-glass-defs] filter').length));
   if (i === 0) redlinesShown.push(['type', await shown()]);
   if (i === 2) await page.click('[data-toggle="redlines"]');
-  await page.evaluate(() => document.querySelector('.gc-wordmark').click());
+  await page.click('[popovertarget=gallery-menu]');
+  await page.click('#gallery-menu [data-destination=""]');
   await page.waitForURL(/sub\/path\/index\.html$/);
   await page.waitForTimeout(500);
   if (i === 0) redlinesShown.push(['index again', await shown()]);

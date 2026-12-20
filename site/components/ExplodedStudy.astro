@@ -19,14 +19,14 @@ const route = (id: string) => href(id === STUDY[0] ? 'lab/exploded/' : `lab/expl
 
 <Demo title="Exploded view" word="lit">
   <Exploded model={model}>
-    <nav slot="before" class="xv__models" aria-label="Component">
+    <aura-segments slot="before" class="xv__states glass glass--capsule" role="navigation" aria-label="Component">
       {
         STUDY.map((id, index) => (
-          <a class="xv__state glass glass--capsule" href={route(id)} aria-current={id === model.id ? 'page' : undefined}>
+          <a class="xv__state" href={route(id)} aria-current={id === model.id ? 'page' : undefined}>
             {names[index]}
           </a>
         ))
       }
-    </nav>
+    </aura-segments>
   </Exploded>
 </Demo>

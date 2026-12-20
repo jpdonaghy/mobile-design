@@ -56,19 +56,11 @@
   box-sizing: border-box;
   display: flex;
   block-size: var(--dock-h);
-  /* Clear of the sandbox's button at the bottom left, on either side, so it stays centred. */
-  max-inline-size: calc(100vw - 2 * (12px + 32px + 12px));
+  max-inline-size: calc(100vw - 2 * var(--chrome-space-3));
   padding: var(--dock-gap);
   translate: -50% 0;
   color: var(--glass-ink);
   font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
-}
-
-/* Under 40em the sandbox has no button, and the dock may take the width less its inset. */
-@media (max-width: 40em) {
-  .dock {
-    max-inline-size: calc(100vw - 2 * var(--chrome-space-3));
-  }
 }
 
 /* Too many dials for the window: they scroll sideways, inside the glass. */
