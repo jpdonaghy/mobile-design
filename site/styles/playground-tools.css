@@ -103,19 +103,28 @@
 
 /* Only the active example is mapped. The device below stays mounted. */
 .pg-review.pg-flow {width:min(1060px,94vw);height:min(688px,87svh);}
+.pg-review.pg-flow[data-fullscreen] {
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;
+}
+.pg-flow:not([data-fullscreen]) [data-expand-flow] svg:last-child,
+.pg-flow[data-fullscreen] [data-expand-flow] svg:first-child {display:none;}
+.pg-flow [data-close-flow] {margin-inline-start:-5px;}
+@media(max-width:640px){.pg-flow [data-map-count] {display:none;}}
 .pg-flow header {justify-content:flex-start;padding-block:15px;}
 .pg-flow header small {color:var(--muted);font-size:13px;margin-inline-start:6px;}
 .pg .pg-flow .pg-zoom {display:flex;margin-left:auto;align-items:center;padding:3px;border-radius:24px;background:#05091155;}
 .pg .pg-flow .pg-zoom button {width:30px;height:30px;color:var(--soft);font-size:18px;}
 .pg .pg-zoom button[data-fit] {font-size:13px;width:57px;border-radius:18px;}
 .pg-flow footer small {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pg-flow [data-destination] {width:30%;}
+.pg-flow [data-destination] {width:30%;padding-block:9px;}
 .pg .pg-flow [data-apply-flow],.pg .pg-flow [data-apply-flow]:enabled:hover {background:#b5dfff;color:#122238;font-weight:500;}
 .pg-map-view {
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;display:flex;
   border-block:1px solid var(--line);background:radial-gradient(circle,#94caff23 .85px,transparent 1px) center/20px 20px,#0d1220;
 }
 .pg-flow footer {border:none;}
+/* Keep the animated scale out of the scroll extents used for dragging and panning. */
+.pg-map-frame {display:flex;flex:none;min-width:100%;min-height:max-content;overflow:clip;}
 .pg-map {margin:auto;position:relative;flex:none;width:max-content;padding:46px 48px;height:max-content;}
 .pg-map [data-columns] {display:flex;align-items:center;gap:112px;}
 .pg-map [data-columns]>div {display:grid;gap:24px;width:244px;}

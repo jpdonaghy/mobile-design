@@ -33,7 +33,14 @@ extension _Intervals on _CanvasState {
       id == null || id == '' ? null : _walk(_layers).where((n) => n['id'] == id).firstOrNull;
   // Dates are local calendar days. UTC arithmetic keeps the seven columns
   // aligned even when a daylight saving change falls inside this week.
-  Widget _weekStrip(BuildContext context, _Data item, _Data? record) {
+  Widget _weekStrip(
+    BuildContext context,
+    _Data item,
+    _Data? record, {
+    Set<DateTime>? available,
+    DateTime? chosen,
+    ValueChanged<DateTime>? onDay,
+  }) {
     final a = context.aura;
     final s = a.spacing;
     final ink = a.colors.ink, info = a.colors.info;
@@ -49,6 +56,21 @@ extension _Intervals on _CanvasState {
       if (item['markedDate'] != '')
         for (final row in _rows(record?['tableId'])) date(row, 'markedDate'),
     };
+    final table = item['optionTable'];
+    final picked = _records.selected[table] ?? const <int>{};
+    final dates = <_Data>[
+      if (_optional(table) != null)
+        for (final row in _rows(table))
+          if (picked.contains(row['index']) || (!_preview && row['index'] == 0)) row,
+    ];
+    final options = dates.map((row) => date(row, 'optionDate')).whereType<DateTime>().toList();
+    final other = options.length == 1 ? options.first : date(record, 'otherDate');
+    final dots = available ?? (options.length > 1 ? options.toSet() : <DateTime>{});
+    final starts = {
+      start,
+      if (available != null) start.add(const Duration(days: 7)),
+      for (final d in [?other, ...options]) d.subtract(Duration(days: d.weekday % 7)),
+    }.toList()..sort();
     final add = item['highlight'] == 'add';
     final remove = item['highlight'] == 'remove';
     Widget tick({bool hollow = false}) => Container(
@@ -60,63 +82,81 @@ extension _Intervals on _CanvasState {
         borderRadius: BorderRadius.circular(2),
       ),
     );
-    Widget change() => Container(
+    Widget dot() => Container(
+      width: 6,
+      height: 6,
+      decoration: BoxDecoration(color: ink.primary, shape: BoxShape.circle),
+    );
+    Widget change(bool remove) => Container(
       width: 14,
       height: 14,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: remove ? ink.secondary : info.color, shape: BoxShape.circle),
       child: AuraIcon(name: remove ? AuraIconName.minus : AuraIconName.plus, size: 10, color: info.soft),
     );
-    Widget cell(int i) {
-      final d = start.add(Duration(days: i));
-      final gain = add && d == day;
-      final lost = remove && d == day;
+    Widget cell(DateTime week, int i) {
+      final d = week.add(Duration(days: i));
+      final gain = add && d == day || remove && d == other;
+      final lost = remove && d == day || add && d == other;
       final has = marked.contains(d);
-      return Expanded(
-        child: Semantics(
-          label: [
-            Persona.title(d),
-            if (has) item['markLabel'],
-            if (gain || lost) item['changeLabel'],
-          ].join(', '),
-          excludeSemantics: true,
-          child: Column(
-            spacing: s.s2,
-            children: [
-              Text('SMTWTFS'[i], style: a.typography.weekday(color: ink.secondary)),
-              SizedBox.square(
-                dimension: 38,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: gain ? info.soft : null,
-                          border: gain ? Border.all(color: info.color, width: 1.5) : null,
-                        ),
+      final dotted = dots.contains(d);
+      final selected = chosen == d;
+      final active = dotted && onDay != null;
+      final content = Semantics(
+        label: [
+          Persona.title(d),
+          if (has) item['markLabel'],
+          if (gain || lost) d == day ? item['changeLabel'] : item['otherLabel'],
+          if (dotted) item['optionsLabel'],
+        ].join(', '),
+        excludeSemantics: true,
+        child: Column(
+          spacing: s.s2,
+          children: [
+            if (week == starts.first) Text('SMTWTFS'[i], style: a.typography.weekday(color: ink.secondary)),
+            SizedBox.square(
+              dimension: 38,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: gain || selected ? info.soft : null,
+                        border: gain || selected ? Border.all(color: info.color, width: 1.5) : null,
                       ),
                     ),
-                    Text(
-                      d.day.toString(),
-                      style: a.typography.label(
-                        color: gain
-                            ? info.color
-                            : lost
-                            ? ink.secondary
-                            : ink.primary,
-                      ),
+                  ),
+                  Text(
+                    d.day.toString(),
+                    style: a.typography.label(
+                      color: gain
+                          ? info.color
+                          : lost
+                          ? ink.secondary
+                          : ink.primary,
                     ),
-                    if (has) Positioned(bottom: 5, child: tick(hollow: lost)),
-                    if (gain || lost) Positioned(top: -2, right: -2, child: change()),
-                  ],
-                ),
+                  ),
+                  if (dotted && !selected) Positioned(bottom: 1, child: dot()),
+                  if ((has || gain || lost) && !dotted) Positioned(bottom: 5, child: tick(hollow: lost)),
+                  if (gain || lost) Positioned(top: -2, right: -2, child: change(lost)),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      );
+      return Expanded(
+        child: active
+            ? AuraPressable(
+                semanticLabel: '${Persona.title(d)}, ${item['optionsLabel']}',
+                onTap: () => onDay(d),
+                borderRadius: BorderRadius.circular(a.radii.sm),
+                child: content,
+              )
+            : content,
       );
     }
 
@@ -135,13 +175,16 @@ extension _Intervals on _CanvasState {
         spacing: s.s3,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: List.generate(7, cell)),
+          for (final week in starts) Row(children: List.generate(7, (i) => cell(week, i))),
           Wrap(
             spacing: s.s4,
             runSpacing: s.s1,
             children: [
               if (item['markedDate'] != '') key(tick(), item['markLabel']),
-              if (add || remove) key(change(), item['changeLabel']),
+              if (add && other != null) key(change(true), item['otherLabel']),
+              if (add || remove) key(change(remove), item['changeLabel']),
+              if (remove && other != null) key(change(false), item['otherLabel']),
+              if (dots.isNotEmpty) key(dot(), item['optionsLabel']),
             ],
           ),
         ],

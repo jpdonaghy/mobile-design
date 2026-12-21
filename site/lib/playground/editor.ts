@@ -807,7 +807,8 @@ function edit(root: HTMLElement) {
         (item.type === 'modal' && key === 'source' && !!item.adapter) ||
         (item.type === 'question' && key === 'writeField' && !pageOf(entry).source) ||
         (item.type === 'collection' &&
-          ((['target', 'beside'].includes(key) && item.interaction !== 'open') ||
+          ((key === 'choiceCount' && item.interaction !== 'selected') ||
+            (['target', 'beside'].includes(key) && item.interaction !== 'open') ||
             (['limitFrom', 'instructions', 'singleHint', 'countLabel', 'hiddenLabel', 'limitLabel'].includes(
               key,
             ) &&
@@ -819,6 +820,15 @@ function edit(root: HTMLElement) {
         (item.type === 'filters' &&
           ((key === 'allLabel' && (!item.facet || !!item.segmented)) ||
             (key === 'segmented' && !item.facet) ||
+            ([
+              'calendarAnchor',
+              'calendarTitle',
+              'calendarWork',
+              'markedLabel',
+              'anchorLabel',
+              'availableLabel',
+            ].includes(key) &&
+              !item.calendarDate) ||
             (['refineBy', 'firstGroup'].includes(key) && (!item.segmented || !item.facet)) ||
             (key === 'refineLabel' && (!item.segmented || !item.refineBy)) ||
             (['label', 'searchField'].includes(key) && !item.searchable))) ||
@@ -866,6 +876,8 @@ function edit(root: HTMLElement) {
         (item.type === 'milestones' && key === 'completed' && !!item.stepColumn) ||
         (item.type === 'week-strip' &&
           ((key === 'markLabel' && !item.markedDate) ||
+            (['optionDate', 'optionsLabel'].includes(key) && !item.optionTable) ||
+            (key === 'otherLabel' && !item.optionTable && !item.otherDate) ||
             (key === 'changeLabel' && item.highlight === 'none'))) ||
         (item.type === 'badge' && item.follow && ['tone', 'label', 'column'].includes(key)) ||
         (item.type === 'big-value' &&
@@ -937,7 +949,9 @@ function edit(root: HTMLElement) {
         (['suffix', 'detailLabel'].includes(key) && item.type === 'select-field' && !item.detail) ||
         (key === 'matchTone' && !item.match) ||
         (item.type === 'button' &&
-          ((['placement', 'whenChosen', 'manyLabel'].includes(key) && pageOf(entry).type !== 'full-page') ||
+          ((['supporting', 'leading'].includes(key) && item.variant !== 'row') ||
+            (['icon', 'size', 'full'].includes(key) && item.variant === 'row') ||
+            (['placement', 'whenChosen', 'manyLabel'].includes(key) && pageOf(entry).type !== 'full-page') ||
             (key === 'manyLabel' && item.whenChosen !== 'some') ||
             (!!item.operation && key === 'navigation') ||
             (key === 'action' && !inForm) ||

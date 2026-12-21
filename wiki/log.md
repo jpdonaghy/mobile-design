@@ -185,3 +185,11 @@ Expanded the [Cover walkthrough](reference/gallery.md#play-a-cover-request) with
 ## [2026-12-20] ingest | Cover red team
 
 Recorded [identity, time and confirmation checks](decisions/playground-workspaces.md#comparison-with-the-bench). The [regressions](../tools/playground-documents.test.mjs) include duplicate people, stale mappings, reversed incoming hours and changes to a linked shift card.
+
+## [2026-12-20] ingest | Swap through approval
+
+Added the [Swap walkthrough](reference/gallery.md#play-a-swap-request) and [comparison evidence](decisions/playground-workspaces.md#swap-checkpoint). The shared Schedule document now exercises return shifts, cross-week selection, both calendars and the empty Cover route. The eligible-shift service gap remains visible.
+
+## [2026-12-20] ingest | Full-screen feature flow
+
+Documented [expanding the flow map](reference/gallery.md#map-a-feature), fitting it to the tab and returning to the dialog without losing pending connections.

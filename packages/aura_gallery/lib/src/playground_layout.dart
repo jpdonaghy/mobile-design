@@ -78,7 +78,7 @@ extension _Layout on _CanvasState {
     final repeat = (item['repeat'] as String?)?.isNotEmpty ?? false;
     final records = repeat ? _rows(item['repeat'], item['scope']) : <_Data>[];
     if (repeat && records.isEmpty) return _hint(context, 'Add rows in Data');
-    final row = item['direction'] == 'row';
+    final row = item['direction'] == 'row' && (_records.selected[item['stackFor']]?.length ?? 0) < 2;
     // Only a run of marks shares the available width. Give repeated text
     // and nested layouts a readable measure and let the user pan between them.
     if (repeat && row && (children.length != 1 || children.first['type'] != 'shape')) {
@@ -559,6 +559,16 @@ extension _Layout on _CanvasState {
                   ? _closePage(_form, record)
                   : _go(item['target'], row: record, source: _node(_sheetId ?? _baseId)?['source'])
             : () => _act(item['action'], item);
+        if (item['variant'] == 'row') {
+          return AuraListRow(
+            title: label,
+            subtitle: _optional(item['supporting']),
+            icon: item['leading'] == 'none' ? null : AuraIconName.values.byName(item['leading']),
+            contained: true,
+            showChevron: true,
+            onTap: buttonState == 'loading' ? null : onPress,
+          );
+        }
         if (item['variant'] == 'plain' && buttonState != 'loading') {
           return Center(
             child: AuraTextButton(label: _buttonTitle(item, label), onPressed: onPress),

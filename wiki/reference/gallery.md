@@ -279,10 +279,12 @@ In **Design**, move the mouse over the device to see the layer boundary and its 
 
 Open **Flow** beside Layers. The [map](../../site/lib/playground/flow.ts) and [Checks](../../site/lib/playground/checks.ts) use the same active routes. Test with [Pay](http://localhost:4321/sub/path/playground/index.html?example=pay). Its two actions lead to separate forms. Use **−** and **+** to zoom, the percentage to fit, and the screen or step title to inspect it.
 
+Choose **Full screen** next to the zoom controls to fill the browser tab. Fitted maps follow the available space. After you zoom manually, switching sizes keeps the same magnification and preserves your position where possible. Press the percentage to fit again. **Exit full screen** restores the dialog with your pending changes intact.
+
 Hover over an action or focus it with the keyboard to trace its destination. The [connection map](../../site/lib/playground/flow-map.ts) orders cards by the actions that open them. Screen numbers follow the original design. Return links to the same screen loop around its right edge. When zoomed in, drag the dotted background to pan.
 
 - Drag an action onto a highlighted screen. The old route becomes dashed. The brighter line shows the proposed destination. Release outside a compatible card or press Esc to abandon the drag.
-- You can also click an action, then select a screen or use the destination picker. **Connect action** exposes unused optional links. **No destination** disconnects a link. A ring marks each pending change. Esc leaves the current choice, then closes the map.
+- You can also click an action, then select a screen or use the destination picker. **Connect action** exposes unused optional links. **No destination** disconnects a link. A ring marks each pending change. Esc leaves the current choice first. With no drag or choice active, Esc exits full screen or closes the regular dialog.
 - **Apply changes** commits all staged links in one Undo step. **Cancel** discards them. Fixed navigation such as the Time Off request stays read-only. The split layout shows the two panes of its single screen. The map represents authored destinations. Conditional paths still need testing in Preview.
 
 #### Try screen states
@@ -321,9 +323,9 @@ The [first checkpoint](../decisions/playground-workspaces.md#foundation-checkpoi
 
 #### Play a Cover request
 
-Open [Cover journey](http://localhost:4321/sub/path/playground/index.html?feature=schedule&design=cover) in Schedule and choose **Preview**. Start with the [Swap and Cover bench](http://localhost:4321/sub/path/features/schedule/requests/index.html) alongside it when reviewing a conversion. The [editable design](../../features/schedule/cover/design.json) and the bench share the [Schedule model](../../features/schedule/requests/model.ts).
+Open [Swap and Cover journey](http://localhost:4321/sub/path/playground/index.html?feature=schedule&design=cover) in Schedule and choose **Preview**. Start with the [Swap and Cover bench](http://localhost:4321/sub/path/features/schedule/requests/index.html) alongside it when reviewing a conversion. The [editable design](../../features/schedule/cover/design.json) and the bench share the [Schedule model](../../features/schedule/requests/model.ts).
 
-1. As **Maya**, open **Fri, Dec 18 → Ask for cover**. Choose Sam, then open **Another team**. Check that Sam stays visible under **Also chosen**. Return to **My team**, choose Priya and continue. Maya’s week goes from 34 hours to 26 and from three days off to four. Add an optional note and send. Open **Pending requests → You asked**. The request opens as a page. Close it to return to Schedule.
+1. As **Maya**, open **Fri, Dec 18** on the timeline and scroll to **Can’t work it? → Ask for cover**. Choose Sam, then open **Another team**. Check that Sam stays visible under **Also chosen**. Return to **My team**, choose Priya and continue. Maya’s week goes from 34 hours to 26 and from three days off to four. Add an optional note and send. Open **Pending requests → You asked**. The request opens as a page. Close it to return to Schedule.
 2. Switch to **Sam**. The **Incoming requests** Quick Link has a count of one. It opens the invitation directly. Compare the week before and after accepting. Scroll down to see the shift, labor allocation and optional note. **Accept → Go back** returns to the sheet. Decline, then switch to **Priya** and accept her invitation.
 3. Priya now sees **Pending requests → You accepted**. Her detail opens over the list. Close it to return to the list. **Manager decision → Approve** moves Friday from Maya to Priya. Rejection leaves it with Maya. Open a new decision from Schedule and check that the card clears after reading.
 4. Choose **Restart request** and ask both again. Leave Sam’s confirmation open, switch to Maya and cancel. Sam can no longer answer. Try accepting as Sam first instead. Priya’s offer closes. Maya can still cancel while waiting for approval.
@@ -344,6 +346,21 @@ To check the picker, try **Review conditions → Teams → My team only**. The t
 - Only new outcomes use cards above the Timeline. Use Collections filtered by `request.notice` and leave the empty messages blank. See the [comparison and limits](../decisions/playground-workspaces.md#cover-checkpoint).
 
 **Design** keeps the authored actions editable. **Preview** starts this journey on Schedule and preserves one visit per person across device changes. Restart, changing conditions or leaving Preview clears the simulated request. Saved conditions do not store a live handoff.
+
+#### Play a Swap request
+
+Open [Swap and Cover journey](http://localhost:4321/sub/path/playground/index.html?feature=schedule&design=cover) and choose **Preview → As designed**. Both paths start on the same timeline. Restart between runs.
+
+1. Open **Fri, Dec 18**, scroll to **Can’t work it?** and choose **Ask to swap**. Compare the workday marks with the dots for available shifts. Choose Sam’s Saturday shift. Review the change from 34 to 30 hours and the three days off. Scroll to check the East depot and Loader assignment before sending.
+2. Switch to **Sam → Incoming requests**. He would work Friday and give up Saturday. His week goes from 36 to 40 hours, with five consecutive days. Accept and compare both timelines. **Manager decision → Approve** exchanges the shifts. **Reject** leaves both as they were.
+3. Restart and choose Sam again. Tap Sunday the 20th and check **Also chosen** before adding Tom. Review shows two possible totals for the week of the 13th. Only the first acceptance proceeds. Each recipient sees their own exchange.
+4. Try **Review conditions → Search → Swaps only**, open **Ask for cover** and choose **Ask to swap instead**. Under **Buildable today**, availability of return shifts is still missing from the service (gap 3).
+
+**Build the Swap path.** Reuse the [Cover flow](#play-a-cover-request) and its shift, people and week tables. Add a return-shift table using the [editable design](../../features/schedule/cover/design.json) for the reviewed fields. Each `offer.key` must resolve to one scheduled shift. Keep the same shift reference when changing teams or dates.
+
+- Use a navigation row bound to `request.findSwap`. Group the selection Collection by day. Bind the date filter in **Collection controls** to `offer.date`, the starting week to the shift date and workday marks to `shift.workingDate`. Add the team and manager filters from Cover.
+- On review, show the names in a line. Add two **Show selected rows** Collections. Set **Show for** to **One selected row** for the full card and **Multiple selected rows** for the compact list. Both need a visible day or date and time span. Use **Selected dates in** on the Week strip and **Stack for multiple selections in** on the figures. Bind both to the return-shift table. Connect **Send request** to `request.swap`.
+- Bind the incoming sheet’s second row to `request.returnDate`, `request.returnSpan` and `request.returnHours`. Hide the row when the date is empty. The same sheet handles Cover. Preview blocks acceptance if a swap omits the return day or times. See [the comparison and remaining gaps](../decisions/playground-workspaces.md#comparison-with-the-bench).
 
 #### Work with several screens
 

@@ -49,7 +49,8 @@ export function showFlow(
   const apply = get<HTMLButtonElement>('[data-apply-flow]'),
     back = get('[data-stop-link]');
   const destination = get<HTMLSelectElement>('[data-destination]');
-  const closer = get('[data-close-flow]');
+  const closer = get('[data-close-flow]'),
+    expand = get<HTMLButtonElement>('[data-expand-flow]');
   const fit = get('[data-fit]'),
     minus = get<HTMLButtonElement>('[data-out]'),
     plus = get<HTMLButtonElement>('[data-in]');
@@ -60,7 +61,10 @@ export function showFlow(
   const groups = flowColumns(pages, links);
   let active: Route | undefined;
   let allowed: string[] = [];
-  let zoom = 1;
+  let zoom = 1,
+    fitted = true;
+  let motion: Animation | undefined;
+  let restore: { x: number; y: number; left: number; top: number } | undefined;
   const options = (link: Route) => bindingOptions(link.entry, 'destination', draft, link.key);
   function connect(link: Route | undefined, id: string) {
     if (!link || link.fixed || (id && !options(link).some((o) => o.id === id))) return;
@@ -207,33 +211,103 @@ export function showFlow(
     }
   }
   const diagram = flowMap(dialog, cards, ports, (link) => options(link).map((o) => o.id), connect);
-  function scale(n: number) {
-    const x = (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth;
-    const y = (view.scrollTop + view.clientHeight / 2) / view.scrollHeight;
+  function center() {
+    return {
+      x: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth,
+      y: (view.scrollTop + view.clientHeight / 2) / view.scrollHeight,
+    };
+  }
+  function scale(n: number, focus = center()) {
+    motion?.cancel();
     zoom = Math.max(0.45, Math.min(1.6, n));
     map.style.zoom = String(zoom);
     fit.textContent = Math.round(zoom * 100) + '%';
     minus.disabled = zoom <= 0.45;
     plus.disabled = zoom >= 1.6;
-    view.scrollTo(x * view.scrollWidth - view.clientWidth / 2, y * view.scrollHeight - view.clientHeight / 2);
+    view.scrollTo(
+      focus.x * view.scrollWidth - view.clientWidth / 2,
+      focus.y * view.scrollHeight - view.clientHeight / 2,
+    );
     diagram.draw(active);
   }
   function fitAll() {
-    scale(Math.min(1, view.clientWidth / map.offsetWidth, view.clientHeight / map.offsetHeight));
-    view.scrollTo(0, 0);
+    fitted = true;
+    restore = undefined;
+    // Measure at the same scale every time. Fractional CSS zoom changes
+    // line wrapping and pixel rounding, particularly on tall maps.
+    map.style.zoom = '1';
+    const ratio = () => Math.min(view.clientWidth / map.offsetWidth, view.clientHeight / map.offsetHeight);
+    const target = Math.min(1, ratio());
+    map.style.zoom = String(target);
+    scale(Math.min(target, ratio()), { x: 0, y: 0 });
+  }
+  function setFullscreen(full: boolean) {
+    dialog.toggleAttribute('data-fullscreen', full);
+    expand.title = expand.ariaLabel = full ? 'Exit full screen' : 'Full screen';
+  }
+  function toggleFullscreen() {
+    diagram.cancel();
+    const entering = !dialog.hasAttribute('data-fullscreen');
+    const focus = center();
+    const previous = zoom;
+    // A larger viewport can clamp a pan near an edge. Remember the original
+    // center on each axis unless the designer moved it while expanded.
+    if (!entering && restore) {
+      if (view.scrollLeft === restore.left) focus.x = restore.x;
+      if (view.scrollTop === restore.top) focus.y = restore.y;
+    }
+    setFullscreen(entering);
+    if (!fitted) {
+      scale(zoom, focus);
+      restore = entering ? { ...focus, left: view.scrollLeft, top: view.scrollTop } : undefined;
+      return;
+    }
+    fitAll();
+    // The cards and wires move as one surface. Only the final layout is drawn.
+    if (
+      zoom !== previous &&
+      !view.hasAttribute('data-pannable') &&
+      document.documentElement.dataset.motion !== 'reduced' &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      motion = map.animate([{ scale: String(previous / zoom) }, { scale: '1' }], {
+        duration: 220,
+        easing: getComputedStyle(dialog).getPropertyValue('--aura-decelerate').trim(),
+      });
+    }
+  }
+  function resize() {
+    if (dialog.open && fitted && !view.hasAttribute('data-linking')) fitAll();
+  }
+  function step(by: number) {
+    fitted = false;
+    restore = undefined;
+    scale(zoom + by);
   }
   fit.onclick = fitAll;
-  minus.onclick = () => scale(zoom - 0.15);
-  plus.onclick = () => scale(zoom + 0.15);
+  minus.onclick = () => step(-0.15);
+  plus.onclick = () => step(0.15);
+  expand.onclick = toggleFullscreen;
   destination.onchange = () => connect(active, destination.value);
   closer.onclick = get('[data-cancel-flow]').onclick = () => dialog.close();
-  dialog.oncancel = (event) => {
+  function backOut(event: Event) {
     if (diagram.cancel()) return event.preventDefault();
     if (active) {
       event.preventDefault();
       stop();
+    } else if (dialog.hasAttribute('data-fullscreen')) {
+      event.preventDefault();
+      toggleFullscreen();
     }
+  }
+  // Chrome can make subsequent native cancel events non-cancelable.
+  // Consume Escape before it can close the dialog and lose a staged link.
+  dialog.onkeydown = (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (event.repeat) return event.preventDefault();
+    backOut(event);
   };
+  dialog.oncancel = backOut;
   back.onclick = stop;
   apply.onclick = () => {
     dialog.close();
@@ -241,8 +315,12 @@ export function showFlow(
   };
   dialog.onclose = () => {
     if (dialog.open) return;
+    window.removeEventListener('resize', resize);
+    motion?.cancel();
+    setFullscreen(false);
     columns.replaceChildren();
     closer.onclick =
+      expand.onclick =
       get('[data-cancel-flow]').onclick =
       apply.onclick =
       fit.onclick =
@@ -250,8 +328,9 @@ export function showFlow(
       plus.onclick =
       back.onclick =
         null;
-    dialog.onclose = dialog.oncancel = destination.onchange = null;
+    dialog.onclose = dialog.oncancel = dialog.onkeydown = destination.onchange = null;
   };
+  window.addEventListener('resize', resize);
   dialog.showModal();
   refresh();
   fitAll();

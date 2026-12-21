@@ -301,6 +301,7 @@ export function bindingTable(e: Entry, kind: string, design: Design, key: string
   if (kind === 'form-field' || kind === 'parent-field')
     return design.tables.find((t) => t.id === e.parents[0]?.source);
   if (kind === 'table') return design.tables.find((t) => t.id === e.item[key]);
+  if (kind === 'option-date') return design.tables.find((t) => t.id === e.item.optionTable);
   if (kind.startsWith('sum-')) return design.tables.find((t) => t.id === e.item.sumSource);
   if (kind === 'rail-field') {
     const rail = entries([e.parents[0] ?? e.item]).find((x) => x.item.id === e.item.rail);
@@ -338,7 +339,11 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
   if (kind === 'parent-field' || kind === 'form-field') {
     const fields = bindingTable(e, kind, design, key)?.fields ?? [];
     if (kind === 'parent-field')
-      return ['maxChars', 'limitFrom'].includes(key) ? fields.filter((f) => f.type === 'number') : fields;
+      return ['calendarAnchor', 'calendarWork'].includes(key)
+        ? fields.filter((f) => f.type === 'date')
+        : ['maxChars', 'limitFrom'].includes(key)
+          ? fields.filter((f) => f.type === 'number')
+          : fields;
     const used = new Set(
       entries([page])
         .filter((x) => x.item !== e.item && x.item.type === 'question')
@@ -419,6 +424,8 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
       name: [String(i + 1), ...t!.fields.slice(0, 2).map((f) => row[f.id])].join(' · '),
     }));
   }
+  if (kind === 'option-date')
+    return bindingTable(e, kind, design, key)?.fields.filter((f) => f.type === 'date') ?? [];
   if (kind.startsWith('sum-') || kind === 'rail-field')
     return (
       bindingTable(e, kind, design, key)?.fields.filter(

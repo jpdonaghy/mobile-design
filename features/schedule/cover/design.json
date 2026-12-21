@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Cover journey",
+  "name": "Swap and Cover journey",
   "layouts": {
     "phone": [
       {
@@ -157,7 +157,8 @@
             "singleHint": "",
             "countLabel": "",
             "hiddenLabel": "",
-            "limitLabel": ""
+            "limitLabel": "",
+            "choiceCount": "any"
           },
           {
             "id": "their-news",
@@ -238,7 +239,8 @@
             "singleHint": "",
             "countLabel": "",
             "hiddenLabel": "",
-            "limitLabel": ""
+            "limitLabel": "",
+            "choiceCount": "any"
           },
           {
             "id": "filters",
@@ -345,7 +347,8 @@
             "subtitleColumn": "",
             "sub": "Work shift",
             "badge": "Scheduled",
-            "tone": "default"
+            "tone": "default",
+            "titleColumn": ""
           },
           {
             "id": "shift-plan",
@@ -422,7 +425,8 @@
                     "muted": true,
                     "hug": true
                   }
-                ]
+                ],
+                "stackFor": ""
               },
               {
                 "id": "shift-steps",
@@ -600,7 +604,7 @@
                 "label": "Cover request",
                 "showWith": "",
                 "port": "",
-                "column": "",
+                "column": "pageTitle",
                 "format": "plain",
                 "until": "",
                 "fallback": "",
@@ -639,7 +643,53 @@
             "singleHint": "",
             "countLabel": "",
             "hiddenLabel": "",
-            "limitLabel": ""
+            "limitLabel": "",
+            "choiceCount": "any"
+          },
+          {
+            "id": "ask-heading",
+            "type": "text",
+            "label": "Can't work it?",
+            "showWith": "availableAction",
+            "port": "",
+            "column": "",
+            "format": "plain",
+            "until": "",
+            "fallback": "",
+            "mutedFallback": false,
+            "prefix": "",
+            "suffix": "",
+            "style": "strong",
+            "muted": false,
+            "hug": false
+          },
+          {
+            "id": "ask-swap",
+            "type": "button",
+            "label": "Ask to swap",
+            "action": "next",
+            "target": "swap-choose",
+            "navigation": "open",
+            "placement": "auto",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "row",
+            "size": "md",
+            "supporting": "Trade it for a coworker's shift",
+            "leading": "swapHoriz",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.findSwap",
+            "reviewed": "499826da"
           },
           {
             "id": "ask",
@@ -656,7 +706,7 @@
             "writeHours": "",
             "writeStatus": "",
             "statusLabel": "",
-            "variant": "primary",
+            "variant": "row",
             "size": "md",
             "icon": "none",
             "state": "enabled",
@@ -665,7 +715,9 @@
             "reviewed": "8206a3b8",
             "placement": "auto",
             "whenChosen": "always",
-            "manyLabel": ""
+            "manyLabel": "",
+            "supporting": "A coworker takes it",
+            "leading": "hand"
           }
         ],
         "under": "week",
@@ -725,7 +777,14 @@
                 "segmented": true,
                 "firstGroup": "My team",
                 "refineBy": "manager",
-                "refineLabel": "Team of"
+                "refineLabel": "Team of",
+                "calendarDate": "",
+                "calendarAnchor": "",
+                "calendarWork": "",
+                "calendarTitle": "",
+                "markedLabel": "Scheduled",
+                "anchorLabel": "Selected",
+                "availableLabel": "Available"
               },
               {
                 "id": "choice",
@@ -766,7 +825,8 @@
                   }
                 ],
                 "showWith": "",
-                "tinted": false
+                "tinted": false,
+                "stackFor": ""
               }
             ],
             "noMatch": "No one by that name",
@@ -779,7 +839,8 @@
             "singleHint": "Choose one.",
             "countLabel": "can cover this shift",
             "hiddenLabel": "Also chosen",
-            "limitLabel": "That is the most you can ask"
+            "limitLabel": "That is the most you can ask",
+            "choiceCount": "any"
           },
           {
             "id": "retry",
@@ -805,7 +866,9 @@
             "state": "enabled",
             "full": true,
             "operation": "request.retrySearch",
-            "reviewed": "a7d7e1eb"
+            "reviewed": "a7d7e1eb",
+            "supporting": "",
+            "leading": "none"
           },
           {
             "id": "next",
@@ -829,7 +892,37 @@
             "full": true,
             "placement": "footer",
             "whenChosen": "some",
-            "manyLabel": "Continue with {count} coworkers"
+            "manyLabel": "Continue with {count} coworkers",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "instead-swap",
+            "type": "button",
+            "label": "Ask to swap instead",
+            "action": "next",
+            "target": "swap-choose",
+            "navigation": "open",
+            "placement": "footer",
+            "whenChosen": "empty",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "ghost",
+            "size": "md",
+            "supporting": "",
+            "leading": "none",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.switchSwap",
+            "reviewed": "c8dc21f1"
           },
           {
             "id": "back-details",
@@ -853,9 +946,12 @@
             "size": "md",
             "icon": "none",
             "state": "enabled",
-            "full": true
+            "full": true,
+            "supporting": "",
+            "leading": "none"
           }
-        ]
+        ],
+        "titleColumn": ""
       },
       {
         "id": "review",
@@ -906,7 +1002,8 @@
             "limitLabel": "",
             "scenario": "ready",
             "gap": "close",
-            "children": []
+            "children": [],
+            "choiceCount": "any"
           },
           {
             "id": "giving",
@@ -1018,7 +1115,8 @@
                         "muted": true,
                         "hug": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   },
                   {
                     "id": "projected-Days",
@@ -1085,9 +1183,11 @@
                         "muted": true,
                         "hug": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   }
-                ]
+                ],
+                "stackFor": ""
               },
               {
                 "id": "give-up",
@@ -1097,7 +1197,12 @@
                 "markedDate": "worked",
                 "markLabel": "You work",
                 "highlight": "remove",
-                "changeLabel": "You give up"
+                "changeLabel": "You give up",
+                "otherDate": "",
+                "optionTable": "",
+                "optionDate": "",
+                "otherLabel": "Removed",
+                "optionsLabel": "One of these"
               },
               {
                 "id": "first-accept",
@@ -1105,9 +1210,11 @@
                 "label": "The first to accept takes the shift.",
                 "multipleFrom": "coworkers",
                 "column": "",
-                "tone": "info"
+                "tone": "info",
+                "showWith": ""
               }
-            ]
+            ],
+            "stackFor": ""
           },
           {
             "id": "message",
@@ -1137,7 +1244,8 @@
             "label": "You still work this shift until a coworker accepts and a manager approves.",
             "multipleFrom": "",
             "column": "",
-            "tone": "info"
+            "tone": "info",
+            "showWith": ""
           },
           {
             "id": "edit",
@@ -1161,7 +1269,9 @@
             "full": false,
             "placement": "footer",
             "whenChosen": "always",
-            "manyLabel": ""
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
           },
           {
             "id": "send",
@@ -1187,14 +1297,17 @@
             "reviewed": "297fc468",
             "placement": "footer",
             "whenChosen": "always",
-            "manyLabel": ""
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
           }
-        ]
+        ],
+        "titleColumn": ""
       },
       {
         "id": "request",
         "type": "full-page",
-        "label": "Your cover request",
+        "label": "Your request",
         "source": "shifts",
         "record": "maya-18",
         "children": [
@@ -1261,7 +1374,8 @@
                   }
                 ]
               }
-            ]
+            ],
+            "stackFor": ""
           },
           {
             "id": "state",
@@ -1379,7 +1493,8 @@
                         "hug": false,
                         "showWith": ""
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   },
                   {
                     "id": "reply",
@@ -1396,7 +1511,25 @@
                   }
                 ],
                 "showWith": "",
-                "tinted": false
+                "tinted": false,
+                "stackFor": ""
+              },
+              {
+                "id": "reply-return",
+                "type": "text",
+                "label": "Text",
+                "showWith": "repliesFor",
+                "port": "",
+                "column": "repliesFor",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "small",
+                "muted": true,
+                "hug": false
               },
               {
                 "id": "reply-note-text",
@@ -1426,7 +1559,8 @@
             "singleHint": "",
             "countLabel": "",
             "hiddenLabel": "",
-            "limitLabel": ""
+            "limitLabel": "",
+            "choiceCount": "any"
           },
           {
             "id": "how-long",
@@ -1549,7 +1683,9 @@
             "reviewed": "c9181f86",
             "placement": "auto",
             "whenChosen": "always",
-            "manyLabel": ""
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
           }
         ],
         "dateFrom": "",
@@ -1561,7 +1697,8 @@
         "badgeColumn": "",
         "subStart": "",
         "subEnd": "",
-        "closeTarget": ""
+        "closeTarget": "",
+        "titleColumn": "pageTitle"
       },
       {
         "id": "pending",
@@ -1584,7 +1721,8 @@
             "subtitleColumn": "",
             "sub": "",
             "badge": "",
-            "tone": "default"
+            "tone": "default",
+            "titleColumn": ""
           },
           {
             "id": "asked",
@@ -1689,9 +1827,11 @@
                         "size": "sm",
                         "follow": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   }
-                ]
+                ],
+                "stackFor": ""
               }
             ],
             "noMatch": "",
@@ -1704,7 +1844,8 @@
             "singleHint": "",
             "countLabel": "",
             "hiddenLabel": "",
-            "limitLabel": ""
+            "limitLabel": "",
+            "choiceCount": "any"
           },
           {
             "id": "accepted",
@@ -1809,9 +1950,11 @@
                         "size": "sm",
                         "follow": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   }
-                ]
+                ],
+                "stackFor": ""
               }
             ],
             "noMatch": "",
@@ -1824,7 +1967,8 @@
             "singleHint": "",
             "countLabel": "",
             "hiddenLabel": "",
-            "limitLabel": ""
+            "limitLabel": "",
+            "choiceCount": "any"
           }
         ]
       },
@@ -1849,7 +1993,8 @@
             "subtitleColumn": "subhead",
             "sub": "",
             "badge": "",
-            "tone": "default"
+            "tone": "default",
+            "titleColumn": "pageTitle"
           },
           {
             "id": "decision",
@@ -1934,7 +2079,7 @@
                         "label": "asks you to cover a shift",
                         "showWith": "",
                         "port": "",
-                        "column": "",
+                        "column": "invitation",
                         "format": "plain",
                         "until": "",
                         "fallback": "",
@@ -1962,18 +2107,21 @@
                         "muted": false,
                         "hug": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   }
                 ],
                 "showWith": "",
-                "tinted": false
+                "tinted": false,
+                "stackFor": ""
               }
             ],
             "repeat": "",
             "scope": "all",
             "weight": "",
             "showWith": "",
-            "tinted": false
+            "tinted": false,
+            "stackFor": ""
           },
           {
             "id": "trade-summary",
@@ -1995,7 +2143,7 @@
                 "label": "The cover",
                 "showWith": "",
                 "port": "",
-                "column": "",
+                "column": "tradeTitle",
                 "format": "plain",
                 "until": "",
                 "fallback": "",
@@ -2074,7 +2222,8 @@
                         "muted": false,
                         "hug": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   },
                   {
                     "id": "trade-length",
@@ -2093,9 +2242,102 @@
                     "muted": false,
                     "hug": true
                   }
+                ],
+                "stackFor": ""
+              },
+              {
+                "id": "give-line",
+                "type": "layout",
+                "label": "Return shift",
+                "showWith": "returnDate",
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "md",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "give-date",
+                    "type": "date-block",
+                    "label": "Day",
+                    "column": "returnDate"
+                  },
+                  {
+                    "id": "give-info",
+                    "type": "layout",
+                    "label": "Details",
+                    "showWith": "",
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "give-title",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "returnLabel",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "give-times",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "returnSpan",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": false,
+                        "hug": false
+                      }
+                    ]
+                  },
+                  {
+                    "id": "give-total",
+                    "type": "text",
+                    "label": "Text",
+                    "showWith": "",
+                    "port": "",
+                    "column": "returnHours",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "strong",
+                    "muted": false,
+                    "hug": true
+                  }
                 ]
               }
-            ]
+            ],
+            "stackFor": ""
           },
           {
             "id": "forecast",
@@ -2207,7 +2449,8 @@
                         "muted": true,
                         "hug": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   },
                   {
                     "id": "metric-days",
@@ -2274,9 +2517,11 @@
                         "muted": true,
                         "hug": false
                       }
-                    ]
+                    ],
+                    "stackFor": ""
                   }
-                ]
+                ],
+                "stackFor": ""
               },
               {
                 "id": "change",
@@ -2286,7 +2531,12 @@
                 "markedDate": "worked",
                 "markLabel": "You work",
                 "highlight": "add",
-                "changeLabel": "You take"
+                "changeLabel": "You take",
+                "otherDate": "returnDate",
+                "otherLabel": "You give up",
+                "optionTable": "",
+                "optionDate": "",
+                "optionsLabel": "One of these"
               },
               {
                 "id": "next-step",
@@ -2325,7 +2575,8 @@
                 "equals": "",
                 "children": []
               }
-            ]
+            ],
+            "stackFor": ""
           },
           {
             "id": "reply-note",
@@ -2373,7 +2624,9 @@
             "reviewed": "daa84fd6",
             "placement": "auto",
             "whenChosen": "always",
-            "manyLabel": ""
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
           },
           {
             "id": "decline",
@@ -2399,9 +2652,960 @@
             "reviewed": "e0c7bbf3",
             "placement": "auto",
             "whenChosen": "always",
-            "manyLabel": ""
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
           }
         ]
+      },
+      {
+        "id": "swap-choose",
+        "type": "full-page",
+        "label": "Choosing shifts",
+        "source": "shifts",
+        "record": "maya-18",
+        "dateFrom": "",
+        "dateTo": "",
+        "title": "Ask to swap",
+        "subtitleColumn": "day",
+        "subStart": "start",
+        "subEnd": "end",
+        "closeTarget": "shift",
+        "sub": "",
+        "badge": "",
+        "badgeColumn": "",
+        "children": [
+          {
+            "id": "swap-people",
+            "type": "collection",
+            "label": "Eligible shifts",
+            "source": "returns",
+            "where": "available",
+            "matches": "yes",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "day",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "multiple",
+            "target": "",
+            "beside": false,
+            "nameColumn": "name",
+            "empty": "No shifts to swap for",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "swap-search",
+                "type": "filters",
+                "label": "Search by name",
+                "searchable": true,
+                "searchField": "name",
+                "facet": "team",
+                "allLabel": "All",
+                "sortable": false,
+                "segmented": true,
+                "firstGroup": "My team",
+                "refineBy": "manager",
+                "refineLabel": "Team of",
+                "calendarDate": "date",
+                "calendarAnchor": "workday",
+                "calendarWork": "worked",
+                "calendarTitle": "period",
+                "markedLabel": "You work",
+                "anchorLabel": "This shift",
+                "availableLabel": "Can swap"
+              },
+              {
+                "id": "swap-choice",
+                "type": "layout",
+                "label": "Coworker",
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "swap-choice-avatar",
+                    "type": "avatar",
+                    "label": "Name",
+                    "port": "",
+                    "column": "name",
+                    "diameter": "large"
+                  },
+                  {
+                    "id": "offer-labels",
+                    "type": "layout",
+                    "label": "Shift",
+                    "showWith": "",
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "bonded",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "swap-choice-name",
+                        "type": "text",
+                        "label": "Name",
+                        "port": "",
+                        "column": "name",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false,
+                        "showWith": ""
+                      },
+                      {
+                        "id": "offer-summary",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "summary",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ]
+                  }
+                ],
+                "showWith": "",
+                "tinted": false,
+                "stackFor": ""
+              }
+            ],
+            "noMatch": "No shifts by that name",
+            "emptyDetail": "emptySwap",
+            "otherDetail": "",
+            "failureTitle": "The search did not work",
+            "failure": "searchError",
+            "limitFrom": "chooseLimit",
+            "instructions": "Choose one or more.",
+            "singleHint": "Choose one.",
+            "countLabel": "",
+            "hiddenLabel": "Also chosen",
+            "limitLabel": "That is the most you can ask",
+            "choiceCount": "any"
+          },
+          {
+            "id": "swap-retry",
+            "type": "button",
+            "label": "Try again",
+            "action": "next",
+            "target": "",
+            "navigation": "open",
+            "placement": "body",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "ghost",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.retrySearch",
+            "reviewed": "a7d7e1eb",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "swap-next",
+            "type": "button",
+            "label": "Continue with {first}’s shift",
+            "action": "next",
+            "target": "swap-review",
+            "navigation": "open",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "placement": "footer",
+            "whenChosen": "some",
+            "manyLabel": "Continue with {count} shifts",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "instead-cover",
+            "type": "button",
+            "label": "Ask for cover instead",
+            "action": "next",
+            "target": "choose",
+            "navigation": "open",
+            "placement": "footer",
+            "whenChosen": "empty",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "ghost",
+            "size": "md",
+            "supporting": "",
+            "leading": "none",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.switchCover",
+            "reviewed": "3cc7371b"
+          },
+          {
+            "id": "swap-back-details",
+            "type": "button",
+            "label": "Back to your shift",
+            "action": "next",
+            "target": "",
+            "navigation": "close",
+            "placement": "footer",
+            "whenChosen": "empty",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "plain",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "supporting": "",
+            "leading": "none"
+          }
+        ],
+        "titleColumn": ""
+      },
+      {
+        "id": "swap-review",
+        "type": "full-page",
+        "label": "Sending a swap",
+        "source": "shifts",
+        "record": "maya-18",
+        "dateFrom": "",
+        "dateTo": "",
+        "title": "Ask to swap",
+        "subtitleColumn": "day",
+        "subStart": "start",
+        "subEnd": "end",
+        "closeTarget": "shift",
+        "sub": "",
+        "badge": "",
+        "badgeColumn": "",
+        "children": [
+          {
+            "id": "swap-selected",
+            "type": "collection",
+            "label": "Asking",
+            "source": "returns",
+            "where": "",
+            "matches": "",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "names",
+            "interaction": "selected",
+            "target": "",
+            "beside": false,
+            "nameColumn": "name",
+            "empty": "No records yet.",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [],
+            "choiceCount": "any"
+          },
+          {
+            "id": "swap-giving",
+            "type": "layout",
+            "label": "Your week",
+            "showWith": "",
+            "tinted": false,
+            "reusable": false,
+            "direction": "column",
+            "gap": "related",
+            "inset": "none",
+            "repeat": "",
+            "scope": "all",
+            "weight": "",
+            "children": [
+              {
+                "id": "swap-giving-label",
+                "type": "text",
+                "label": "If the swap goes through",
+                "showWith": "",
+                "port": "",
+                "column": "reviewTitle",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "strong",
+                "muted": false,
+                "hug": false
+              },
+              {
+                "id": "swap-compare",
+                "type": "layout",
+                "label": "Week comparison",
+                "showWith": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "swap-projected-Hours",
+                    "type": "layout",
+                    "label": "Week’s hours",
+                    "showWith": "",
+                    "tinted": true,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "none",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "swap-before-Hours",
+                        "type": "text",
+                        "label": "Week’s hours",
+                        "showWith": "",
+                        "port": "",
+                        "column": "",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "kicker",
+                        "muted": true,
+                        "hug": false
+                      },
+                      {
+                        "id": "swap-after-Hours",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "giveHours",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "figure",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "swap-was-Hours",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "beforeHours",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ],
+                    "stackFor": ""
+                  },
+                  {
+                    "id": "swap-projected-Days",
+                    "type": "layout",
+                    "label": "Days off",
+                    "showWith": "",
+                    "tinted": true,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "none",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "swap-before-Days",
+                        "type": "text",
+                        "label": "Days off",
+                        "showWith": "",
+                        "port": "",
+                        "column": "",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "kicker",
+                        "muted": true,
+                        "hug": false
+                      },
+                      {
+                        "id": "swap-after-Days",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "giveDays",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "figure",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "swap-was-Days",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "beforeDays",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ],
+                    "stackFor": ""
+                  }
+                ],
+                "stackFor": "returns"
+              },
+              {
+                "id": "swap-give-up",
+                "type": "week-strip",
+                "label": "Your week",
+                "anchorDate": "workday",
+                "markedDate": "worked",
+                "markLabel": "You work",
+                "highlight": "remove",
+                "changeLabel": "You give up",
+                "optionTable": "returns",
+                "optionDate": "date",
+                "otherLabel": "You take",
+                "optionsLabel": "You take one",
+                "otherDate": ""
+              },
+              {
+                "id": "swap-first-accept",
+                "type": "alert",
+                "label": "The first to accept swaps with you.",
+                "multipleFrom": "returns",
+                "column": "",
+                "tone": "info",
+                "showWith": ""
+              }
+            ],
+            "stackFor": ""
+          },
+          {
+            "id": "preview-returns",
+            "type": "collection",
+            "label": "Selected shifts",
+            "source": "returns",
+            "where": "",
+            "matches": "",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "selected",
+            "target": "",
+            "beside": false,
+            "nameColumn": "name",
+            "empty": "",
+            "choiceCount": "one",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "return-card",
+                "type": "card",
+                "label": "Return shift",
+                "reusable": false,
+                "elevation": "soft",
+                "direction": "column",
+                "gap": "close",
+                "inset": "none",
+                "children": [
+                  {
+                    "id": "return-you",
+                    "type": "text",
+                    "label": "You would work",
+                    "showWith": "",
+                    "port": "",
+                    "column": "",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "kicker",
+                    "muted": false,
+                    "hug": false
+                  },
+                  {
+                    "id": "return-day",
+                    "type": "text",
+                    "label": "Text",
+                    "showWith": "",
+                    "port": "",
+                    "column": "day",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "strong",
+                    "muted": false,
+                    "hug": false
+                  },
+                  {
+                    "id": "return-time",
+                    "type": "layout",
+                    "label": "Interval",
+                    "showWith": "",
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "row",
+                    "gap": "related",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "return-times",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "span",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "body",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "return-length",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "hours",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "return-work",
+                    "type": "text",
+                    "label": "Text",
+                    "showWith": "",
+                    "port": "",
+                    "column": "work",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "small",
+                    "muted": false,
+                    "hug": false
+                  },
+                  {
+                    "id": "return-breaks",
+                    "type": "text",
+                    "label": "Text",
+                    "showWith": "",
+                    "port": "",
+                    "column": "breaks",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "small",
+                    "muted": true,
+                    "hug": false
+                  },
+                  {
+                    "id": "return-allocation",
+                    "type": "text",
+                    "label": "Text",
+                    "showWith": "",
+                    "port": "",
+                    "column": "allocation",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "small",
+                    "muted": true,
+                    "hug": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "return-heading",
+            "type": "text",
+            "label": "Text",
+            "showWith": "returnHeading",
+            "port": "",
+            "column": "returnHeading",
+            "format": "plain",
+            "until": "",
+            "fallback": "",
+            "mutedFallback": false,
+            "prefix": "",
+            "suffix": "",
+            "style": "strong",
+            "muted": false,
+            "hug": false
+          },
+          {
+            "id": "preview-many",
+            "type": "collection",
+            "label": "Return options",
+            "source": "returns",
+            "where": "",
+            "matches": "",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "selected",
+            "target": "",
+            "beside": false,
+            "nameColumn": "name",
+            "empty": "",
+            "choiceCount": "many",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "return-option",
+                "type": "layout",
+                "label": "Return shift",
+                "showWith": "",
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "md",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "return-date",
+                    "type": "date-block",
+                    "label": "Day",
+                    "column": "date"
+                  },
+                  {
+                    "id": "return-info",
+                    "type": "layout",
+                    "label": "Details",
+                    "showWith": "",
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "return-interval",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "span",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "return-location",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "allocation",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ]
+                  },
+                  {
+                    "id": "return-total",
+                    "type": "text",
+                    "label": "Text",
+                    "showWith": "",
+                    "port": "",
+                    "column": "hours",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "strong",
+                    "muted": false,
+                    "hug": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "changes",
+            "type": "alert",
+            "label": "Where you would work",
+            "showWith": "returnWarning",
+            "multipleFrom": "",
+            "column": "returnWarning",
+            "tone": "info"
+          },
+          {
+            "id": "swap-message",
+            "type": "question",
+            "label": "Note",
+            "kind": "text",
+            "writeField": "note",
+            "options": "Yes | No",
+            "source": "",
+            "option": "",
+            "prompt": "",
+            "initial": "",
+            "minimum": "",
+            "maximum": "",
+            "format": "plain",
+            "required": false,
+            "help": "",
+            "error": "",
+            "showIf": "",
+            "equals": "",
+            "multiline": true,
+            "maxChars": "noteLimit"
+          },
+          {
+            "id": "swap-until-accepted",
+            "type": "alert",
+            "label": "You each work your own shift until a coworker accepts and a manager approves.",
+            "multipleFrom": "",
+            "column": "",
+            "tone": "info",
+            "showWith": ""
+          },
+          {
+            "id": "swap-edit",
+            "type": "button",
+            "label": "Back",
+            "action": "next",
+            "target": "",
+            "navigation": "back",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "plain",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": false,
+            "placement": "footer",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "swap-send",
+            "type": "button",
+            "label": "Send request",
+            "action": "next",
+            "target": "week",
+            "navigation": "open",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.swap",
+            "reviewed": "66d1d566",
+            "placement": "footer",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
+          }
+        ],
+        "titleColumn": ""
       }
     ],
     "split": [
@@ -2623,28 +3827,28 @@
           "name": "hours After",
           "type": "text",
           "fact": "request.hoursAfter",
-          "reviewed": "d36ea578"
+          "reviewed": "e627ffff"
         },
         {
           "id": "hoursNow",
           "name": "hours Now",
           "type": "text",
           "fact": "request.hoursNow",
-          "reviewed": "855478cc"
+          "reviewed": "7512c863"
         },
         {
           "id": "daysAfter",
           "name": "days After",
           "type": "text",
           "fact": "request.daysAfter",
-          "reviewed": "e16268ca"
+          "reviewed": "a5878d55"
         },
         {
           "id": "daysNow",
           "name": "days Now",
           "type": "text",
           "fact": "request.daysNow",
-          "reviewed": "22ce7b76"
+          "reviewed": "edafe991"
         },
         {
           "id": "meal",
@@ -2707,28 +3911,28 @@
           "name": "Hours after cover",
           "type": "text",
           "fact": "shift.giveHours",
-          "reviewed": "7e02c533"
+          "reviewed": "bfdcb40e"
         },
         {
           "id": "beforeHours",
           "name": "Hours before cover",
           "type": "text",
           "fact": "shift.beforeHours",
-          "reviewed": "677dc863"
+          "reviewed": "b2010c5e"
         },
         {
           "id": "giveDays",
           "name": "Days off after cover",
           "type": "text",
           "fact": "shift.giveDays",
-          "reviewed": "a5783091"
+          "reviewed": "ba64d104"
         },
         {
           "id": "beforeDays",
           "name": "Days off before cover",
           "type": "text",
           "fact": "shift.beforeDays",
-          "reviewed": "60ad8e69"
+          "reviewed": "6238377c"
         },
         {
           "id": "chooseLimit",
@@ -2764,6 +3968,97 @@
           "type": "text",
           "fact": "shift.emptyOther",
           "reviewed": "2c03e95c"
+        },
+        {
+          "id": "tradeTitle",
+          "name": "Trade heading",
+          "type": "text",
+          "fact": "request.tradeTitle",
+          "reviewed": "270df103"
+        },
+        {
+          "id": "invitation",
+          "name": "Invitation text",
+          "type": "text",
+          "fact": "request.invitation",
+          "reviewed": "bfa7dd7a"
+        },
+        {
+          "id": "returnDate",
+          "name": "Day to give up",
+          "type": "date",
+          "fact": "request.returnDate",
+          "reviewed": "85c24f48"
+        },
+        {
+          "id": "returnSpan",
+          "name": "Times to give up",
+          "type": "text",
+          "fact": "request.returnSpan",
+          "reviewed": "c5e9d3f0"
+        },
+        {
+          "id": "returnHours",
+          "name": "Hours to give up",
+          "type": "text",
+          "fact": "request.returnHours",
+          "reviewed": "8484e35d"
+        },
+        {
+          "id": "returnLabel",
+          "name": "Return shift heading",
+          "type": "text",
+          "fact": "request.returnLabel",
+          "reviewed": "82050cf7"
+        },
+        {
+          "id": "returnHeading",
+          "name": "Multiple return shifts",
+          "type": "text",
+          "fact": "request.returnHeading",
+          "reviewed": "fa479e5b"
+        },
+        {
+          "id": "returnWarning",
+          "name": "Allocation changes",
+          "type": "text",
+          "fact": "request.returnWarning",
+          "reviewed": "8c854c5a"
+        },
+        {
+          "id": "reviewTitle",
+          "name": "Forecast heading",
+          "type": "text",
+          "fact": "request.reviewTitle",
+          "reviewed": "1866af56"
+        },
+        {
+          "id": "availableAction",
+          "name": "Ways to ask",
+          "type": "text",
+          "fact": "request.availableAction",
+          "reviewed": "e16cb037"
+        },
+        {
+          "id": "emptySwap",
+          "name": "No swaps found",
+          "type": "text",
+          "fact": "request.emptySwap",
+          "reviewed": "722aada4"
+        },
+        {
+          "id": "period",
+          "name": "Search dates",
+          "type": "text",
+          "fact": "request.period",
+          "reviewed": "1f8d1654"
+        },
+        {
+          "id": "pageTitle",
+          "name": "Request title",
+          "type": "text",
+          "fact": "request.title",
+          "reviewed": "2221b147"
         }
       ],
       "rows": [
@@ -2818,7 +4113,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -2872,7 +4180,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -2926,7 +4247,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -2980,7 +4314,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3034,7 +4381,20 @@
             "noteLimit": "512",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "The cover",
+            "invitation": "asks you to cover a shift",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "If the swap goes through",
+            "availableAction": "yes",
+            "emptySwap": "",
+            "period": "Dec 13 – 26",
+            "pageTitle": "Cover request"
           }
         },
         {
@@ -3088,7 +4448,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3142,7 +4515,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3196,7 +4582,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3250,7 +4649,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3304,7 +4716,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3358,7 +4783,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3412,7 +4850,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3466,7 +4917,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3520,7 +4984,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3574,7 +5051,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3628,7 +5118,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3682,7 +5185,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3736,7 +5252,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3790,7 +5319,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3844,7 +5386,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3898,7 +5453,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -3952,7 +5520,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4006,7 +5587,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4060,7 +5654,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4114,7 +5721,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4168,7 +5788,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4222,7 +5855,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4276,7 +5922,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4330,7 +5989,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4384,7 +6056,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4438,7 +6123,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4492,7 +6190,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4546,7 +6257,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4600,7 +6324,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4654,7 +6391,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4708,7 +6458,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4762,7 +6525,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4816,7 +6592,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4870,7 +6659,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4924,7 +6726,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -4978,7 +6793,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5032,7 +6860,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5086,7 +6927,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5140,7 +6994,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5194,7 +7061,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5248,7 +7128,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5302,7 +7195,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5356,7 +7262,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5410,7 +7329,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5464,7 +7396,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         },
         {
@@ -5518,7 +7463,20 @@
             "noteLimit": "",
             "searchError": "",
             "emptyReason": "",
-            "emptyOther": ""
+            "emptyOther": "",
+            "tradeTitle": "",
+            "invitation": "",
+            "returnDate": "",
+            "returnSpan": "",
+            "returnHours": "",
+            "returnLabel": "",
+            "returnHeading": "",
+            "returnWarning": "",
+            "reviewTitle": "",
+            "availableAction": "",
+            "emptySwap": "",
+            "period": "",
+            "pageTitle": ""
           }
         }
       ]
@@ -5575,6 +7533,13 @@
           "type": "text",
           "fact": "eligible.available",
           "reviewed": "3760dd03"
+        },
+        {
+          "id": "repliesFor",
+          "name": "Shift in exchange",
+          "type": "text",
+          "fact": "request.repliesFor",
+          "reviewed": "94ca33fd"
         }
       ],
       "rows": [
@@ -5587,7 +7552,8 @@
             "replyNote": "",
             "team": "My team",
             "manager": "",
-            "available": "yes"
+            "available": "yes",
+            "repliesFor": ""
           }
         },
         {
@@ -5599,7 +7565,8 @@
             "replyNote": "",
             "team": "My team",
             "manager": "",
-            "available": "yes"
+            "available": "yes",
+            "repliesFor": ""
           }
         },
         {
@@ -5611,7 +7578,8 @@
             "replyNote": "",
             "team": "My team",
             "manager": "",
-            "available": "yes"
+            "available": "yes",
+            "repliesFor": ""
           }
         },
         {
@@ -5623,7 +7591,8 @@
             "replyNote": "",
             "team": "Another team",
             "manager": "Luis Ortega",
-            "available": "yes"
+            "available": "yes",
+            "repliesFor": ""
           }
         }
       ]
@@ -5679,6 +7648,177 @@
             "caption": "In 2 weeks",
             "begin": "2026-12-20",
             "finish": "2026-12-26"
+          }
+        }
+      ]
+    },
+    {
+      "id": "returns",
+      "name": "Return shifts",
+      "fields": [
+        {
+          "id": "key",
+          "name": "Shift reference",
+          "type": "text",
+          "fact": "offer.key",
+          "reviewed": "025e006a"
+        },
+        {
+          "id": "name",
+          "name": "Coworker",
+          "type": "text",
+          "fact": "offer.name",
+          "reviewed": "5b470e66"
+        },
+        {
+          "id": "day",
+          "name": "Day",
+          "type": "text",
+          "fact": "offer.day",
+          "reviewed": "1671ea38"
+        },
+        {
+          "id": "date",
+          "name": "Date",
+          "type": "date",
+          "fact": "offer.date",
+          "reviewed": "5d97e082"
+        },
+        {
+          "id": "span",
+          "name": "Times",
+          "type": "text",
+          "fact": "offer.span",
+          "reviewed": "70e9b9db"
+        },
+        {
+          "id": "hours",
+          "name": "Hours",
+          "type": "text",
+          "fact": "offer.hours",
+          "reviewed": "d3df3bba"
+        },
+        {
+          "id": "summary",
+          "name": "Times and hours",
+          "type": "text",
+          "fact": "offer.summary",
+          "reviewed": "d371a9e1"
+        },
+        {
+          "id": "team",
+          "name": "Team",
+          "type": "text",
+          "fact": "offer.team",
+          "reviewed": "547ce178"
+        },
+        {
+          "id": "manager",
+          "name": "Manager",
+          "type": "text",
+          "fact": "offer.manager",
+          "reviewed": "d5535772"
+        },
+        {
+          "id": "available",
+          "name": "Eligible",
+          "type": "text",
+          "fact": "offer.available",
+          "reviewed": "4aed732c"
+        },
+        {
+          "id": "breaks",
+          "name": "Meal and breaks",
+          "type": "text",
+          "fact": "offer.breaks",
+          "reviewed": "6bbf2f65"
+        },
+        {
+          "id": "allocation",
+          "name": "Labor allocation",
+          "type": "text",
+          "fact": "offer.allocation",
+          "reviewed": "8823185d"
+        },
+        {
+          "id": "work",
+          "name": "Work type",
+          "type": "text",
+          "fact": "offer.work",
+          "reviewed": "63529ecd"
+        }
+      ],
+      "rows": [
+        {
+          "id": "offered-sam-19",
+          "cells": {
+            "key": "sam-19",
+            "name": "Sam Okafor",
+            "day": "Sat, Dec 19",
+            "date": "2026-12-19",
+            "span": "9:00 AM – 1:00 PM",
+            "hours": "4:00 hours",
+            "summary": "9:00 AM – 1:00 PM · 4:00 hours",
+            "team": "My team",
+            "manager": "",
+            "available": "yes",
+            "breaks": "Break 11:00 AM",
+            "allocation": "East depot · Delivery · Loader",
+            "work": "Delivery route"
+          }
+        },
+        {
+          "id": "offered-priya-19",
+          "cells": {
+            "key": "priya-19",
+            "name": "Priya Nair",
+            "day": "Sat, Dec 19",
+            "date": "2026-12-19",
+            "span": "8:00 AM – 4:00 PM",
+            "hours": "8:00 hours",
+            "summary": "8:00 AM – 4:00 PM · 8:00 hours",
+            "team": "My team",
+            "manager": "",
+            "available": "yes",
+            "breaks": "Meal 12:00 PM · Break 2:30 PM",
+            "allocation": "North depot · Returns · Driver",
+            "work": "Delivery route"
+          }
+        },
+        {
+          "id": "offered-tom-20",
+          "cells": {
+            "key": "tom-20",
+            "name": "Tom Becker",
+            "day": "Sun, Dec 20",
+            "date": "2026-12-20",
+            "span": "8:00 AM – 4:00 PM",
+            "hours": "8:00 hours",
+            "summary": "8:00 AM – 4:00 PM · 8:00 hours",
+            "team": "My team",
+            "manager": "",
+            "available": "yes",
+            "breaks": "Meal 12:00 PM · Break 2:30 PM",
+            "allocation": "East depot · Delivery · Driver",
+            "work": "Delivery route"
+          }
+        },
+        {
+          "id": "offered-lena-19",
+          "cells": {
+            "key": "lena-19",
+            "name": "Lena Voss",
+            "day": "Sat, Dec 19",
+            "date": "2026-12-19",
+            "span": "10:00 AM – 6:00 PM",
+            "hours": "8:00 hours",
+            "summary": "10:00 AM – 6:00 PM · 8:00 hours",
+            "team": "Another team",
+            "manager": "Luis Ortega",
+            "available": "yes",
+            "breaks": "Meal 2:00 PM · Break 4:30 PM",
+            "allocation": "East depot · Returns · Loader",
+            "work": "Delivery route"
           }
         }
       ]

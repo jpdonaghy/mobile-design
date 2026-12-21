@@ -83,6 +83,7 @@ extension _Screens on _CanvasState {
         if (list != null) {
           final query = _records.queries[list['id']];
           query?.text.clear();
+          query?.day = null;
         }
         _popPage();
       } while (_history.isNotEmpty && _node(_baseId)?['closeTarget'] == target['id']);
@@ -116,11 +117,17 @@ extension _Screens on _CanvasState {
     final sheet = _node(_sheetId);
     if (_preview && _doc['run'] != null) {
       final current = _raised ? sheet : page;
+      final review = current == null
+          ? null
+          : _walk([current])
+                .where((n) => n['type'] == 'collection' && n['interaction'] == 'selected')
+                .firstOrNull;
       final route = jsonEncode([
         _doc['run'],
         _doc['participant'],
         current?['id'],
         _record(current)?['index'],
+        if (review != null) _records.selected[review['source']]?.toList() ?? <int>[],
       ]);
       if (route != _lastRoute) {
         _lastRoute = route;
@@ -248,7 +255,9 @@ extension _Screens on _CanvasState {
     final footer = children.where((n) => n['type'] == 'sheet-actions').firstOrNull;
     // A sheet's connected actions stay at the foot as the body scrolls.
     final operations = children
-        .where((n) => n['type'] == 'button' && n['operation'] != null && footer == null)
+        .where(
+          (n) => n['type'] == 'button' && n['operation'] != null && n['variant'] != 'row' && footer == null,
+        )
         .toList();
     final body = children.where(
       (n) => n != header && n != footer && !operations.contains(n) && _hasContent(n, record),
@@ -330,7 +339,9 @@ extension _Screens on _CanvasState {
         actions.length == 2 && actions.first['placement'] == 'footer' && actions.first['full'] == false;
     return AuraFullScreenModal(
       key: ValueKey(page['id']),
-      title: dates == null ? page['title'] : _rangeLabel(dates),
+      title: dates == null
+          ? _optional(_cell(record, page['titleColumn'])) ?? page['title']
+          : _rangeLabel(dates),
       subtitle: start != null && end != null ? [?sub, _interval(start, end)].join(' · ') : sub,
       badgeLabel: _optional(page['badgeColumn'] == '' ? page['badge'] : _cell(record, page['badgeColumn'])),
       closeSemanticLabel: 'Close',
@@ -374,7 +385,9 @@ extension _Screens on _CanvasState {
   Widget _header(_Data item, _Data? record) {
     final date = DateTime.tryParse(_cell(record, item['column']));
     return AuraSheetHeader(
-      title: date == null ? item['label'] : Persona.title(date),
+      title: date == null
+          ? _optional(_cell(record, item['titleColumn'])) ?? item['label']
+          : Persona.title(date),
       subtitle: _optional(item['subtitleColumn']) == null
           ? _optional(item['sub'])
           : _optional(_cell(record, item['subtitleColumn'])),

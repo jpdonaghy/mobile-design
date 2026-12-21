@@ -8,6 +8,7 @@ class _Query {
   final text = TextEditingController();
   String filter = '';
   String refinement = '';
+  DateTime? day;
   bool reverse = false;
   bool recovered = false;
   Timer? loading;
@@ -115,6 +116,7 @@ extension _Collections on _CanvasState {
     };
     void refresh(VoidCallback change) => _update(() {
       change();
+      q.day = null;
       _records.failed = null;
       // Preserve a selection that is reviewed across searches on a later screen.
       if (!_walk(_layers).any((n) => n['interaction'] == 'selected' && n['source'] == collection['source'])) {
@@ -318,6 +320,10 @@ extension _Collections on _CanvasState {
         (_records.selected[n['multipleFrom']]?.length ?? 0) < 2) {
       return false;
     }
+    if (n['type'] == 'collection' && n['interaction'] == 'selected') {
+      final count = _records.selected[n['source']]?.length ?? 0;
+      if (n['choiceCount'] == 'one' && count != 1 || n['choiceCount'] == 'many' && count < 2) return false;
+    }
     if (n['type'] == 'quick-links') return _links(n).isNotEmpty;
     if (n['type'] != 'collection' ||
         n['empty'] != '' ||
@@ -379,10 +385,24 @@ extension _Collections on _CanvasState {
       );
     }
     final scope = _scope(filters, q, n);
-    final rows = scenario == 'empty' ? <_Data>[] : _project(n, filters, q, base, scope);
+    var rows = scenario == 'empty' ? <_Data>[] : _project(n, filters, q, base, scope);
+    final calendarField = filters?['calendarDate'];
+    DateTime? calendarDate(_Data r) {
+      final d = DateTime.tryParse(_cell(r, calendarField));
+      return d == null ? null : DateTime.utc(d.year, d.month, d.day);
+    }
+
+    final days = _optional(calendarField) == null
+        ? <DateTime>{}
+        : rows.map(calendarDate).whereType<DateTime>().toSet();
+    if (q.day != null && days.contains(q.day)) rows.removeWhere((r) => calendarDate(r) != q.day);
     final checked = _records.selected.putIfAbsent(source, () => <int>{});
     if (_preview && n['interaction'] == 'selected') {
       rows.removeWhere((row) => !checked.contains(row['index']));
+      if (_optional(n['sortBy']) == null && _optional(n['groupBy']) == null) {
+        final byIndex = {for (final row in rows) row['index']: row};
+        rows = checked.map((i) => byIndex[i]).whereType<_Data>().toList();
+      }
     }
     if (n['presentation'] == 'names') {
       final indices = rows.map((r) => r['index'] as int).toSet();
@@ -480,6 +500,32 @@ extension _Collections on _CanvasState {
             child: _filters(context, filters, q, base, n, scope),
           ),
         ),
+      if (filters != null && days.isNotEmpty && failure.isEmpty) ...[
+        if (_cell(parent, filters['calendarTitle']).isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: s.s2),
+            child: Text(
+              _cell(parent, filters['calendarTitle']),
+              style: a.typography.label(color: a.colors.ink.primary),
+            ),
+          ),
+        _weekStrip(
+          context,
+          {
+            'label': filters['availableLabel'],
+            'anchorDate': filters['calendarAnchor'],
+            'markedDate': filters['calendarWork'],
+            'markLabel': filters['markedLabel'],
+            'highlight': 'remove',
+            'changeLabel': filters['anchorLabel'],
+            'optionsLabel': filters['availableLabel'],
+          },
+          parent,
+          available: days,
+          chosen: q.day,
+          onDay: (day) => _update(() => q.day = q.day == day ? null : day),
+        ),
+      ],
       if (failure.isNotEmpty)
         AuraInlineAlert(
           message: [if (_optional(n['failureTitle']) != null) n['failureTitle'], failure].join('\n'),

@@ -136,6 +136,8 @@ const art = {
   book:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14',
   data: 'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
   flow: 'M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3m3-6h-3v12h3',
+  expand: 'M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5',
+  restore: 'M8 4v5H3M21 9h-5V4M3 15h5v5M16 20v-5h5',
   states: 'M12 2a10 10 0 1 1-10 10M12 2v10H2M6 4a10 10 0 0 0-2 2M2 9h.1M9 2h.1',
   compare: 'M4 4h16v16H4zM12 3v18',
   add: 'M5 12h14M12 5v14',
@@ -487,12 +489,17 @@ const design = initial();
           <button data-fit aria-label="Fit flow" title="Fit flow"></button>
           <button data-in aria-label="Zoom in">+</button>
         </div>
+        <button data-expand-flow aria-label="Full screen" title="Full screen">
+          <Fragment set:html={icon(art.expand) + icon(art.restore)}/>
+        </button>
         <button data-close-flow aria-label="Close" autofocus><Fragment set:html={icon(art.close)}/></button>
       </header>
       <div class="pg-map-view">
-        <div class="pg-map">
-          <svg aria-hidden="true" data-wires></svg>
-          <div data-columns></div>
+        <div class="pg-map-frame">
+          <div class="pg-map">
+            <svg aria-hidden="true" data-wires></svg>
+            <div data-columns></div>
+          </div>
         </div>
       </div>
       <footer>

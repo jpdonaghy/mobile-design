@@ -47,7 +47,7 @@ export function domainPanel(
     ticket = 0,
     person = '',
     notice = '';
-  const routes = new Map<string, { page: string; index: number | null }>();
+  const routes = new Map<string, { page: string; index: number | null; selected?: number[] }>();
   let recordIndex = -1;
   let hasOperations = false;
   function invalidate() {
@@ -309,10 +309,17 @@ export function domainPanel(
     'aura:preview-route',
     (event) => {
       if (!preview || !run) return;
-      const [session, actor, page, index] = JSON.parse((event as CustomEvent<string>).detail);
+      const [session, actor, page, index, selected] = JSON.parse((event as CustomEvent<string>).detail);
       if (session !== generation || actor !== person || !document.layers.some((n) => n.id === page)) return;
-      routes.set(person, { page, index });
-      if (page === pageId && (index ?? -1) === recordIndex) return;
+      const previous = routes.get(person);
+      if (selected != null && (!Array.isArray(selected) || !selected.every(Number.isInteger))) return;
+      routes.set(person, { page, index, selected });
+      if (
+        page === pageId &&
+        (index ?? -1) === recordIndex &&
+        JSON.stringify(previous?.selected) === JSON.stringify(selected)
+      )
+        return;
       cache = undefined;
       notice = '';
       editor.refresh();
@@ -379,7 +386,7 @@ export function domainPanel(
       pageId = page.id;
       recordIndex = index;
       active = entries([page]).some((e) => !!e.item.operation);
-      sim = run.screen(design, { ...page, record: String(index + 1) }, person);
+      sim = run.screen(design, { ...page, record: String(index + 1) }, person, route?.selected);
       if (preview && route && sim.onVisit)
         sim.onVisit(entries([page]).flatMap((e) => (e.item.operation ? [String(e.item.operation)] : [])));
       if (edited && !editingLabel && hasOperations) {

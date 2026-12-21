@@ -18,16 +18,22 @@ export type Operation = {
   required?: string[];
   timeRange?: { start: string; end: string };
   answers?: string[];
-  selection?: { id: string; label: string };
+  selection?: { id: string; label: string; details?: (string | string[])[] };
   confirmation?: { title: string; message: string };
   rules: string[];
   revision: string;
 };
 export type Context = Record<string, string>;
-export type Subject = { key: string; values: Record<string, string> };
+export type Subject = {
+  key: string;
+  values: Record<string, string>;
+  choices?: Context[];
+  lookup?(id: string): Context | undefined;
+};
 export type Submission = { selected?: number[]; fields?: Record<string, string> };
 export type Inputs = { choices: Context[]; answers: Context };
 type Snapshot = {
+  requirements?: Record<string, string[]>;
   eventLabel?: string;
   events?: { label: string; apply(): string }[];
   controls?: Record<
@@ -191,14 +197,56 @@ export function previewRun(domain: Domain, context: Context) {
   const records = new Map<string, ReturnType<Domain['prepare']>>();
   let closed = false,
     changed = false;
-  function screen(design: Design, page: Layer, person = domain.participants[0]!.id): Simulation {
+  function screen(
+    design: Design,
+    page: Layer,
+    person = domain.participants[0]!.id,
+    selected?: number[],
+  ): Simulation {
     if (closed || !domain.participants.some((p) => p.id === person)) throw Error('Unavailable participant.');
     const table = design.tables.find((t) => t.id === page.source);
     const index = Number(page.record) - 1;
     const row = table?.rows[index];
     const id = table?.rowIds?.[index];
     const key = id && row ? table!.id + '/' + id : '';
-    const subject = { key, values: facts(table?.fields ?? [], row) };
+    const nodes = entries([page]);
+    const reviewLists = nodes.filter(
+      (e) => e.item.type === 'collection' && e.item.interaction === 'selected',
+    );
+    const sources = new Set(reviewLists.map((e) => e.item.source));
+    const selectedTable = sources.size === 1 ? design.tables.find((t) => sources.has(t.id)) : undefined;
+    // The review preview and its submission must refer to the same ordered selection.
+    const indices = selected?.slice();
+    const choices =
+      selectedTable &&
+      indices?.flatMap((i) =>
+        Number.isInteger(i) && selectedTable.rows[i]
+          ? [facts(selectedTable.fields, selectedTable.rows[i])]
+          : [],
+      );
+    // A transaction may affect another record (for example the other side of a trade).
+    // Track only rows the provider reads, including from a screen without a bound row.
+    const referenced = new Set<string>();
+    function linked(id: string) {
+      const identity = domain.journey?.identity;
+      if (!identity) return;
+      const matches = design.tables.flatMap((t) =>
+        t.fields.filter((f) => f.fact === identity).map((f) => ({ t, f })),
+      );
+      if (matches.length !== 1) return;
+      const { t, f } = matches[0]!;
+      const rows = t.rows.filter((r) => r[f.id] === id);
+      return rows.length === 1 ? facts(t.fields, rows[0]) : undefined;
+    }
+    const subject = {
+      key,
+      values: facts(table?.fields ?? [], row),
+      choices,
+      lookup(id: string) {
+        referenced.add(id);
+        return linked(id);
+      },
+    };
     const prepare = () => domain.prepare(conditions, subject);
     if (!shared && key && !records.has(key)) records.set(key, prepare());
     const { apply, ...snapshot } = shared ? shared(subject, person) : (records.get(key) ?? prepare())(person);
@@ -234,7 +282,6 @@ export function previewRun(domain: Domain, context: Context) {
     }
     const visible = new Set<Field>();
     const ranges: { start?: string; end?: string }[] = [];
-    const nodes = entries([page]);
     for (const node of nodes) {
       const content = node.item.type === 'instance' ? instanceEntries(node, design) : [node];
       for (const e of content) {
@@ -272,11 +319,6 @@ export function previewRun(domain: Domain, context: Context) {
     }
     const templates = new Set(nodes.map((e) => e.item.template).filter(Boolean));
     const offered = new Set<string>();
-    const reviewLists = nodes.filter(
-      (e) => e.item.type === 'collection' && e.item.interaction === 'selected',
-    );
-    const selectedTable =
-      reviewLists.length === 1 ? design.tables.find((t) => t.id === reviewLists[0]!.item.source) : undefined;
     const questions = nodes.filter((e) => e.item.type === 'question' && e.item.writeField);
     const reviewed = (field: Field) =>
       !!field.fact && field.reviewed === domain.sources[field.fact]?.revision && !!field.reviewed;
@@ -317,7 +359,38 @@ export function previewRun(domain: Domain, context: Context) {
         continue;
       }
       if (selection) {
-        const list = reviewLists[0]?.item;
+        const summary = reviewLists.find((e) => e.item.presentation === 'names') ?? reviewLists[0];
+        const list = summary?.item;
+        const connected = (entry: Entry) =>
+          (!indices ||
+            (entry.item.choiceCount === 'one'
+              ? indices.length === 1
+              : entry.item.choiceCount !== 'many' || indices.length > 1)) &&
+          !entry.item.where &&
+          !entry.item.relation &&
+          !entry.item.showIf &&
+          !hiddenByRecord(entry.item) &&
+          entry.item.scenario === 'ready' &&
+          !entry.parents.some((p) => p.showIf || hiddenByRecord(p) || p.repeat || p.type === 'collection') &&
+          !entry.item.children?.some((c) => c.type === 'filters');
+        const details = selection.details ?? [];
+        const showsDetails = details.every((detail) =>
+          reviewLists.some(
+            (e) =>
+              connected(e) &&
+              e.item.presentation !== 'names' &&
+              entries([e.item]).some(
+                ({ item, parents }) =>
+                  ['text', 'date-block'].includes(item.type) &&
+                  !item.showWith &&
+                  !item.showIf &&
+                  !parents.some((p) => p.showWith || p.showIf || p.repeat) &&
+                  selectedTable?.fields.some(
+                    (f) => f.id === item.column && f.fact && [detail].flat().includes(f.fact) && reviewed(f),
+                  ),
+              ),
+          ),
+        );
         const keyField = selectedTable?.fields.find((f) => f.fact === selection.id);
         const ids = selectedTable?.rows.map((r) => r[keyField?.id ?? '']?.trim()).filter(Boolean) ?? [];
         if (new Set(ids).size !== ids.length) {
@@ -327,15 +400,8 @@ export function previewRun(domain: Domain, context: Context) {
         const valid =
           selectedTable &&
           list &&
-          !hiddenByRecord(list) &&
-          !list.showIf &&
-          !reviewLists[0]!.parents.some(
-            (p) => p.showIf || hiddenByRecord(p) || p.repeat || p.type === 'collection',
-          ) &&
-          !list.where &&
-          !list.relation &&
-          list.scenario === 'ready' &&
-          !list.children?.some((c) => c.type === 'filters') &&
+          connected(summary!) &&
+          showsDetails &&
           [selection.id, selection.label].every((id) => {
             const fields = selectedTable.fields.filter((f) => f.fact === id);
             return fields.length === 1 && reviewed(fields[0]!);
@@ -353,6 +419,9 @@ export function previewRun(domain: Domain, context: Context) {
             selection.id +
             ' and a visible ' +
             selection.label +
+            (details.length
+              ? ' plus visible ' + details.map((d) => [d].flat().join(' or ')).join(', ')
+              : '') +
             '.';
           continue;
         }
@@ -361,9 +430,9 @@ export function previewRun(domain: Domain, context: Context) {
       else if (item.reviewed !== domain.operations[op]?.revision)
         sim.blocked[op] = 'Review the changed operation.';
       else
-        for (const input of domain.operations[op]?.required ?? []) {
+        for (const input of [...(domain.operations[op]?.required ?? []), ...(sim.requirements?.[op] ?? [])]) {
           const matched = [...visible].some((f) => {
-            const value = row?.[f.id]?.trim();
+            const value = (projected && f.fact ? projected[f.fact] : row?.[f.id])?.trim();
             return (
               f.fact === input &&
               value &&
@@ -388,6 +457,7 @@ export function previewRun(domain: Domain, context: Context) {
         source?.rowIds?.[position],
         source?.rows[position],
         source?.fields,
+        Array.from(referenced, linked),
         selectedTable && design.tables.find((t) => t.id === selectedTable.id),
         templates.size &&
           entries(design.layers)
@@ -406,6 +476,12 @@ export function previewRun(domain: Domain, context: Context) {
       if (domain.operations[op]?.selection) {
         if (!selectedTable || !Array.isArray(submission.selected) || !submission.selected.length)
           return 'Select at least one row first.';
+        if (
+          indices &&
+          (indices.length !== submission.selected.length ||
+            submission.selected.some((i, pos) => i !== indices[pos]))
+        )
+          return 'The selection changed. Review it again.';
         for (const i of submission.selected) {
           const r = selectedTable.rows[i];
           if (!Number.isInteger(i) || !r) return 'Review the selected rows.';

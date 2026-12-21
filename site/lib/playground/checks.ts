@@ -289,6 +289,9 @@ export function checkDesign(design: Design): Finding[] {
           report('record', 'Choose the range to show first.');
       }
     }
+    if (n.optionTable && !n.optionDate) report('optionDate', 'Choose the date for each selection.');
+    if (n.calendarDate && !n.calendarAnchor)
+      report('calendarAnchor', 'Choose a starting week for the date filter.');
     if (n.sumSource) {
       const missing = ['sumDate', 'sumStart', 'sumEnd'].find((key) => !n[key]);
       if (missing) report(missing, 'Choose a date, start and end to total these intervals.');

@@ -20,6 +20,7 @@ export type Binding =
   | 'destination'
   | 'rail'
   | 'segments'
+  | 'option-date'
   | 'sum-date'
   | 'sum-number'
   | 'rail-field';
@@ -188,6 +189,11 @@ export const components: Record<string, Component> = {
       link('nameColumn', 'Row label', 'field', 'Row number'),
       field('empty', 'Empty message', 'No records yet.', true),
       ...additions(
+        choice('choiceCount', 'Show for', 'any', {
+          any: 'Any selection',
+          one: 'One selected row',
+          many: 'Multiple selected rows',
+        }),
         field('noMatch', 'No search results', '', true),
         link('emptyDetail', 'Empty detail from', 'parent-field', 'No detail'),
         link('otherDetail', 'Other group detail from', 'parent-field', 'Use empty detail'),
@@ -224,6 +230,13 @@ export const components: Record<string, Component> = {
         field('firstGroup', 'First segment', '', true),
         link('refineBy', 'Further filter by', 'field', 'No further filter'),
         field('refineLabel', 'Filter label', 'Group'),
+        link('calendarDate', 'Filter dates in', 'date', 'No calendar'),
+        link('calendarAnchor', 'Start week from', 'parent-field', 'Choose a date'),
+        link('calendarWork', 'Marked dates from', 'parent-field', 'No marks'),
+        link('calendarTitle', 'Range title from', 'parent-field', 'No title'),
+        field('markedLabel', 'Marked days', 'Scheduled'),
+        field('anchorLabel', 'Reference day', 'Selected'),
+        field('availableLabel', 'Available dates', 'Available'),
       ),
       toggle('sortable', 'Show sort control', false),
     ],
@@ -571,6 +584,7 @@ export const components: Record<string, Component> = {
       ...pageData,
       ...dateWindow,
       field('title', 'Title', 'Details'),
+      ...additions(link('titleColumn', 'Title from', 'field', 'Use title')),
       { ...link('subtitleColumn', 'Subtitle from', 'field', 'Use subtitle'), legacyDefault: true },
       ...additions(
         link('subStart', 'Append start time', 'number', 'No time range'),
@@ -588,6 +602,7 @@ export const components: Record<string, Component> = {
     props: [
       label('Details', 'Title'),
       link('column', 'Title date', 'date', 'Use title'),
+      ...additions(link('titleColumn', 'Title from', 'field', 'Use title')),
       { ...link('badgeColumn', 'Badge from', 'field', 'Use badge'), legacyDefault: true },
       { ...link('subtitleColumn', 'Subtitle from', 'field', 'Use subtitle'), legacyDefault: true },
       field('sub', 'Subtitle', '', true),
@@ -610,6 +625,13 @@ export const components: Record<string, Component> = {
       field('markLabel', 'Mark label', 'Scheduled'),
       choice('highlight', 'Selected day', 'add', { add: 'Added', remove: 'Removed', none: 'No change' }),
       field('changeLabel', 'Change label', 'Added'),
+      ...additions(
+        link('otherDate', 'Opposite change on', 'date', 'None'),
+        link('optionTable', 'Selected dates in', 'table', 'None'),
+        link('optionDate', 'Date of choice', 'option-date', 'Choose a date'),
+        field('otherLabel', 'Other change label', 'Removed'),
+        field('optionsLabel', 'Alternative dates label', 'One of these'),
+      ),
     ],
   },
   milestones: {
@@ -902,6 +924,7 @@ export const components: Record<string, Component> = {
     props: [
       label('Layout', 'Composition name'),
       showWith,
+      ...additions(link('stackFor', 'Stack for multiple selections in', 'table', 'Keep direction')),
       { ...toggle('tinted', 'Tinted background', false), legacyDefault: true },
       toggle('reusable', 'Show in Add', false),
       ...layout,
@@ -1163,7 +1186,7 @@ export const components: Record<string, Component> = {
     icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.5',
     props: [
       label('Your manager will review this request.', 'Message'),
-      ...additions(link('multipleFrom', 'Only for multiple selections in', 'table', 'Always')),
+      ...additions(showWith, link('multipleFrom', 'Only for multiple selections in', 'table', 'Always')),
       link('column', 'Read from', 'field', 'Use message'),
       choice('tone', 'Tone', 'info', {
         info: 'Info',
@@ -1214,9 +1237,20 @@ export const components: Record<string, Component> = {
         primary: 'Primary',
         ghost: 'Ghost',
         plain: 'Text',
+        row: 'Navigation row',
         destructive: 'Destructive',
       }),
       choice('size', 'Size', 'md', { sm: 'Small', md: 'Medium', lg: 'Large' }),
+      ...additions(
+        field('supporting', 'Supporting text', '', true),
+        choice('leading', 'Leading icon', 'none', {
+          none: 'None',
+          swapHoriz: 'Exchange',
+          hand: 'Hand',
+          calendar: 'Calendar',
+          clock: 'Clock',
+        }),
+      ),
       choice('icon', 'End icon', 'none', { none: 'None', arrow: 'Arrow', check: 'Check', send: 'Send' }),
       choice('state', 'State', 'enabled', { enabled: 'Enabled', disabled: 'Disabled', loading: 'Loading' }),
       toggle('full', 'Full width', true),

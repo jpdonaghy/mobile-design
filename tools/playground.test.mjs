@@ -19,6 +19,7 @@ import { components, layer } from '../site/lib/playground/catalog.ts';
 import {
   accepts,
   bindingOptions,
+  bindingTable,
   canInsert,
   duplicate,
   entries,
@@ -288,19 +289,19 @@ async function assemble({ doc, row, action, page, screen }) {
   // Larger documents keep inactive screens out of the canvas. Read every
   // page through navigation so neither side can silently compare empty shells.
   async function allScreens() {
-    const {layers}=await doc();
+    const { layers } = await doc();
     if (layers[0].type === 'board') {
-      for (const [index,root] of layers.entries()) {
+      for (const [index, root] of layers.entries()) {
         if (root.children.length) continue;
         await screen(index);
-        layers[index]=(await doc()).layers[index];
+        layers[index] = (await doc()).layers[index];
       }
       await screen(0);
     }
     return layers;
   }
-  const recipe=await allScreens();
-  const {tables}=await doc();
+  const recipe = await allScreens();
+  const { tables } = await doc();
   const split = recipe[0].type === 'split';
   const multi = split || recipe[0].type === 'board';
   if (!multi)
@@ -310,6 +311,15 @@ async function assemble({ doc, row, action, page, screen }) {
     );
   await action('blank').click();
   assert.deepEqual((await doc()).tables, []);
+  // Field IDs are local to a table. Rebuilding a multi-source design must
+  // preserve bindings even when tables both have a "name" or "hours".
+  const fieldSources = new Map();
+  for (const entry of entries(recipe))
+    for (const { key, binding } of components[entry.item.type].props) {
+      if (!binding || ['table', 'record'].includes(binding)) continue;
+      const table = bindingTable(entry, binding, { layers: recipe, tables }, key);
+      if (table) fieldSources.set(entry.item.id + '/' + key, table.id);
+    }
   const dataIds = new Map(),
     layerIds = new Map();
   if (multi) {
@@ -337,7 +347,7 @@ async function assemble({ doc, row, action, page, screen }) {
     for (const f of t.fields) {
       await press('Add field');
       const name = dialog.locator('[data-field-name]').last();
-      dataIds.set(f.id, await name.getAttribute('data-field-name'));
+      dataIds.set(t.id + '/' + f.id, await name.getAttribute('data-field-name'));
       await name.fill(f.name);
       await dialog.locator('thead select[aria-label$=" type"]').last().selectOption(f.type);
       if (f.fact) await dialog.locator('[data-column-source]').last().selectOption(f.fact);
@@ -363,8 +373,10 @@ async function assemble({ doc, row, action, page, screen }) {
       values: rows.map((row) => fields.map((f) => row[f.id])),
     }));
   assert.deepEqual(tableContent((await doc()).tables), tableContent(tables));
-  function resolve(binding, value) {
+  function resolve(binding, value, id, key) {
     if (binding === 'record') return value;
+    const table = fieldSources.get(id + '/' + key);
+    if (table) return dataIds.get(table + '/' + value) ?? value;
     return (
       ([
         'rail',
@@ -409,7 +421,7 @@ async function assemble({ doc, row, action, page, screen }) {
         continue;
       }
       if (await binding.count())
-        await binding.selectOption(resolve(await binding.getAttribute('data-bind'), value));
+        await binding.selectOption(resolve(await binding.getAttribute('data-bind'), value, target.id, key));
       else if (await prop.locator('[data-choice]').count())
         await prop.locator('[data-choice]').selectOption(value);
       else if (typeof value === 'number') {
@@ -464,7 +476,7 @@ async function assemble({ doc, row, action, page, screen }) {
   const content = (layers) => JSON.parse(JSON.stringify(layers, (k, v) => (k === 'id' ? undefined : v)));
   for (const { item } of entries(recipe)) {
     for (const { key, binding } of components[item.type].props) {
-      if (binding && item[key]) item[key] = resolve(binding, item[key]);
+      if (binding && item[key]) item[key] = resolve(binding, item[key], item.id, key);
     }
   }
   assert.deepEqual(content(rebuilt), content(recipe));
@@ -2418,6 +2430,85 @@ test('authoring flow stages edits across screens, follows links and undoes the g
   assert.equal((await doc()).selected, 'allocation');
 });
 
+test('authoring flow fits the full tab and restores a zoomed, panned map without losing edits', async (t) => {
+  const { page, doc, action } = await playground(t);
+  await page.goto(new URL('index.html?feature=schedule&design=cover&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({ timeout: 15000 });
+  const original = await doc();
+  await action('flow').click();
+  const flow = page.locator('[data-flow]');
+  const view = flow.locator('.pg-map-view');
+  const toggle = flow.locator('[data-expand-flow]');
+  const zoom = async () => parseInt(await flow.locator('[data-fit]').textContent(), 10);
+  const position = () => view.evaluate((el) => [el.scrollLeft, el.scrollTop]);
+  const dialog = await flow.boundingBox();
+  const initial = await zoom();
+  const wires = await flow.locator('[data-wires] path').count();
+  assert.ok(wires > 0);
+  await flow.getByRole('button', { name: 'Full screen', exact: true }).click();
+  assert.deepEqual(await flow.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+  assert.equal(await toggle.getAttribute('aria-label'), 'Exit full screen');
+  assert.ok((await zoom()) > initial);
+  assert.equal(await flow.locator('[data-wires] path').count(), wires);
+  assert.equal(await view.getAttribute('data-pannable'), null);
+  assert.equal(await flow.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+  const expanded = await zoom();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForFunction(
+    (previous) => parseInt(document.querySelector('[data-flow] [data-fit]').textContent, 10) < previous,
+    expanded,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await flow.boundingBox(), dialog);
+  assert.equal(await zoom(), initial);
+
+  for (let i = 0; i < 4; i++) await flow.locator('[data-in]').click();
+  await view.evaluate((el) => el.scrollTo(65, 300));
+  const manual = await zoom();
+  const pan = await position();
+  assert.ok(pan.every((v) => v > 0));
+  await toggle.click();
+  assert.equal(await zoom(), manual);
+  await toggle.click();
+  assert.deepEqual(await position(), pan);
+  await flow.locator('[data-fit]').click();
+
+  const route = flow.locator('[data-route=ask-swap][data-key=target]');
+  await route.click();
+  const destination = flow.locator('[data-destination]');
+  assert.equal(await destination.inputValue(), 'swap-choose');
+  assert.equal(await view.getAttribute('data-pannable'), null);
+  await toggle.click();
+  assert.equal(await destination.inputValue(), 'swap-choose');
+  await page.keyboard.press('Escape'); // First leave the active connection.
+  assert.ok(await destination.isHidden());
+  assert.ok(await flow.evaluate((el) => el.hasAttribute('data-fullscreen')));
+  await route.click();
+  await destination.selectOption('choose');
+  await page.keyboard.press('Escape'); // Restore the dialog, keeping the draft.
+  assert.deepEqual(await flow.boundingBox(), dialog);
+  assert.ok(await flow.locator('[data-apply-flow]').isEnabled());
+  assert.deepEqual((await doc()).layers, original.layers);
+  await toggle.click();
+  await flow.locator('[data-apply-flow]').click();
+  // The canvas only exposes operations on the current screen. Read the
+  // connection back through Flow, just as a designer would.
+  await action('flow').click();
+  assert.deepEqual(await flow.boundingBox(), dialog);
+  assert.equal(await toggle.getAttribute('aria-label'), 'Full screen');
+  await route.click();
+  assert.equal(await destination.inputValue(), 'choose');
+  await flow.locator('[data-close-flow]').click();
+  await action('undo').click();
+  await action('flow').click();
+  await route.click();
+  assert.equal(await destination.inputValue(), 'swap-choose');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  assert.ok(await flow.isHidden());
+});
+
 test('authoring flow traces and drags a link, cancels cleanly and stages a valid drop at zoom', async (t) => {
   const { page, action, doc } = await playground(t);
   await page.locator('[data-study]').selectOption('pay');
@@ -3062,6 +3153,12 @@ async function openCoverShift(page, click) {
   await page.mouse.wheel(0, 210);
   await page.waitForTimeout(450);
   await click(120, 532);
+  await showShiftActions(page);
+}
+
+async function showShiftActions(page) {
+  await page.mouse.wheel(0, 650);
+  await page.waitForTimeout(450);
 }
 
 test('Cover journey uses the authored picker, participant visits and current confirmations', async (t) => {
@@ -3103,7 +3200,7 @@ test('Cover journey uses the authored picker, participant visits and current con
     assert.equal((await doc()).participant, 'maya');
     assert.equal(await live(), undefined);
     await openCoverShift(page, click);
-    assert.deepEqual(await actions(), ['request.findCover']);
+    assert.deepEqual(await actions(), ['request.findSwap', 'request.findCover']);
     await click(165, 668);
     await click(135, 668); // no footer before making a selection
     assert.deepEqual(await actions(), []);
@@ -3121,10 +3218,7 @@ test('Cover journey uses the authored picker, participant visits and current con
   await click(224, 668);
   assert.equal((await live()).key, 'maya-18');
   assert.equal((await live()).note, 'Thanks for the help!');
-  assert.deepEqual(
-    (await rows(1)).map((r) => r.reply).filter(Boolean),
-    ['No reply yet', 'No reply yet'],
-  );
+  assert.deepEqual((await rows(1)).map((r) => r.reply).filter(Boolean), ['No reply yet', 'No reply yet']);
   await actor('sam');
   assert.ok((await rows(1)).every((r) => !r.person && !r.name && !r.reply));
   await click(110, 265); // Incoming requests
@@ -3163,10 +3257,7 @@ test('Cover journey uses the authored picker, participant visits and current con
   assert.match(await status(), /closed/);
   assert.equal(await page.locator('[data-sim-events]').isVisible(), false);
   await actor('maya');
-  assert.deepEqual(
-    (await rows(1)).map((r) => r.reply).filter(Boolean),
-    ['Not needed', 'Accepted'],
-  );
+  assert.deepEqual((await rows(1)).map((r) => r.reply).filter(Boolean), ['Not needed', 'Accepted']);
   await click(110, 265);
   await route('maya/pending');
   await click(130, 665);
@@ -3226,8 +3317,9 @@ test('Cover picker recovers, retains choices across searches, and enforces the s
   await page.goto(new URL('index.html?feature=schedule&design=cover&motion=reduced', page.url()).href);
   await page.locator('[data-domain]').waitFor({ timeout: 15000 });
   await mode('preview');
-  const actions = async () => entries((await doc()).layers).flatMap(({ item }) => item.operation ? [item.operation] : []);
-  const invited = async () => (await doc()).tables[1].rows.filter(r => r.reply).map(r => r.name);
+  const actions = async () =>
+    entries((await doc()).layers).flatMap(({ item }) => (item.operation ? [item.operation] : []));
+  const invited = async () => (await doc()).tables[1].rows.filter((r) => r.reply).map((r) => r.name);
   const start = async (conditions) => {
     await page.locator('[data-sim-details]').click();
     for (const [key, value] of Object.entries(conditions))
@@ -3255,12 +3347,15 @@ test('Cover picker recovers, retains choices across searches, and enforces the s
   assert.deepEqual(await actions(), []);
   await click(165, 668);
   await click(315, 91); // Close both steps to the same shift
-  assert.deepEqual(await actions(), ['request.findCover']);
+  const bounds = await page.locator('[data-playground][data-aura-ready]').boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await showShiftActions(page);
+  assert.deepEqual(await actions(), ['request.findSwap', 'request.findCover']);
   await click(165, 668);
   await click(165, 668);
   await click(224, 668);
   assert.deepEqual(await invited(), ['Sam Okafor', 'Lena Voss']);
-  assert.equal((await doc()).tables[0].rows.find(r => r.direction).note, 'Thanks to you both');
+  assert.equal((await doc()).tables[0].rows.find((r) => r.direction).note, 'Thanks to you both');
   await start({ search: 'fine', limit: 'one' });
   await click(100, 432);
   await click(105, 368); // Priya is unavailable while Sam is selected
@@ -3268,9 +3363,15 @@ test('Cover picker recovers, retains choices across searches, and enforces the s
   await click(224, 668);
   assert.deepEqual(await invited(), ['Sam Okafor']);
   await start({ search: 'empty', teams: 'own' });
-  assert.deepEqual(await actions(), []);
+  assert.deepEqual(await actions(), ['request.switchSwap']);
   await click(165, 668);
-  assert.deepEqual(await actions(), ['request.findCover']);
+  assert.deepEqual(await actions(), ['request.findSwap', 'request.findCover']);
+  await start({ search: 'noCover', teams: 'both' });
+  await click(175, 612); // Ask to swap instead
+  await click(155, 575);
+  await click(165, 668);
+  assert.deepEqual(await actions(), ['request.swap']);
+  assert.equal((await doc()).tables[0].rows.find((r) => r.key === 'maya-18').giveHours, '30:00');
 });
 
 test('rebuild Cover from empty through the palette, Data, Inspector and Domain', async (t) => {
@@ -3312,14 +3413,77 @@ test('rebuild Cover from empty through the palette, Data, Inspector and Domain',
     frames.confirm = await editor.frame();
     await click(245, 445);
     assert.match(await page.locator('[data-sim-status]').textContent(), /manager approval/);
+    await page.locator('[data-restart-sim]').click();
+    await editor.frame();
+    await openCoverShift(page, click);
+    await click(149, 591);
+    frames.swapPicker = await editor.frame();
+    await click(140, 575);
+    await click(165, 668);
+    frames.swapReview = await editor.frame();
+    await click(224, 668);
+    assert.match(await page.locator('[data-sim-status]').textContent(), /Waiting for replies/);
+    await page.locator('[data-person=sam]').click();
+    await editor.frame();
+    await click(110, 265);
+    frames.swapIncoming = await editor.frame();
+    await click(160, 615);
+    frames.swapConfirmation = await editor.frame();
     return frames;
   };
   const saved = await walk();
   await mode('design');
   const rebuilt = await assemble(editor);
-  assert.equal(rebuilt.filter((root) => root.children.some((n) => n.operation)).length, 5);
+  assert.equal(rebuilt.filter((root) => root.children.some((n) => n.operation)).length, 7);
   assert.deepEqual(await sources(), original);
   const replay = await walk();
   for (const [name, frame] of Object.entries(saved))
     assert.ok(frame.equals(replay[name]), 'Rebuilt Cover differs at ' + name);
+});
+
+test('Swap journey exchanges the chosen shifts only after approval and preserves choices across days', async (t) => {
+  const { page, doc, mode, click, frame } = await playground(t);
+  await page.goto(new URL('index.html?feature=schedule&design=cover&motion=reduced', page.url()).href);
+  await page.locator('[data-domain]').waitFor({ timeout: 15000 });
+  await mode('preview');
+  const rows = async () => (await doc()).tables[0].rows;
+  const friday = async () => (await rows()).find((r) => r.key === 'maya-18');
+  const mine = async () => (await rows()).filter((r) => r.mine === 'yes').map((r) => r.key);
+  const actor = async (name) => {
+    await page.locator('[data-person=' + name + ']').click();
+    await frame();
+    assert.equal((await doc()).participant, name);
+  };
+  await openCoverShift(page, click);
+  await click(149, 591);
+  await click(140, 575); // Sam on Saturday
+  await click(46, 406); // Filter to Sunday. Sam remains selected.
+  await click(140, 596); // Tom
+  await click(165, 668);
+  assert.equal((await friday()).giveHours, '26:00 or 30:00');
+  assert.equal((await friday()).giveDays, '3 or 4');
+  assert.equal((await friday()).returnHeading, 'You would work one of');
+  await click(224, 668);
+  assert.ok((await mine()).includes('maya-18'));
+  await actor('tom');
+  assert.equal((await friday()).returnDate, '2026-12-20');
+  await actor('sam');
+  assert.equal((await friday()).queue, 'Incoming requests');
+  await click(110, 265);
+  assert.equal((await friday()).returnDate, '2026-12-19');
+  assert.equal((await friday()).hoursAfter, '40:00');
+  await click(160, 615);
+  await click(245, 445);
+  assert.match(await page.locator('[data-sim-status]').textContent(), /manager approval/);
+  assert.ok((await mine()).includes('sam-19'));
+  await actor('tom');
+  assert.match(await page.locator('[data-sim-status]').textContent(), /closed/);
+  await actor('maya');
+  await page.locator('[data-sim-events] button').first().click();
+  await frame();
+  assert.ok((await mine()).includes('sam-19'));
+  assert.ok(!(await mine()).includes('maya-18'));
+  await actor('sam');
+  assert.ok((await mine()).includes('maya-18'));
+  assert.ok(!(await mine()).includes('sam-19'));
 });

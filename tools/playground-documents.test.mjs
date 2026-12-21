@@ -425,7 +425,7 @@ function coverRun(conditions = {}, id = 'maya-18') {
   const run = previewRun(provider, conditions);
   const [shifts, people] = design.tables;
   const page = (key) => design.layers.find((p) => p.id === key);
-  const visit = (key, person = 'maya', shift = id) =>
+  const visit = (key, person = 'maya', shift = id, selected) =>
     run.screen(
       design,
       {
@@ -433,6 +433,7 @@ function coverRun(conditions = {}, id = 'maya-18') {
         record: String(shifts.rowIds.indexOf(shift) + 1),
       },
       person,
+      selected,
     );
   const send = (selected = [0, 1], note = 'Friday pickup') =>
     visit('review').execute('request.cover', { selected, fields: { note } });
@@ -957,4 +958,209 @@ test('Cover matches the bench for Schedule Quick Links, destinations, forecasts 
       assert.equal(run.row(who).notice, '');
     }
   }
+});
+
+function swapRun(conditions) {
+  const flow = coverRun(conditions);
+  const review = (selected) => flow.visit('swap-review', 'maya', undefined, selected);
+  const send = (selected = [0]) =>
+    review(selected).execute('request.swap', { selected, fields: { note: 'Family in town' } });
+  const own = (who, key) => flow.view(who)[0].rows.some((r) => r.key === key && r.mine === 'yes');
+  const preview = (selected) => project(flow.design, review(selected), true, 'swap-review').tables;
+  return { ...flow, review, send, own, preview };
+}
+
+test('Swap picker and forecasts agree with the independent bench for one and two return shifts', () => {
+  const flow = swapRun();
+  const bench = (label) =>
+    still(
+      frames.find((f) => f.label === label),
+      envAsDesigned(),
+    );
+  const picker = bench('Starting a swap');
+  const tables = project(flow.design, flow.visit('swap-choose'), true, 'swap-choose').tables;
+  const offers = tables[3].rows;
+  assert.deepEqual(
+    offers.filter((r) => r.team === 'My team').map((r) => [r.day, r.name, r.summary]),
+    picker.body
+      .filter((p) => p.t === 'group')
+      .flatMap((g) => g.kids.map((r) => [g.title, r.title.text, r.sub.text])),
+  );
+  assert.equal(tables[0].rows.find((r) => r.key === 'maya-18').period, picker.body[2].text);
+  assert.ok(offers.every((r) => !r.allocation && !r.work && !r.breaks));
+  assert.deepEqual(
+    tables[0].rows
+      .map((r) => r.worked)
+      .filter((d) => d >= '2026-12-13' && d <= '2026-12-26')
+      .sort(),
+    [14, 15, 16, 18].map((d) => '2026-12-' + d),
+  );
+  for (const [label, selected] of [
+    ['Ready to send', [0]],
+    ['One of two', [0, 2]],
+  ]) {
+    const reference = bench(label);
+    const data = flow.preview(selected);
+    const row = data[0].rows.find((r) => r.key === 'maya-18');
+    const sections = entries([flow.page('swap-review')]).map((e) => e.item);
+    const figures = sections.find((n) => n.id === 'swap-compare');
+    assert.equal(row.reviewTitle, reference.body[1].text);
+    assert.equal(row.returnHeading, reference.body.find((p) => p.t === 'group')?.title ?? '');
+    assert.deepEqual(
+      figures.children.map(({ children: [title, value, sub] }) => ({
+        label: title.label.replace('’', "'"),
+        value: row[value.column],
+        sub: row[sub.column],
+      })),
+      reference.body.find((p) => p.t === 'figures').items,
+    );
+    assert.ok(reference.body.some((p) => p.t === 'note' && p.text === row.returnWarning));
+    assert.deepEqual(
+      data[3].rows.flatMap((r, i) => (r.allocation ? [i] : [])),
+      selected,
+    );
+    const strip = sections.find((n) => n.type === 'week-strip');
+    assert.deepEqual(
+      [strip.markLabel, strip.changeLabel, selected.length === 1 ? strip.otherLabel : strip.optionsLabel],
+      reference.body.find((p) => p.t === 'days').key.map((k) => k.text),
+    );
+  }
+});
+
+test('Swap protects both sides through competing replies, review and the manager decision', () => {
+  for (const approve of [true, false]) {
+    const { send, visit, row, own, view } = swapRun();
+    assert.match(send([0, 2]), /Waiting/);
+    assert.equal(row('priya').direction, '');
+    assert.equal(row('priya').note, '');
+    assert.equal(row('sam').note, 'Family in town');
+    assert.equal(row('sam').returnDate, '2026-12-19');
+    assert.equal(row('tom').returnDate, '2026-12-20');
+    assert.equal(row('sam').queue, 'Incoming requests');
+    assert.deepEqual(
+      [row('sam').hoursNow, row('sam').hoursAfter, row('sam').daysNow, row('sam').daysAfter],
+      ['36:00 now', '40:00', '4 now', '5'],
+    );
+    const sam = visit('incoming', 'sam'),
+      tom = visit('incoming', 'tom');
+    assert.match(sam.controls['request.accept'].confirmation, /Swap shifts with Maya/);
+    assert.match(sam.execute('request.accept'), /manager/);
+    assert.match(tom.execute('request.accept'), /changed/);
+    assert.ok(visit('incoming', 'tom').blocked['request.accept']);
+    assert.deepEqual(
+      view('maya')[1]
+        .rows.map((r) => r.reply)
+        .filter(Boolean),
+      ['Accepted', 'Not needed'],
+    );
+    assert.ok(own('maya', 'maya-18') && own('sam', 'sam-19'));
+    const decision = visit('request').events;
+    assert.match(decision[approve ? 0 : 1].apply(), approve ? /Approved/ : /Rejected/);
+    assert.equal(own('maya', 'sam-19'), approve);
+    assert.equal(own('sam', 'maya-18'), approve);
+    assert.equal(own('sam', 'sam-19'), !approve);
+    assert.equal(own('maya', 'maya-18'), !approve);
+    assert.equal(own('tom', 'tom-20'), true);
+  }
+});
+
+test('Swap rejects stale choices, ambiguous records and hidden trade details at every commitment', () => {
+  const flow = swapRun();
+  assert.match(flow.review([0]).execute('request.swap', { selected: [1] }), /selection changed/);
+  assert.match(flow.review([2, 0]).execute('request.swap', { selected: [0, 2] }), /selection changed/);
+  const scheduled = flow.shifts.rows.find((r) => r.key === 'sam-19');
+  const old = flow.review([0]);
+  scheduled.end = '14';
+  assert.match(old.execute('request.swap', { selected: [0] }), /record changed/);
+  assert.match(flow.send(), /linked shifts/);
+  scheduled.end = '13';
+  flow.shifts.rows.push({ ...scheduled });
+  assert.match(flow.send(), /linked shifts/);
+  flow.shifts.rows.pop();
+  const nodes = entries(flow.design.layers).map((e) => e.item);
+  for (const [id, selected] of [
+    ['return-day', [0]],
+    ['return-date', [0, 2]],
+    ['return-times', [0]],
+    ['return-interval', [0, 2]],
+  ]) {
+    const layer = nodes.find((n) => n.id === id);
+    const column = layer.column;
+    layer.column = '';
+    assert.match(flow.send(selected), /visible/, id);
+    layer.column = column;
+  }
+  assert.match(flow.send(), /Waiting/);
+  for (const id of ['give-date', 'give-times']) {
+    const layer = nodes.find((n) => n.id === id);
+    const column = layer.column;
+    layer.column = '';
+    assert.match(flow.visit('incoming', 'sam').execute('request.accept'), /Connect request.return/);
+    layer.column = column;
+  }
+  assert.match(flow.visit('incoming', 'sam').execute('request.accept'), /manager/);
+  const approve = flow.visit('request').events[0];
+  flow.shifts.rows.splice(flow.shifts.rows.indexOf(scheduled), 1);
+  assert.match(approve.apply(), /record changed/);
+  assert.match(flow.visit('request').events[0].apply(), /linked shifts/);
+  assert.ok(flow.own('maya', 'maya-18'));
+});
+
+test('Swap honors the real service gap, team scope, fallback paths and limit', () => {
+  assert.match(swapRun({ mode: 'today' }).visit('shift').blocked['request.findSwap'], /gap 3/);
+  assert.ok(swapRun({ swap: 'off' }).visit('shift').blocked['request.findSwap']);
+  assert.equal(swapRun({ swap: 'off' }).visit('shift').blocked['request.findCover'], null);
+  assert.match(swapRun({ teams: 'own' }).send([3]), /linked shifts/);
+  assert.match(swapRun({ limit: 'one' }).send([0, 1]), /No more than 1/);
+  const empty = swapRun({ search: 'noCover' });
+  const switcher = empty.visit('choose');
+  switcher.execute('request.switchSwap');
+  assert.equal(switcher.accepted, true);
+  assert.match(empty.send([3]), /Waiting/);
+  assert.equal(empty.row('lena').returnDate, '2026-12-19');
+  const failure = swapRun({ search: 'fails' });
+  assert.ok(failure.visit('swap-choose').blocked['request.switchCover']);
+  failure.visit('swap-choose').execute('request.retrySearch');
+  assert.match(failure.send(), /Waiting/);
+});
+
+test('Swap matches the incoming bench trade, week strip and acceptance dialog', () => {
+  const run = swapRun();
+  const world = ask(start(), { kind: 'swap', picks: ['sam-19'], note: 'Family in town' }).world;
+  const seat = 'coworker';
+  const nav = { ...navFor(seat), kind: 'swap' };
+  const bench = () => screenOf({ seat, nav, world, go: (patch) => Object.assign(nav, patch) });
+  assert.match(run.send(), /Waiting/);
+  const row = run.row('sam');
+  const link = bench()
+    .body.find((item) => item.t === 'links')
+    .items.find((item) => item.label === row.queue);
+  assert.equal(link.count, 1);
+  link.act();
+  const sheet = bench().sheet;
+  assert.equal(nav.at, 'incoming');
+  assert.equal(row.pageTitle, sheet.title);
+  const trade = sheet.body.find((item) => item.t === 'group');
+  assert.equal(row.tradeTitle, trade.title);
+  const returned = trade.kids[1];
+  assert.equal(row.returnLabel, returned.title);
+  assert.equal(row.returnDate, '2026-12-' + returned.lead.date);
+  assert.equal(row.returnSpan, returned.sub.text);
+  assert.equal(row.returnHours, returned.end.text);
+  assert.deepEqual(
+    [
+      [row.hoursAfter, row.hoursNow],
+      [row.daysAfter, row.daysNow],
+    ],
+    sheet.body.find((item) => item.t === 'figures').items.map(({ value, sub }) => [value, sub]),
+  );
+  for (const mark of sheet.body.find((item) => item.t === 'days').weeks.flat()) {
+    const date = '2026-12-' + mark.day;
+    assert.equal(row.proposed === date, mark.change === 'gain');
+    assert.equal(row.returnDate === date, mark.change === 'lose');
+  }
+  sheet.foot.find((item) => item.label === 'Accept').act();
+  const control = run.visit('incoming', 'sam').controls['request.accept'];
+  assert.equal(control.confirmation, bench().dialog.title);
+  assert.equal(control.explanation, bench().dialog.text);
 });

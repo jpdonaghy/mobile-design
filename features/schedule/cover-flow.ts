@@ -11,6 +11,12 @@ import {
   cannotStart,
   dayTitle,
   eligibleCover,
+  eligibleSwap,
+  segmentsLine,
+  allocationLine,
+  work,
+  weekStart,
+  type Shift,
   daysOff,
   decide,
   directionOf,
@@ -55,6 +61,7 @@ export function coverFlow(
     'request.mayDecide',
     'shift.segments',
     'shift.allocation',
+    'asked.shift',
   ] as const) {
     const source = mapped[key];
     sources[key] = { ...source, revision: revision(source) };
@@ -73,6 +80,7 @@ export function coverFlow(
     sources[key] = { ...source, revision: revision([source, inputs.map((k) => sources[k]!.revision)]) };
   }
   derived('shift.key', 'The synthetic schedule record linked to a request, such as maya-18.');
+  derived('offer.key', 'Synthetic return shift ID for a swap. This lookup is missing today (gap 3).');
   derived('eligible.key', 'The synthetic identity of an eligible coworker, such as sam or priya.');
   for (const [name, meaning] of Object.entries({
     team: 'Search scope offered by the service. The other team is available only when permitted (gap 2).',
@@ -121,8 +129,8 @@ export function coverFlow(
     derived(
       'shift.' + name,
       meaning,
-      ['shift.scheduledDate', 'shift.hours'],
-      'Compare the requester’s assigned week with the same week excluding the selected shift.',
+      ['shift.scheduledDate', 'shift.hours', 'offer.key'],
+      'Remove the offered shift. For a swap, add each possible return separately and report the possible totals for the original week.',
     );
   derived(
     'request.progress',
@@ -233,8 +241,8 @@ export function coverFlow(
     derived(
       'request.' + name,
       meaning,
-      ['shift.start', 'shift.end', 'shift.hours'],
-      'Compare the current week with the week after adding the offered shift. Count runs that touch this week.',
+      ['shift.start', 'shift.end', 'shift.hours', 'asked.shift'],
+      'Add the offered shift and, for swaps, remove the recipient’s return shift. Count runs that touch this week.',
     );
   for (const part of ['meal', 'break', 'earlyBreak'])
     derived(
@@ -256,6 +264,71 @@ export function coverFlow(
     ['shift.key', 'shift.mine'],
     'The reference marks Friday as the shift to inspect. Additional shifts can be enabled in Data.',
   );
+  // Eligible shifts are assumed in the design. Their time fields use the
+  // schedule vocabulary, but the search itself is still missing (gap 3).
+  const offerInputs: Record<string, string[]> = {
+    name: ['eligible.name'],
+    day: ['shift.start'],
+    date: ['shift.start'],
+    span: ['shift.start', 'shift.end'],
+    hours: ['shift.hours'],
+    summary: ['shift.start', 'shift.end', 'shift.hours'],
+    breaks: ['shift.segments'],
+    allocation: ['shift.allocation'],
+    work: ['shift.label'],
+  };
+  for (const [name, meaning] of Object.entries({
+    name: 'Coworker offering the shift',
+    day: 'Date of the return shift',
+    date: 'Local date used for day filtering',
+    span: 'Time range of the return shift',
+    hours: 'Hours on the return shift',
+    summary: 'Times and hours in the eligible list',
+    team: 'Permitted search scope',
+    manager: 'Supervisor for that scope',
+    available: 'Returned by the eligible shift search',
+    breaks: 'Breaks and meal of a selected shift',
+    allocation: 'Location, department and job on a selected shift',
+    work: 'Type of work on a selected shift',
+  }))
+    derived(
+      'offer.' + name,
+      meaning,
+      ['offer.key', ...(offerInputs[name] ?? ['shift.mayAsk'])],
+      ['work', 'breaks', 'allocation'].includes(name)
+        ? 'Follow only chosen shift links for the review (gap 9).'
+        : 'Use the permitted two-week search results (gaps 2 and 3).',
+      name === 'date' ? 'instant' : 'label',
+    );
+  for (const [name, meaning] of Object.entries({
+    title: 'Request type and heading',
+    tradeTitle: 'Trade summary title',
+    invitation: 'What the requester is asking for',
+    returnDate: 'The day this recipient gives up',
+    returnSpan: 'Times this recipient gives up',
+    returnHours: 'Hours this recipient gives up',
+    returnLabel: 'Summary of the requested return shift',
+    returnHeading: 'Heading for multiple return shifts',
+    returnWarning: 'Allocation change compared with the original shift',
+    reviewTitle: 'Forecast assumption for the current selection',
+    availableAction: 'An action is offered on the shift',
+    emptySwap: 'Why no shifts can be chosen',
+    period: 'Two-week search window',
+    repliesFor: 'Return shift attached to this reply',
+  }))
+    derived(
+      'request.' + name,
+      meaning,
+      ['returnDate', 'returnSpan', 'returnHours', 'repliesFor'].includes(name)
+        ? ['asked.shift', 'request.kind', 'offer.key']
+        : name === 'returnWarning'
+          ? ['offer.allocation', 'shift.allocation']
+          : ['shift.key', 'request.kind', 'offer.key'],
+      ['returnDate', 'returnSpan', 'returnHours', 'repliesFor'].includes(name)
+        ? 'Read the shift in exchange for this reply. The new service lacks this bundle (gap 9).'
+        : 'Use the current request and shift. Before sending, compare each selected option independently.',
+      name === 'returnDate' ? 'instant' : 'label',
+    );
   function command(
     key: string,
     name: string,
@@ -273,6 +346,41 @@ export function coverFlow(
   const interval = ['shift.dayShown', 'shift.start', 'shift.end'];
   const shift = ['shift.key', 'shift.mayAsk', ...interval];
   const scheduledInterval = ['shift.scheduledDate', 'shift.start', 'shift.end'];
+  const swapRules: RuleId[] = [
+    'may.ask.swap',
+    'shift.offers.swap',
+    'shift.has.request',
+    'limit.search.dates',
+    'limit.search.team',
+  ];
+  command('request.findSwap', 'Ask to swap', ['shift.key', 'shift.mayAsk', ...scheduledInterval], swapRules, {
+    required: scheduledInterval,
+    timeRange: { start: 'shift.start', end: 'shift.end' },
+  });
+  command(
+    'request.swap',
+    'Send swap request',
+    [...shift, 'offer.key', 'offer.name', 'offer.day', 'offer.date', 'offer.span', 'request.askerNote'],
+    [...swapRules, 'limit.asked', 'limit.note', 'limit.reply-by'],
+    {
+      required: interval,
+      timeRange: { start: 'shift.start', end: 'shift.end' },
+      answers: ['request.askerNote'],
+      selection: {
+        id: 'offer.key',
+        label: 'offer.name',
+        details: [['offer.day', 'offer.date'], 'offer.span'],
+      },
+    },
+  );
+  for (const [op, label, gates] of [
+    ['request.switchCover', 'Ask for cover instead', sendRules],
+    ['request.switchSwap', 'Ask to swap instead', swapRules],
+  ] as const)
+    command(op, label, shift, gates, {
+      required: interval,
+      timeRange: { start: 'shift.start', end: 'shift.end' },
+    });
   command(
     'request.findCover',
     'Ask for cover',
@@ -311,7 +419,7 @@ export function coverFlow(
     },
   );
   return {
-    triggers: ['request.cover', 'request.findCover', 'request.cancel'],
+    triggers: ['request.swap', 'request.findSwap', 'request.cover', 'request.findCover', 'request.cancel'],
     identity: 'shift.key',
     participants: actors.map((id) => ({ id, name: people[id].first })),
     options: [
@@ -321,11 +429,17 @@ export function coverFlow(
         label: 'Request',
         values: { on: 'Can ask', off: 'Read only', closed: 'Unavailable shift' },
       },
+      { key: 'swap', label: 'Swap', values: { on: 'Can swap', off: 'Cover only' } },
       { key: 'teams', label: 'Teams', values: { both: 'Both teams', own: 'My team only' } },
       {
         key: 'search',
         label: 'Search',
-        values: { fine: 'Available', empty: 'No eligible coworkers', fails: 'Fail once' },
+        values: {
+          fine: 'Available',
+          noCover: 'Swaps only',
+          empty: 'No eligible coworkers',
+          fails: 'Fail once',
+        },
       },
       {
         key: 'limit',
@@ -341,6 +455,8 @@ export function coverFlow(
       const env = envAsDesigned();
       if (context.mode === 'today') env.built = builtToday();
       env.lane = context.lane === 'old' ? 'old' : 'new';
+      env.may.askSwap = context.swap !== 'off' && context.ask !== 'off';
+      env.shift.swap = context.ask !== 'closed';
       env.may.askCover = context.ask !== 'off';
       env.shift.cover = context.ask !== 'closed';
       env.may.read = context.read !== 'off';
@@ -357,10 +473,14 @@ export function coverFlow(
         const reader = actors.find((p) => p === participant)!;
         const current = world;
         const failed = current.env.server.search === 'fails';
-        const available = new Set([
-          ...eligibleCover(current, 'dana', ''),
-          ...(env.limit.otherTeam ? eligibleCover(current, 'luis', '') : []),
-        ]);
+        const available = new Set<PersonId>(
+          context.search === 'noCover'
+            ? []
+            : [
+                ...eligibleCover(current, 'dana', ''),
+                ...(env.limit.otherTeam ? eligibleCover(current, 'luis', '') : []),
+              ],
+        );
         const request = current.request ?? current.closed[0];
         const scheduled = scheduleOf(current, reader);
         const assignment = new Map([...scheduled, ...elsewhere(reader)].map((s) => [s.id, s.day]));
@@ -369,9 +489,21 @@ export function coverFlow(
         );
         const key = subject.values['shift.key'] ?? '';
         const valid = validShift(subject.values);
+        const swap = request?.kind === 'swap';
+        const kind = swap ? 'Swap' : 'Cover';
+        const offeredReturns =
+          reader === 'maya' && !request && !cannotStart(current, 'swap', key)
+            ? [
+                ...eligibleSwap(current, 'dana', ''),
+                ...(env.limit.otherTeam ? eligibleSwap(current, 'luis', '') : []),
+              ]
+            : [];
+        const options = new Map(offeredReturns.map((s) => [s.id, s]));
+        const gains = (subject.choices ?? []).flatMap((c) => options.get(c['offer.key'] ?? '') ?? []);
         const related =
           request && request.shift === key && directionOf(request, reader) ? request : undefined;
         const party = request && partyOf(request, reader);
+        const given = swap && party?.shift ? shiftById(party.shift) : null;
         const visible = request && env.may.read && directionOf(request, reader);
         const queue = request && env.may.read ? requestQueue(request, reader) : '';
         const receipt =
@@ -407,10 +539,20 @@ export function coverFlow(
         const send =
           startReason ||
           (!assignment.has(key) || !valid ? 'Review the selected shift and its schedule values.' : null);
+        const sendSwap =
+          reader !== 'maya' || request
+            ? 'A new request is unavailable.'
+            : cannotStart(current, 'swap', key) ||
+              (!assignment.has(key) || !valid ? 'Review the selected shift and its schedule values.' : null);
+        const complete = (s: Shift) => validShift(subject.lookup?.(s.id) ?? {});
+        const incomplete = 'Review the linked shifts and their schedule values.';
+        const reviewedReturns = gains.length === (subject.choices?.length ?? 0) && gains.every(complete);
         const respond = (accept: boolean) =>
-          !valid || !related || current.request !== related
-            ? 'No open invitation for this shift.'
-            : replyBlock(current, reader, accept, related.id);
+          accept && given && !complete(given)
+            ? incomplete
+            : !valid || !related || current.request !== related
+              ? 'No open invitation for this shift.'
+              : replyBlock(current, reader, accept, related.id);
         const withdraw =
           !!related && valid && env.may.read && env.may.cancel && offers(related, 'requester', reader).cancel;
         const progress = request && visible ? outcome(request, reader) : '';
@@ -418,9 +560,7 @@ export function coverFlow(
           progress ||
           (reader === 'maya'
             ? startReason ||
-              (key
-                ? 'Your shift stays on your schedule until approval.'
-                : 'Choose a shift and ask for cover.')
+              (key ? 'Your shift stays on your schedule until approval.' : 'Choose a shift to swap or cover.')
             : 'No invitations yet.');
         const conflict =
           missing['shift.start'] && !respond(false)
@@ -435,6 +575,8 @@ export function coverFlow(
           world = result.world;
           return { ok: true, message: outcome((world.request ?? world.closed[0])!, reader) };
         }
+        const exchange = swap && taker?.shift ? shiftById(taker.shift) : null;
+        const validExchange = !exchange || (complete(exchange) && !!offeredShift && complete(offeredShift));
         const canDecide =
           current.request &&
           (reader === current.request.by || party?.reply === 'accepted') &&
@@ -453,9 +595,16 @@ export function coverFlow(
           start: startBlock,
           conflict,
           path: missing['shift.start'] || status,
+          requirements: given
+            ? { 'request.accept': ['request.returnDate', 'request.returnSpan'] }
+            : undefined,
           blocked: {
+            'request.switchCover': !failed && !options.size ? send : 'Return shifts are available.',
+            'request.switchSwap': !failed && !available.size ? sendSwap : 'Coworkers are available.',
+            'request.findSwap': sendSwap,
+            'request.swap': sendSwap || (!reviewedReturns ? incomplete : null),
             'request.findCover': send,
-            'request.retrySearch': send || (failed ? null : 'The search did not fail.'),
+            'request.retrySearch': (send && sendSwap) || (failed ? null : 'The search did not fail.'),
             'request.cover': send,
             'request.accept': respond(true),
             'request.decline': respond(false),
@@ -463,6 +612,7 @@ export function coverFlow(
           },
           missing,
           controls: {
+            'request.swap': { toast: 'Sent. A coworker answers next.' },
             'request.cover': { toast: 'Sent. A coworker answers next.' },
             'request.cancel': {
               toast: 'Request cancelled',
@@ -473,14 +623,23 @@ export function coverFlow(
             'request.decline': { toast: 'Request declined' },
             'request.accept': {
               toast: 'Accepted. A manager decides next.',
-              confirmation: 'Cover ' + people.maya.first + '’s shift?',
-              explanation: offeredShift
-                ? 'You work ' +
-                  dayTitle(offeredShift.day) +
-                  ', ' +
-                  span(offeredShift.from, offeredShift.to) +
-                  '. You cannot take it back once you accept.'
-                : '',
+              confirmation: given
+                ? 'Swap shifts with ' + people.maya.first + '?'
+                : 'Cover ' + people.maya.first + '’s shift?',
+              explanation:
+                offeredShift && given
+                  ? 'You work ' +
+                    dayTitle(offeredShift.day) +
+                    ' and give up ' +
+                    dayTitle(given.day) +
+                    '. You cannot take it back once you accept.'
+                  : offeredShift
+                    ? 'You work ' +
+                      dayTitle(offeredShift.day) +
+                      ', ' +
+                      span(offeredShift.from, offeredShift.to) +
+                      '. You cannot take it back once you accept.'
+                    : '',
             },
           },
           onVisit(operations) {
@@ -492,6 +651,23 @@ export function coverFlow(
               opened.add(reader);
           },
           projectRow(values) {
+            if ('offer.key' in values) {
+              const id = values['offer.key'] ?? '';
+              if (reader !== 'maya' || request || cannotStart(current, 'swap', key)) return {};
+              const s = options.get(id);
+              if (s) return returnFacts(s, env.built[9] && gains.includes(s));
+              // A failed or empty lookup still offers the permitted search scopes.
+              const known = shiftById(id);
+              if (!known || !actors.includes(known.of as (typeof actors)[number]) || known.of === 'maya')
+                return {};
+              const own = people[known.of].under === 'dana';
+              return own || env.limit.otherTeam
+                ? {
+                    'offer.team': own ? 'My team' : 'Another team',
+                    'offer.manager': own ? '' : people.luis.name,
+                  }
+                : {};
+            }
             if ('eligible.key' in values) {
               if (reader !== 'maya') return {};
               const reply =
@@ -508,6 +684,7 @@ export function coverFlow(
                 'eligible.team': own ? 'My team' : 'Another team',
                 'eligible.manager': own ? '' : people.luis.name,
                 'eligible.available': available.has(person) ? 'yes' : '',
+                'request.repliesFor': reply?.shift ? shiftLine(shiftById(reply.shift)) : '',
                 'asked.replyNote': reply?.note ?? '',
                 'asked.reply': !reply
                   ? ''
@@ -547,7 +724,7 @@ export function coverFlow(
               scheduled.some((s) => s.id === id && (s.id === THE_SHIFT || values['shift.openable'] === 'yes'))
                 ? 'yes'
                 : '';
-            row['shift.workingDate'] = row['shift.scheduledDate'];
+            row['shift.workingDate'] = scheduled.some((s) => s.id === id) ? row['shift.scheduledDate'] : '';
             const s = shiftById(id);
             if (s && row['shift.openable'] && !request) {
               const after = shiftsIf(scheduled, id, null);
@@ -559,6 +736,13 @@ export function coverFlow(
               row['shift.beforeHours'] = will === was ? 'No change' : hours(was) + ' now';
               row['shift.giveDays'] = String(has);
               row['shift.beforeDays'] = has === had ? 'No change' : had + ' now';
+              if (gains.length && key === id) forecast(row, scheduled, s, gains);
+              row['request.availableAction'] =
+                !cannotStart(current, 'cover', id) || !cannotStart(current, 'swap', id) ? 'yes' : '';
+              row['request.period'] = 'Dec ' + weekStart(s.day) + ' – ' + (weekStart(s.day) + 13);
+              row['request.emptySwap'] = env.limit.otherTeam
+                ? 'No coworker has a shift you can swap for in these dates. Try another team.'
+                : 'No coworker has a shift you can swap for right now.';
               row['shift.chooseLimit'] = env.built[1] ? String(env.limit.asked) : '';
               row['shift.noteLimit'] = env.built[1] ? String(REAL.note) : '';
               row['shift.searchError'] = failed ? 'Nothing was found because something went wrong.' : '';
@@ -598,7 +782,10 @@ export function coverFlow(
                           (request.parties.length - 2) +
                           ' more'
                   : people[request.by].name;
-              row['request.heading'] = 'Cover · ' + names;
+              row['request.heading'] = kind + ' · ' + names;
+              row['request.title'] = kind + ' request';
+              row['request.tradeTitle'] = 'The ' + kind.toLowerCase();
+              row['request.invitation'] = swap ? 'asks to swap shifts with you' : 'asks you to cover a shift';
               const manager = request.stage === 'onManager';
               row['request.stageLabel'] =
                 request.status === 'pending'
@@ -617,7 +804,7 @@ export function coverFlow(
                     ? 'Waiting for a manager'
                     : request.parties.every((p) => p.reply === 'declined')
                       ? 'Declined'
-                      : 'Cover asked'
+                      : kind + ' asked'
                   : '';
               row['request.deadline'] =
                 request.due && request.status === 'pending'
@@ -634,12 +821,22 @@ export function coverFlow(
                   : '';
               row['request.quote'] = request.note ? '“' + request.note + '”' : '';
               row['request.trade'] = answering || queue === 'You accepted' ? 'You would work' : '';
+              if (given && row['request.trade']) {
+                row['request.returnDate'] = calendarDate(given.day);
+                row['request.returnSpan'] = span(given.from, given.to);
+                row['request.returnHours'] = hours(given.hours);
+                row['request.returnLabel'] = 'You would give up';
+              }
               if (receipt && offeredShift) {
                 const byMe = reader === request.by;
-                row['request.outcomeTitle'] = 'Cover ' + request.status;
+                row['request.outcomeTitle'] = kind + ' ' + request.status;
                 row['request.message'] =
                   request.status === 'approved'
-                    ? dayTitle(offeredShift.day) + (byMe ? ' is no longer yours.' : ' is now yours.')
+                    ? swap && accepted?.shift
+                      ? 'You now work ' +
+                        dayTitle(byMe ? shiftById(accepted.shift).day : offeredShift.day) +
+                        '.'
+                      : dayTitle(offeredShift.day) + (byMe ? ' is no longer yours.' : ' is now yours.')
                     : byMe
                       ? 'Nothing changes.'
                       : (request.status === 'cancelled' ? people[request.by].first + ' cancelled it. ' : '') +
@@ -650,7 +847,9 @@ export function coverFlow(
                     ' accepted. You still work this shift until a manager approves.'
                   : request.parties.every((p) => p.reply === 'declined')
                     ? 'Nobody took it. You still work this shift.'
-                    : 'You still work this shift until then.';
+                    : swap
+                      ? 'You each work your own shift until then.'
+                      : 'You still work this shift until then.';
               } else if (answering && !access) {
                 row['request.message'] =
                   'The shift’s day and times are not available yet, so you cannot accept it.';
@@ -666,7 +865,7 @@ export function coverFlow(
               }
               if (offeredShift && access && answering) {
                 const before = scheduleOf(current, reader);
-                const after = shiftsIf(before, null, { ...offeredShift, of: reader });
+                const after = shiftsIf(before, given?.id ?? null, { ...offeredShift, of: reader });
                 const day = offeredShift.day;
                 row['request.offerDay'] = calendarDate(day);
                 const was = weekHours(before, day),
@@ -690,12 +889,28 @@ export function coverFlow(
           events: canDecide
             ? [true, false].map((approve) => ({
                 label: approve ? 'Approve' : 'Reject',
-                apply: () => commit(decide(world, approve, '', false, current.request)).message,
+                apply: () =>
+                  approve && !validExchange
+                    ? incomplete
+                    : commit(decide(world, approve, '', false, current.request)).message,
               }))
             : [],
           apply(op, { choices, answers }) {
             if (current !== world) return { ok: false, message: 'The request changed. Review it again.' };
-            if (op === 'request.retrySearch' && failed && !send) {
+            if (op === 'request.switchCover' && !failed && !options.size && !send)
+              return { ok: true, message: '' };
+            if (op === 'request.switchSwap' && !failed && !available.size && !sendSwap)
+              return { ok: true, message: '' };
+            if (op === 'request.findSwap' && !sendSwap) return { ok: true, message: '' };
+            if (op === 'request.swap' && !sendSwap) {
+              const picks = choices.map((c) => c['offer.key'] ?? '');
+              if (!picks.length || gains.length !== picks.length || gains.some((s, i) => s.id !== picks[i]))
+                return { ok: false, message: 'Review the return shifts again.' };
+              return commit(
+                ask(current, { kind: 'swap', shift: key, picks, note: answers['request.askerNote'] ?? '' }),
+              );
+            }
+            if (op === 'request.retrySearch' && failed && (!send || !sendSwap)) {
               world = {
                 ...current,
                 env: { ...current.env, server: { ...current.env.server, search: 'fine' } },
@@ -704,6 +919,8 @@ export function coverFlow(
             }
             if (op === 'request.findCover' && !send) return { ok: true, message: '' };
             if (op === 'request.cover' && !send) {
+              if (context.search === 'noCover')
+                return { ok: false, message: 'The choices changed. Review who can be asked.' };
               const picks = choices.map((c) => c['eligible.key'] ?? '');
               if (
                 choices.some(
@@ -745,6 +962,56 @@ function validShift(values: Context) {
   );
 }
 
+// Compare each possible exchange independently. A choice of two shifts never
+// means Maya will work both.
+function forecast(row: Context, before: Shift[], own: Shift, gains: Shift[]) {
+  const after = gains.map((gain) => shiftsIf(before, own.id, { ...gain, of: 'maya' }));
+  const compare = (count: typeof daysOff, write: (n: number) => string, metric: string) => {
+    const now = count(before, own.day);
+    const values = [...new Set(after.map((s) => count(s, own.day)))].sort((a, b) => a - b);
+    const low = write(values[0]!);
+    row['shift.give' + metric] =
+      values.length === 1 ? low : low + (values.length === 2 ? ' or ' : ' to ') + write(values.at(-1)!);
+    row['shift.before' + metric] =
+      after.length === 1 && values[0] === now ? 'No change' : write(now) + ' now';
+  };
+  compare(weekHours, hours, 'Hours');
+  compare(daysOff, String, 'Days');
+  const differences = gains.map((gain) =>
+    allocationOf(own)
+      .filter((a) => allocationOf(gain).find((b) => b.term === a.term)?.value !== a.value)
+      .map((a) => a.term.toLowerCase()),
+  );
+  const terms = differences[0]!;
+  const label = terms.length > 1 ? terms.slice(0, -1).join(', ') + ' and ' + terms.at(-1) : terms[0];
+  row['request.returnHeading'] = gains.length > 1 ? 'You would work one of' : '';
+  row['request.reviewTitle'] = gains.length === 1 ? 'If the swap goes through' : 'If one of them accepts';
+  row['request.returnWarning'] = !differences.some((d) => d.length)
+    ? ''
+    : gains.length === 1
+      ? 'A different ' + label + ' from your shift.'
+      : 'Some are at a different place or job from your shift.';
+}
+
+function returnFacts(s: Shift, details: boolean): Context {
+  const own = people[s.of].under === 'dana';
+  return {
+    'offer.key': s.id,
+    'offer.name': people[s.of].name,
+    'offer.day': dayTitle(s.day),
+    'offer.date': calendarDate(s.day),
+    'offer.span': span(s.from, s.to),
+    'offer.hours': hours(s.hours) + ' hours',
+    'offer.summary': span(s.from, s.to) + ' · ' + hours(s.hours) + ' hours',
+    'offer.team': own ? 'My team' : 'Another team',
+    'offer.manager': own ? '' : people.luis.name,
+    'offer.available': 'yes',
+    ...(details
+      ? { 'offer.breaks': segmentsLine(s), 'offer.allocation': allocationLine(s), 'offer.work': work }
+      : {}),
+  };
+}
+
 function outcome(request: Request, reader: PersonId) {
   const party = partyOf(request, reader);
   if (request.status === 'cancelled') return 'Request cancelled';
@@ -756,5 +1023,7 @@ function outcome(request: Request, reader: PersonId) {
     return party?.reply === 'accepted'
       ? 'Accepted · Waiting for manager approval'
       : 'Waiting for manager approval';
-  return reader === request.by ? 'Waiting for replies' : people[request.by].first + ' asked you for cover';
+  return reader === request.by
+    ? 'Waiting for replies'
+    : people[request.by].first + (request.kind === 'swap' ? ' asked you to swap' : ' asked you for cover');
 }
