@@ -83,6 +83,34 @@ test('Missing records, changed rules and disconnected roles stay repairable and 
   assert.throws(() => open(design), /workflow changed/);
 });
 
+test('A saved decision can change its wording but cannot silently lose a confirmation or change the exit', () => {
+  const { design } = deserialize(desk());
+  const approval = design.layers[2].children[0].children.find((n) => n.label === 'Approve');
+  approval.confirm = 'Confirm approval?';
+  assert.deepEqual(pointFindings(design), []);
+  for (const key of ['confirm', 'closeAfter', 'undoable']) {
+    const original = approval[key];
+    approval[key] = key === 'confirm' ? '' : !original;
+    assert.throws(() => open(design), /workflow changed/);
+    approval[key] = original;
+  }
+});
+
+test('State renaming only invalidates a literal search if a matching label changes', () => {
+  const { design } = deserialize(desk());
+  const home = design.layers[0], list = home.children.find((n) => n.type === 'collection');
+  const status = design.tables[0].fields.find((f) => f.states);
+  const visit = { ...open(design).review, run: 1, actor: design.roles[0].id, page: home.id, trail: [] };
+  const search = (text) => ({ id: 'held', name: 'Search', steps: [], actions: [],
+    ...captureRecords(design, { ...visit, filters: [{ list: list.id, search: text }] }) });
+  const pending = search('Pending'), camera = search('camera');
+  const next = status.states.map((s) => s.name === 'Pending' ? { ...s, name: 'Awaiting review' } : s);
+  applyStateNames(design, status, status.states, next, []);
+  assert.throws(() => preparePoint(design, undefined, pending), /reviewed data changed/);
+  assert.doesNotThrow(() => preparePoint(design, undefined, camera));
+  assert.doesNotThrow(() => open(design));
+});
+
 test('A newly created parent, related note, search and return path survive save and recapture', () => {
   const { design } = deserialize(repair());
   const [tickets, notes] = design.tables;

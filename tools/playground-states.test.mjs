@@ -97,6 +97,33 @@ test('A changed request, wrong review filter or missing decision points to the b
   assert.ok(issues().includes('reviewQueue'));
 });
 
+test('An approval needs a reachable queue, a post-write match and the specific approved outcome', () => {
+  const { design } = deserialize(desk());
+  const request = layers(design).find((n) => n.reviewQueue);
+  const queue = layers(design).find((n) => n.id === request.reviewQueue);
+  const home = design.layers[0];
+  const link = layers(design).find((n) => n.target === design.layers[2].id);
+  const issues = () => checkDesign(design).filter((f) => f.id === request.id).map((f) => f.key);
+  request.reserved = 'Pending|Declined';
+  assert.ok(issues().includes('reserved'));
+  request.reserved = 'Pending|Confirmed';
+  const property = queue.andWhere, value = queue.andMatches;
+  queue.andWhere = request.andWhere = request.property;
+  queue.andMatches = request.andMatches = 'Available';
+  assert.ok(issues().includes('reviewQueue'));
+  queue.andWhere = request.andWhere = property;
+  queue.andMatches = request.andMatches = value;
+  assert.deepEqual(issues(), []);
+  link.availableTo = design.roles[0].id;
+  assert.ok(issues().includes('reviewQueue'));
+  link.availableTo = design.roles[1].id;
+  const parent = entries([home]).find((e) => e.item === link).parents.at(-1);
+  parent.children = parent.children.filter((n) => n !== link);
+  assert.ok(issues().includes('reviewQueue'));
+  design.layers[1].children.push(link);
+  assert.deepEqual(issues(), []);
+});
+
 test('Names are local to a field, unique and backed by distinct IDs', () => {
   const source = desk();
   const status = source.tables[0].fields.find((f) => f.states);

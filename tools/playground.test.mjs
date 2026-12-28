@@ -4944,6 +4944,15 @@ test('guided flows connect a list, details, forms and approval from blank with a
   const [home, detail] = (await doc()).layers;
   assert.equal(home.children[0].target, detail.id);
   await guide('Request approval');
+  assert.match(await builder.innerText(), /Preview roles in Data/);
+  const second = builder.locator('[name=andWhere]');
+  assert.ok(await second.locator('option', { hasText: 'Status' }).isDisabled());
+  await second.selectOption({ label: 'Detail' });
+  await builder.locator('[name=andMatches]').fill('Room B');
+  await builder.locator('[name=property]').selectOption({ label: 'Detail' });
+  assert.equal(await second.inputValue(), '');
+  assert.ok(await builder.locator('[name=andMatches]').isHidden());
+  await builder.locator('[name=property]').selectOption({ label: 'Status' });
   await fill(/Only when/, 'Open');
   await choose('Detail');
   await apply();
@@ -5085,6 +5094,36 @@ test('Equipment reservations keeps sheet edits on the chosen offer and discards 
   assert.ok(await button('Request approval').isDisabled());
 });
 
+test('Equipment reservations checks the entire batch, allowing adjacent times and separate assets', async (t) => {
+  const { page, stage, press, button, mode } = await openEquipment(t, 'workshop-desk', 'Workshop desk');
+  await mode('design');
+  await page.locator('[data-page="1"]:visible').click();
+  await page.locator('[data-select]:visible').filter({ hasText: 'Reserve projector' }).click();
+  await revealSetting(page, 'scope');
+  await page.locator('[data-form=record-action] [data-prop=scope] select').selectOption({ label: 'All matching rows' });
+  await mode('preview');
+  await press(/N1 North · 09/);
+  assert.ok(await button('Reserve projector').isDisabled());
+  await press('Close');
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Confirmed/);
+  await mode('design');
+  await page.locator('[data-do=edit-table]').click();
+  const grid = page.locator('[data-tables-dialog]');
+  for (const [row, end] of [[1, '10'], [2, '11']])
+    await grid.getByRole('textbox', { name: 'End · Row ' + row, exact: true }).fill(end);
+  await grid.locator('[data-apply]').click();
+  await mode('preview');
+  await press(/N1 North · 09/);
+  await press('Reserve projector');
+  await button('Retry').waitFor();
+  await press('Retry');
+  await button('Cancel reservation').waitFor();
+  await press('Close');
+  const result = await stage.ariaSnapshot();
+  assert.equal(result.match(/Confirmed/g)?.length, 4);
+  assert.match(result, /S1 South · 09.*Confirmed/);
+});
+
 test('Equipment reservations scopes conflicts, retries once, approves a pending row and starts fresh', async (t) => {
   const { page, stage, press, button, mode } = await openEquipment(t, 'workshop-desk', 'Workshop desk');
   await press(/N1 North · 09/);
@@ -5192,6 +5231,43 @@ test('Named states keep withdrawal, approval and conflicts connected after a ren
   await press('Approve');
   await press('Close');
   assert.match(await stage.ariaSnapshot(), /13:00.*Confirmed/);
+});
+
+test('Facilities repairs keeps automatic parent IDs out of guided child details and edits', async (t) => {
+  const { page, mode, press, stage } = await openSavedFlow(t, 'facilities-repairs', 'repair-desk', 'Repair desk');
+  await mode('design');
+  await page.locator('[data-page="1"]:visible').click();
+  await page.locator('[data-select]:visible').filter({ hasText: 'Notes' }).first().click();
+  const flow = page.getByRole('dialog', { name: 'Build a flow' });
+  const guide = async (label) => {
+    await page.locator('[data-do=journey]').click();
+    await flow.getByRole('combobox', { name: 'I want to' }).selectOption({ label });
+    assert.doesNotMatch(await flow.innerText(), /Parent record/);
+  };
+  const apply = () => flow.getByRole('button', { name: 'Apply', exact: true }).click();
+  await guide('Open details');
+  assert.deepEqual(await flow.locator('[name=title] option').allTextContents(), ['Note']);
+  await apply();
+  await guide('Edit a record');
+  await flow.getByRole('checkbox', { name: 'Note', exact: true }).check();
+  await apply();
+  await page.locator('[data-page="0"]:visible').click();
+  await mode('preview');
+  await press(/Broken light/);
+  await press(/Ordered a replacement bulb/);
+  await press('Edit');
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Parent record/);
+  const note = stage.getByRole('textbox', { name: 'Note', exact: true });
+  await note.click();
+  await page.waitForTimeout(300);
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Arriving Friday.');
+  await press('Save');
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /Arriving Friday/);
+  await press('Close');
+  await press(/Leaking tap/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Arriving Friday/);
 });
 
 test('Facilities repairs keeps related notes with the ticket through cancellation, resolution and reopening', async (t) => {
@@ -5398,6 +5474,7 @@ test('A shared review link opens the right role and a live, repeatable decision 
   await button(/C1 North · 13/).waitFor();
   assert.match(await stage.ariaSnapshot(), /C1 North · 13.*Pending/);
   assert.equal(await button('Coordinator review').count(), 0);
+  assert.equal(await button('To-dos').count(), 0);
   await press(/C1 North · 13/);
   await button('Withdraw request').waitFor();
   await choose('Coordinator');

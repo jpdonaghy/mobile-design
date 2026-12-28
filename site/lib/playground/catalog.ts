@@ -8,6 +8,7 @@ export type Binding =
   | 'role'
   | 'current-field'
   | 'queue'
+  | 'approval'
   | 'form-field'
   | 'parent-field'
   | 'answer'
@@ -320,6 +321,7 @@ export const components: Record<string, Component> = {
       link('property', 'Field to update', 'field', 'Choose a field'),
       field('setValue', 'New value', 'Done', true),
       ...additions(link('reviewQueue', 'Approval queue', 'queue', 'No approval required')),
+      ...additions(link('approvalAction', 'Approval action', 'approval', 'Choose the approval action')),
       field('otherValue', 'Other rows', '', true),
       link('messageField', 'Show value from', 'field', 'Use message'),
       link('limitField', 'Check total of', 'number', 'No total limit'),

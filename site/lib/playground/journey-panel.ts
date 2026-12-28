@@ -1,5 +1,5 @@
 import { contextFor, proposal, type Task } from './journey.ts';
-import { entries, rowIdentity, type Design, type Table } from './model.ts';
+import { entries, recordLinks, rowIdentity, type Design, type Table } from './model.ts';
 import type { Layer } from './catalog.ts';
 import { listDraft } from './table-setup.ts';
 import { stateSuggestions } from './states.ts';
@@ -141,6 +141,13 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
   }
   const sync = () => {
     const field = fields.find((f) => f.id === property.value);
+    if (approval) {
+      for (const option of second.options) option.disabled = !!option.value && option.value === property.value;
+      if (second.value === property.value) {
+        second.value = extra.value = '';
+        second.dispatchEvent(new Event('change'));
+      }
+    }
     for (const key of ['matches', 'setValue', 'approve', 'decline', 'reserved']) {
       const control = parent.querySelector<HTMLInputElement>('input[name="' + key + '"]');
       if (control) stateSuggestions(control, field);
@@ -153,8 +160,13 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
 export function showJourney(
   dialog: HTMLDialogElement, current: Design, id: () => string,
   apply: (design: Design) => void, setup: (draft: { table: Table; design: Design }) => void,
+  allowRoles: boolean,
 ) {
   const { page, list, tasks, source, tables, origin } = contextFor(current);
+  const content = (table: Table) => {
+    const links = recordLinks(entries(current.layers), table);
+    return { ...table, fields: table.fields.filter((f) => !links.has(f.id)) };
+  };
   if (!tasks.length) return;
   const form = dialog.querySelector('form')!;
   const task = form.querySelector('select')!;
@@ -178,8 +190,9 @@ export function showJourney(
     function update() {
       status.textContent = '';
       body.replaceChildren();
-      const table = picker ? tables.find((t) => t.id === picker.value)
+      const raw = picker ? tables.find((t) => t.id === picker.value)
         : kind === 'detail' ? tables.find((t) => t.id === list?.source) : source;
+      const table = raw && content(raw);
       submit.textContent = table ? 'Apply' : 'Set up in Data';
       if (kind === 'create' && source && picker?.value === '@related') {
         submit.textContent = 'Apply';
@@ -190,7 +203,7 @@ export function showJourney(
         text(body, 'label', 'Button label', 'Add record');
         check(body, 'required', 'Require answers', true);
         check(body, 'multiline', 'Allow multiple lines of text', true);
-        relatedOptions(body, source, page);
+        relatedOptions(body, content(source), page);
         text(body, 'toast', 'Success message', 'Saved');
         return;
       }
@@ -207,6 +220,8 @@ export function showJourney(
         approval: 'Add a request action here and a review button on “' + origin?.parents[0]?.label + '”.',
       };
       add(body, 'p', help[kind]);
+      if (allowRoles && !current.roles?.length && kind === 'approval')
+        add(body, 'p', 'Everyone can request and review. For separate participants, set up Preview roles in Data first.');
       const initial = { list: table.name, detail: 'Details', edit: 'Edit', create: 'Add record', change: '', approval: 'Request approval' };
       text(body, 'label', kind === 'list' ? 'List name' : kind === 'detail' ? 'Screen name' : 'Button label', initial[kind]);
       if (current.roles?.length && !['list', 'detail'].includes(kind)) {
@@ -220,7 +235,7 @@ export function showJourney(
         check(body, 'required', 'Require answers');
         check(body, 'multiline', 'Allow multiple lines of text');
         if (kind === 'edit') formConditions(body, table);
-        if (kind === 'create' && source && source !== table) relatedOptions(body, source, page, table);
+        if (kind === 'create' && source && source !== raw) relatedOptions(body, content(source), page, raw);
         text(body, 'toast', 'Success message', 'Saved');
       } else if (kind !== 'change') {
         const title = pick(body, 'title', 'Title field', table.fields, String(list?.nameColumn || origin?.item.nameColumn || ''));

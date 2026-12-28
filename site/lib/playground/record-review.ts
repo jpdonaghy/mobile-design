@@ -38,6 +38,7 @@ const ruleKeys = new Set([
   'id', 'type', 'source', 'interaction', 'target', 'navigation', 'action', 'scope', 'availableTo',
   'where', 'matches', 'andWhere', 'andMatches', 'property', 'setValue', 'otherValue',
   'effect', 'response', 'reviewQueue', 'pair', 'pairField', 'pairValue', 'pairWrite',
+  'closeAfter', 'undoable', 'searchField', 'calendarDate', 'sortBy', 'groupBy',
   'pairName', 'pairSet', 'limitField', 'ceiling', 'countTable', 'minRows', 'checkOverlap',
   'statusField', 'reserved', 'dayField', 'startField', 'endField', 'overlapGroup',
   'parentKey', 'parentSource', 'parentProperty', 'parentValue', 'relation', 'singleMatch',
@@ -66,10 +67,28 @@ function revisions(design: Design, visit: VisitData, start: Visit) {
     if (!['record-action', 'collection', 'filters', 'modal', 'question', 'button', 'sheet-actions'].includes(item.type)) return [];
     const path = [...parents, item];
     if (!pages.has(path[0]!.id) && !path.some((p) => sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
-    const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key)).sort();
+    const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key));
+    if (item.approvalAction) rule.push(['approvalAction', item.approvalAction]);
+    if (item.confirm) rule.push(['confirm', true]);
+    rule.sort();
     return [[item.id, parents.map((p) => p.id), rule]];
   }).sort();
-  return { data: revision(data), rules: revision(rules) };
+  // A literal search matches displayed names. A rename matters only when
+  // it changes which states or conflict labels match the captured query.
+  const searches = visit.filters.flatMap((f) => {
+    const text = f.search?.trim().toLowerCase();
+    if (!text) return [];
+    const list = byId.get(f.list);
+    const field = list?.children?.find((n) => n.type === 'filters')?.searchField;
+    const matches = (value: string) => value.toLowerCase().includes(text);
+    const table = tables.find((t) => t.id === list?.source);
+    const states = table?.fields.filter((c) => !field || field === c.id)
+      .flatMap((c) => c.states?.filter((s) => matches(s.name)).map((s) => [c.id, s.id]) ?? []).sort();
+    const conflicts = [...byId.values()].filter((n) => n.checkOverlap && n.source === list?.source &&
+      (!field || n.statusField === field) && matches(String(n.overlapLabel || ''))).map((n) => n.id).sort();
+    return [[f.list, states, conflicts]];
+  });
+  return { data: revision(searches.length ? [data, searches] : data), rules: revision(rules) };
 }
 
 function convert(design: Design, input: VisitData, store: boolean): VisitData {

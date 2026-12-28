@@ -126,7 +126,7 @@ export function duplicate(item: Layer, id: () => string): Layer {
   const ids = new Map(children.map(({ item }) => [item.id, id()]));
   for (const { item } of children) {
     item.id = ids.get(item.id)!;
-    for (const key of ['range', 'rail', 'segments', 'nextState', 'showIf', 'answer', 'template', 'input', 'reviewQueue']) {
+    for (const key of ['range', 'rail', 'segments', 'nextState', 'showIf', 'answer', 'template', 'input', 'reviewQueue', 'approvalAction']) {
       const old = item[key];
       if (typeof old === 'string' && ids.has(old)) item[key] = ids.get(old)!;
     }
@@ -324,7 +324,7 @@ export function sourceOf(e: Entry, tables: Table[]) {
 
 // Resolve the same source for the inspector, data lineage and validation.
 export function bindingTable(e: Entry, kind: string, design: Design, key: string) {
-  if (kind === 'queue' || kind === 'role') return;
+  if (kind === 'queue' || kind === 'role' || kind === 'approval') return;
   if (e.item.type === 'modal' && (key === 'parentKey' || key === 'parentProperty' ||
       (e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))))
     return design.tables.find((t) => t.id === e.item.parentSource);
@@ -383,8 +383,26 @@ export function inputFields(t: Table | undefined, item: Layer, localRepeat: bool
         (f.type === 'time' && ['span', 'duration', 'clock'].includes(String(item.format))))
     : t.fields;
 }
-export function bindingOptions(e: Entry, kind: string, design: Design, key = '') {
+export function bindingOptions(e: Entry, kind: string, design: Design, key = '', nodes?: Entry[]) {
+  const choices = optionsFor(e, kind, design, key);
+  // An automatic parent key is a connection, never a display value or an
+  // answer. Keep it selectable in the relationship editor itself.
+  if (key === 'relation' || !['field', 'text', 'current-field', 'form-field', 'parent-field'].includes(kind))
+    return choices;
+  const table = bindingTable(e, kind, design, key);
+  if (!table) return choices;
+  const links = recordLinks(nodes ?? entries(design.layers), table);
+  return links.size ? choices.filter((choice) => !links.has(choice.id)) : choices;
+}
+function optionsFor(e: Entry, kind: string, design: Design, key: string) {
   if (kind === 'role') return design.roles ?? [];
+  if (kind === 'approval') {
+    const queue = entries(design.layers).find(({ item }) => item.id === e.item.reviewQueue)?.item;
+    if (queue?.type !== 'collection') return [];
+    return entries([queue]).filter(({ item }) => item.type === 'record-action' &&
+      item.source === e.item.source && item.scope === 'row' && item.effect === 'set' &&
+      item.property === e.item.property).map(({ item }) => ({ id: item.id, name: item.label }));
+  }
   if (kind === 'queue')
     return entries(design.layers).filter(({ item }) => item.type === 'collection' &&
       item.source === e.item.source && !e.parents.includes(item))
@@ -536,14 +554,15 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
 // Every edit here is made to a fresh tree so Undo restores the bindings too.
 export function reconcile(design: Design, before?: Design) {
   const prior = before && new Map(entries(before.layers).map((e) => [e.item.id, e]));
-  for (const e of entries(design.layers)) {
+  const all = entries(design.layers);
+  for (const e of all) {
     if (e.item.type === 'step' && (e.index === 0 || e.index === e.parents.at(-1)!.children!.length - 1))
       e.item.showIf = '';
     for (const { key, binding } of components[e.item.type]!.props) {
       if (
         binding &&
         e.item[key] &&
-        !bindingOptions(e, binding, design, key).some((opt) => opt.id === e.item[key])
+        !bindingOptions(e, binding, design, key, all).some((opt) => opt.id === e.item[key])
       ) {
         const old = prior?.get(e.item.id);
         // A missing link from a checked-in draft must survive unrelated edits.

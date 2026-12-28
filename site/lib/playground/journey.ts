@@ -2,7 +2,7 @@ import { requireStates } from './states.ts';
 // A guided edit proposes regular layers and connections. Only Apply changes
 // the editor's document. A later edit never depends on how they were added.
 import { layer, recordForm, type Layer } from './catalog.ts';
-import { canInsert, entries, rowIdentity, screenLimit, type Design, type Table } from './model.ts';
+import { canInsert, entries, recordLinks, rowIdentity, screenLimit, type Design, type Table } from './model.ts';
 import { screenIndex } from './screen-guide.ts';
 
 export type Task = 'list' | 'detail' | 'create' | 'edit' | 'change' | 'approval';
@@ -64,9 +64,11 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
   if (!table) throw Error('Choose a table with fields.');
   const label = required('label');
   const fields = newChild ? [table.fields[0]!] : table.fields.filter((f) => data.getAll('fields').includes(f.id));
+  const links = recordLinks(entries(design.layers), table);
+  if (fields.some((f) => links.has(f.id))) throw Error('The parent key is filled in automatically.');
   const column = (key: string) => {
     const field = table.fields.find((f) => f.id === value(key));
-    if (!field) throw Error('Choose a field from ' + table.name + '.');
+    if (!field || (key !== 'relation' && links.has(field.id))) throw Error('Choose a field from ' + table.name + '.');
     return field.id;
   };
   function append(parent: Layer, item: Layer) {
@@ -162,6 +164,8 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
     design.selected = form.id;
   } else {
     const property = column('property');
+    if (task === 'approval' && value('andWhere') === property)
+      throw Error('Use a different field for the second condition. The request changes this field.');
     const matches = required('matches'), setValue = required('setValue');
     const from = matches.split('|').map((v) => v.trim());
     if (!table.fields.some((f) => f.id === property && f.type === 'text')) throw Error('Choose a text field for the state.');
@@ -207,13 +211,15 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
           confirm: name + '?', toast: result, undoable: false,
         });
       const queue = required('queue');
+      const approve = decision('Approve', yes, 'primary');
       const inbox = screen(layer('full-page', id(), { label: queue, title: queue }, [
         layer('collection', id(), {
           label: queue, source: table.id, where: property, matches: setValue,
           andWhere: String(action.andWhere), andMatches: String(action.andMatches), empty: 'No requests waiting.',
-        }, [...rows(column('title')), decision('Approve', yes, 'primary'), decision('Decline', no, 'ghost')]),
+        }, [...rows(column('title')), approve, decision('Decline', no, 'ghost')]),
       ]));
       action.reviewQueue = inbox.children![0]!.id;
+      if (action.checkOverlap) action.approvalAction = approve.id;
       append(origin.parents[0]!, layer('button', id(), { label: queue, target: inbox.id, ...access('reviewer') }));
     }
   }
