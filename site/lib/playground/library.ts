@@ -1,4 +1,5 @@
-import { asset } from '../paths.ts';
+import { workspaceSession, type Access, type Store } from './workspace-session.ts';
+import type { ListedDraft, Source } from './drafts.ts';
 import {
   deserialize,
   format,
@@ -16,7 +17,6 @@ type Feature = {
   id: string; name: string; inDesign?: boolean; purpose?: string; summary?: string; brief?: string;
   designs: { id: string; name: string; invalid?: boolean }[];
 };
-type Store = 'workspace' | 'library';
 type Index = { features: Feature[]; branch?: string; writable: boolean; workspace?: boolean };
 type File = {
   store: Store; feature: string; id: string; revision: string | null; document: Document;
@@ -25,7 +25,8 @@ type File = {
 type Content = { design: Design; parts: Layer[]; scenarios: Scenario[] };
 type Editor = {
   read(): Content;
-  load(content: Content, key: string, revision: string | null, guided?: boolean): void;
+  load(content: Content, key: string, revision: string | null, guided?: boolean, baseline?: Design): void;
+  openLink(): Promise<void>;
   example(): void;
   study(): string;
   saved(design: Design, key: string): void;
@@ -36,24 +37,6 @@ const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 63);
-async function request<T>(store: Store, path: string, body?: object): Promise<T> {
-  const response = await fetch(asset('playground/' + store + '/' + path + '.json'), {
-    cache: 'no-store',
-    redirect: 'error',
-    headers: {
-      ...((body || store === 'workspace') && { 'X-Aura-Design': '1' }),
-      ...(body && { 'Content-Type': 'application/json' }),
-    },
-    ...(body && { method: 'PUT', body: JSON.stringify(body) }),
-  });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result)
-    throw Error(result?.error ?? (store === 'workspace'
-      ? 'Could not reach the local workspace. Check the service and try again.'
-      : 'Could not open this design. Check the branch and link.'));
-  return result;
-}
-
 export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Editor) {
   const get = <T extends HTMLElement = HTMLButtonElement>(s: string) => root.querySelector<T>(s)!;
   const dialog = get<HTMLDialogElement>('[data-library-dialog]');
@@ -70,6 +53,16 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     title = get('[data-file-title]');
   const save = get('[data-write-design]'),
     copy = get('[data-copy-design]');
+  const session = workspaceSession(get('[data-draft-status]'));
+  const { request } = session;
+  const unlock = get<HTMLFormElement>('[data-workspace-unlock]');
+  const accessKey = get<HTMLInputElement>('[data-workspace-key]');
+  const account = get('[data-workspace-session]');
+  const browserDrafts = get('[data-browser-drafts]');
+  let unlockingLink = false;
+  let restoring: ListedDraft | undefined;
+  let copySource: Source | undefined;
+  let locking = false;
   let index: Index | undefined,
     gallery: Feature[] | undefined,
     active: File | undefined,
@@ -80,7 +73,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   // The same feature/design pair may exist in both stores. Keep navigation, the editor's
   // history and its cached scenarios separate, including after switching stores.
   const key = () => active
-    ? (active.store === 'workspace' ? 'local:' : '') + active.feature + '/' + active.id
+    ? (active.store === 'workspace' ? session.scope + ':' : '') + active.feature + '/' + active.id
     : editor.study();
   const destination = (): Store => gallery ? 'workspace' : 'library';
   const optionValue = (store: Store, id: string) => gallery && store === 'library' ? 'library:' + id : id;
@@ -98,6 +91,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     title.hidden = !active;
     get('[data-study]').hidden = !!active;
     if (!active) {
+      session.announce('');
       picker.ariaLabel = 'Feature designs';
       dirty = false;
       last = undefined;
@@ -116,10 +110,21 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       last.parts.some((part, i) => part !== next.parts[i]) ||
       JSON.stringify(last.scenarios) !== JSON.stringify(next.scenarios)
     ) {
-      dirty =
-        !active.revision ||
-        JSON.stringify(serialize(active.document.name, d, next.parts, next.scenarios)) !==
-          JSON.stringify(active.document);
+      const doc = serialize(active.document.name, d, next.parts, next.scenarios);
+      const wasDirty = dirty;
+      dirty = !active.revision || !!restoring || JSON.stringify(doc) !== JSON.stringify(active.document);
+      if (active.store !== 'workspace') session.announce('');
+      else if (!session.canRecover) session.announce(dirty ? 'Preview edits only · Read only' : 'Read only');
+      else if (dirty) {
+        const { feature, id, revision, domain } = active;
+        void session.protect({
+          feature, id, revision, domain, document: doc, original: revision ? active.document : undefined,
+          source: copySource, requestId: restoring?.requestId,
+        }, restoring);
+      } else {
+        if (wasDirty) void session.clear();
+        session.announce('Saved to workspace');
+      }
       last = { ...next, parts: [...next.parts] };
     }
     title.textContent = active.document.name;
@@ -141,13 +146,28 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     history.replaceState(history.state, '', url);
   }
   const leave = () => !dirty || confirm('Discard unsaved changes to ' + active!.document.name + '?');
-  function mount(file: File, guided?: boolean) {
-    const content = deserialize(file.document);
+  function discardActive() {
+    if (dirty && active?.store === 'workspace') void session.clear();
+  }
+  function mount(file: File, guided?: boolean, draft?: ListedDraft) {
+    const content = deserialize(draft?.document ?? file.document);
+    discardActive();
+    session.begin();
+    dirty = false;
     active = file;
     last = undefined;
-    editor.load(content, key(), file.revision, guided);
+    restoring = draft;
+    copySource = draft?.source;
+    pending = draft?.requestId ? {
+      signature: JSON.stringify([file.feature + '/' + file.id, {
+        revision: file.revision, document: draft.document, source: draft.source,
+      }]),
+      requestId: draft.requestId,
+    } : undefined;
+    editor.load(content, key(), file.revision, guided, draft ? deserialize(file.document).design : undefined);
     setUrl();
-    sync(true);
+    sync();
+    restoring = undefined;
     dialog.close();
   }
   async function run(work: () => Promise<void>) {
@@ -178,9 +198,56 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     const file = await request<File>(store, f + '/' + id);
     if (!signal.aborted) mount({ ...file, store, feature: f, id });
   }
+  function drawDrafts() {
+    browserDrafts.replaceChildren();
+    browserDrafts.hidden = true;
+    if (!gallery || !index?.writable || browsingGallery()) return;
+    const drafts = session.drafts.filter(d => d.feature === feature.value);
+    if (drafts.length) browserDrafts.append('Browser drafts');
+    for (const draft of drafts) {
+      const row = document.createElement('div');
+      const restore = document.createElement('button');
+      restore.dataset.recoverDraft = '';
+      restore.textContent = 'Recover ' + draft.document.name;
+      const caption = document.createElement('small');
+      caption.textContent = new Date(draft.savedAt).toLocaleString() +
+        (draft.requestId ? ' · Save unconfirmed' : ' · Only in this browser');
+      restore.append(caption);
+      restore.onclick = () => run(async () => {
+        if (!leave()) return;
+        // Recheck the live grant before showing local work. Keep the original
+        // revision, even when a different tab has since saved a newer version.
+        const access = await request<Access>('workspace', 'index');
+        if (!access.writable) throw Error('Author access is required to recover this draft.');
+        if (signal.aborted) return;
+        const { feature, id, revision, domain } = draft;
+        const document = { ...(draft.original ?? draft.document), name: draft.document.name };
+        mount({ store: 'workspace', feature, id, revision, domain, document }, false, draft);
+      });
+      const discard = document.createElement('button');
+      discard.textContent = 'Discard';
+      discard.ariaLabel = 'Discard draft of ' + draft.document.name;
+      discard.onclick = () => run(async () => {
+        if (!confirm('Discard this browser draft of ' + draft.document.name + '?')) return;
+        await session.discard(draft);
+        draw();
+      });
+      row.append(restore, discard);
+      browserDrafts.append(row);
+    }
+    if (session.warning) {
+      const warning = document.createElement('small');
+      warning.textContent = session.warning;
+      browserDrafts.append(warning);
+    }
+    browserDrafts.hidden = !browserDrafts.childNodes.length;
+  }
   function draw() {
     get('[data-design-browser]').hidden = get('[data-design-footer]').hidden = !index;
+    account.hidden = !session.connected;
     if (!index) return;
+    account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Read only';
+    drawDrafts();
     const selected = folder();
     const canSave = index.writable && !!selected && !browsingGallery();
     const same = active && selected && optionValue(active.store, active.feature) === feature.value;
@@ -206,16 +273,16 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       list.append(button);
     }
     if (!list.childElementCount)
-      list.textContent = !selected && gallery
-        ? 'Create a feature to start designing, or choose a Gallery feature above.'
-        : 'No saved designs for this feature yet.';
+      list.textContent = selected || !gallery ? 'No saved designs for this feature yet.'
+        : index.writable ? 'Create a feature to start designing, or choose a Gallery feature above.'
+        : 'No workspace designs to review yet. Choose a Gallery example above.';
     save.hidden = !canSave || !same;
     copy.hidden = canSave ? !!same && !active?.revision : !index.writable || !gallery || (!!selected && !same);
     copy.textContent = !canSave ? (active ? 'Copy to workspace' : 'Save example') :
       same ? 'Save a copy' : 'Save as new';
     get('[data-new-design]').hidden = !canSave;
     // Static Gallery builds can still start a disposable Guided design.
-    get('[data-guided-design]').hidden = !selected || browsingGallery();
+    get('[data-guided-design]').hidden = !selected || browsingGallery() || (!!gallery && !index.writable);
     name.parentElement!.hidden = !canSave;
     get('[data-name-label]').textContent = active ? 'Design name' : 'Save current example as';
     if (gallery) {
@@ -308,13 +375,37 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     feature.append(local, examples);
     feature.value = collection.features[0]?.id ?? '';
   }
-  async function show(initial = false) {
+  function promptForKey(initial: boolean) {
+    unlockingLink = initial;
+    unlock.hidden = false;
+    accessKey.value = '';
+    message('Unlock your local workspace.');
+    if (!dialog.open) dialog.showModal();
+    accessKey.focus();
+  }
+  unlock.onsubmit = event => {
+    event.preventDefault();
+    if (busy || !accessKey.value.trim()) return;
+    const key = accessKey.value.trim();
+    accessKey.value = '';
+    void run(async () => {
+      await show(unlockingLink, key);
+      if (unlockingLink && !dialog.open) await editor.openLink();
+    });
+  };
+  get('[data-workspace-lock]').onclick = () => run(async () => {
+    if (!await session.lock(dirty)) return;
+    locking = true;
+    location.reload();
+  });
+  async function show(initial = false, key = session.key) {
+    unlock.hidden = true;
     creatingFeature(false);
     index = undefined;
     draw();
     const direct = initial && params.get('design');
     name.value = active?.document.name ?? get<HTMLSelectElement>('[data-study]').selectedOptions[0]!.text;
-    if (!direct) dialog.showModal();
+    if (!direct && !dialog.open) dialog.showModal();
     message('Opening collection…');
     const checkout = await request<Index>('library', 'index');
     if (signal.aborted) return;
@@ -329,7 +420,15 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     // opening a workspace link or browsing the local collection.
     if (!gallery) index = checkout;
     else if (direct && !workspaceLink) index = { features: [], writable: false };
-    else index = await request<Index>('workspace', 'index');
+    else {
+      if (!key) return promptForKey(initial);
+      try {
+        index = await session.connect<Index & Access>(key);
+      } catch (error) {
+        if (!session.key) promptForKey(initial);
+        throw error;
+      }
+    }
     if (signal.aborted) return;
     showFolders(index);
     const target = active?.feature ?? (initial ? params.get('feature') : null);
@@ -346,6 +445,12 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (direct) {
       if (!target) throw Error('Feature not found.');
       await read(direct);
+      if (workspaceLink && !params.has('point') &&
+          session.drafts.some(d => d.feature === target && d.id === direct)) {
+        draw();
+        message('A browser draft is available. Recover it or close to keep the saved design.');
+        dialog.showModal();
+      }
     }
   }
   async function write(asCopy: boolean) {
@@ -367,7 +472,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     const path = f + '/' + id;
     const source = store === 'workspace' && asCopy && active?.revision
       ? { kind: active.store, feature: active.feature, id: active.id, revision: active.revision }
-      : undefined;
+      : (!revision && !asCopy ? copySource : undefined);
     const body = { branch, revision, document: doc, source };
     const signature = store === 'workspace' ? JSON.stringify([path, body]) : undefined;
     const retry = !!signature && pending?.signature === signature;
@@ -376,8 +481,18 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       throw Error('Choose a different name for the copy.');
     if (signature && !retry) pending = { signature, requestId: crypto.randomUUID() };
     message(store === 'workspace' ? 'Saving to workspace…' : 'Saving locally…');
+    let stamp: number | undefined;
+    if (store === 'workspace') {
+      stamp = await session.protect({
+        feature: f, id, revision, document: doc, requestId: pending!.requestId, source,
+        domain: source?.kind === 'library' ? source.feature : active?.domain,
+        original: revision ? active?.document : undefined,
+      });
+    }
     const result = await request<File>(store, path, { ...body, requestId: pending?.requestId });
     pending = undefined;
+    copySource = undefined;
+    if (store === 'workspace') await session.clear(stamp);
     if (signal.aborted) return;
     const file = { ...result, store, feature: f, id, branch };
     if (asCopy) mount(file);
@@ -401,6 +516,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (busy || !leave()) return;
     dialog.close();
     if (active) {
+      discardActive();
       active = undefined;
       setUrl();
       editor.example();
@@ -448,7 +564,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;
       e.preventDefault();
       if (busy || root.querySelector('dialog[open]')) return;
-      if (active?.revision && editable()) {
+      if ((active?.revision || (active && pending)) && editable()) {
         name.value = active.document.name;
         feature.value = active.feature;
         void run(() => write(false));
@@ -459,7 +575,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   window.addEventListener(
     'beforeunload',
     (e) => {
-      if (dirty || (busy && active)) {
+      if (!locking && (dirty || (busy && active))) {
         e.preventDefault();
       }
     },
@@ -469,6 +585,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     'astro:before-preparation',
     (e) => {
       if (!leave()) e.preventDefault();
+      else discardActive();
     },
     { signal },
   );

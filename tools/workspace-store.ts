@@ -1,5 +1,5 @@
-// One local author for the first persistence milestone. The caller provides
-// connection settings, never a path, branch, user ID or remote database URL.
+// The local service authenticates each caller. The store resolves current
+// workspace permissions independently for every operation.
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,6 +10,7 @@ import { deserialize, format, limit, validSlug, validate, type Document } from '
 import { designFindings } from '../site/lib/playground/findings.ts';
 
 type Settings = { port: number; database: string; username: string; password: string };
+type Access = { workspaceId: string; identity: string; writable: boolean };
 type Brief = { name: string; purpose: string; brief: string };
 type Source = { kind: 'workspace' | 'library'; feature: string; id: string; revision: string };
 type Save = { document: Document; revision: string | null; requestId: string; source?: Source };
@@ -25,7 +26,7 @@ function fail(status: number, message: string): never {
 const stale = () => fail(409, 'This design changed. Reopen it or save a separate copy.');
 
 async function migrate(sql: postgres.Sql) {
-  const migrations = ['001.sql'];
+  const migrations = ['001.sql', '002.sql'];
   await sql.begin(async tx => {
     // Two editors may start against a fresh database at the same time.
     await tx`select pg_advisory_xact_lock(418593706)`;
@@ -67,8 +68,32 @@ export async function connectWorkspace({ port, database, username, password }: S
     throw error;
   }
 
-  async function index() {
-    return sql`
+  function forIdentity(identity: string) {
+    function authorized<T>(write: boolean, run: (tx: postgres.TransactionSql, access: Access) => Promise<T>) {
+      return sql.begin(async tx => {
+        // Hold the grant until this operation completes. A later request,
+        // including a retry on the same connection, must check it again.
+        const denied = 'This identity does not have permission for this workspace action.';
+        if (!valid(identity, 128)) fail(403, denied);
+        const [access] = await tx<Access[]>`
+          select workspace_id as "workspaceId", identity, member_role = 'author' as writable
+          from aura_workspace.membership where identity = ${identity} for share`;
+        if (!access || (write && !access.writable)) fail(403, denied);
+        return run(tx, access);
+      });
+    }
+    return {
+      access: () => authorized(false, async (_, access) => access),
+      index: () => authorized(false, index),
+      read: (feature: string, id: string) => authorized(false, tx => read(tx, feature, id)),
+      createFeature: (id: string, input: Brief) => authorized(true, tx => createFeature(tx, id, input)),
+      save: (feature: string, id: string, input: Save) =>
+        authorized(true, (tx, access) => save(tx, access.identity, feature, id, input)),
+    };
+  }
+
+  async function index(tx: postgres.TransactionSql) {
+    return tx`
       select f.*, true as "inDesign",
         coalesce(json_agg(json_build_object('id', d.design, 'name', d.name)
           order by d.design) filter (where d.design is not null), '[]') as designs
@@ -79,25 +104,25 @@ export async function connectWorkspace({ port, database, username, password }: S
       group by f.id order by f.id`;
   }
 
-  async function createFeature(id: string, input: Brief) {
+  async function createFeature(tx: postgres.TransactionSql, id: string, input: Brief) {
     if (!validSlug(id) || !valid(input?.name, 80) || !valid(input.purpose, 160) || !valid(input.brief, 16000))
       fail(400, 'Give the feature a valid name, purpose and brief.');
     const name = input.name.trim(), purpose = input.purpose.trim(), brief = input.brief.trim();
-    const rows = await sql`insert into aura_workspace.feature(id, name, purpose, brief)
+    const rows = await tx`insert into aura_workspace.feature(id, name, purpose, brief)
       values (${id}, ${name}, ${purpose}, ${brief}) on conflict do nothing returning id`;
     if (!rows.length) fail(409, 'This feature already exists. Open it or choose a different name.');
     return { id, name, purpose, brief, inDesign: true, designs: [] };
   }
 
-  async function read(feature: string, id: string) {
+  async function read(tx: postgres.TransactionSql, feature: string, id: string) {
     if (!validSlug(feature) || !validSlug(id)) fail(400, 'Invalid design link.');
-    const [row] = await sql<Snapshot[]>`select document, revision, domain, source from aura_workspace.revision
+    const [row] = await tx<Snapshot[]>`select document, revision, domain, source from aura_workspace.revision
       where feature = ${feature} and design = ${id} order by number desc limit 1`;
     if (!row) fail(404, 'Design not found in this workspace.');
     return inspect(row);
   }
 
-  async function save(feature: string, id: string, input: Save) {
+  async function save(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Save) {
     if (!validSlug(feature) || !validSlug(id) || typeof input?.requestId !== 'string' ||
         !uuid.test(input.requestId) || !(input.revision === null ||
           (typeof input.revision === 'string' && uuid.test(input.revision))))
@@ -119,50 +144,48 @@ export async function connectWorkspace({ port, database, username, password }: S
     if (Buffer.byteLength(body) > limit) fail(413, 'This design exceeds the 1 MiB save limit.');
     const digest = createHash('sha256').update(JSON.stringify([feature, id, revision, source, body])).digest('hex');
 
-    return sql.begin(async tx => {
-      // Lock the parent, which exists even on the first save. Reading the
-      // head after acquiring the lock makes creation and updates race-safe.
-      const parent = await tx`select id from aura_workspace.feature where id = ${feature} for update`;
-      if (!parent.length) fail(404, 'Feature not found in this workspace.');
-      const [retry] = await tx<(Snapshot & { request_digest: string })[]>`
-        select * from aura_workspace.revision where request_id = ${requestId}`;
-      if (retry) {
-        if (retry.request_digest !== digest) fail(409, 'This save request was already used.');
-        return inspect(retry);
-      }
-      const [previous] = await tx<{ number: number; revision: string; source: Source | null; domain: string | null }[]>`
-        select number, revision, source, domain from aura_workspace.revision
-        where feature = ${feature} and design = ${id} order by number desc limit 1`;
-      if ((previous?.revision ?? null) !== revision) stale();
+    // Lock the parent, which exists even on the first save. Reading the
+    // head after acquiring the lock makes creation and updates race-safe.
+    const parent = await tx`select id from aura_workspace.feature where id = ${feature} for update`;
+    if (!parent.length) fail(404, 'Feature not found in this workspace.');
+    const [retry] = await tx<(Snapshot & { author: string; request_digest: string })[]>`
+      select * from aura_workspace.revision where request_id = ${requestId}`;
+    if (retry) {
+      if (retry.author !== author || retry.request_digest !== digest) fail(409, 'This save request was already used.');
+      return inspect(retry);
+    }
+    const [previous] = await tx<{ number: number; revision: string; source: Source | null; domain: string | null }[]>`
+      select number, revision, source, domain from aura_workspace.revision
+      where feature = ${feature} and design = ${id} order by number desc limit 1`;
+    if ((previous?.revision ?? null) !== revision) stale();
 
-      let domain = previous?.domain ?? null;
-      if (source?.kind === 'library') {
-        const original = designStore().read(source.feature, source.id);
-        if (original.revision !== source.revision) stale();
-        domain = source.feature;
-      } else if (source) {
-        // A stale tab can still preserve its edits as a separate copy. It
-        // must cite an actual revision of that exact design.
-        const [original] = await tx`select revision, domain from aura_workspace.revision
-          where feature = ${source.feature} and design = ${source.id}
-          order by (revision::text = ${source.revision}) desc limit 1`;
-        if (!original) fail(404, 'Source design not found.');
-        if (original.revision !== source.revision) stale();
-        domain = original.domain;
-      }
-      const lineage = previous?.source ?? source ?? null;
-      const next = randomUUID();
-      const result = await inspect({ document, revision: next, source: lineage, domain });
-      const inserted = await tx`
-        insert into aura_workspace.revision
-          (feature, design, name, number, revision, request_id, request_digest, author, source, domain, document)
-        values (${feature}, ${id}, ${document.name}, ${(previous?.number ?? 0) + 1}, ${next}, ${requestId}, ${digest},
-          'local', ${lineage ? JSON.stringify(lineage) : null}::text::json, ${domain}, ${body}::text::json)
-        on conflict (request_id) do nothing returning revision`;
-      if (!inserted.length) fail(409, 'This save request was already used.');
-      return result;
-    });
+    let domain = previous?.domain ?? null;
+    if (source?.kind === 'library') {
+      const original = designStore().read(source.feature, source.id);
+      if (original.revision !== source.revision) stale();
+      domain = source.feature;
+    } else if (source) {
+      // A stale tab can still preserve its edits as a separate copy. It
+      // must cite an actual revision of that exact design.
+      const [original] = await tx`select revision, domain from aura_workspace.revision
+        where feature = ${source.feature} and design = ${source.id}
+        order by (revision::text = ${source.revision}) desc limit 1`;
+      if (!original) fail(404, 'Source design not found.');
+      if (original.revision !== source.revision) stale();
+      domain = original.domain;
+    }
+    const lineage = previous?.source ?? source ?? null;
+    const next = randomUUID();
+    const result = await inspect({ document, revision: next, source: lineage, domain });
+    const inserted = await tx`
+      insert into aura_workspace.revision
+        (feature, design, name, number, revision, request_id, request_digest, author, source, domain, document)
+      values (${feature}, ${id}, ${document.name}, ${(previous?.number ?? 0) + 1}, ${next}, ${requestId}, ${digest},
+        ${author}, ${lineage ? JSON.stringify(lineage) : null}::text::json, ${domain}, ${body}::text::json)
+      on conflict (request_id) do nothing returning revision`;
+    if (!inserted.length) fail(409, 'This save request was already used.');
+    return result;
   }
 
-  return { index, createFeature, read, save, close: () => sql.end({ timeout: 5 }) };
+  return { forIdentity, close: () => sql.end({ timeout: 5 }) };
 }

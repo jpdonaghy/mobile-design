@@ -187,7 +187,10 @@ export default function playgroundLibrary() {
         // Never start the workspace during a Gallery build. A missing database
         // must fail closed instead of falling back to writes in the checkout.
         let workspace;
+        let identify;
         if (process.env.AURA_WORKSPACE === '1') {
+          const { identifyLocal } = await import('./workspace/access.mjs');
+          identify = identifyLocal(process.env);
           // Load the Node service only in the local integration, outside Vite's site graph.
           const { connectWorkspace } = await import(/* @vite-ignore */ new URL('./workspace-store.ts', import.meta.url).href);
           workspace = await connectWorkspace({
@@ -217,15 +220,23 @@ export default function playgroundLibrary() {
               ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
               /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host);
             const ownOrigin = 'http://' + req.headers.host;
+            let target, access;
             if (privateRoute) {
               if (!workspace) return send(404, { error: 'Start the local workspace to open this design.' });
               if (!local || req.headers['x-aura-design'] !== '1' ||
                 (req.headers.origin && req.headers.origin !== ownOrigin) ||
                 (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin'))
                 return send(403, { error: 'Open the workspace on this computer.' });
-            }
-            let target = workspace;
-            if (!privateRoute) {
+              const identity = identify(req.headers.authorization);
+              if (!identity) return send(401, { error: 'Enter a valid local workspace key.' });
+              target = workspace.forIdentity(identity);
+              access = await target.access();
+              const expected = req.headers['x-aura-workspace'];
+              if (expected && access.workspaceId !== expected)
+                return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
+              if (req.method !== 'GET' && !access.writable)
+                return send(403, { error: 'This workspace is read only for this identity.' });
+            } else {
               // Use Astro's live runner so checkout validation sees catalog edits.
               const schema = await server.environments.ssr.runner.import('/site/lib/playground/document.ts');
               target = designStore(process.cwd(), schema.validate);
@@ -233,7 +244,7 @@ export default function playgroundLibrary() {
             if (req.method === 'GET') {
               if (create) return send(405, { error: 'Use the library to create a feature.' });
               const result = feature ? await target.read(feature, id) : { features: await target.index() };
-              if (privateRoute) return send(200, { ...result, writable: true });
+              if (privateRoute) return send(200, { ...result, ...access });
               if (workspace) return send(200, { ...result, writable: false, workspace: local });
               const branch = target.branch();
               return send(200, { ...result, branch, writable: !!branch && local });

@@ -155,6 +155,7 @@ function edit(root: HTMLElement) {
   let revision: string | null | undefined;
   let previousExample = study as Study;
   const files = designLibrary(root, signal, {
+    openLink: async () => { await points.openLink(); },
     study: () => study,
     read: () => ({ design: history.current, parts: saved, scenarios: studio.export(currentKey) }),
     example: () => switchStudy(previousExample),
@@ -171,13 +172,13 @@ function edit(root: HTMLElement) {
       history.end();
       render();
     },
-    load: (content, key, fileRevision, guided) => {
+    load: (content, key, fileRevision, guided, baseline) => {
       const stored = workspaces.get(key);
-      const reuse = key !== currentKey && stored && stored.revision === fileRevision;
+      const reuse = !baseline && key !== currentKey && stored && stored.revision === fileRevision;
       if (!reuse) {
         workspaces.set(key, {
           history: new History(content.design),
-          original: content.design,
+          original: baseline ?? content.design,
           saved: content.parts,
           revision: fileRevision,
         });

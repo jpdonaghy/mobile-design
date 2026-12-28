@@ -9,6 +9,7 @@ try {
   const settings = await database.ready();
   const env = {
     ...process.env, ...settings, AURA_TEST_PG_PORT: settings.AURA_PG_PORT,
+    AURA_WORKSPACE_AUTHOR_KEY: randomUUID(), AURA_WORKSPACE_REVIEWER_KEY: randomUUID(),
     AURA_WORKSPACE: '1', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
   };
   const test = file => execFileSync(process.execPath, ['--test', 'tools/' + file], { env, stdio: 'inherit' });
@@ -19,7 +20,9 @@ try {
   env.AURA_TEST_PG_PORT = env.AURA_PG_PORT;
   env.AURA_TEST_PHASE = 'reopen';
   test('workspace/browser.mjs');
+  test('workspace/recovery.mjs');
   test('playground-workspace-store.test.mjs');
+  test('workspace/publication.mjs');
 } finally {
   database.stop();
 }

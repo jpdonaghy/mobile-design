@@ -185,6 +185,7 @@ const design = initial();
           <option value={key} data-screens={JSON.stringify(feature.screens)}>{feature.name}</option>)}<option value="pay" data-screens="[]">Pay</option><optgroup label="Exercises">{Object.entries(exercises).map(([id,study])=><option value={id} data-screens="[]">{study.label}</option>)}</optgroup></select>
         <select data-new-page hidden aria-label="Add screen" title="Add screen"><option value="">＋ Screen</option><option value="split" hidden>Split layout</option><option value="board">Screen</option><option value="sheet">Sheet</option><option value="full-page">Full-screen modal</option><option value="modal">Multi-step form</option><option value="record-form">Record form</option></select>
       </div>
+      <span data-draft-status hidden role="status"></span>
       <button data-layout-switch hidden class="pg-quiet">Edit split layout</button>
       <input type="search" data-screen-search aria-label="Find screens and layers" placeholder="Find screens and layers" autocomplete="off" spellcheck="false" hidden/>
       <aura-segments class="pg-screens pg-choice" data-screens-nav hidden role="group" aria-label="Screens"></aura-segments>
@@ -513,6 +514,16 @@ const design = initial();
         <button data-close-library aria-label="Close designs"><Fragment set:html={icon(art.close)}/></button>
       </header>
       <p data-file-note role="status"></p>
+      <form data-workspace-unlock hidden autocomplete="off">
+        <div class="pg-files-body">
+          <label>Local access key<input type="password" data-workspace-key autocomplete="off" required /></label>
+          <p>Use your author or reviewer key for this tab. Get a key from the local workspace terminal.</p>
+        </div>
+        <footer><button type="submit">Unlock workspace</button></footer>
+      </form>
+      <div class="pg-file-controls" data-workspace-session hidden>
+        <span></span><button data-workspace-lock>Lock this tab</button>
+      </div>
       <div class="pg-files-body" data-design-browser>
         <div class="pg-file-controls">
           <select aria-label="Feature" data-feature-picker></select>
@@ -522,6 +533,7 @@ const design = initial();
           <strong></strong><p></p>
           <details hidden><summary>Feature brief</summary><p></p></details>
         </div>
+        <div data-browser-drafts hidden aria-label="Browser drafts"></div>
         <div class="pg-file-controls pg-start-design">
           <button data-new-design><Fragment set:html={icon(art.add)}/>Blank design</button>
           <button data-guided-design><Fragment set:html={icon(art.layers)}/>Guided design</button>
