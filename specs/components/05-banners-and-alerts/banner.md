@@ -75,7 +75,7 @@ Each tone resolves to a `color` / `soft` pair. `soft` fills the container; `colo
 | `danger` | `negative.soft` `#FFE5E7` / `#351B22` | `negative.color` `#820500` / `#FFABA6` | `cancelCircle` (x in circle) |
 | `neutral` | `neutral.soft` `#DCDFE9` / `#393D50` | `neutral.color` `#494F60` / `#C1C5D0` | `bell` (page context; pass `icon` for the context) |
 
-`brand` exists on the shared enum (`brand.soft` `#F0F2F6` / `#26293D`, `brand.primary` `#121524` / `#F0F2F6`, icon `sparkle`) for `AuraToast`; it is not a banner severity. Do not use it for banners.
+`brand` exists on the shared enum (`brand.soft` `#F0F2F6` / `#26293D`, `brand.primary` `#26293D` / `#F0F2F6`, icon `sparkle`) for `AuraToast`; it is not a banner severity. Do not use it for banners.
 
 | Level | Meaning |
 |---|---|

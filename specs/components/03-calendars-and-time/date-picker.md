@@ -59,12 +59,12 @@ The grid has seven visuals. A day is classified in this order: outside policy wi
 | plain | `ink.primary` (light `#121524` / dark `#F0F2F6`) | none | none | yes |
 | dead (outside `minDate`..`maxDate`) | `ink.quaternary` (`#54565A` / `#9AA1AD`) | none | none | no (inert, no press, no focus stop) |
 | blackout | `ink.tertiary` (`#494F60` / `#C1C5D0`) | none | number struck through (line-through) | yes: tap voices the refusal, never selects; no press haptic |
-| picked (single selection, a multi day, or a lone range endpoint / one-day range) | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `selection.indicator` (`#121524` / `#F0F2F6`) | none | yes (tap withdraws) |
+| picked (single selection, a multi day, or a lone range endpoint / one-day range) | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `selection.indicator` (`#26293D` / `#F0F2F6`) | none | yes (tap withdraws) |
 | rangeStart | `selection.onIndicator` | `selection.indicator` | band behind the **logical end half** of the cell | yes |
 | rangeEnd | `selection.onIndicator` | `selection.indicator` | band behind the **logical start half** of the cell | yes |
-| rangeSpan (strictly between start and end) | `selection.onRange` (`#121524` / `#F0F2F6`) | none | band across the full cell width | yes |
+| rangeSpan (strictly between start and end) | `selection.onRange` (`#26293D` / `#F0F2F6`) | none | band across the full cell width | yes |
 
-- Band: `selection.range` = light `rgba(18,21,36,0.1804)` / dark `rgba(242,243,243,0.149)`, rectangular (square corners), height 38 (same as the shape), vertically centered in the 52 cell. Start/end bands cover half the cell width so the band meets the endpoint circle's center. Because the band is 38 tall in a 52 row, there is 14 of air between week rows; bands stay square and break at week edges.
+- Band: `selection.range` = light `rgba(38,41,61,0.1804)` / dark `rgba(242,243,243,0.149)`, rectangular (square corners), height 38 (same as the shape), vertically centered in the 52 cell. Start/end bands cover half the cell width so the band meets the endpoint circle's center. Because the band is 38 tall in a 52 row, there is 14 of air between week rows; bands stay square and break at week edges.
 - A range counts as complete only when `start` and `end` are both set and are different days. If `start == end` or only one is set, that day renders as `picked`.
 - Multi mode: each day is its own separate `picked` circle; no bands.
 - Today marker (only when `today` equals the day and the shape has no fill): 1px ring in `ink.primary` around the 38 circle. A filled day (picked / rangeStart / rangeEnd) shows no ring; the "today" fact is still spoken.
@@ -150,7 +150,7 @@ All at default density (`comfortable`: `padScreen` 20). `affordance.standardTapT
 |---|---|
 | Rest | per visual table above |
 | Pressed | `compress`: shape scales to 0.97 on touch-down, releases over 120 ms with the shared ease-out `cubic-bezier(0.2, 0.7, 0.2, 1.0)` |
-| Keyboard focus (only when the platform is in "traditional" keyboard highlight mode; never on touch) | 1 px ring on the 38 shape: `brand.primary` (`#121524` / `#F0F2F6`) when the shape is unfilled, `selection.onIndicator` when filled. Replaces the today ring while focused |
+| Keyboard focus (only when the platform is in "traditional" keyboard highlight mode; never on touch) | 1 px ring on the 38 shape: `brand.primary` (`#26293D` / `#F0F2F6`) when the shape is unfilled, `selection.onIndicator` when filled. Replaces the today ring while focused |
 | Selected | filled `selection.indicator` circle (see Variants); announced as selected for picked, rangeStart, rangeEnd, rangeSpan |
 | Today | 1 px `ink.primary` ring on unfilled days (see Variants) |
 | Dead | dimmed number, fully inert: no focus stop, no press, announced as disabled |

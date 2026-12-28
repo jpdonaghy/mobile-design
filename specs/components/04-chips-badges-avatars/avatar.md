@@ -50,7 +50,7 @@ Palette `cool`, light / dark.
 | Tone | Fill | Initials |
 |---|---|---|
 | `neutral` (default) | one of seven soft hues, picked from the initials (below) | that hue's ink |
-| `brand` | `brand.primary` `#121524` / `#F0F2F6` | `brand.ink` `#F0F2F6` / `#121524` |
+| `brand` | `brand.primary` `#26293D` / `#F0F2F6` | `brand.ink` `#F0F2F6` / `#121524` |
 | `pos` | `positive.soft` `#DFF6EB` / `#102A22` | `positive.color` `#026035` / `#8BD5AD` |
 | `warn` | `warning.soft` `#FCECDB` / `#332319` | `warning.color` `#772900` / `#FFC17B` |
 

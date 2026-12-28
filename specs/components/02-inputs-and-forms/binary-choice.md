@@ -72,7 +72,7 @@ Part ids, back to front: `row-container`, `question`, `required-mark`, `segmente
 | State | Control border | Segment label | Pill |
 |---|---|---|---|
 | Unanswered | `hairlines.lineControl` (`#7B8290` / `#9AA1AD`) | `ink.secondary` (`#26293D` / `#DCDFE9`) | hidden (opacity 0) |
-| Selected | `hairlines.lineControl` | selected: `selection.onIndicator` (`#F0F2F6` / `#121524`); other: `ink.secondary` | `selection.indicator` (`#121524` / `#F0F2F6`) behind the selected segment |
+| Selected | `hairlines.lineControl` | selected: `selection.onIndicator` (`#F0F2F6` / `#121524`); other: `ink.secondary` | `selection.indicator` (`#26293D` / `#F0F2F6`) behind the selected segment |
 | Error, unanswered (`errorText` set) | `negative.color` (`#820500` / `#FFABA6`) | `ink.secondary` | hidden; message lane visible; the required mark stays as it is |
 | Error, answered | `lineControl` | as selected | as selected |
 | Disabled (`onChanged` null) | `hairlines.line` | `ink.quaternary` (`#54565A` / `#9AA1AD`) | as state, no taps |

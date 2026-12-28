@@ -52,7 +52,7 @@ Colours are palette `cool`; hex are light / dark. Label and icon always share th
 
 | Variant | Fill | Border | Label + icon | Pressed | Focus ring | Press treatment / haptic |
 |---|---|---|---|---|---|---|
-| `primary` | `brand.primary` `#121524` / `#F0F2F6` | none | `brand.ink` `#F0F2F6` / `#121524` | fill -> `brand.press` `#393D50` / `#C1C5D0` | `wayfinding.focus` `#121524` / `#F0F2F6` | `darken` / light |
+| `primary` | `brand.primary` `#26293D` / `#F0F2F6` | none | `brand.ink` `#F0F2F6` / `#121524` | fill -> `brand.press` `#393D50` / `#C1C5D0` | `wayfinding.focus` `#121524` / `#F0F2F6` | `darken` / light |
 | `inverse` | `ink.primary` `#121524` / `#F0F2F6` | none | `surfaces.paper` `#F8F9FB` / `#13151D` | fill -> `surfaces.inkFillPress` `#393D50` / `#C1C5D0` | `wayfinding.focus` `#121524` / `#F0F2F6` | `darken` / light |
 | `ghost` | transparent | 1 px `hairlines.lineStrong` `#C1C5D0` / `#494F60` | `ink.primary` `#121524` / `#F0F2F6` | 6% `ink.primary` wash over the button, clipped to the radius | `wayfinding.focus` `#121524` / `#F0F2F6` | `tint` / selection |
 | `destructive` | `priority.criticalFill` `#D0271D` / `#FFABA6` | none | `priority.criticalInk` `#FFFFFF` / `#000000` | fill -> `priority.criticalPress` `#820500` / `#FE9FA4` | `priority.criticalFill` (the red) `#D0271D` / `#FFABA6` | `darken` / light |

@@ -52,9 +52,9 @@ One look. Tabs differ only by chosen or resting, and by an optional count.
 | Rail bottom hairline (1 px) | `hairlines.line` | `#DCDFE9` | `#393D50` |
 | Resting label | `ink.secondary` | `#26293D` | `#DCDFE9` |
 | Chosen label | `ink.primary` | `#121524` | `#F0F2F6` |
-| Bar | `selection.indicator` | `#121524` | `#F0F2F6` |
+| Bar | `selection.indicator` | `#26293D` | `#F0F2F6` |
 | Count | Badge `sm`, `neutral`, `soft`: fill `neutral.soft`, number `ink.secondary` | `#DCDFE9`, `#26293D` | `#393D50`, `#DCDFE9` |
-| Keyboard focus ring (2 px) | `selection.outline` | `#121524` | `#F0F2F6` |
+| Keyboard focus ring (2 px) | `selection.outline` | `#26293D` | `#F0F2F6` |
 | Press wash | `ink.primary` @ 6% | | |
 
 A resting label draws in the `tab` slot, 14/20 · 500; the chosen label in `tabSelected`, 14/20 · 700. Weight, ink and the bar together mark the choice. Every label is measured at the wider of its two weights, so choosing never moves a neighbour or changes the rail's height. With the system's bold text setting every label is drawn and measured bold. The count looks the same on every tab, chosen or not.

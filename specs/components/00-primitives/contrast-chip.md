@@ -29,7 +29,7 @@ Colours for anything that floats over changing content and has to stand out, lik
 
 | Field | Current theme light | Current theme dark |
 |---|---|---|
-| `fill` | `surfaces.inverse` | `ink.primary` |
+| `fill` | `brand.primary` | `ink.primary` |
 | `ink` | `ink.onInverse` | `surfaces.paper` |
 | `positive` | `opposite.positive.color` (dark theme's) | `opposite.positive.color` (light theme's) |
 | `warning` | `opposite.warning.color` | `opposite.warning.color` |
@@ -42,7 +42,7 @@ The chip in the specimen is 56 high, with 16 at each side, like the floating but
 
 | Field | `cool` light | `cool` dark | `black` light | `black` dark |
 |---|---|---|---|---|
-| `fill` | `#121524` | `#F0F2F6` | `#000000` | `#FFFFFF` |
+| `fill` | `#26293D` | `#F0F2F6` | `#000000` | `#FFFFFF` |
 | `ink` | `#FFFFFF` | `#13151D` | `#FFFFFF` | `#121212` |
 | `positive` | `#8BD5AD` | `#026035` | `#8BD5AD` | `#026035` |
 | `warning` | `#FFC17B` | `#772900` | `#FFC17B` | `#772900` |

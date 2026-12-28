@@ -36,7 +36,8 @@ These are the neutral ramps the palettes were cut from:
 | 300 | `#C1C5D0` | - | cool: `hairlines.lineStrong` (light), `neutral.color` (dark), `brand.press` (dark) |
 | 700 | `#494F60` | - | cool: `neutral.color` (light), `ink.tertiary` (light) |
 | 800 | `#393D50` | - | cool: `hairlines.line` (dark), `neutral.soft` (dark), selected tint (dark), `brand.press` (light) |
-| 950 | `#121524` | `#000000` | brand.primary (light), `ink.primary` (light), never pure black in cool |
+| 900 | `#26293D` | - | Cool light uses `brand.primary`, `ink.secondary`, `selection.indicator`, `selection.onContainer`, `selection.outline`, `selection.onRange`, `wayfinding.active` and `contrast.fill`. `selection.range` uses this step at 18.04%. Cool dark uses `brand.soft`, `surfaces.surface2` and `surfaces.inverse`. |
+| 950 | `#121524` | `#000000` | Cool light uses `surfaces.inverse`, `surfaces.scrim`, `ink.primary` and `wayfinding.focus`. Cool dark uses `brand.ink`, `selection.onIndicator` and `wayfinding.onActive`. |
 
 Other neutral values used by the palettes without a named step are listed in each group table below. Do not invent intermediate steps: use the semantic token.
 
@@ -70,12 +71,12 @@ Pure white and pure black belong to no ramp. A token names them `white` and `bla
 
 ## Brand
 
-Action colors. In `cool` the action is the dark neutral (a 950 fill would vanish at night, so dark flips to neutral 100); accent blue is held for `brand.accent` and wayfinding links. In `black` the action is black (white at night).
+Action colors. In `cool`, the action is a dark neutral by day. It uses neutral 900, one step lighter than primary text and keyboard focus at neutral 950. At night the action flips to neutral 100. Accent blue is reserved for `brand.accent` and wayfinding links. In `black` the action is black (white at night).
 
 | Token | cool light | cool dark | black light | black dark | Use |
 |---|---|---|---|---|---|
-| `brand.primary` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Primary action fill (filled button, FAB). Never a routine accent; brand moments only |
-| `brand.press` | `coolNeutral.800` | `coolNeutral.300` | `#3D3D3D` | `#D1D1D1` | Pressed state of `brand.primary` fills (darken treatment) |
+| `brand.primary` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | Primary action fill (filled button, FAB). Never a routine accent; brand moments only |
+| `brand.press` | `coolNeutral.800` | `coolNeutral.300` | `#3D3D3D` | `#D1D1D1` | Pressed state of `brand.primary` fills. In cool light, neutral 800 is one step lighter than the resting action. |
 | `brand.soft` | `coolNeutral.100` | `coolNeutral.900` | `#E5E5E5` | `#262626` | Soft fill / chip and control background; keeps `hairlines.lineControl` at 3:1 on it |
 | `brand.ink` | `coolNeutral.100` | `coolNeutral.950` | `white` | `black` | Foreground (label, glyph) drawn on `brand.primary` |
 | `brand.accent` | `blue.500` | `blue.300` | `blue.500` | `blue.300` | Secondary brand: accent badges, paper-cut art accent, accent blue in both palettes; never a routine action |
@@ -150,13 +151,13 @@ Answer-selection states. Neutral and distinct from brand actions, keyboard focus
 
 | Token | cool light | cool dark | black light | black dark | Use |
 |---|---|---|---|---|---|
-| `selection.indicator` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Compact solid proof that an answer is selected: endpoint, check, radio, active chip |
+| `selection.indicator` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | Compact solid proof that an answer is selected: endpoint, check, radio, active chip |
 | `selection.onIndicator` | `coolNeutral.100` | `coolNeutral.950` | `white` | `black` | Glyph or text inside `indicator` |
 | `selection.container` | `coolNeutral.200` | `coolNeutral.800` | `#F0F0F0` | `#262626` | Low-emphasis background for a larger selected answer region |
-| `selection.onContainer` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Content inside `container` |
-| `selection.outline` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Selected boundary when a solid fill would be too heavy |
-| `selection.range` | `coolNeutral.950` @ 18.04% | `coolNeutral.100` @ 14.90% | `black` @ 18.04% | `white` @ 14.90% | Connected interval between selected endpoints |
-| `selection.onRange` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Content over `range` |
+| `selection.onContainer` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | Content inside `container` |
+| `selection.outline` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | Selected boundary when a solid fill would be too heavy |
+| `selection.range` | `coolNeutral.900` @ 18.04% | `coolNeutral.100` @ 14.90% | `black` @ 18.04% | `white` @ 14.90% | Connected interval between selected endpoints |
+| `selection.onRange` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | Content over `range` |
 
 ## Wayfinding
 
@@ -167,7 +168,7 @@ Where a person is and where they can go: links, the keyboard focus ring, the act
 | `wayfinding.link` | `blue.500` | `blue.300` | `black` | `white` | Link text and text-button brand emphasis |
 | `wayfinding.linkPress` | `blue.500` | `blue.300` | `#3D3D3D` | `#D1D1D1` | Pressed link |
 | `wayfinding.focus` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Keyboard focus ring (a destructive control rings in `priority.criticalFill` instead) |
-| `wayfinding.active` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | Selected nav destination; an on switch track |
+| `wayfinding.active` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | Selected nav destination; an on switch track |
 | `wayfinding.onActive` | `coolNeutral.100` | `coolNeutral.950` | `white` | `black` | Thumb or glyph drawn on `active` |
 
 ## Progress
@@ -276,7 +277,7 @@ A chip that contrasts with its page (the FAB): charcoal fill by day, light at ni
 
 | Role | cool light | cool dark | black light | black dark | Source |
 |---|---|---|---|---|---|
-| `contrast.fill` | `coolNeutral.950` | `coolNeutral.100` | `black` | `white` | light: `surfaces.inverse`; dark: `ink.primary` |
+| `contrast.fill` | `coolNeutral.900` | `coolNeutral.100` | `black` | `white` | `brand.primary` by day, `ink.primary` at night |
 | `contrast.ink` | `white` | `#13151D` | `white` | `#121212` | light: `ink.onInverse`; dark: `surfaces.paper` |
 | `contrast.positive` | `green.300` | `green.700` | `green.300` | `green.700` | `positive.color` of the opposite brightness |
 | `contrast.warning` | `amber.300` | `amber.800` | `amber.300` | `amber.800` | `warning.color` of the opposite brightness |
@@ -319,7 +320,7 @@ WCAG 2.x ratios computed from the values above (alpha colors excluded). Foregrou
 
 | Palette | ink.primary / surface | ink.secondary / surface | ink.tertiary / surface | ink.quaternary / surface | ink.quaternary / canvas | lineControl / surface | brand.ink / brand.primary | criticalInk / criticalFill | positive / soft | negative / soft | warning / soft | info / soft |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cool light | 18.13 | 14.32 | 8.17 | 7.35 | 6.56 | 3.86 | 16.17 | 5.26 | 6.79 | 8.94 | 8.64 | 10.26 |
+| cool light | 18.13 | 14.32 | 8.17 | 7.35 | 6.56 | 3.86 | 12.77 | 5.26 | 6.79 | 8.94 | 8.64 | 10.26 |
 | cool dark | 14.14 | 11.91 | 9.18 | 6.09 | 6.60 | 6.09 | 16.17 | 11.63 | 8.88 | 8.73 | 9.44 | 8.40 |
 | black light | 21.00 | 15.13 | 10.37 | 7.81 | 6.67 | 4.74 | 21.00 | 5.26 | 6.79 | 8.94 | 8.64 | 10.26 |
 | black dark | 16.67 | 13.23 | 10.92 | 6.61 | 7.11 | 6.61 | 21.00 | 11.63 | 8.88 | 8.73 | 9.44 | 8.40 |
@@ -411,6 +412,6 @@ WCAG 2.x ratios computed from the values above (alpha colors excluded). Foregrou
 The other tokens follow the same rule, for example `--aura-wayfinding-focus`, `--aura-on-inverse-brand`, `--aura-paper-cards-pale`, `--aura-ambient-tone`. There are no flat `--aura-charts-series*` aliases: use the categorical properties.
 
 ## Reconciliation notes
-- Every value in this file equals the first build, except cool neutral 100, which the owner set to `#F0F2F6` (decision `neutral-100`).
+- The owner set cool neutral 100 to `#F0F2F6` (decision `neutral-100`). Cool light uses neutral 900 for the primary action, selection, active states and the contrast chip fill. Primary text and keyboard focus stay at neutral 950.
 - `wayfinding` values: cool explicit; black derives from `brand`.
 - Derived sets (`onInverse`, `contrast`, `paperCards`, `ambientGradient`) are computed from the composed palette, per the rules in their tables.

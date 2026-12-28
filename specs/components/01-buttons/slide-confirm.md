@@ -47,8 +47,8 @@ Palette `cool`, light / dark. Border alpha is applied to the colour.
 | Part | `brand` (default) | `danger` | `success` phase (either tone) |
 |---|---|---|---|
 | Track fill | `brand.soft` `#F0F2F6` / `#26293D` | `negative.soft` `#FFE5E7` / `#351B22` | `positive.soft` `#DFF6EB` / `#102A22` |
-| Track border (1 px) | `brand.primary` @ 22% (`#121524` / `#F0F2F6`) | `negative.color` @ 30% (`#820500` / `#FFABA6`) | `positive.color` @ 30% (`#026035` / `#8BD5AD`) |
-| Thumb fill | `brand.primary` `#121524` / `#F0F2F6` | `negative.color` `#820500` / `#FFABA6` | `positive.color` `#026035` / `#8BD5AD` |
+| Track border (1 px) | `brand.primary` @ 22% (`#26293D` / `#F0F2F6`) | `negative.color` @ 30% (`#820500` / `#FFABA6`) | `positive.color` @ 30% (`#026035` / `#8BD5AD`) |
+| Thumb fill | `brand.primary` `#26293D` / `#F0F2F6` | `negative.color` `#820500` / `#FFABA6` | `positive.color` `#026035` / `#8BD5AD` |
 | Thumb glyph / spinner | `brand.ink` `#F0F2F6` / `#121524` | `surfaces.paper` `#F8F9FB` / `#13151D` | `surfaces.paper` |
 | Thumb shadow | `brand.primary` @ 40%, offset (0, 3), blur 10 | `negative.color` @ 40%, offset (0, 3), blur 10 | (still the tone colour of the shadow: brand/danger) |
 | Label colour | `brand.press` `#393D50` / `#C1C5D0` | `negative.color` | label hidden (opacity 0) |

@@ -481,7 +481,7 @@
 :root, [data-palette], [data-theme], [data-card] {
   /* colour: by palette and theme */
   --aura-brand-primary:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-brand-press:
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-800)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-300)))
@@ -572,7 +572,7 @@
   --aura-priority-critical-press:
     var(--aura-if-theme-light, var(--aura-ramp-red-800)) var(--aura-if-theme-dark, #FE9FA4);
   --aura-selection-indicator:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-selection-on-indicator:
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-100)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-950)))
@@ -581,16 +581,16 @@
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-200)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-800)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, #F0F0F0) var(--aura-if-theme-dark, #262626));
   --aura-selection-on-container:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-selection-outline:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-selection-range:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, #1215242E) var(--aura-if-theme-dark, #F0F2F626))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, #26293D2E) var(--aura-if-theme-dark, #F0F2F626))
     var(--aura-if-palette-black, var(--aura-if-theme-light, #0000002E) var(--aura-if-theme-dark, #FFFFFF26));
   --aura-selection-on-range:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-wayfinding-link:
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-blue-500)) var(--aura-if-theme-dark, var(--aura-ramp-blue-300)))
@@ -602,7 +602,7 @@
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-wayfinding-active:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-wayfinding-on-active:
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-100)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-950)))
@@ -634,7 +634,7 @@
   --aura-charts-paper-rim: var(--aura-if-theme-light, #FFFFFF00) var(--aura-if-theme-dark, #FFFFFF29);
   --aura-charts-paper-empty-shade: var(--aura-if-theme-light, 0.22) var(--aura-if-theme-dark, 0.35);
   --aura-contrast-fill:
-    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-950)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
+    var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-900)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-100)))
     var(--aura-if-palette-black, var(--aura-if-theme-light, var(--aura-ramp-black)) var(--aura-if-theme-dark, var(--aura-ramp-white)));
   --aura-contrast-ink:
     var(--aura-if-palette-cool, var(--aura-if-theme-light, var(--aura-ramp-white)) var(--aura-if-theme-dark, #13151D))

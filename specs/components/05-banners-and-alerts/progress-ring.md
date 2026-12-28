@@ -40,7 +40,7 @@ Part ids, back to front: `track`, `progress-arc`, `center-slot`.
 | Part | Light | Dark |
 |---|---|---|
 | Track, tone `brand` (default): `neutral.soft` | `#DCDFE9` | `#393D50` |
-| Arc, tone `brand` (default): `brand.primary` | `#121524` | `#F0F2F6` |
+| Arc, tone `brand` (default): `brand.primary` | `#26293D` | `#F0F2F6` |
 | Paper shadow `charts.paper.shadow` | `#121524` @ 7.06% | `#05070B` @ 16.08% |
 | Paper rim `charts.paper.rim` | transparent | `#FFFFFF` @ 16.08% |
 

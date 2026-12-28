@@ -56,7 +56,7 @@ Enclosure (not containerless), evaluated top to bottom, first match wins:
 | `dependentPending` | `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`) | `hairlines.line` (`#DCDFE9` / `#393D50`) |
 | `enabled: false` | `surfaces.surface2` | `hairlines.line` |
 | error (`errorText != null`) | `surfaces.surface` (`#FFFFFF` / `#1F222D`) | `negative.color` (`#820500` / `#FFABA6`) |
-| focus-within | `surfaces.surface` | `brand.primary` (`#121524` / `#F0F2F6`) |
+| focus-within | `surfaces.surface` | `brand.primary` (`#26293D` / `#F0F2F6`) |
 | idle | `surfaces.surface` | `hairlines.lineControl` (`#7B8290` / `#9AA1AD`) |
 
 The border is painted as a foreground layer over the fill (it does not change layout size). Radius `radius.md` (soft 14; sharp 6; pill 999).

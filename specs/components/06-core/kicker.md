@@ -44,7 +44,7 @@ Part ids: `text`.
 |---|---|---|
 | `muted` (default) | `ink.secondary` | `#26293D` / `#DCDFE9` |
 | `primary` | `ink.secondary` (same as muted) | `#26293D` / `#DCDFE9` |
-| `brand` | `brand.primary` | `#121524` / `#F0F2F6` |
+| `brand` | `brand.primary` | `#26293D` / `#F0F2F6` |
 
 ## Layout & behaviour
 Intrinsic text size; no padding. Callers place it with a gap above the element it labels (`AuraChipRail` uses `s2` = 8). Wraps like normal text.

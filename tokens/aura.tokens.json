@@ -112,7 +112,7 @@
   "color": {
     "brand": {
       "primary": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "press": {
@@ -276,7 +276,7 @@
     },
     "selection": {
       "indicator": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "onIndicator": {
@@ -288,19 +288,19 @@
         "black": { "light": "#F0F0F0", "dark": "#262626" }
       },
       "onContainer": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "outline": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "range": {
-        "cool": { "light": "#1215242E", "dark": "#F0F2F626" },
+        "cool": { "light": "#26293D2E", "dark": "#F0F2F626" },
         "black": { "light": "#0000002E", "dark": "#FFFFFF26" }
       },
       "onRange": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       }
     },
@@ -318,7 +318,7 @@
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "active": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "onActive": {
@@ -465,7 +465,7 @@
     },
     "contrast": {
       "fill": {
-        "cool": { "light": "#121524", "dark": "#F0F2F6" },
+        "cool": { "light": "#26293D", "dark": "#F0F2F6" },
         "black": { "light": "#000000", "dark": "#FFFFFF" }
       },
       "ink": {
@@ -508,7 +508,7 @@
   "colorRef": {
     "brand": {
       "primary": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       },
       "press": {
@@ -672,7 +672,7 @@
     },
     "selection": {
       "indicator": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       },
       "onIndicator": {
@@ -684,19 +684,19 @@
         "black": { "light": null, "dark": null }
       },
       "onContainer": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       },
       "outline": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       },
       "range": {
-        "cool": { "light": "coolNeutral.950 @ 18.04%", "dark": "coolNeutral.100 @ 14.90%" },
+        "cool": { "light": "coolNeutral.900 @ 18.04%", "dark": "coolNeutral.100 @ 14.90%" },
         "black": { "light": "black @ 18.04%", "dark": "white @ 14.90%" }
       },
       "onRange": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       }
     },
@@ -714,7 +714,7 @@
         "black": { "light": "black", "dark": "white" }
       },
       "active": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       },
       "onActive": {
@@ -861,7 +861,7 @@
     },
     "contrast": {
       "fill": {
-        "cool": { "light": "coolNeutral.950", "dark": "coolNeutral.100" },
+        "cool": { "light": "coolNeutral.900", "dark": "coolNeutral.100" },
         "black": { "light": "black", "dark": "white" }
       },
       "ink": {

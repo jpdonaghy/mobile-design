@@ -65,7 +65,7 @@ The indicator is [AuraSelectionMark](../00-primitives/selection-mark.md)`.box`: 
 | State | Indicator fill | Indicator border | Check | Label |
 |---|---|---|---|---|
 | Unchecked | transparent | `hairlines.lineControl` (`#7B8290` / `#9AA1AD`) | none | `ink.primary` (`#121524` / `#F0F2F6`) |
-| Checked | `selection.indicator` (`#121524` / `#F0F2F6`) | `selection.indicator` | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `ink.primary` |
+| Checked | `selection.indicator` (`#26293D` / `#F0F2F6`) | `selection.indicator` | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `ink.primary` |
 | Unchecked, error (owning `AuraField` has error text) | transparent | `negative.color` (`#820500` / `#FFABA6`) | none | `ink.primary` |
 | Checked, error | as checked (error border not applied when selected) | | | |
 | Unchecked, disabled | transparent | `hairlines.line` (`#DCDFE9` / `#393D50`) | none | `ink.quaternary` (`#54565A` / `#9AA1AD`) |

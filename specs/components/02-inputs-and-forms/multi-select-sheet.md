@@ -85,7 +85,7 @@ Row and checkbox colors. A picked row has no fill and keeps its inks: the checkb
 | State | Row fill | Label and trailing value | Description / supporting / trailing label | Checkbox |
 |---|---|---|---|---|
 | Unselected | transparent | `ink.primary` | `ink.secondary` | transparent fill, border `hairlines.lineControl` (`#7B8290` / `#9AA1AD`; decision `mark-edge`) |
-| Selected | transparent | `ink.primary` | `ink.secondary` | fill and border `selection.indicator` (`#121524` / `#F0F2F6`), check `selection.onIndicator` (`#F0F2F6` / `#121524`) |
+| Selected | transparent | `ink.primary` | `ink.secondary` | fill and border `selection.indicator` (`#26293D` / `#F0F2F6`), check `selection.onIndicator` (`#F0F2F6` / `#121524`) |
 | Keyboard focused | as Unselected or Selected, plus the ring round the row's box (see [Rows](../00-primitives/focus-and-keyboard.md#rows)); rows stand full width | as above | as above | as above |
 | Disabled option | transparent | `ink.quaternary` (`#54565A` / `#9AA1AD`) | `ink.quaternary` | selected: fill/border `ink.quaternary`, check `selection.onIndicator`; unselected: border `hairlines.line`, as every disabled empty mark |
 | Pressed | 6% ink wash (tint) | | | |

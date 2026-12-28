@@ -53,7 +53,7 @@ Buttons are `AuraButton` at the default `md` size, `full: true`.
 
 | Button | Fill | Border | Label |
 |---|---|---|---|
-| Primary | `brand.primary` (light `#121524` / dark `#F0F2F6`) | none | `brand.ink` (light `#F0F2F6` / dark `#121524`), `label` 16/24 · 500 |
+| Primary | `brand.primary` (light `#26293D` / dark `#F0F2F6`) | none | `brand.ink` (light `#F0F2F6` / dark `#121524`), `label` 16/24 · 500 |
 | Primary pressed | `brand.press` (light `#393D50` / dark `#C1C5D0`) | | |
 | Secondary (ghost) | transparent | 1 px `hairlines.lineStrong` (light `#C1C5D0` / dark `#494F60`) | `ink.primary` (light `#121524` / dark `#F0F2F6`), `label` 16/24 · 500 |
 | Secondary pressed | `ink.primary` @ 6% wash over the control | | |
@@ -78,7 +78,7 @@ The primary is **never disabled** (its `onPressed` is required). Loading is its 
 |---|---|---|
 | Default | as above | as above |
 | Pressed | fill shifts to `brand.press` on the touch-down frame; release eases 120 ms | tint wash 6% |
-| Focused | 2 px ring `wayfinding.focus` (= `brand.primary`), radius `radius.md` | same |
+| Focused | 2 px ring `wayfinding.focus`, radius `radius.md` | same |
 | Loading (`loading: true`) | label in `brand.ink` @ 45%; an 18 px spinner (stroke 2) replaces the trailing icon, or sits before the label if there is no icon | same, with a ghost-colored spinner |
 | Step-owned secondary | see Motion | |
 

@@ -58,7 +58,7 @@ Inside a control it takes no theme colour of its own and has no sizes of its own
 
 | Part | Value |
 |---|---|
-| Arc colour | `brand.primary` (light `#121524` / dark `#F0F2F6`) |
+| Arc colour | `brand.primary` (light `#26293D` / dark `#F0F2F6`) |
 | Label | `bodySmall` 14/20 · 400, `ink.secondary`; wraps |
 | Arc to label | `s2` 8 |
 

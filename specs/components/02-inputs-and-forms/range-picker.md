@@ -55,7 +55,7 @@ Let `T` = track height (20 / 24), `inset = T/2`, rail width `railW = W − 2·in
 | Track | full width `W`, height `T`, fully rounded (`radius.pill`), `surfaces.surface2` (`#F0F2F6` / `#26293D`), paper lift `printed` 0.06 |
 | Stop divider | width `s1/4` = 1, height `T − 2·s1` (md 12; lg 16), top at `trackTop + s1 + 0.9`, `hairlines.lineStrong` (`#C1C5D0` / `#494F60`); drawn under the selection pill, at the end stops too, skipped at the anchor stop |
 | Divider drop | 0.9 = half the selection shadow reach (strip lift 0.5 → bottom reach 1.8) |
-| Selection pill | from `stopX(low) − T/2` to `stopX(high) + T/2` (single: from x 0), height `T`, pill radius, `brand.primary` (`#121524` / `#F0F2F6`), lift `strip` 0.5 |
+| Selection pill | from `stopX(low) − T/2` to `stopX(high) + T/2` (single: from x 0), height `T`, pill radius, `brand.primary` (`#26293D` / `#F0F2F6`), lift `strip` 0.5 |
 | Thumb dot | square `dot` (14 / 18) circle, `brand.ink` (`#F0F2F6` / `#121524`), lift `card` 1.0 (dragging: `selected` 1.4) |
 | Thumb hit box | `s8 + s1` = 44 square centred on the stop |
 | Tag (value) | `labelSmall` 14/20 · 500, `ink.primary`, no container, height 20, gap `s1` (4) above the track; centred on its thumb, kept within 0..W |

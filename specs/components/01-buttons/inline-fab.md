@@ -41,7 +41,7 @@ Single form (pill only). Colours are identical to `AuraFab` (see [fab.md](fab.md
 
 | Part | Token | Light | Dark |
 |---|---|---|---|
-| Fill | `surfaces.inverse` (light) / `ink.primary` (dark) | `#121524` | `#F0F2F6` |
+| Fill | `contrast.fill` | `#26293D` | `#F0F2F6` |
 | Ink (label, glyph; `foregroundOf`) | `ink.onInverse` (light) / `surfaces.paper` (dark) | `#FFFFFF` | `#13151D` |
 | Edge | chip ink @ 12%, 1 px | `#FFFFFF` @ 12% | `#13151D` @ 12% |
 | Shadow | none | | |

@@ -49,7 +49,7 @@ Tone (`AuraProgressTone`; the ring takes the same five):
 
 | Tone | Fill / band | Track | Use it for |
 |---|---|---|---|
-| `brand` (default) | `brand.primary` `#121524` / `#F0F2F6` | `neutral.soft` `#DCDFE9` / `#393D50` | The default: uploads, steps, tasks |
+| `brand` (default) | `brand.primary` `#26293D` / `#F0F2F6` | `neutral.soft` `#DCDFE9` / `#393D50` | The default: uploads, steps, tasks |
 | `neutral` | `ink.tertiary` `#494F60` / `#C1C5D0` | `neutral.soft` `#DCDFE9` / `#393D50` | An amount with no good or bad meaning |
 | `positive` | `positive.color` `#026035` / `#8BD5AD` | `positive.soft` `#DFF6EB` / `#102A22` | Done, when finishing is good news |
 | `warning` | `warning.color` `#772900` / `#FFC17B` | `warning.soft` `#FCECDB` / `#332319` | Close to a limit, about 85% or more |

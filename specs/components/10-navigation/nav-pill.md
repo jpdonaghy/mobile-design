@@ -113,7 +113,7 @@ Inputs: `maxWidth`, `destinationCount`, `hasSatellite`, `fluid`.
 | State | Visual |
 |---|---|
 | Unselected icon | outline glyph 24, light `ink.tertiary` `#494F60` / dark `ink.secondary` `#DCDFE9` |
-| Selected icon | filled glyph 24, `wayfinding.active` (= `brand.primary`: light `#121524` / dark `#F0F2F6`) inside the selection indicator |
+| Selected icon | filled glyph 24, `wayfinding.active` (= `brand.primary`: light `#26293D` / dark `#F0F2F6`) inside the selection indicator |
 | Selection indicator | glass capsule behind active slot; hidden if `active` is null or not one of the keys (the selection index then defaults to 0 but nothing is drawn) |
 | Pressed | glass bar scales to 1.04; interaction glow transparent |
 | Dragging | indicator follows the finger, magnified 1.10, snaps to the nearest slot on release; selection is committed per package tab selection |

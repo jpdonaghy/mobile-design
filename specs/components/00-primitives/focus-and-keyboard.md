@@ -44,7 +44,7 @@ The ring is drawn **outside** the control's visible shape, clear of it by a gap,
 
 | Property | Value |
 |---|---|
-| Colour | `wayfinding.focus` (= `brand.primary`; light `#121524` / dark `#F0F2F6`). Destructive controls use `priority.criticalFill` (light `#D0271D` / dark `#FFABA6`) |
+| Colour | `wayfinding.focus` (light `#121524` / dark `#F0F2F6`). Destructive controls use `priority.criticalFill` (light `#D0271D` / dark `#FFABA6`) |
 | Width | `s1 / 2` = **2** (the focus stroke for every ring in the system except where listed) |
 | Offset / gap | `s1 / 2` = **2**: the stroke's inner edge is 2 clear of the control's visible edge, all the way round |
 | Radius | Concentric with the control: its own corner radius plus the gap (button radius, `radius.lg` 20 for cards, `radius.pill` 999 for pill controls, each + 2 at the stroke's inner edge) |
@@ -146,7 +146,7 @@ A group the arrow keys move through is one Tab stop, and Tab leaves it. One func
 | `AuraRating` that takes input | Canonical ring round the row of stars. One Tab stop; the arrow keys change the value | `wayfinding.focus` | 2 | 2 (outside) | `radius.sm` + 2 | focus-visible |
 | `AuraRangePicker` handle | Canonical ring round the handle: the selection's round end with the dot in it. Each handle is a Tab stop; the arrow keys move it | `wayfinding.focus` | 2 | 2 (outside that end) | pill | focus-visible |
 | `AuraPageIndicator` mark | Pill with wash and ring | `brand.primary` border, `brand.soft` fill | 2 | 0 | `radius.pill` | focus-visible; mark target is 48 square (standard density) |
-| `AuraTabs` tab | Outline box inside the tab, from its top to the bar's top (rail height - bar thickness) | `selection.outline` (light `#121524` / dark `#F0F2F6`); transparent when idle | `s1 / 2` = 2 | 0 | `radius.sm` (soft 10) | focus-visible |
+| `AuraTabs` tab | Outline box inside the tab, from its top to the bar's top (rail height - bar thickness) | `selection.outline` (light `#26293D` / dark `#F0F2F6`); transparent when idle | `s1 / 2` = 2 | 0 | `radius.sm` (soft 10) | focus-visible |
 | `AuraActionSheet` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
 | `AuraActionMenu` row | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
 | `AuraListRow` | Row ring (see Rows) | `wayfinding.focus` | 2 | 2 (outside) | the row's box + 2 | focus-visible |
@@ -157,12 +157,12 @@ A group the arrow keys move through is one Tab stop, and Tab leaves it. One func
 | `AuraRailCard` | Canonical ring | `brand.primary` | 2 | 2 (outside) | `radius.lg` + 2 (soft 22) | focus-visible, only when tappable |
 | `AuraSearchField` | Pill border colour change | `brand.primary` | 1 | 0 | pill | any focus |
 | `AuraFixedPercentPicker` | Border colour change (amount well); ring on stepper control | `brand.primary` | 1 | 0 | well/pill | any focus (well); focus-visible (stepper) |
-| `AuraSequenceRail` cell | Canonical ring. The chosen cell is filled with `brand.primary`, so a ring over its border would not show | `wayfinding.focus` | 2 | 2 (outside) | `radius.md` + 2 | focus-visible |
+| `AuraSequenceRail` cell | Canonical ring. The gap keeps the ring visible against the chosen cell’s `brand.primary` fill | `wayfinding.focus` | 2 | 2 (outside) | `radius.md` + 2 | focus-visible |
 
 Notes: where only a colour change on an existing 1 px border is listed, the border width does not change and layout never shifts.
 
 ## Accessibility
-- Focus colour contrast: `brand.primary` against `surfaces.surface` is the maximum-contrast pair in each theme (light `#121524` on `#FFFFFF`; dark `#F0F2F6` on the dark surface).
+- The maximum-contrast focus pair is `wayfinding.focus` against `surfaces.surface`. In `cool`, the ring is `#121524` on `#FFFFFF` by day and `#F0F2F6` on the dark surface at night.
 - Rings are never the only difference between selected and unselected states; they are an additional layer.
 - Every control that can be tapped takes focus and shows it after a key. A component spec does not opt out; where one says a control has no focus, this page wins. The one kind of exception is a piece of a control that takes focus as a whole (a segment, a row the arrow keys move through); it must still be operable by an assistive technology tap.
 

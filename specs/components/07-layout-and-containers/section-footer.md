@@ -41,7 +41,7 @@ None.
 
 | Part | Value |
 |---|---|
-| Label | `label` role 16/24 · 500, color `wayfinding.link` = `brand.primary` (light `#121524` / dark `#F0F2F6`), one line, ellipsis |
+| Label | `label` role 16/24 · 500, color `wayfinding.link` (accent blue in `cool`), one line, ellipsis |
 | Leading icon | 18 px, same color as label, gap to label `s1` (4) |
 | Metadata | `labelSmall` 14/20 · 500, `ink.secondary` (`#26293D` / `#DCDFE9`) |
 

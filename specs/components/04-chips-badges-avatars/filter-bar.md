@@ -69,7 +69,7 @@ The Filters button leads the row when the bar has no options, when `applied` is 
 | Filters button, pill | Radius pill (999). Fill `surfaces.surface` (`#FFFFFF` / `#1F222D`), a 1 px edge in `hairlines.lineControl` painted inside. It has one look, whatever is on |
 | Filters icon | `filter` at 14, `ink.primary`. Its box starts 10 (`s3 - s1/2`) from the pill's start, where a chip's check starts |
 | Filters label | `chip` type 14/20 · 500, `ink.primary`; `s1/2` (2) after the icon's box. One line |
-| Filters count | `s1` (4) after the label. A pill 18 tall at the default text size (the `badge` line of 12 with `badgePadSmY` 3 above and below) and at least as wide as it is tall, so one digit stays round at any text size; `s1` (4) of padding at its sides; fill `brand.primary` (`#121524` / `#F0F2F6`), digits `brand.ink` (`#F0F2F6` / `#121524`) in `badge` type 12 · 500, tabular. Not there at 0 |
+| Filters count | `s1` (4) after the label. A pill 18 tall at the default text size (the `badge` line of 12 with `badgePadSmY` 3 above and below) and at least as wide as it is tall, so one digit stays round at any text size; `s1` (4) of padding at its sides; fill `brand.primary` (`#26293D` / `#F0F2F6`), digits `brand.ink` (`#F0F2F6` / `#121524`) in `badge` type 12 · 500, tabular. Not there at 0 |
 | Filters button, end padding | `s3` (12) after the count, or after the label when there is no count |
 | More text, empty text | `bodySmall` 14/20 · 400, `ink.secondary`. One line, centred in a 44 tall box with `s1` (4) of padding each side, in the flow like a chip |
 | Status line | Directly under the row: `s1` (4) above and `s2` (8) below a lane at least 44 tall (`touchTarget`). Start/end padding `padScreen` |

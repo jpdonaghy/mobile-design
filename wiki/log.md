@@ -249,3 +249,7 @@ Extended the [Search Field contract](../specs/components/02-inputs-and-forms/sea
 ## [2026-12-28] ingest | Gallery navigation and type
 
 Documented [browsing and review](reference/site.md#find-a-page), [gallery type roles](reference/fonts.md), the [shared foundation frame](guides/foundations.md), independent [pagers](chrome/contract.md) and [keyboard review](guides/quality.md). Updated the Board and Lab instructions to match the live catalog.
+
+## [2026-12-28] decision | Cool light actions and selection
+
+Updated the [spec example](reference/specs.md) to match the [Cool light palette](../specs/foundations/color.md#brand). Actions, selection and active states use neutral 900. Primary text and keyboard focus stay at neutral 950.

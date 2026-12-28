@@ -69,7 +69,7 @@ No style variants. Optional content slots change the layout:
 |---|---|---|
 | Close | default | as above |
 | Close | pressed | scale to 0.97 with `ink.primary` @ 6% wash (compress treatment), pressed on the same frame; release eases 120 ms. Selection haptic. |
-| Close | focused (keyboard) | 2 px ring, `wayfinding.focus` (= `brand.primary`; light `#121524` / dark `#F0F2F6`), outside the circle with a 2 px gap, following its shape |
+| Close | focused (keyboard) | 2 px ring, `wayfinding.focus` (light `#121524` / dark `#F0F2F6`), outside the circle with a 2 px gap, following its shape |
 | Close | disabled (`onClose` null) | stays visible: the same fill, no border, glyph `ink.quaternary` (light `#54565A` / dark `#9AA1AD`) |
 | Close | `autofocusClose` | keyboard focus starts here (full-page modal does this) |
 | Secondary action | default | the glyph alone |

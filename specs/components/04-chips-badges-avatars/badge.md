@@ -52,7 +52,7 @@ Tone pairs (`color` / `soft` / `softForeground`), light then dark:
 | `danger` | `negative.color` `#820500` / `#FFABA6` | `negative.soft` `#FFE5E7` / `#351B22` | = color |
 | `info` | `info.color` `#20219E` / `#A8BFFF` | `info.soft` `#EBEEFE` / `#1C2440` | = color |
 | `neutral` (default) | `ink.secondary` `#26293D` / `#DCDFE9` | `neutral.soft` `#DCDFE9` / `#393D50` | `ink.secondary` |
-| `brand` | `brand.primary` `#121524` / `#F0F2F6` | `brand.soft` `#F0F2F6` / `#26293D` | `brand.press` `#393D50` / `#C1C5D0` |
+| `brand` | `brand.primary` `#26293D` / `#F0F2F6` | `brand.soft` `#F0F2F6` / `#26293D` | `brand.press` `#393D50` / `#C1C5D0` |
 | `accent` | `brand.accent` `#334DC7` / `#A8BFFF` | `brand.accentSoft` `#EBEEFE` / `#1C2440` | `brand.accent` |
 
 Variant mapping:

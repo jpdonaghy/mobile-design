@@ -43,7 +43,7 @@ Part ids, back to front: `row`, `target`, `focus-ring`, `mark`. `target` and `fo
 | Variant | Mark size | Fill |
 |---|---|---|
 | Inactive | 9x9, fully rounded (`radius.pill` 999) | `hairlines.lineControl` light `#7B8290` / dark `#9AA1AD` |
-| Current | 27x9 (`pageIndicatorActiveMarkWidth` x `pageIndicatorMarkExtent`), `radius.pill` | `brand.primary` light `#121524` / dark `#F0F2F6` |
+| Current | 27x9 (`pageIndicatorActiveMarkWidth` x `pageIndicatorMarkExtent`), `radius.pill` | `brand.primary` light `#26293D` / dark `#F0F2F6` |
 
 Density (`AuraPageIndicatorDensity`) changes only the target, never the mark:
 

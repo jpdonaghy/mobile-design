@@ -92,7 +92,7 @@ class AuraBrandColors {
   /// Primary action fill (filled button, FAB). Never a routine accent; brand moments only
   final Color primary;
 
-  /// Pressed state of `brand.primary` fills (darken treatment)
+  /// Pressed state of `brand.primary` fills. In cool light, neutral 800 is one step lighter than the resting action.
   final Color press;
 
   /// Soft fill / chip and control background; keeps `hairlines.lineControl` at 3:1 on it
@@ -540,7 +540,7 @@ class AuraContrastColors {
     required this.muted,
   });
 
-  /// light: `surfaces.inverse`; dark: `ink.primary`
+  /// `brand.primary` by day, `ink.primary` at night
   final Color fill;
 
   /// light: `ink.onInverse`; dark: `surfaces.paper`
@@ -693,7 +693,7 @@ class AuraPaletteColors {
 
   static const AuraPaletteColors _coolLight = AuraPaletteColors(
     brand: AuraBrandColors(
-      primary: AuraRamp.coolNeutral950,
+      primary: AuraRamp.coolNeutral900,
       press: AuraRamp.coolNeutral800,
       soft: AuraRamp.coolNeutral100,
       ink: AuraRamp.coolNeutral100,
@@ -749,19 +749,19 @@ class AuraPaletteColors {
       criticalPress: AuraRamp.red800,
     ),
     selection: AuraSelectionColors(
-      indicator: AuraRamp.coolNeutral950,
+      indicator: AuraRamp.coolNeutral900,
       onIndicator: AuraRamp.coolNeutral100,
       container: AuraRamp.coolNeutral200,
-      onContainer: AuraRamp.coolNeutral950,
-      outline: AuraRamp.coolNeutral950,
-      range: Color(0x2E121524), // coolNeutral.950 @ 18.04%
-      onRange: AuraRamp.coolNeutral950,
+      onContainer: AuraRamp.coolNeutral900,
+      outline: AuraRamp.coolNeutral900,
+      range: Color(0x2E26293D), // coolNeutral.900 @ 18.04%
+      onRange: AuraRamp.coolNeutral900,
     ),
     wayfinding: AuraWayfindingColors(
       link: AuraRamp.blue500,
       linkPress: AuraRamp.blue500,
       focus: AuraRamp.coolNeutral950,
-      active: AuraRamp.coolNeutral950,
+      active: AuraRamp.coolNeutral900,
       onActive: AuraRamp.coolNeutral100,
     ),
     progress: AuraProgressColors(
@@ -797,7 +797,7 @@ class AuraPaletteColors {
       ),
     ),
     contrast: AuraContrastColors(
-      fill: AuraRamp.coolNeutral950,
+      fill: AuraRamp.coolNeutral900,
       ink: AuraRamp.white,
       positive: AuraRamp.green300,
       warning: AuraRamp.amber300,

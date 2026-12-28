@@ -46,7 +46,7 @@ Related: [color](color.md), [spacing-and-layout](spacing-and-layout.md), [radii-
 
 | Palette | Character |
 |---|---|
-| `cool` (default) | Cool-neutral action, text and surfaces (neutral 950, never pure black); selection, focus, tabs, switches and the active destination share the dark neutral; accent blue only for links, tertiary buttons and the accent; dark flips the action to neutral 100 |
+| `cool` (default) | By day, primary text and keyboard focus use neutral 950, never pure black. Actions, selection, tab bars, switches in the on state and the active destination use neutral 900. Accent blue is reserved for links, tertiary buttons and the accent. At night the action flips to neutral 100. |
 | `black` | Black-led UI on true-gray surfaces: black actions, links, selection and focus (white inverse at night); color remains for status, charts and explicitly destructive actions; wayfinding follows the action color |
 
 Status colors stay status colors in every palette: a palette may retune them, never repurpose them as actions. Values: [color](color.md).
