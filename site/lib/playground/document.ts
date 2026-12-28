@@ -1,8 +1,9 @@
 // One file per design. The path owns identity, the file owns content.
 // Only the renderer needs one-based indexes and a currently selected tree.
+import type { ReviewAction, ReviewPoint, Visit } from './points.ts';
 import type { Finding } from './checks.ts';
 import { components, type Layer } from './catalog.ts';
-import { entries, orient, sourceOf, type Design, type Table } from './model.ts';
+import { cellIssue, entries, orient, sourceOf, type Design, type Table } from './model.ts';
 
 export type Scenario = {
   conditions?: Record<string, string>;
@@ -15,12 +16,13 @@ export type Scenario = {
 };
 type StoredTable = Omit<Table, 'rows' | 'rowIds'> & { rows: { id: string; cells: Record<string, string> }[] };
 export type Document = {
-  version: 1;
+  version: 1 | 2;
   name: string;
   layouts: { phone: Layer[]; split: Layer[] };
   tables: StoredTable[];
   parts: Layer[];
   scenarios: Scenario[];
+  points?: ReviewPoint[];
 };
 export const limit = 1024 * 1024;
 export const validSlug = (s: string) => typeof s === 'string' && /^[a-z][a-z0-9-]{0,62}$/.test(s);
@@ -72,13 +74,26 @@ function validateLayers(layers: Layer[], ids: Set<string>, depth = 0) {
       );
     if (item.operation !== undefined)
       requireValue(item.type === 'button' && typeof item.operation === 'string', 'Invalid operation.');
+    if (item.samplePoint !== undefined || item.samplePerson !== undefined)
+      requireValue(
+        depth === 0 && ['board', 'sheet', 'full-page'].includes(item.type) &&
+          identifier(item.samplePoint) && identifier(item.samplePerson),
+        'A screen sample needs a review point and a participant.',
+      );
   }
 }
 
 // Structural errors must never reach the renderer. Dangling connections, in
 // contrast, belong in Checks and can be saved while the author repairs them.
 export function validate(doc: Document) {
-  requireValue(doc?.version === 1, 'Unsupported design format. Open this file with a compatible Gallery.');
+  // Older editors would silently drop review points on Save. Only files
+  // that carry points need the new version.
+  requireValue(
+    doc?.version === 1
+      ? doc.points === undefined
+      : doc?.version === 2 && Array.isArray(doc.points) && doc.points.length,
+    'Unsupported design format. Open this file with a compatible Gallery.',
+  );
   requireValue(
     typeof doc.name === 'string' && doc.name.trim() && doc.name.length <= 80,
     'Give the design a name of up to 80 characters.',
@@ -120,6 +135,11 @@ export function validate(doc: Document) {
       if (f.fact !== undefined)
         requireValue(typeof f.fact === 'string' && /^[\w.-]+$/.test(f.fact), 'Invalid fact reference.');
       if (f.reviewed !== undefined) requireValue(typeof f.reviewed === 'string', 'Invalid source revision.');
+      if (f.defaultValue !== undefined)
+        requireValue(
+          typeof f.defaultValue === 'string' && !cellIssue(f, f.defaultValue),
+          'Invalid new row default for ' + f.name + '.',
+        );
     }
     for (const row of t.rows) {
       unique(row.id, rows);
@@ -133,6 +153,60 @@ export function validate(doc: Document) {
   for (const page of phone)
     if (page.duo !== undefined)
       requireValue(page.duo === '' || identifier(page.duo), 'Invalid Duo destination.');
+  if (doc.points !== undefined) {
+    requireValue(Array.isArray(doc.points), 'Invalid review points.');
+    const points = new Set<string>();
+    const strings = (o: unknown) =>
+      object(o) && Object.entries(o as object).every(([k, v]) => identifier(k) && typeof v === 'string');
+    const visit = (v: Visit) =>
+      object(v) &&
+      identifier(v.page) &&
+      (v.person === undefined || identifier(v.person)) &&
+      (v.under === undefined || identifier(v.under)) &&
+      (v.record === undefined ||
+        (identifier(v.record?.table) &&
+          identifier(v.record.row) &&
+          (v.record.collection === undefined ||
+            (typeof v.record.collection === 'string' && /^[\w.-]+$/.test(v.record.collection) &&
+              typeof v.record.key === 'string' && !!v.record.key)) &&
+          (v.record.key === undefined || typeof v.record.key === 'string')));
+    const action = (s: ReviewAction) =>
+      object(s) &&
+      identifier(s.button) &&
+      typeof s.operation === 'string' &&
+      /^[\w.-]+$/.test(s.operation) &&
+      (s.target === undefined || identifier(s.target));
+    for (const p of doc.points) {
+      requireValue(
+        object(p) &&
+          identifier(p.id) &&
+          typeof p.name === 'string' &&
+          p.name.trim() &&
+          p.name.length <= 80 &&
+          (p.hint === undefined || (typeof p.hint === 'string' && p.hint.length <= 160)) &&
+          visit(p.start) &&
+          Array.isArray(p.actions) &&
+          p.actions.every(action) &&
+          (p.conditions === undefined || strings(p.conditions)) &&
+          Array.isArray(p.steps),
+        'Invalid review point.',
+      );
+      unique(p.id, points);
+      for (const s of p.steps) {
+        requireValue(
+          visit(s) &&
+            action(s) &&
+            (s.refused === undefined || s.refused === true) &&
+            (s.answers === undefined || strings(s.answers)) &&
+            (s.selection === undefined ||
+              (identifier(s.selection?.table) &&
+                Array.isArray(s.selection.rows) &&
+                s.selection.rows.every((r) => identifier(r?.row) && typeof r.key === 'string'))),
+          'Invalid review action.',
+        );
+      }
+    }
+  }
   const scopes = new Set<string>();
   for (const s of doc.scenarios) {
     const key = JSON.stringify([s.layout, s.page, s.part, s.name]);
@@ -177,7 +251,7 @@ export function serialize(name: string, design: Design, saved: Layer[], scenario
   for (const table of tables) table.rowIds ??= table.rows.map((_, i) => 'row-' + (i + 1));
   for (const tree of [phone, split, parts]) records(tree, tables, true);
   return {
-    version: 1,
+    version: design.points?.length ? 2 : 1,
     name,
     layouts: { phone, split },
     tables: tables.map(({ rowIds, rows, ...t }) => ({
@@ -186,6 +260,7 @@ export function serialize(name: string, design: Design, saved: Layer[], scenario
     })),
     parts,
     scenarios: structuredClone(scenarios),
+    ...(design.points?.length ? { points: structuredClone(design.points) } : {}),
   };
 }
 export function deserialize(input: Document) {
@@ -194,6 +269,7 @@ export function deserialize(input: Document) {
     tables: stored,
     parts,
     scenarios,
+    points,
   } = structuredClone(validate(input));
   const tables = stored.map(({ rows, ...t }) => ({
     ...t,
@@ -202,6 +278,7 @@ export function deserialize(input: Document) {
   }));
   for (const tree of [phone, split, parts]) records(tree, tables, false);
   const design: Design = {
+    ...(points?.length ? { points } : {}),
     layers: phone,
     selected: phone[0]!.id,
     alternate: { layers: split, selected: split[0]!.id },

@@ -143,6 +143,8 @@ class _AuraSearchFieldState extends State<AuraSearchField> {
             ),
           ),
         Semantics(
+          container: true,
+          enabled: true,
           label: widget.semanticLabel,
           hint: empty && widget.placeholder != widget.semanticLabel ? widget.placeholder : null,
           child: AuraPart(
@@ -205,17 +207,14 @@ class _AuraSearchFieldState extends State<AuraSearchField> {
                       treatment: AuraPressTreatment.tint,
                       borderRadius: BorderRadius.circular(aura.radii.pill),
                       semanticLabel: widget.clearSemanticLabel,
-                      child: Semantics(
-                        tooltip: widget.clearSemanticLabel,
-                        child: SizedBox.square(
-                          dimension: _slot,
-                          child: Center(
-                            child: ExcludeSemantics(
-                              child: AuraIcon(
-                                name: AuraIconName.close,
-                                size: _glyph,
-                                color: colors.ink.secondary,
-                              ),
+                      child: SizedBox.square(
+                        dimension: _slot,
+                        child: Center(
+                          child: ExcludeSemantics(
+                            child: AuraIcon(
+                              name: AuraIconName.close,
+                              size: _glyph,
+                              color: colors.ink.secondary,
                             ),
                           ),
                         ),

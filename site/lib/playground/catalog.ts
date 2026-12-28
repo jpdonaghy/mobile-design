@@ -96,7 +96,14 @@ const layout = [
   spacing('related'),
   choice('inset', 'Vertical padding', 'none', { none: 'None', sm: 'Small', md: 'Medium' }),
 ];
-type Component = { name: string; icon: string; props: Property[]; accepts?: string[]; fixed?: boolean };
+type Component = {
+  name: string;
+  icon: string;
+  props: Property[];
+  accepts?: string[];
+  fixed?: boolean;
+  tasks?: string[];
+};
 const pageData = [source, link('record', 'Show row', 'record', 'Choose a row')];
 const dateWindow = [
   link('dateFrom', 'First date', 'date', 'Choose a date'),
@@ -148,6 +155,7 @@ const blocks = [
   'field',
   'switch',
   'alert',
+  'banner',
   'big-number',
   'section-container',
 ];
@@ -164,7 +172,7 @@ export const components: Record<string, Component> = {
   collection: {
     name: 'Collection',
     icon: column,
-    accepts: ['filters', ...content, 'instance', 'card', 'record-action', 'alert'],
+    accepts: ['filters', ...content, 'instance', 'card', 'record-action', 'alert', 'banner'],
     props: [
       label('Records', 'Name'),
       source,
@@ -189,6 +197,7 @@ export const components: Record<string, Component> = {
       link('nameColumn', 'Row label', 'field', 'Row number'),
       field('empty', 'Empty message', 'No records yet.', true),
       ...additions(
+        field('listHeading', 'Heading above results', '', true),
         choice('choiceCount', 'Show for', 'any', {
           any: 'Any selection',
           one: 'One selected row',
@@ -218,6 +227,7 @@ export const components: Record<string, Component> = {
   },
   filters: {
     name: 'Collection controls',
+    tasks: ['Search', 'Filter', 'Sort'],
     icon: lines,
     props: [
       label('Search', 'Search hint'),
@@ -268,6 +278,7 @@ export const components: Record<string, Component> = {
   },
   'record-action': {
     name: 'Record action',
+    tasks: ['Update', 'Delete', 'Undo'],
     icon: box + 'M8 12l3 3 5-6',
     props: [
       label('Apply'),
@@ -318,7 +329,11 @@ export const components: Record<string, Component> = {
       }),
       field('toast', 'Success message', 'Updated', true),
       toggle('undoable', 'Offer Undo', true),
-      choice('variant', 'Variant', 'primary', { primary: 'Primary', ghost: 'Ghost', destructive: 'Destructive' }),
+      choice('variant', 'Variant', 'primary', {
+        primary: 'Primary',
+        ghost: 'Ghost',
+        destructive: 'Destructive',
+      }),
       toggle('closeAfter', 'Return after success', false),
     ],
   },
@@ -389,7 +404,15 @@ export const components: Record<string, Component> = {
   panel: {
     name: 'Card',
     icon: box,
-    accepts: ['panel-title', 'entry-title', 'entry-value', 'entry-subtitle', 'event-list', 'empty-state', 'fact'],
+    accepts: [
+      'panel-title',
+      'entry-title',
+      'entry-value',
+      'entry-subtitle',
+      'event-list',
+      'empty-state',
+      'fact',
+    ],
     props: [
       label('Card', 'Name'),
       choice('size', 'Height', 'fit', { fit: 'Fit content', fill: 'Fill space' }),
@@ -451,7 +474,17 @@ export const components: Record<string, Component> = {
     name: 'Screen',
     icon: box,
     fixed: true,
-    accepts: ['top-nav', ...blocks, 'question', 'button', 'nav-pill', 'quick-links', 'activity-list', 'action-stack', 'fab'],
+    accepts: [
+      'top-nav',
+      ...blocks,
+      'question',
+      'button',
+      'nav-pill',
+      'quick-links',
+      'activity-list',
+      'action-stack',
+      'fab',
+    ],
     props: [label('Screen', 'Name'), ...pageData, toggle('underStatus', 'Start below status bar', true)],
   },
   'quick-links': {
@@ -465,12 +498,20 @@ export const components: Record<string, Component> = {
     icon: circle,
     props: [
       label('Shortcut'),
-      choice('glyph', 'Icon', 'clock', { ...activityIcons, download: 'Download', pendingActions: 'Pending actions' }),
-      ...[source, ...where, toggle('countRows', 'Show matching count', false)].map((p) => ({ ...p, legacyDefault: true })),
+      choice('glyph', 'Icon', 'clock', {
+        ...activityIcons,
+        download: 'Download',
+        pendingActions: 'Pending actions',
+      }),
+      ...[source, ...where, toggle('countRows', 'Show matching count', false)].map((p) => ({
+        ...p,
+        legacyDefault: true,
+      })),
       range('count', 'Count', 0, 0, 99),
       link('column', 'Count from', 'number', 'Use count'),
       field('notice', 'Count description', '', true),
       destination,
+      ...additions(link('manyTarget', 'Open for multiple matches', 'destination', 'Use the same screen')),
     ],
   },
   'big-value': {
@@ -556,7 +597,7 @@ export const components: Record<string, Component> = {
       label('Open'),
       link('column', 'Minutes from', 'number', 'Use label'),
       field('spoken', 'Accessible prefix', '', true),
-      choice('tone', 'Dot', 'positive', { positive: 'Positive', muted: 'Muted' }),
+      choice('tone', 'Dot', 'none', { none: 'None', positive: 'Positive', muted: 'Muted' }),
       destination,
     ],
   },
@@ -613,7 +654,12 @@ export const components: Record<string, Component> = {
   'date-block': {
     name: 'Date block',
     icon: calendar,
-    props: [label('Day', 'Name'), link('column', 'Date from', 'date', 'Choose a date')],
+    props: [
+      label('Day', 'Name'),
+      link('column', 'Date from', 'date', 'Choose a date'),
+      ...additions(link('fallbackSymbol', 'Icon when date is missing', 'field', 'No icon')),
+      ...additions(choice('appearance', 'Appearance', 'calendar', { calendar: 'By date', quiet: 'Quiet' })),
+    ],
   },
   'week-strip': {
     name: 'Week strip',
@@ -641,7 +687,14 @@ export const components: Record<string, Component> = {
     props: [
       label('Steps', 'Accessible name'),
       { ...choice('layout', 'Layout', 'list', { list: 'List', segments: 'Segments' }), legacyDefault: true },
-      { ...link('stepColumn', 'Current step (from 1)', 'number', 'Use completed steps'), legacyDefault: true },
+      ...additions(
+        link('stopColumn', 'Stopped status from', 'field', 'Keep active'),
+        toggle('upcoming', 'All steps upcoming', false),
+      ),
+      {
+        ...link('stepColumn', 'Current step (from 1)', 'number', 'Use completed steps'),
+        legacyDefault: true,
+      },
       range('completed', 'Completed steps', 0, 0, 7),
     ],
   },
@@ -726,8 +779,8 @@ export const components: Record<string, Component> = {
     icon: box + 'M3 10h18',
     props: [
       label('Title', 'Title'),
-      toggle('filter', 'Filter tool', true),
-      toggle('showTools', 'Show unlinked gallery tools', true),
+      toggle('filter', 'Filter tool', false),
+      toggle('showTools', 'Show unlinked gallery tools', false),
       route('accountTarget', 'Account'),
       route('filterTarget', 'Filters'),
       route('searchTarget', 'Search'),
@@ -866,6 +919,7 @@ export const components: Record<string, Component> = {
       choice('tone', 'Tone', 'info', badgeTone),
       field('match', 'When the value equals', '', true),
       choice('matchTone', 'Use this tone', 'success', badgeTone),
+      ...additions(toggle('revealSubmitted', 'Bring submitted status into view', false)),
     ],
   },
   'entry-value': {
@@ -912,6 +966,7 @@ export const components: Record<string, Component> = {
     accepts: content,
     props: [
       label('Card', 'Composition name'),
+      showWith,
       toggle('reusable', 'Show in Add', false),
       choice('elevation', 'Elevation', 'soft', { flat: 'Flat', soft: 'Soft', raised: 'Raised' }),
       ...layout,
@@ -924,10 +979,19 @@ export const components: Record<string, Component> = {
     props: [
       label('Layout', 'Composition name'),
       showWith,
+      ...additions(toggle('whenListsEmpty', 'Only when sibling collections are empty', false)),
       ...additions(link('stackFor', 'Stack for multiple selections in', 'table', 'Keep direction')),
       { ...toggle('tinted', 'Tinted background', false), legacyDefault: true },
       toggle('reusable', 'Show in Add', false),
       ...layout,
+      ...additions(
+        toggle('alignTop', 'Align row contents to top', false),
+        choice('ruleAbove', 'Divider above', 'none', {
+          none: 'None',
+          full: 'Full width',
+          inset: 'After leading item',
+        }),
+      ),
       link('repeat', 'Repeat rows from', 'table', 'No repetition'),
       choice('scope', 'Show', 'all', { all: 'All rows', first: 'First row', last: 'Last row' }),
       link('weight', 'Size by', 'number', 'Equal widths'),
@@ -952,6 +1016,7 @@ export const components: Record<string, Component> = {
       link('until', 'End hour', 'number', 'Choose a number'),
       field('fallback', 'Missing value', '', true),
       toggle('mutedFallback', 'De-emphasize missing value', false),
+      ...additions(toggle('quote', 'Quotation marks', false)),
       field('prefix', 'Time prefix', '', true),
       field('suffix', 'Suffix', '', true),
       choice('style', 'Type', 'body', {
@@ -984,7 +1049,13 @@ export const components: Record<string, Component> = {
         clock: 'Clock',
         check: 'Check',
         team: 'Team',
+        swapHoriz: 'Exchange',
+        hand: 'Hand',
       }),
+      ...additions(
+        link('symbolColumn', 'Symbol from', 'field', 'Use symbol'),
+        toggle('tile', 'Soft background', false),
+      ),
     ],
   },
   'progress-ring': {
@@ -1004,6 +1075,7 @@ export const components: Record<string, Component> = {
     icon: box + 'M8 12h8',
     props: [
       label('Badge'),
+      showWith,
       field('port', 'Input name', '', true),
       link('column', 'Read from', 'field', 'Use label'),
       choice('tone', 'Tone', 'success', { neutral: 'Neutral', ...badgeTone }),
@@ -1019,6 +1091,7 @@ export const components: Record<string, Component> = {
     icon: 'M3 7h6m5 0h7M3 17h6m5 0h7',
     props: [
       label('Label', 'Term'),
+      showWith,
       field('port', 'Input name', '', true),
       toggle('trim', 'Use card bottom padding', false),
       link('termColumn', 'Term field', 'field', 'Use term'),
@@ -1074,6 +1147,7 @@ export const components: Record<string, Component> = {
   },
   question: {
     name: 'Form field',
+    tasks: ['Text', 'Number', 'Choices'],
     icon: box + 'M7 9h10M7 13h6',
     props: [
       label('New field'),
@@ -1163,6 +1237,7 @@ export const components: Record<string, Component> = {
   },
   field: {
     name: 'Text field',
+    tasks: ['Standalone input'],
     icon: 'M8 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M10 8h4m-2 0v8m-2 0h4',
     props: [
       label('Note for your manager'),
@@ -1179,6 +1254,26 @@ export const components: Record<string, Component> = {
       label('Notify my team'),
       field('detail', 'Supporting text', '', true),
       toggle('on', 'On by default', true),
+    ],
+  },
+  banner: {
+    name: 'Banner',
+    icon: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h.2m3.8 0h6m-6 5h5',
+    props: [
+      label('Update', 'Title'),
+      link('titleColumn', 'Title from', 'field', 'Use title'),
+      field('message', 'Message', '', true),
+      link('column', 'Message from', 'field', 'Use message'),
+      choice('tone', 'Tone', 'neutral', {
+        neutral: 'Neutral',
+        info: 'Info',
+        success: 'Success',
+        warning: 'Warning',
+        danger: 'Danger',
+      }),
+      link('toneColumn', 'Tone from', 'field', 'Use tone'),
+      showWith,
+      ...additions(toggle('operationError', 'Show operation errors', false)),
     ],
   },
   alert: {
@@ -1222,6 +1317,8 @@ export const components: Record<string, Component> = {
           always: 'Always',
           some: 'With a selection',
           empty: 'With no available choices',
+          ready: 'Before a refusal',
+          refused: 'After a refusal',
         }),
         field('manyLabel', 'Multiple selections label', '', true),
       ),
@@ -1258,7 +1355,12 @@ export const components: Record<string, Component> = {
   },
 };
 
-export function layer(type: string, id: string, values: Record<string, Value> = {}, children?: Layer[]): Layer {
+export function layer(
+  type: string,
+  id: string,
+  values: Record<string, Value> = {},
+  children?: Layer[],
+): Layer {
   const def = components[type]!;
   const defaults = Object.fromEntries(def.props.map((p) => [p.key, p.initial]));
   return {

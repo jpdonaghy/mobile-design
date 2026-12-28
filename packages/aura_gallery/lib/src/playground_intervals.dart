@@ -100,9 +100,10 @@ extension _Intervals on _CanvasState {
       final lost = remove && d == day || add && d == other;
       final has = marked.contains(d);
       final dotted = dots.contains(d);
-      final selected = chosen == d;
       final active = dotted && onDay != null;
+      final selected = active && chosen == d;
       final content = Semantics(
+        selected: active ? selected : null,
         label: [
           Persona.title(d),
           if (has) item['markLabel'],
@@ -115,7 +116,7 @@ extension _Intervals on _CanvasState {
           children: [
             if (week == starts.first) Text('SMTWTFS'[i], style: a.typography.weekday(color: ink.secondary)),
             SizedBox.square(
-              dimension: 38,
+              dimension: a.affordance.standardTapTarget - s.s2 - s.s1 / 2,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
@@ -124,15 +125,23 @@ extension _Intervals on _CanvasState {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: gain || selected ? info.soft : null,
-                        border: gain || selected ? Border.all(color: info.color, width: 1.5) : null,
+                        // A date filter is a selection. A projected change
+                        // remains a separate, outlined marker on a review.
+                        color: selected
+                            ? a.colors.selection.indicator
+                            : gain
+                            ? info.soft
+                            : null,
+                        border: gain && !selected ? Border.all(color: info.color, width: 1.5) : null,
                       ),
                     ),
                   ),
                   Text(
                     d.day.toString(),
                     style: a.typography.label(
-                      color: gain
+                      color: selected
+                          ? a.colors.selection.onIndicator
+                          : gain
                           ? info.color
                           : lost
                           ? ink.secondary

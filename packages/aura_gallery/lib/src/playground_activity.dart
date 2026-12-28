@@ -145,10 +145,11 @@ extension _Activities on _CanvasState {
         continue;
       }
       final rows = _rows(n['source']).where((row) => _included(n, row)).toList();
-      if (rows.isEmpty && _preview) continue;
+      if (rows.isEmpty && (_preview || (_doc['sampled'] == true && _selected != n['id']))) continue;
       links.add({
         ...n,
         'count': n['countRows'] == true ? rows.length : 0,
+        if (rows.length > 1 && _optional(n['manyTarget']) != null) 'target': n['manyTarget'],
         if (rows.length == 1) 'match': rows.first,
       });
     }
@@ -186,18 +187,22 @@ extension _Activities on _CanvasState {
     final minutes = _number(record, item['column']);
     final d = minutes == null ? null : Duration(minutes: minutes.clamp(0, 1e6).round());
     return AuraFab.pill(
-      leading: SizedBox.square(
-        dimension: AuraFab.glyphOf(context),
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: item['tone'] == 'positive' ? aura.colors.contrast.positive : aura.colors.contrast.muted,
-              shape: BoxShape.circle,
+      leading: item['tone'] == 'none'
+          ? null
+          : SizedBox.square(
+              dimension: AuraFab.glyphOf(context),
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: item['tone'] == 'positive'
+                        ? aura.colors.contrast.positive
+                        : aura.colors.contrast.muted,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(dimension: aura.spacing.s3),
+                ),
+              ),
             ),
-            child: SizedBox.square(dimension: aura.spacing.s3),
-          ),
-        ),
-      ),
       label: d == null ? item['label'] : _shortSpan(d),
       semanticLabel: d == null
           ? _optional(item['spoken'])

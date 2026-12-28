@@ -157,9 +157,9 @@ export default function playgroundLibrary() {
             res.end(JSON.stringify(data));
           };
           try {
-            // Use Vite's current catalog for both reads and writes. The config
-            // module can outlive the palette loaded in a designer's tab.
-            const schema = await server.ssrLoadModule('/site/lib/playground/document.ts');
+            // Use Astro's live runner. The compatibility loader caches the
+            // first catalog even after a designer sees updated choices.
+            const schema = await server.environments.ssr.runner.import('/site/lib/playground/document.ts');
             const store = designStore(process.cwd(), schema.validate);
             const branch = store.branch();
             const local =

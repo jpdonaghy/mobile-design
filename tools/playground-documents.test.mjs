@@ -33,6 +33,7 @@ import {
   sourceFindings,
   previewRun,
 } from '../site/lib/playground/provenance.ts';
+import { pointFindings, preparePoint, recordStep, screenSample, visitAt, withPoints } from '../site/lib/playground/points.ts';
 import { factsOf } from '../features/schedule/requests/catalog.ts';
 import {
   hours,
@@ -84,6 +85,20 @@ test('all starters and both layouts round-trip independently of selection, saved
       if (String(item.record).startsWith('missing:')) item.record = item.record.slice(8);
     }
     assert.deepEqual(again.layers, d.layers, id);
+  }
+});
+
+test('new row defaults survive a round trip and follow column types', () => {
+  const file = fixture();
+  const field = file.tables[0].fields[0];
+  for (const [type, value] of [['number', '0'], ['date', '2028-02-29'], ['text', 'On hold']]) {
+    Object.assign(field, { type, defaultValue: value });
+    const { design, parts, scenarios } = deserialize(file);
+    assert.deepEqual(serialize(file.name, design, parts, scenarios), file);
+  }
+  for (const [type, value] of [['number', 'Infinity'], ['date', '2027-02-29'], ['text', 0]]) {
+    Object.assign(field, { type, defaultValue: value });
+    assert.throws(() => validate(file), /Invalid new row default/);
   }
 });
 
@@ -530,7 +545,8 @@ test('Sending a cover matches the bench week, note rules, disclosures and action
     envAsDesigned(),
   );
   const run = coverRun();
-  const review = run.page('review');
+  const review = project(run.design, run.visit('review', 'maya', undefined, [0, 1]), true, 'review')
+    .layers.find((page) => page.id === 'review');
   const row = run.row('maya');
   const layers = entries([review]).map((e) => e.item);
   assert.equal(review.title, ref.bar.title);
@@ -592,6 +608,99 @@ test('Sending a cover matches the bench week, note rules, disclosures and action
     assert.equal(flow.row(person).workday, '2026-12-18');
   }
 });
+
+for (const kind of ['swap', 'cover']) {
+  const swap = kind === 'swap';
+  const id = swap ? 'swap-review' : 'review';
+  const op = 'request.' + kind;
+  const visible = (flow, sim) => project(flow.design, sim, true, id, 1).layers.find((p) => p.id === id).children;
+  const buttons = (nodes) => nodes.filter((n) => n.type === 'button');
+  test(kind + ' refuses Send once, keeps the draft private and rechecks the chosen rows on retry', () => {
+    const flow = coverRun({ submit: 'refuses' });
+    const before = structuredClone(flow.design);
+    const visit = (person = 'maya', shift) => flow.visit(id, person, shift, [0]);
+    const review = visit();
+    assert.deepEqual(buttons(visible(flow, review)).map((b) => b.label), ['Back', 'Send request']);
+    assert.match(review.execute(op, { selected: [1] }), /selection changed/);
+    assert.equal(review.refused, false);
+    const submission = { selected: [0], fields: { note: 'Still needed' } };
+    const error = review.execute(op, submission);
+    assert.equal(review.accepted, false);
+    assert.equal(review.refused, true);
+    assert.equal(review.changedOnFailure, false);
+    assert.match(review.execute(op, submission), /response changed/);
+    assert.equal(visit('sam').errors, undefined);
+    assert.equal(visit('maya', 'maya-16').errors, undefined);
+    assert.equal(flow.row('maya').queue, '');
+    assert.equal(flow.row('sam').queue, '');
+    const retry = visit();
+    const response = visible(flow, retry);
+    const reference = still({
+      ...frames.find((f) => f.label === 'The server says no'),
+      kind,
+      ...(!swap ? { nav: { at: 'pick', kind, over: 'send', picks: ['sam'], error } } : {}),
+    }, envAsDesigned());
+    assert.deepEqual(response[0].messages, [reference.body[0].text]);
+    assert.equal(response[0].tone, 'danger');
+    assert.deepEqual(buttons(response).map((b) => b.label), reference.foot[0].kids.map((b) => b.label));
+    const [again, choose] = buttons(response);
+    assert.equal(again.operation, op);
+    assert.equal(again.target, 'week');
+    assert.equal(again.variant, 'plain');
+    assert.equal(choose.navigation, 'back');
+    assert.equal(choose.variant, 'primary');
+    assert.equal(response.find((n) => n.type === 'question').writeField, 'note');
+    assert.match(retry.execute(op, { selected: [1] }), /selection changed/);
+    assert.match(retry.execute(op, submission), /Waiting/);
+    assert.equal(flow.row('maya').note, 'Still needed');
+    assert.equal(flow.row('sam').queue, 'Incoming requests');
+    assert.equal(visit().errors, undefined);
+    assert.deepEqual(flow.design, before);
+  });
+  test(kind + ' lets a designer change the selection after a refusal and replay that handoff', () => {
+    for (const submit of ['empty', 'multiple']) {
+      const flow = coverRun({ submit });
+      const { design, run, provider, page, shifts } = flow;
+      const point = structuredClone(design.points.find((p) => p.id === 'sam-' + kind));
+      point.conditions.submit = submit;
+      const index = shifts.rowIds.indexOf('maya-18');
+      const selected = [1];
+      const first = flow.visit(id, 'maya', undefined, selected);
+      const result = first.execute(op, { selected });
+      const refusal = recordStep(design, provider, first, page(id), index, 'maya', swap ? 'swap-send' : 'send', { selected });
+      assert.equal(refusal.refused, true);
+      const response = flow.visit(id, 'maya', undefined, selected);
+      const banner = visible(flow, response)[0];
+      assert.equal(banner.messages.length, submit === 'multiple' ? 2 : 0);
+      if (submit === 'empty') assert.equal(banner.label, result);
+      run.leave('maya');
+      assert.match(first.execute(op, { selected }), /response changed/);
+      assert.match(response.execute(op, { selected }), /response changed/);
+      const changed = flow.visit(id, 'maya', undefined, [0]);
+      assert.deepEqual(buttons(visible(flow, changed)).map((b) => b.label), ['Back', 'Send request']);
+      assert.match(changed.execute(op, { selected: [0] }), /Waiting/);
+      point.steps.splice(1, 0, refusal);
+      const replay = preparePoint(design, provider, point);
+      assert.equal(replay.run.screen(design, replay.page, 'sam').blocked['request.accept'], null);
+      replay.run.close();
+      point.conditions.submit = 'fine';
+      assert.throws(() => preparePoint(design, provider, point));
+    }
+  });
+  test(kind + ' replays a retry only when the original Send was actually refused', () => {
+    const { design, provider } = coverRun();
+    const point = structuredClone(design.points.find((p) => p.id === 'sam-' + kind));
+    point.conditions.submit = 'refuses';
+    const original = point.steps.at(-1);
+    point.steps.push({ ...original, button: swap ? 'swap-retry-submit' : 'retry-submit' });
+    original.refused = true;
+    const replay = preparePoint(design, provider, point);
+    assert.equal(replay.run.screen(design, replay.page, 'sam').blocked['request.accept'], null);
+    replay.run.close();
+    point.steps.splice(point.steps.indexOf(original), 1);
+    assert.throws(() => preparePoint(design, provider, point), /response is no longer available/);
+  });
+}
 
 test('Cover starts empty and the selected row, recipient, note and deadline move together', () => {
   const { design, provider, shifts, people, visit, send, row, view } = coverRun({}, 'maya-16');
@@ -769,12 +878,58 @@ test('Cover capabilities follow permissions, service availability and current of
   const noManager = coverRun({ decide: 'off' });
   noManager.send();
   noManager.visit('incoming', 'priya').execute('request.accept');
-  assert.deepEqual(noManager.visit('request').events, []);
+  assert.deepEqual(noManager.visit('request').events.map((e) => e.label), ['Let time run out']);
   assert.equal(noManager.visit('request').blocked['request.cancel'], null);
 });
 
 // Compare independent UI descriptions. Drive the bench's real actions and
 // inspect actual bound layers from the saved file, never the adapter's queue helper.
+test('a Quick Link warns when its multiple-match lists exclude a value, including a blank', () => {
+  const { design, page } = coverRun();
+  const link = entries(design.layers).find(({ item }) => item.id === 'inbox').item;
+  const list = page('invitations').children.find((n) => n.type === 'collection');
+  const issues = () => checkDesign(design).filter((f) => f.id === link.id && f.key === 'manyTarget');
+  assert.deepEqual(issues(), []);
+  list.matches = 'You accepted';
+  assert.match(issues()[0].message, /includes “Incoming requests”/);
+  list.matches = 'You accepted | Incoming requests';
+  assert.deepEqual(issues(), []);
+
+  link.manyTarget = 'pending';
+  link.matches = ' You asked | You accepted | You asked ';
+  assert.deepEqual(issues(), []); // Split across two Open collections.
+  link.matches += '|';
+  assert.match(issues()[0].message, /blank value/);
+  const asked = page('pending').children.find((n) => n.matches === 'You asked');
+  asked.matches = 'You asked | ';
+  assert.deepEqual(issues(), []);
+  link.matches = '';
+  assert.deepEqual(issues(), []);
+  asked.matches = 'You asked';
+  assert.match(issues()[0].message, /blank value/);
+});
+
+test('Quick Links allow broader lists, other filter fields and general destinations', () => {
+  const { design, page } = coverRun();
+  const link = entries(design.layers).find(({ item }) => item.id === 'inbox').item;
+  const asked = page('pending').children.find((n) => n.matches === 'You asked');
+  const issues = () => checkDesign(design).filter((f) => f.id === link.id);
+  link.manyTarget = 'pending';
+  assert.equal(issues().length, 1);
+  asked.where = '';
+  assert.deepEqual(issues(), []);
+  asked.where = 'direction';
+  asked.matches = 'incoming';
+  assert.deepEqual(issues(), []);
+  asked.where = 'queue';
+  link.where = '';
+  assert.deepEqual(issues(), []);
+  link.where = 'queue';
+  link.manyTarget = '';
+  link.target = 'pending';
+  assert.deepEqual(issues(), []);
+});
+
 test('Cover matches the bench for Schedule Quick Links, destinations, forecasts and outcomes', () => {
   const plain = (value) => (typeof value === 'string' ? value : value?.text);
   for (const path of [
@@ -806,10 +961,12 @@ test('Cover matches the bench for Schedule Quick Links, destinations, forecasts 
       const links = layout.find((n) => n.type === 'quick-links');
       assert.ok(layout.indexOf(links) > layout.findIndex((n) => n.type === 'sequence-rail'));
       assert.ok(layout.indexOf(links) < layout.findIndex((n) => n.type === 'segments'));
-      const rows = run.view(who)[0].rows;
+      const tables = run.view(who);
+      const rows = tables[0].rows;
       function matches(n) {
-        assert.equal(n.source, run.shifts.id);
-        return rows.filter((r) => n.matches.split('|').includes(r[n.where]));
+        const table = tables.find((t) => t.id === n.source);
+        assert.ok(table);
+        return table.rows.filter((r) => n.matches.split('|').includes(r[n.where]));
       }
       const actual = links.children.flatMap((n) => {
         const count = matches(n).length;
@@ -843,7 +1000,9 @@ test('Cover matches the bench for Schedule Quick Links, destinations, forecasts 
       if (news) {
         const [n, row] = cards[0];
         assert.deepEqual(
-          n.children[0].children.map((c) => row[c.column]),
+          entries(n.children)
+            .filter((e) => e.item.type === 'text')
+            .map(({ item }) => row[item.column]),
           [plain(news.title), plain(news.sub)],
         );
         news.act();
@@ -1163,4 +1322,600 @@ test('Swap matches the incoming bench trade, week strip and acceptance dialog', 
   const control = run.visit('incoming', 'sam').controls['request.accept'];
   assert.equal(control.confirmation, bench().dialog.title);
   assert.equal(control.explanation, bench().dialog.text);
+});
+
+test('review points round-trip through a clean checkout with fresh records on each replay', (t) => {
+  const { git, store, root } = checkout(t);
+  const { document } = designStore().read('schedule', 'cover');
+  store.save('schedule', 'handoff', { branch: 'work', revision: null, document });
+  git('add', 'features');
+  git(
+    '-c',
+    'user.name=Aura test',
+    '-c',
+    'user.email=test@example.invalid',
+    '-c',
+    'commit.gpgSign=false',
+    'commit',
+    '-qm',
+    'Review fixture',
+  );
+  const copy = mkdtempSync(join(tmpdir(), 'aura-review-'));
+  t.after(() => rmSync(copy, { recursive: true, force: true }));
+  execFileSync('git', ['clone', '-q', '--local', root, copy]);
+  const file = designStore(copy).read('schedule', 'handoff').document;
+  const { design, parts, scenarios } = deserialize(file);
+  const provider = domainFor(domain, design);
+  assert.deepEqual(serialize(file.name, orient(design, true), parts, scenarios), file);
+  assert.deepEqual(pointFindings(design, provider), []);
+  const [cover, swap] = design.points;
+  for (const decision of ['accept', 'decline']) {
+    const { run, page } = preparePoint(design, provider, cover);
+    const sam = run.screen(design, page, 'sam');
+    const priya = run.screen(design, page, 'priya');
+    assert.equal(sam.blocked['request.accept'], null);
+    sam.execute('request.' + decision);
+    assert.equal(sam.accepted, true);
+    assert.match(priya.execute('request.accept'), /changed/);
+    const fresh = run.screen(design, page, 'priya');
+    assert.equal(fresh.blocked['request.accept'] === null, decision === 'decline');
+    run.close();
+    assert.match(sam.execute('request.accept'), /unavailable/);
+  }
+  const { run, page, index } = preparePoint(design, provider, swap);
+  const sam = run.screen(design, page, 'sam');
+  const shown = project(design, sam, true, page.id).tables[0].rows[index];
+  assert.equal(shown.returnDate, '2026-12-19');
+  assert.match(shown.note, /Family/);
+  run.close();
+  assert.deepEqual(serialize(file.name, design, parts, scenarios), file);
+  assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: copy, encoding: 'utf8' }), '');
+});
+
+test('review points follow stable references and never replay a changed selection or missing action', () => {
+  const { document } = designStore().read('schedule', 'cover');
+  for (const table of document.tables) table.rows.reverse();
+  const { design } = deserialize(document);
+  const provider = domainFor(domain, design);
+  assert.deepEqual(pointFindings(design, provider), []);
+  const test = (change, expected) => {
+    const next = structuredClone(design);
+    const p = next.points[0];
+    change(p, next);
+    assert.throws(() => preparePoint(next, provider, p), expected);
+    const stored = serialize(document.name, next, [], []);
+    assert.equal(deserialize(stored).design.points[0].id, p.id);
+    assert.ok(pointFindings(next, provider).some((f) => f.path.endsWith(p.name)));
+  };
+  test((p) => (p.start.page = 'missing'), /screen/);
+  test((p) => (p.start.person = 'lena'), /available action/);
+  test((p) => (p.start.person = 'missing'), /participant/);
+  test((p) => (p.start.record.row = 'missing'), /record/);
+  test((p) => (p.steps[1].button = 'another'), /action/);
+  test(
+    (p, d) => (entries(d.layers).find((e) => e.item.id === 'ask').item.target = 'swap-choose'),
+    /destination/,
+  );
+  test(
+    (p, d) => (entries(d.layers).find((e) => e.item.id === 'accept').item.target = 'review'),
+    /destination/,
+  );
+  test(
+    (p, d) => (entries(d.layers).find((e) => e.item.id === 'accept').item.operation = 'request.decline'),
+    /action/,
+  );
+  test((p) => (p.steps[1].selection.rows[0].row = 'tom'), /identity/);
+  test((p) => (p.steps[1].selection.table = 'returns'), /record|identity/);
+  test((p) => (p.conditions.ask = 'off'), /ask|request/);
+  test((p) => (p.conditions.lane = 'future'), /conditions/);
+  test((p, d) => (d.tables[0].rows.find((r) => r.key === 'maya-18').end = '19'), /shift|request|record/);
+  test((p, d) => (d.layers.find((n) => n.id === 'incoming').under = 'gone'), /underlying/);
+  test((p) => (p.steps[1].answers = { removed: 'No' }), /input/);
+});
+
+test('screen samples borrow real roles and records without sharing a live run or changing source data', () => {
+  const { design } = deserialize(designStore().read('schedule', 'cover').document);
+  const source = structuredClone(design);
+  const provider = domainFor(domain, design);
+  const page = (id) => design.layers.find((p) => p.id === id);
+  const view = (p) => project(design, screenSample(design, provider, p), false, p.id);
+  const maya = view(page('request'));
+  const sam = view(page('incoming'));
+  const pending = view(page('pending'));
+  assert.equal(pending.tables[0].rows.find((r) => r.queue).queue, 'You asked');
+  assert.equal(sam.tables[0].rows.find((r) => r.queue).queue, 'Incoming requests');
+  assert.deepEqual(maya.tables[1].rows.filter((r) => r.reply).map((r) => r.name), ['Sam Okafor', 'Priya Nair']);
+  assert.ok(sam.tables[1].rows.every((r) => !r.reply));
+  assert.deepEqual(entries(maya.layers).filter((e) => e.item.operation).map((e) => e.item.id), ['cancel']);
+  const newRun = preparePoint(design, provider, design.points[0]).run;
+  const incoming = newRun.screen(design, page('incoming'), 'sam');
+  incoming.execute('request.accept');
+  assert.ok(incoming.accepted);
+  assert.deepEqual(view(page('request')), maya);
+  newRun.close();
+  assert.deepEqual(design, source);
+  const rest = design.points.filter((p) => p.id !== 'sam-cover');
+  const stale = { ...design, points: rest };
+  assert.throws(() => screenSample(stale, provider, page('pending')), /review point/);
+  assert.ok(pointFindings(stale, provider).some((f) => f.key === 'samplePoint' && f.id === 'pending'));
+  const cleared = withPoints(design, rest);
+  assert.ok(cleared.layers.every((p) => p.samplePoint !== 'sam-cover'));
+  assert.equal(cleared.layers.find((p) => p.id === 'pending').samplePerson, undefined);
+  assert.equal(cleared.layers.find((p) => p.id === 'invitations').samplePoint, 'two-invitations');
+  assert.equal(view(page('invitations')).tables[0].rows.filter((r) => r.queue).length, 2);
+  assert.equal(view(page('past-request')).tables[4].rows[0].result, 'Cancelled');
+  assert.equal(view(page('past-incoming')).tables[4].rows[0].direction, 'incoming');
+  assert.ok(withPoints(cleared, []).layers.every((p) => !p.samplePerson && !p.samplePoint));
+  assert.deepEqual(pointFindings(cleared, provider), []);
+  assert.deepEqual(design, source);
+});
+
+test('review point file versions protect content and reject malformed action data', () => {
+  const { document } = designStore().read('schedule', 'cover');
+  assert.equal(document.version, 2);
+  for (const bad of [
+    (d) => (d.version = 1),
+    (d) => (d.points = null),
+    (d) => d.points.push(d.points[0]),
+    (d) => (d.points[0].steps[0].button = '__proto__'),
+    (d) => (d.points[0].actions[0].target = 7),
+    (d) => (d.points[0].steps[1].selection.rows = [1]),
+    (d) => (d.points[0].steps[1].answers.note = 123),
+    (d) => (d.points[0].start.record = null),
+    (d) => (d.layouts.phone[0].samplePoint = 22),
+    (d) => delete d.layouts.phone[0].samplePerson,
+  ]) {
+    const file = structuredClone(document);
+    bad(file);
+    assert.throws(() => validate(file));
+  }
+  const { design } = deserialize(document);
+  design.points = [];
+  assert.equal(serialize('No saved points', design, [], []).version, 1);
+});
+
+test('a plain Directory screen can use the same record reference and review format', () => {
+  const { design } = deserialize(
+    serialize('Directory', withDuo(example('directory', []), 'directory'), [], []),
+  );
+  const profile = design.layers.find((n) => n.id === 'profile');
+  const start = visitAt(design, profile, 0);
+  design.points = [{ id: 'profile', name: 'Review profile', start, actions: [], steps: [] }];
+  const file = serialize('Directory', design, [], []);
+  const staff = file.tables.find((t) => t.id === 'staff');
+  staff.rows.reverse();
+  const loaded = deserialize(file).design;
+  const opened = preparePoint(loaded, undefined, loaded.points[0]);
+  assert.equal(opened.index, staff.rows.length - 1);
+  assert.equal(opened.run, undefined);
+});
+
+test('the authored banners and available actions agree with the reference after the handoff', () => {
+  const check = (flow, who, label) => {
+    const reference = still(
+      frames.find((f) => f.label === label),
+      envAsDesigned(),
+    );
+    const screen = reference.sheet ?? reference;
+    const note = screen.body.find((n) => n.t === 'note');
+    const id = who === 'maya' ? 'request' : 'incoming';
+    const view = project(flow.design, flow.visit(id, who), true, id, 1);
+    const page = view.layers.find((p) => p.id === id);
+    const row = view.tables[0].rows[flow.shifts.rowIds.indexOf('maya-18')];
+    const banner = page.children.find((n) => n.type === 'banner');
+    assert.ok(row[banner.showWith]);
+    assert.deepEqual(
+      [row[banner.titleColumn], row[banner.column], row[banner.toneColumn]],
+      [note.title, note.text, { positive: 'success', negative: 'danger' }[note.tone] ?? note.tone],
+      label,
+    );
+    assert.deepEqual(
+      page.children.filter((n) => n.operation).map((n) => n.label),
+      (screen.foot ?? []).map((n) => n.label),
+      label,
+    );
+  };
+  const accepted = swapRun();
+  accepted.send([0, 1]);
+  accepted.visit('incoming', 'sam').execute('request.accept');
+  check(accepted, 'sam', 'Accepted, read again');
+  check(accepted, 'priya', 'No longer needed');
+  accepted.visit('request').events[0].apply();
+  check(accepted, 'maya', 'Swapped, read again');
+  const cancelled = swapRun();
+  cancelled.send();
+  cancelled.visit('request').execute('request.cancel');
+  check(cancelled, 'sam', 'Cancelled while it was open');
+  for (const receipt of ['silent', 'tells']) {
+    const flow = swapRun({ accept: 'refuses', receipt });
+    flow.send();
+    const open = flow.visit('incoming', 'sam');
+    assert.match(open.execute('request.accept'), /eligible/);
+    assert.equal(open.accepted, false);
+    assert.equal(open.changedOnFailure, true);
+    check(flow, 'sam', 'No longer eligible');
+    assert.ok(flow.visit('incoming', 'sam').blocked['request.decline']);
+    assert.equal(flow.row('maya').notice, receipt === 'tells' ? 'outgoing' : '');
+    if (receipt === 'tells') {
+      check(flow, 'maya', 'Ended, read again');
+      assert.match(flow.visit('request').execute('request.repeatSwap'), /Choose/);
+      const returns = flow.preview([]).find((table) => table.id === 'returns');
+      const names = returns.rows.filter((r) => r.available === 'yes').map((r) => r.name);
+      assert.ok(names.includes('Priya Nair'));
+      assert.ok(!names.includes('Sam Okafor'));
+    } else assert.ok(flow.visit('request').blocked['request.repeatSwap']);
+  }
+});
+
+test('a refused reply is private, a faster acceptance is final and the next offer can still be answered', () => {
+  const flow = coverRun({ accept: 'refuses' });
+  flow.send();
+  const stale = flow.visit('incoming', 'priya');
+  flow.visit('incoming', 'sam').execute('request.accept');
+  assert.match(stale.execute('request.accept'), /changed/);
+  assert.equal(flow.row('sam').feedback, 'Not accepted');
+  assert.equal(flow.row('priya').feedback, '');
+  assert.equal(flow.row('maya').stepIndex, '1');
+  assert.equal(flow.view('maya')[1].rows[0].reply, 'No longer eligible');
+  assert.match(flow.visit('incoming', 'priya').execute('request.accept'), /manager/);
+  const race = coverRun({ accept: 'late' });
+  race.send();
+  const sam = race.visit('incoming', 'sam');
+  assert.match(sam.execute('request.accept'), /closed/);
+  assert.equal(sam.accepted, false);
+  assert.equal(race.row('sam').feedback, 'No longer needed');
+  assert.doesNotMatch(race.row('sam').explain, /Priya/);
+  assert.equal(race.row('priya').feedback, 'You accepted');
+  assert.ok(race.visit('incoming', 'sam').blocked['request.decline']);
+  assert.equal(race.row('maya').stepIndex, '2');
+});
+
+test('expiry and unanimous decline start a new task only for the right person, kind, and record', () => {
+  for (const flow of [coverRun(), swapRun()]) {
+    const swap = !!flow.review;
+    const operation = swap ? 'request.repeatSwap' : 'request.repeatCover';
+    flow.send([0]);
+    const stale = flow.visit('incoming', 'sam');
+    const expiry = flow.visit('week').events[0];
+    assert.equal(flow.visit('incoming', 'sam').events.length, 0);
+    assert.match(expiry.apply(), /Time ran out/);
+    assert.match(stale.execute('request.accept'), /changed/);
+    const current = flow.visit('request');
+    assert.equal(flow.row('maya').feedback, (swap ? 'Swap' : 'Cover') + ' ran out of time');
+    assert.equal(current.controls[operation].label, 'Ask again');
+    assert.equal(
+      current.controls[operation].renew['request.askerNote'],
+      swap ? 'Family in town' : 'Friday pickup',
+    );
+    assert.ok(flow.visit('request', 'sam').blocked[operation]);
+    assert.ok(flow.visit('request', 'maya', 'maya-14').blocked[operation]);
+    assert.ok(current.blocked[swap ? 'request.repeatCover' : 'request.repeatSwap']);
+    assert.match(current.execute(operation), /Choose/);
+    assert.match(expiry.apply(), /changed/);
+    assert.equal(flow.row('maya').notice, '');
+    assert.match(flow.send([1]), /Waiting/);
+    assert.ok(flow.visit('incoming', 'sam').blocked['request.accept']);
+    flow.visit('incoming', 'priya').execute('request.decline');
+    const stopped = flow.visit('request');
+    assert.equal(stopped.controls[operation].label, 'Ask someone else');
+    assert.match(stopped.execute(operation), /Choose/);
+    assert.ok(flow.visit('request').blocked[operation]);
+    assert.match(flow.send([0]), /Waiting/);
+  }
+  const locked = coverRun({ cancel: 'off' });
+  locked.send([0]);
+  locked.visit('incoming', 'sam').execute('request.decline');
+  assert.ok(locked.visit('request').blocked['request.repeatCover']);
+});
+
+test('concurrent requests have independent recipients, actions, decisions and closed responses', () => {
+  const { design, run, page, visit, send, view } = coverRun({ reason: 'example' });
+  const wed = 'maya-16';
+  const fri = 'maya-18';
+  const sendWed = () => visit('review', 'maya', wed).execute('request.cover', {
+    selected: [0], fields: { note: 'Wednesday only' },
+  });
+  assert.match(sendWed(), /Waiting/);
+  assert.match(send(), /Waiting/);
+  const all = () => run.screen(design, page('week'), 'maya');
+  assert.deepEqual(all().events, []);
+  assert.deepEqual(view('sam')[0].rows.filter((r) => r.queue).map((r) => r.note),
+    ['Wednesday only', 'Friday pickup']);
+  assert.deepEqual(view('priya')[0].rows.filter((r) => r.queue).map((r) => r.note), ['Friday pickup']);
+  assert.ok(visit('review', 'maya', wed).blocked['request.cover']);
+  const stale = visit('incoming', 'sam', wed);
+  assert.match(visit('incoming', 'sam', fri).execute('request.decline', { fields: { response: 'Busy' } }), /You declined/);
+  assert.match(stale.execute('request.accept'), /changed/);
+  visit('incoming', 'priya', fri).execute('request.accept');
+  visit('incoming', 'sam', wed).execute('request.accept');
+  assert.equal(all().events.length, 0);
+  visit('request', 'maya', fri).events.find((e) => e.label === 'Reject').apply();
+  visit('request', 'maya', wed).events.find((e) => e.label === 'Approve').apply();
+  const [shifts, , , , closed, replies] = view('maya');
+  assert.deepEqual(closed.rows.map((r) => [r.key, r.result, r.note]), [
+    ['request-2', 'Rejected', 'Friday pickup'], ['request-1', 'Approved', 'Wednesday only'],
+  ]);
+  assert.match(closed.rows[0].decision, /Friday route/);
+  assert.equal(shifts.rows.find((r) => r.key === fri).mine, 'yes');
+  assert.equal(shifts.rows.find((r) => r.key === wed).mine, 'no');
+  assert.deepEqual(replies.rows.map((r) => r.parent), ['request-2', 'request-2', 'request-1']);
+  assert.equal(view('sam')[4].rows[0].result, 'Declined');
+  assert.deepEqual(view('priya')[5].rows.map((r) => r.name), ['Priya Nair']);
+  assert.ok(view('priya')[4].rows.every((r) => !r.decision));
+  assert.deepEqual(view('tom')[4].rows, []);
+});
+
+test('the same return shift cannot be promised or assigned twice across requests', () => {
+  const first = ask(start(), { kind: 'swap', shift: 'maya-18', picks: ['sam-19'], note: '' });
+  const other = { kind: 'swap', shift: 'maya-16', picks: ['sam-19'], note: '' };
+  assert.equal(ask(first.world, other).ok, false);
+  const taken = answer(first.world, 'sam', true, '');
+  assert.equal(ask(taken.world, other).ok, false);
+  assert.equal(ask(decide(taken.world, true, '').world, other).ok, false);
+  assert.equal(ask(decide(taken.world, false, '').world, other).ok, true);
+  assert.equal(ask(cancel(first.world).world, other).ok, true);
+});
+
+test('a private draft and an unrelated later invitation leave the first recipient’s receipt intact', () => {
+  const { send, visit, row, view } = coverRun();
+  send([0], 'First');
+  visit('request').execute('request.cancel');
+  for (const next of [
+    () => visit('shift').execute('request.findCover'),
+    () => send([1], 'Second'),
+    () => visit('request').execute('request.cancel'),
+  ]) {
+    next();
+    assert.equal(visit('incoming', 'sam').entity, 'request-1');
+    assert.equal(row('sam').notice, 'incoming');
+    assert.equal(row('sam').note, 'First');
+    assert.equal(view('sam')[4].rows.length, 1);
+    assert.ok(visit('incoming', 'sam').blocked['request.accept']);
+  }
+  assert.deepEqual(view('maya')[4].rows.map((r) => r.note), ['First', 'Second']);
+  assert.equal(view('priya')[4].rows[0].note, 'Second');
+});
+
+test('the previous decline applies to the same search and respects history visibility', () => {
+  for (const conditions of [{}, { history: 'off' }]) {
+    for (const swap of [false, true]) {
+      const flow = swap ? swapRun(conditions) : coverRun(conditions);
+      flow.send([0]);
+      flow.visit('incoming', 'sam').execute('request.decline');
+      const op = swap ? 'request.repeatSwap' : 'request.repeatCover';
+      assert.match(flow.visit('request').execute(op), /Choose/);
+      const choices = (shift) => project(flow.design, flow.visit(swap ? 'swap-choose' : 'choose', 'maya', shift), true)
+        .tables[swap ? 3 : 1].rows;
+      const [sam, priya] = choices('maya-18');
+      assert.equal(sam.available, 'yes');
+      assert.equal(sam.previous, conditions.history ? '' : 'Declined');
+      if (!conditions.history) assert.ok(sam.choiceOrder > priya.choiceOrder);
+      assert.ok(choices('maya-16').every((r) => !r.previous));
+      assert.equal(flow.view('maya')[4].rows.length, conditions.history ? 0 : 1);
+    }
+  }
+});
+
+function secondReceipt() {
+  const { design, provider, page } = coverRun();
+  const point = structuredClone(design.points.find((p) => p.id === 'closed-requests'));
+  // Sam only receives the second invitation. His receipt list starts there.
+  point.steps[1].selection.rows = [{ row: 'priya', key: 'priya' }];
+  const { run } = preparePoint(design, provider, point);
+  const cancel = point.actions[0];
+  const current = run.screen(design, page('request'), 'maya');
+  current.execute(cancel.operation);
+  assert.ok(current.accepted);
+  point.steps.push({ ...point.start, ...cancel });
+  const detail = { ...page('past-request'), record: '2' };
+  const sim = run.screen(design, detail, 'maya');
+  point.start = visitAt(design, detail, 1, 'maya', provider, sim);
+  point.actions = [];
+  assert.equal(point.start.record.key, 'request-2');
+  run.close();
+  return { design, provider, point };
+}
+
+test('replaying a receipt uses its reviewed identity even without an authored row at that position', () => {
+  const { design, provider, point } = secondReceipt();
+  const replay = preparePoint(design, provider, point);
+  assert.equal(replay.index, 1);
+  replay.run.close();
+  point.start.person = 'tom';
+  assert.throws(() => preparePoint(design, provider, point), /no longer available/);
+  point.start.person = 'maya';
+  const history = design.tables.find((t) => t.id === 'history');
+  history.fields.push({ ...history.fields[0], id: 'duplicate' });
+  assert.ok(sourceFindings(design, provider).some((f) => f.message.includes('history.key')));
+  assert.throws(() => preparePoint(design, provider, point), /identity/);
+});
+
+test('Design samples resolve a generated result per reader without replacing the authored row', () => {
+  const { design: source, point } = secondReceipt();
+  point.id = 'second-receipt';
+  source.points.push(point);
+  for (const layer of source.layers.filter((p) => p.source === 'history' || p.id === 'request'))
+    layer.samplePoint = point.id;
+  const file = serialize('Two receipts', source, [], []);
+  const { design } = deserialize(file);
+  const provider = domainFor(domain, design);
+  const page = (id) => design.layers.find((p) => p.id === id);
+  assert.equal(design.tables.find((t) => t.id === 'history').rows.length, 1);
+  for (const [id, index] of [['past-request', 1], ['past-incoming', 0]]) {
+    const sample = screenSample(design, provider, page(id));
+    assert.deepEqual(sample.sampleRecord, { page: id, index });
+    const view = project(design, sample, false, id);
+    const shown = view.layers.find((p) => p.id === id);
+    const rows = view.tables.find((t) => t.id === shown.source).rows;
+    assert.equal(rows[Number(shown.record) - 1].key, 'request-2');
+    assert.equal(project(design, sample, true, id).layers.find((p) => p.id === id).record, '1');
+  }
+  const request = page('request');
+  assert.equal(screenSample(design, provider, request).sampleRecord, undefined);
+  assert.deepEqual(pointFindings(design, provider), []);
+  assert.deepEqual(serialize('Two receipts', design, [], []), file);
+
+  const other = page('past-incoming');
+  other.samplePerson = 'priya';
+  assert.throws(() => screenSample(design, provider, other), /no longer available/);
+  assert.ok(pointFindings(design, provider).some((f) => f.id === other.id && f.key === 'samplePoint'));
+});
+
+test('expiry can restart the right shift from Closed, and an old receipt cannot restart a later request', () => {
+  const { design, run, page, shifts, send, visit } = swapRun();
+  const archived = () => run.screen(design, { ...page('past-request'), record: '1' }, 'maya');
+  send();
+  visit('request').events[0].apply();
+  const renew = 'request.repeatSwap';
+  assert.equal(archived().controls[renew].renewIndex, shifts.rowIds.indexOf('maya-18'));
+  assert.match(archived().execute(renew), /Choose/);
+  send([1]);
+  assert.ok(archived().blocked[renew]);
+  visit('request').events[0].apply();
+  assert.ok(archived().blocked[renew]);
+  assert.equal(visit('request').blocked[renew], null);
+});
+
+test('missing reads and silent cancellations withhold the corresponding details from every surface', () => {
+  const flow = swapRun({ linked: 'missing' });
+  flow.send();
+  const offer = flow.visit('incoming', 'sam');
+  assert.equal(offer.controls['request.accept'].explanation, '');
+  assert.equal(offer.blocked['request.decline'], null);
+  assert.equal(flow.view('maya')[1].rows[0].repliesFor, 'Their shift cannot be shown yet');
+  flow.visit('request').execute('request.cancel');
+  assert.equal(flow.view('maya')[5].rows[0].exchange, 'Their shift cannot be shown yet');
+  const silent = coverRun({ accept: 'refuses', receipt: 'silent' });
+  silent.send([0]);
+  assert.ok(silent.visit('request').entity);
+  silent.visit('incoming', 'sam').execute('request.accept');
+  assert.equal(silent.visit('request').entity, undefined);
+  assert.equal(silent.row('maya').notice, '');
+  assert.equal(silent.view('maya')[4].rows.length, 0);
+});
+
+test('a faster acceptance needs a competing invitation and never traps the only remaining recipient', () => {
+  for (const create of [coverRun, swapRun]) {
+    for (const otherDeclined of [false, true]) {
+      const flow = create({ accept: 'late' });
+      flow.send(otherDeclined ? [0, 1] : [0]);
+      if (otherDeclined) {
+        const stale = flow.visit('incoming', 'sam');
+        assert.doesNotMatch(stale.status, /No competing reply/);
+        flow.visit('incoming', 'priya').execute('request.decline');
+        assert.match(stale.execute('request.accept'), /changed/);
+      }
+      const offer = flow.visit('incoming', 'sam');
+      assert.match(offer.status, /No competing reply/);
+      assert.doesNotMatch(JSON.stringify(flow.row('sam')), /No competing reply|Priya/);
+      assert.match(offer.execute('request.accept', { fields: { response: 'I can help' } }), /manager/);
+      assert.equal(offer.accepted, true);
+      assert.equal(flow.row('sam').queue, 'You accepted');
+      assert.ok(flow.visit('incoming', 'sam').blocked['request.accept']);
+      flow.visit('request').events.find((e) => e.label === 'Reject').apply();
+      assert.equal(flow.view('maya')[5].rows[0].note, 'I can help');
+      // The setting was for the next acceptance only, even when no race was possible.
+      flow.send([0, 1]);
+      assert.match(flow.visit('incoming', 'sam').execute('request.accept'), /manager/);
+      assert.equal(flow.row('priya').feedback, 'No longer needed');
+    }
+  }
+});
+
+test('a pending approval can expire without moving either shift or closing another invitation', () => {
+  for (const create of [coverRun, swapRun]) {
+    for (const decide of ['on', 'off']) {
+      const flow = create({ decide });
+      flow.send([0, 1]);
+      const staleExpiry = flow.visit('request').events[0];
+      flow.visit('incoming', 'sam').execute('request.accept');
+      assert.match(staleExpiry.apply(), /changed/);
+      const wed = 'maya-16';
+      assert.match(flow.visit('review', 'maya', wed).execute('request.cover', { selected: [0] }), /Waiting/);
+      assert.deepEqual(flow.run.screen(flow.design, flow.page('week'), 'maya').events, []);
+      assert.deepEqual(flow.visit('incoming', 'priya').events, []);
+      const expected = decide === 'on' ? ['Approve', 'Reject', 'Let time run out'] : ['Let time run out'];
+      const events = flow.visit('request').events;
+      assert.deepEqual(events.map((e) => e.label), expected);
+      assert.deepEqual(flow.visit('incoming', 'sam').events.map((e) => e.label), expected);
+      assert.match(events.at(-1).apply(), /Time ran out/);
+      for (const event of events) assert.match(event.apply(), /changed/);
+      assert.equal(flow.row('maya').mine, 'yes');
+      assert.equal(flow.row('sam').mine, 'no');
+      if (flow.own) assert.ok(flow.own('sam', 'sam-19'));
+      for (const who of ['maya', 'sam']) {
+        assert.match(flow.row(who).feedback, /ran out of time/);
+        assert.equal(flow.view(who)[4].rows[0].result, 'Ran out of time');
+        assert.equal(flow.row(who).queue, '');
+      }
+      assert.equal(flow.row('priya').feedback, 'No longer needed');
+      assert.match(flow.visit('incoming', 'sam', wed).execute('request.accept'), /manager/);
+    }
+  }
+});
+
+test('two questions cannot overwrite one operation answer in Preview or a saved handoff', () => {
+  for (const writeField of ['note', 'anotherNote']) {
+    const { design, provider, page, shifts, visit, row } = coverRun({ submit: 'refuses' });
+    const review = page('review');
+    const question = review.children.find((n) => n.writeField === 'note');
+    const point = design.points.find((p) => p.id === 'sam-cover');
+    const send = (sim) => sim.execute('request.cover', { selected: [0], fields: { note: 'Please help' } });
+    const stale = visit('review');
+    if (writeField !== 'note') {
+      const field = shifts.fields.find((f) => f.id === 'note');
+      shifts.fields.push({ ...field, id: writeField, name: 'Another note' });
+      for (const row of shifts.rows) row[writeField] = '';
+    }
+    const second = { ...question, id: 'extra-note', label: 'Another note', writeField };
+    review.children.push(second);
+    const problem = /Only one question can write to request\.askerNote/;
+    const finding = sourceFindings(design, provider).find((f) => f.id === second.id);
+    assert.equal(finding.key, 'writeField');
+    assert.match(finding.message, problem);
+    assert.ok(pointFindings(design, provider).some((f) => problem.test(f.message)));
+    assert.throws(() => preparePoint(design, provider, point), problem);
+    assert.match(send(stale), /record changed/);
+    const blocked = visit('review');
+    assert.match(blocked.blocked['request.cover'], problem);
+    assert.match(send(blocked), problem);
+    assert.equal(blocked.refused, false);
+    assert.equal(row('sam').queue, '');
+
+    // The other column can still display the same fact. Only writes conflict.
+    review.children.pop();
+    assert.deepEqual(sourceFindings(design, provider), []);
+    const { run } = preparePoint(design, provider, point);
+    const incoming = run.screen(design, page('incoming'), 'sam');
+    const replay = project(design, incoming, true, 'incoming').tables[0];
+    assert.equal(replay.rows.find((r) => r.queue).note, point.steps[1].answers.note);
+    run.close();
+    const repaired = visit('review');
+    send(repaired);
+    assert.equal(repaired.refused, true);
+    review.children.push(second);
+    assert.match(send(visit('review')), problem);
+    review.children.pop();
+    assert.match(send(visit('review')), /Waiting/);
+    assert.equal(row('sam').note, 'Please help');
+  }
+});
+
+test('leaving a visit invalidates its deadline and manager events without disturbing other participants', () => {
+  const { send, visit, run, row } = coverRun();
+  send([0]);
+  const expiry = visit('request').events[0];
+  const invitation = visit('incoming', 'sam');
+  run.leave('maya');
+  assert.equal(visit('request').events[0].label, 'Let time run out');
+  assert.match(expiry.apply(), /visit changed/);
+  assert.match(invitation.execute('request.accept'), /manager/);
+  const decisions = visit('request').events;
+  const approved = visit('incoming', 'sam').events.find((e) => e.label === 'Approve');
+  run.leave('maya');
+  assert.deepEqual(visit('request').events.map((e) => e.label), ['Approve', 'Reject', 'Let time run out']);
+  for (const decision of decisions) assert.match(decision.apply(), /visit changed/);
+  assert.equal(row('maya').mine, 'yes');
+  assert.match(approved.apply(), /Approved/);
+  assert.equal(row('sam').mine, 'yes');
 });

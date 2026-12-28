@@ -4,6 +4,8 @@ import { outsideSource } from './compositions.ts';
 import type { Finding } from './checks.ts';
 
 export type Source = {
+  /** Identity fact for a result set supplied by the workflow. */
+  collection?: string;
   meaning: string;
   grain: string;
   seen: Partial<Record<string, string>>;
@@ -26,6 +28,7 @@ export type Operation = {
 export type Context = Record<string, string>;
 export type Subject = {
   key: string;
+  operations?: string[];
   values: Record<string, string>;
   choices?: Context[];
   lookup?(id: string): Context | undefined;
@@ -33,12 +36,27 @@ export type Subject = {
 export type Submission = { selected?: number[]; fields?: Record<string, string> };
 export type Inputs = { choices: Context[]; answers: Context };
 type Snapshot = {
+  /** A record can disappear or be replaced while a visit is paused. */
+  entity?: string;
+  dataSets?: Record<string, Context[]>;
   requirements?: Record<string, string[]>;
   eventLabel?: string;
   events?: { label: string; apply(): string }[];
   controls?: Record<
     string,
-    { selection?: string; confirmation?: string; explanation?: string; cancelLabel?: string; toast?: string }
+    {
+      selection?: string;
+      confirmation?: string;
+      explanation?: string;
+      cancelLabel?: string;
+      toast?: string;
+      confirmDestructive?: boolean;
+      label?: string;
+      renew?: Context;
+      /** Resolve a new task on another table by business identity. */
+      renewRecord?: string;
+      renewIndex?: number;
+    }
   >;
   onVisit?(operations: string[]): void;
   projectRow?(values: Context): Context;
@@ -52,17 +70,33 @@ type Snapshot = {
   blocked: Record<string, string | null>;
   missing: Record<string, string>;
   display(fact: string, sample: string): string;
-  apply(operation: string, inputs: Inputs): { ok: boolean; message: string };
+  // Only a service refusal supplies errors. An empty list asks the authored
+  // banner to use its fallback. Validation failures never enter this state.
+  apply(
+    operation: string,
+    inputs: Inputs,
+  ): { ok: boolean; message: string; changed?: boolean; errors?: string[] };
 };
 export type Simulation = Omit<Snapshot, 'apply'> & {
   accepted: boolean;
+  /** A Design sample may use a generated result beyond the authored rows. */
+  sampleRecord?: { page: string; index: number };
+  changedOnFailure?: boolean;
+  refused?: boolean;
+  errors?: string[];
   execute(operation: string, submission?: Submission): string;
 };
 export type Domain = {
   name: string;
   sources: Record<string, Source>;
   operations: Record<string, Operation>;
-  options: { key: string; label: string; values: Record<string, string> }[];
+  options: {
+    key: string;
+    label: string;
+    group?: string;
+    values: Record<string, string>;
+    legacyDefault?: string;
+  }[];
   participants: { id: string; name: string }[];
   prepare(context: Context, subject: Subject): (participant: string) => Snapshot;
   journey?: {
@@ -74,6 +108,24 @@ export type Domain = {
   };
   open?(context: Context): (subject: Subject, participant: string) => Snapshot;
 };
+// A new condition can specify how older points behaved before that option
+// existed. Unknown values and removed conditions must still fail closed.
+export function reviewConditions(domain: Domain, saved: Context): Context | undefined {
+  const values = { ...saved };
+  for (const option of domain.options) {
+    if (!Object.hasOwn(values, option.key) && option.legacyDefault !== undefined)
+      values[option.key] = option.legacyDefault;
+    if (!Object.hasOwn(option.values, values[option.key]!)) return;
+  }
+  if (Object.keys(values).length === domain.options.length + 1 && ['design', 'today'].includes(values.mode!))
+    return values;
+}
+
+export function showsResult(item: Layer, refused: boolean) {
+  if (item.type === 'banner' && item.operationError) return refused;
+  if (item.type !== 'button') return true;
+  return item.whenChosen !== (refused ? 'ready' : 'refused');
+}
 // A change detector for reviewed text, never an authentication token.
 export function revision(definition: unknown) {
   let value = 2166136261;
@@ -146,9 +198,68 @@ export function consumers(design: Design, domain: Domain, fact: string) {
     }),
   );
 }
+export function collectionFor(fields: Field[], sources: Record<string, Source>) {
+  const keys = new Set(fields.flatMap((field) => (field.fact && sources[field.fact]?.collection) || []));
+  const key = [...keys][0];
+  if (!key) return;
+  const valid =
+    keys.size === 1 &&
+    fields.filter((f) => f.fact === key).length === 1 &&
+    fields.every((f) => !f.fact || (!!sources[f.fact] && f.reviewed === sources[f.fact]!.revision));
+  return { key, valid };
+}
+
+function resultSet(group: { key: string; valid: boolean }, dataSets?: Record<string, Context[]>) {
+  const rows = group.valid ? (dataSets?.[group.key] ?? []) : [];
+  const ids = rows.map((r) => r[group.key]);
+  return ids.every(Boolean) && new Set(ids).size === ids.length ? rows : [];
+}
+
+// A form submits by column ID, but an operation receives one answer per
+// source fact. Two different columns can therefore overwrite each other.
+function answerInputs(nodes: Entry[], fields: Field[]) {
+  const written = new Set<string>();
+  return nodes.flatMap(({ item }) => {
+    if (item.type !== 'question' || !item.writeField) return [];
+    const field = fields.find((f) => f.id === item.writeField);
+    const fact = field?.fact;
+    const duplicate = fact && written.has(fact)
+      ? 'Only one question can write to ' + fact + ' on this screen. Reconnect or remove this question.'
+      : undefined;
+    if (fact) written.add(fact);
+    return [{ item, field, duplicate }];
+  });
+}
+
 export function sourceFindings(design: Design, domain: Domain): Finding[] {
   const result: Finding[] = [];
-  for (const layout of layouts(design))
+  for (const table of design.tables) {
+    const group = collectionFor(table.fields, domain.sources);
+    if (!group || group.valid) continue;
+    const owner = entries(design.layers).find(({ item }) => item.source === table.id);
+    if (owner)
+      result.push({
+        id: owner.item.id,
+        key: 'domain',
+        path: table.name,
+        message: 'Connect a single reviewed ' + group.key + ' and use fields from the same result set.',
+      });
+  }
+  for (const layout of layouts(design)) {
+    for (const page of layout.layers) {
+      const nodes = entries([page]);
+      if (!nodes.some(({ item }) => item.operation)) continue;
+      const table = design.tables.find((t) => t.id === page.source);
+      for (const { item, duplicate } of answerInputs(nodes, table?.fields ?? []))
+        if (duplicate)
+          result.push({
+            id: item.id,
+            split: isSplit(layout),
+            key: 'writeField',
+            path: (isSplit(layout) ? 'Duo' : 'Phone') + ' / ' + page.label + ' / ' + item.label,
+            message: duplicate,
+          });
+    }
     for (const entry of entries(layout.layers)) {
       const { item } = entry;
       const report = (id: string, revision?: string, reviewed?: unknown) => {
@@ -167,6 +278,7 @@ export function sourceFindings(design: Design, domain: Domain): Finding[] {
       if (item.operation)
         report(String(item.operation), domain.operations[String(item.operation)]?.revision, item.reviewed);
     }
+  }
   return result;
 }
 
@@ -195,6 +307,9 @@ export function previewRun(domain: Domain, context: Context) {
   const conditions = { ...context };
   const shared = domain.open?.(conditions);
   const records = new Map<string, ReturnType<Domain['prepare']>>();
+  // A refusal is local to one visit, never a value on a shared table.
+  type Response = { page: string; key: string; errors: string[] };
+  const visits = new Map<string, { refusal?: Response }>();
   let closed = false,
     changed = false;
   function screen(
@@ -206,9 +321,15 @@ export function previewRun(domain: Domain, context: Context) {
     if (closed || !domain.participants.some((p) => p.id === person)) throw Error('Unavailable participant.');
     const table = design.tables.find((t) => t.id === page.source);
     const index = Number(page.record) - 1;
-    const row = table?.rows[index];
-    const id = table?.rowIds?.[index];
+    const group = table && shared && collectionFor(table.fields, domain.sources);
+    const resultRows =
+      group && group.valid ? resultSet(group, shared!({ key: '', values: {} }, person).dataSets) : undefined;
+    const row = group ? resultRows?.[index] : table?.rows[index];
+    const id = group ? row?.[group.key] : table?.rowIds?.[index];
     const key = id && row ? table!.id + '/' + id : '';
+    const visit = visits.get(person);
+    const prior = visit?.refusal;
+    const errors = prior?.key === key && prior.page === page.id ? prior.errors : undefined;
     const nodes = entries([page]);
     const reviewLists = nodes.filter(
       (e) => e.item.type === 'collection' && e.item.interaction === 'selected',
@@ -240,7 +361,10 @@ export function previewRun(domain: Domain, context: Context) {
     }
     const subject = {
       key,
-      values: facts(table?.fields ?? [], row),
+      operations: nodes.flatMap(({ item }) => (item.operation ? [String(item.operation)] : [])),
+      values: group
+        ? Object.fromEntries(table!.fields.filter((f) => f.fact).map((f) => [f.fact!, row?.[f.fact!] ?? '']))
+        : facts(table?.fields ?? [], row),
       choices,
       lookup(id: string) {
         referenced.add(id);
@@ -250,7 +374,19 @@ export function previewRun(domain: Domain, context: Context) {
     const prepare = () => domain.prepare(conditions, subject);
     if (!shared && key && !records.has(key)) records.set(key, prepare());
     const { apply, ...snapshot } = shared ? shared(subject, person) : (records.get(key) ?? prepare())(person);
-    const sim: Simulation = { ...snapshot, accepted: false, execute };
+    const sim: Simulation = { ...snapshot, errors, accepted: false, execute };
+    // Resolve by reviewed field identity, independently of the table name
+    // or authored row order. Never fall back to fictional rows on failure.
+    if (snapshot.dataSets) {
+      const records: Record<string, Context[]> = Object.create(null);
+      for (const t of design.tables) {
+        const group = collectionFor(t.fields, domain.sources);
+        if (!group) continue;
+        records[t.id] = resultSet(group, snapshot.dataSets);
+        if (table === t) sim.events = [];
+      }
+      sim.dataSets = records;
+    }
     const identity = domain.journey?.identity;
     const identifiers = table?.fields.filter((f) => f.fact === identity) ?? [];
     const ambiguous =
@@ -265,6 +401,7 @@ export function previewRun(domain: Domain, context: Context) {
         const apply = event.apply;
         event.apply = () => {
           if (closed) return 'Operation unavailable.';
+          if (visits.get(person) !== visit) return 'The visit changed. Review it again.';
           if (currentRecord() !== observed) return 'The record changed. Review it again.';
           const result = apply();
           changed = true;
@@ -319,11 +456,12 @@ export function previewRun(domain: Domain, context: Context) {
     }
     const templates = new Set(nodes.map((e) => e.item.template).filter(Boolean));
     const offered = new Set<string>();
-    const questions = nodes.filter((e) => e.item.type === 'question' && e.item.writeField);
+    const questions = answerInputs(nodes, table?.fields ?? []);
+    const duplicate = questions.find((q) => q.duplicate)?.duplicate;
     const reviewed = (field: Field) =>
       !!field.fact && field.reviewed === domain.sources[field.fact]?.revision && !!field.reviewed;
     for (const { item } of nodes) {
-      if (!item.operation) continue;
+      if (!item.operation || !showsResult(item, !!errors)) continue;
       const op = String(item.operation);
       offered.add(op);
       const definition = domain.operations[op];
@@ -336,7 +474,33 @@ export function previewRun(domain: Domain, context: Context) {
         ...sim.controls[op],
       };
       if (sim.blocked[op] !== null) continue;
-      if (ambiguous) {
+      const control = sim.controls[op]!;
+      if (control.renew && control.renewRecord && identity) {
+        const target = design.layers.find((p) => p.id === item.target && p.type === 'full-page');
+        const next = design.tables.find((t) => t.id === target?.source);
+        const field = next?.fields.find((f) => f.fact === identity);
+        const match = field && next && next.rows.findIndex((r) => r[field.id] === control.renewRecord);
+        if (
+          !group ||
+          !group.valid ||
+          !key ||
+          !field ||
+          !reviewed(field) ||
+          match === undefined ||
+          match < 0 ||
+          !subject.lookup(control.renewRecord)
+        ) {
+          sim.blocked[op] = 'Connect a task page with one matching ' + identity + '.';
+          continue;
+        }
+        control.renewIndex = match;
+      } else if (
+        control.renew &&
+        !design.layers.some((p) => p.id === item.target && p.type === 'full-page' && p.source === page.source)
+      ) {
+        sim.blocked[op] = 'Connect a new task page using the same record.';
+        continue;
+      } else if (ambiguous || group) {
         sim.blocked[op] = 'Connect one unique ' + identity + ' per row.';
         continue;
       }
@@ -344,12 +508,11 @@ export function previewRun(domain: Domain, context: Context) {
         sim.blocked[op] = 'Review the changed record sources.';
         continue;
       }
-      if (
-        questions.some(({ item }) => {
-          const field = table?.fields.find((f) => f.id === item.writeField);
-          return !field || !reviewed(field) || !definition?.answers?.includes(field.fact!);
-        })
-      ) {
+      if (duplicate) {
+        sim.blocked[op] = duplicate;
+        continue;
+      }
+      if (questions.some(({ field }) => !field || !reviewed(field) || !definition?.answers?.includes(field.fact!))) {
         sim.blocked[op] = 'Connect each answer to an input of this operation.';
         continue;
       }
@@ -469,7 +632,10 @@ export function previewRun(domain: Domain, context: Context) {
     const observed = offered.size || sim.events?.length ? currentRecord() : '';
     function execute(op: string, submission: Submission = {}) {
       sim.accepted = false;
+      sim.changedOnFailure = false;
+      sim.refused = false;
       if (closed || !offered.has(op)) return 'Operation unavailable.';
+      if (visits.get(person) !== visit) return 'The response changed. Review it again.';
       if (currentRecord() !== observed) return 'The record changed. Review it again.';
       if (sim.blocked[op] !== null) return sim.blocked[op] ?? 'Operation unavailable.';
       const choices: Context[] = [];
@@ -489,8 +655,7 @@ export function previewRun(domain: Domain, context: Context) {
         }
       }
       const answers: Context = {};
-      for (const { item } of questions) {
-        const field = table?.fields.find((f) => f.id === item.writeField);
+      for (const { item, field } of questions) {
         if (!field || !reviewed(field)) return 'Connect the answer to a reviewed source.';
         const value = submission.fields?.[field.id] ?? '';
         if (typeof value !== 'string' || (item.required && !value.trim()))
@@ -499,19 +664,31 @@ export function previewRun(domain: Domain, context: Context) {
       }
       const result = apply(op, { choices, answers });
       sim.accepted = result.ok;
-      changed ||= result.ok;
+      sim.changedOnFailure = !result.ok && !!result.changed;
+      if (result.ok && prior) visits.set(person, {});
+      else if (!result.ok && result.errors && !result.changed) {
+        visits.set(person, { refusal: { page: page.id, key, errors: result.errors } });
+        sim.refused = true;
+      }
+      changed ||= result.ok || sim.changedOnFailure || sim.refused;
       return result.message;
     }
     return sim;
   }
   return {
     screen,
+    leave(person: string) {
+      // Never reuse the old visit token. Otherwise returning to the same
+      // record can revive a stale Send callback from before the refusal.
+      visits.set(person, {});
+    },
     get changed() {
       return changed;
     },
     close() {
       closed = true;
       records.clear();
+      visits.clear();
     },
   };
 }
@@ -530,7 +707,15 @@ export function project(
   ticket?: number,
 ) {
   const view = structuredClone({ layers: design.layers, selected: design.selected, tables: design.tables });
-  for (const table of view.tables)
+  for (const table of view.tables) {
+    const result = simulation.dataSets?.[table.id];
+    if (result) {
+      table.rows = result.map((facts) =>
+        Object.fromEntries(table.fields.map((field) => [field.id, (field.fact && facts[field.fact]) || ''])),
+      );
+      delete table.rowIds;
+      continue;
+    }
     for (const row of table.rows) {
       const projected = simulation.projectRow?.(facts(table.fields, row));
       for (const field of table.fields) {
@@ -542,10 +727,20 @@ export function project(
             : simulation.display(field.fact, row[field.id] ?? '');
       }
     }
+  }
   const hidden = new Set<Layer>();
+  const screen = view.layers.find((page) => page.id === pageId);
+  const sampling = !preview && !!screen?.samplePoint;
+  if (sampling && simulation.sampleRecord?.page === screen.id)
+    screen.record = String(simulation.sampleRecord.index + 1);
   for (const entry of entries(view.layers)) {
     const n = entry.item;
+    const errors = !pageId || entry.parents[0]?.id === pageId ? simulation.errors : undefined;
+    if (preview && !showsResult(n, !!errors)) hidden.add(n);
+    if (preview && n.operationError && errors) Object.assign(n, { messages: errors });
     if (n.operation) {
+      // A designer can still select and edit an inactive action in Layers.
+      if (sampling && n.id === design.selected) continue;
       if ((pageId && entry.parents[0]?.id !== pageId) || simulation.blocked[String(n.operation)] !== null)
         hidden.add(n);
       else if (preview && ticket !== undefined)

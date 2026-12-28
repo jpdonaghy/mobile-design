@@ -62,6 +62,7 @@ export function showFlow(
   let active: Route | undefined;
   let allowed: string[] = [];
   let zoom = 1,
+    minimumZoom = 0.45,
     fitted = true;
   let motion: Animation | undefined;
   let restore: { x: number; y: number; left: number; top: number } | undefined;
@@ -145,7 +146,10 @@ export function showFlow(
         ...remaining.map((l) => new Option(l.name, String(links.indexOf(l)))),
       );
     }
-    diagram.draw(active);
+    // An optional connection can add a row to a card. Refit the live
+    // layout while preserving the designer's manual zoom and pan.
+    if (fitted) fitAll();
+    else diagram.draw(active);
   }
   function open(id: string) {
     if (active) return;
@@ -219,10 +223,10 @@ export function showFlow(
   }
   function scale(n: number, focus = center()) {
     motion?.cancel();
-    zoom = Math.max(0.45, Math.min(1.6, n));
+    zoom = Math.max(minimumZoom, Math.min(1.6, n));
     map.style.zoom = String(zoom);
     fit.textContent = Math.round(zoom * 100) + '%';
-    minus.disabled = zoom <= 0.45;
+    minus.disabled = zoom <= minimumZoom;
     plus.disabled = zoom >= 1.6;
     view.scrollTo(
       focus.x * view.scrollWidth - view.clientWidth / 2,
@@ -236,10 +240,19 @@ export function showFlow(
     // Measure at the same scale every time. Fractional CSS zoom changes
     // line wrapping and pixel rounding, particularly on tall maps.
     map.style.zoom = '1';
-    const ratio = () => Math.min(view.clientWidth / map.offsetWidth, view.clientHeight / map.offsetHeight);
-    const target = Math.min(1, ratio());
-    map.style.zoom = String(target);
-    scale(Math.min(target, ratio()), { x: 0, y: 0 });
+    let fittedZoom = Math.min(1, view.clientWidth / map.offsetWidth, view.clientHeight / map.offsetHeight);
+    // Recheck the rendered extents after reflow. Integer scroll dimensions
+    // catch even the scrollbar caused by rounding a fractional card height.
+    for (let pass = 0; pass < 3; pass++) {
+      map.style.zoom = String(fittedZoom);
+      const correction = Math.min(view.clientWidth / view.scrollWidth, view.clientHeight / view.scrollHeight);
+      if (correction >= 1) break;
+      fittedZoom *= correction;
+    }
+    // Large flows can need a smaller overview than the usual zoom range.
+    // Let zooming out return to that overview after a manual zoom in.
+    minimumZoom = Math.min(0.45, fittedZoom);
+    scale(fittedZoom, { x: 0, y: 0 });
   }
   function setFullscreen(full: boolean) {
     dialog.toggleAttribute('data-fullscreen', full);
@@ -333,5 +346,4 @@ export function showFlow(
   window.addEventListener('resize', resize);
   dialog.showModal();
   refresh();
-  fitAll();
 }

@@ -47,6 +47,15 @@ bool _matches(String value, String choices) => choices.split('|').any((s) => s.t
 bool _included(_Data n, _Data row) => n['where'] == '' || _matches(_cell(row, n['where']), n['matches']);
 
 extension _Collections on _CanvasState {
+  // Point to the open detail pane. A checkmark can imply a completed task.
+  Widget _disclosure(BuildContext context, bool active) {
+    final colors = context.aura.colors;
+    return AuraIcon(
+      name: active ? AuraIconName.arrowRight : AuraIconName.chevron,
+      color: active ? colors.wayfinding.active : colors.ink.tertiary,
+    );
+  }
+
   Widget _rollup(BuildContext context, _Data n) {
     final rows = _rows(n['source']).where((r) => _included(n, r));
     final factor = _rows(n['factorTable']).length;
@@ -312,32 +321,76 @@ extension _Collections on _CanvasState {
 
   // Remove optional content before its parent lays out the gaps. A blank
   // list with a filter, a diagnostic, or a recovery action still has UI.
-  bool _hasContent(_Data n, _Data? parent) {
-    if (!_preview) return true;
-    if (_optional(n['showWith']) != null && _cell(parent, n['showWith']).trim().isEmpty) return false;
-    if (n['type'] == 'alert' &&
-        _optional(n['multipleFrom']) != null &&
-        (_records.selected[n['multipleFrom']]?.length ?? 0) < 2) {
+  bool _hasContent(_Data n, _Data? parent, {List<_Data>? siblings}) {
+    // A shared empty state belongs to the whole set of lists. A visible
+    // loading, recovery or empty view already accounts for that space.
+    if (n['type'] == 'layout' && n['whenListsEmpty'] == true &&
+        (_preview || !_walk([n]).any((part) => part['id'] == _selected)) &&
+        siblings != null &&
+        siblings.any((c) => c['type'] == 'collection' && _forms.visible(c) && _hasContent(c, parent))) {
       return false;
     }
-    if (n['type'] == 'collection' && n['interaction'] == 'selected') {
+    if (_optional(n['showWith']) != null && _cell(parent, n['showWith']).trim().isEmpty) {
+      // Keep empty conditional layers in the tree. Selecting any part of
+      // the branch reveals it for editing without changing its sample row.
+      return !_preview && (parent == null || _walk([n]).any((node) => node['id'] == _selected));
+    }
+    // A blank Text still measures a line. Preserve real fallbacks and let
+    // authors select a missing field in Layers to configure it.
+    if (n['type'] == 'text' &&
+        n['format'] == 'plain' &&
+        parent != null &&
+        _optional(n['column']) != null &&
+        _optional(n['fallback']) == null &&
+        _cell(parent, n['column']).isEmpty) {
+      return !_preview && _selected == n['id'];
+    }
+    // An optional group can be the only child of another group. Keep
+    // the drop target for a new layout and evaluate repeats in their own row.
+    if (n['type'] == 'layout' || n['type'] == 'card') {
+      if (_children(n).isEmpty) return true;
+      if (_optional(n['repeat']) == null) return _visibleParts(n, parent).isNotEmpty;
+      final rows = _rows(n['repeat'], n['scope']);
+      if (rows.isEmpty) return !_preview;
+      return rows.any((row) => _visibleParts(n, row).isNotEmpty);
+    }
+    if (n['type'] != 'collection') {
+      if (n['type'] == 'quick-links' && (_preview || _doc['sampled'] == true)) return _links(n).isNotEmpty;
+      if (!_preview) return true;
+      if (n['type'] == 'alert' && _optional(n['multipleFrom']) != null) {
+        return (_records.selected[n['multipleFrom']]?.length ?? 0) >= 2;
+      }
+      return true;
+    }
+    // Both canvases omit empty collections before spacing the siblings.
+    // Design shows matching sample rows without requiring a live selection.
+    final selectedOnly = _preview && n['interaction'] == 'selected';
+    if (selectedOnly) {
       final count = _records.selected[n['source']]?.length ?? 0;
       if (n['choiceCount'] == 'one' && count != 1 || n['choiceCount'] == 'many' && count < 2) return false;
     }
-    if (n['type'] == 'quick-links') return _links(n).isNotEmpty;
-    if (n['type'] != 'collection' ||
-        n['empty'] != '' ||
-        n['singleMatch'] == true ||
-        _children(n).any((c) => c['type'] == 'filters')) {
-      return true;
-    }
+    if (n['empty'] != '' || _children(n).any((c) => c['type'] == 'filters')) return true;
     final scenario = _records.queries[n['id']]?.recovered == true ? 'ready' : n['scenario'];
     if (scenario != 'ready') return scenario != 'empty';
-    return _matchingRows(n, parent).any(
-      (row) =>
-          n['interaction'] != 'selected' || _records.selected[n['source']]?.contains(row['index']) == true,
-    );
+    if (_expectsOne(n, parent)) return true;
+    final rows = _matchingRows(n, parent);
+    if (!selectedOnly) return rows.isNotEmpty;
+    return rows.any((row) => _records.selected[n['source']]?.contains(row['index']) == true);
   }
+
+  bool _expectsOne(_Data n, _Data? parent) =>
+      n['singleMatch'] == true && n['relation'] != '' && _cell(parent, n['parentKey']).isNotEmpty;
+
+  // Pressable merges its children's words. Keep dates, badges and other
+  // details, and supply the row label only if its text isn't already read.
+  // Repeated layouts bind their text to a different row.
+  bool _showsRowName(_Data group, _Data record, String column) =>
+      _optional(group['repeat']) == null &&
+      _visibleParts(group, record).any((part) => switch (part['type']) {
+        'text' => part['format'] == 'plain' && part['column'] == column,
+        'layout' || 'card' => _showsRowName(part, record, column),
+        _ => false,
+      });
 
   Widget _collection(BuildContext context, _Data n, _Data? parent) {
     final a = context.aura;
@@ -374,11 +427,7 @@ extension _Collections on _CanvasState {
     final filters = _children(n).where((c) => c['type'] == 'filters').firstOrNull;
     final body = _children(n).where((c) => c != filters).toList();
     final base = _matchingRows(n, parent).toList();
-    if (scenario != 'empty' &&
-        n['singleMatch'] == true &&
-        n['relation'] != '' &&
-        _cell(parent, n['parentKey']).isNotEmpty &&
-        base.length != 1) {
+    if (scenario != 'empty' && _expectsOne(n, parent) && base.length != 1) {
       return AuraInlineAlert(
         message: base.isEmpty ? 'The linked record is missing.' : 'More than one record matches this link.',
         tone: AuraBannerTone.warning,
@@ -435,6 +484,7 @@ extension _Collections on _CanvasState {
     final open = n['interaction'] == 'open' && n['target'] != '';
     final compare = n['presentation'] == 'compare';
     final template = {...n, 'children': body};
+    final card = open && body.length == 1 && body.first['type'] == 'card';
     final activeDetail =
         n['beside'] == true && open && MediaQuery.sizeOf(context).width >= 700 && _baseId == n['target']
         ? (_picks[_baseId]?['index'])
@@ -442,16 +492,26 @@ extension _Collections on _CanvasState {
     Widget row(_Data record) {
       final index = record['index'] as int;
       final selected = checked.contains(index);
-      final current = {...record, 'firstVisible': record == rows.first};
+      final current = {
+        ...record,
+        'firstVisible': record == rows.first,
+        if (card) 'disclosureCard': body.first['id'],
+        if (card) 'activeDetail': activeDetail == index,
+      };
       final content = _arrange(context, template, current, contained: true);
       if (!multiple && !open) return content;
-      final name = _optional(_cell(record, n['nameColumn'])) ?? 'Row ${index + 1}';
+      final name = _optional(_cell(record, n['nameColumn']));
+      final spoken = name == null
+          ? 'Row ${index + 1}'
+          : _showsRowName(template, current, n['nameColumn'])
+          ? null
+          : name;
       final disabled = full && !selected;
       final result = Semantics(
         checked: multiple ? selected : null,
         selected: activeDetail == null ? null : activeDetail == index,
         child: AuraPressable(
-          semanticLabel: name,
+          semanticLabel: spoken,
           onTap: disabled || !_preview || _records.busy != null
               ? null
               : () {
@@ -478,11 +538,7 @@ extension _Collections on _CanvasState {
                   value: selected ? AuraSelectionMarkValue.on : AuraSelectionMarkValue.off,
                 ),
               Expanded(child: content),
-              if (open)
-                AuraIcon(
-                  name: activeDetail == index ? AuraIconName.checkCircle : AuraIconName.chevron,
-                  color: activeDetail == index ? a.colors.ink.primary : a.colors.ink.tertiary,
-                ),
+              if (open && !card) _disclosure(context, activeDetail == index),
             ],
           ),
         ),
@@ -527,36 +583,50 @@ extension _Collections on _CanvasState {
         ),
       ],
       if (failure.isNotEmpty)
-        AuraInlineAlert(
-          message: [if (_optional(n['failureTitle']) != null) n['failureTitle'], failure].join('\n'),
-          tone: AuraBannerTone.danger,
+        if (_optional(n['failureTitle']) != null)
+          AuraBanner(title: n['failureTitle'], message: failure, tone: AuraBannerTone.danger)
+        else
+          AuraInlineAlert(message: failure, tone: AuraBannerTone.danger)
+      else if (rows.isEmpty && !searched && detail.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.only(top: s.grouped, bottom: s.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: s.s2,
+            children: [
+              if (_optional(n['empty']) != null)
+                Semantics(
+                  header: true,
+                  child: Text(n['empty'], style: a.typography.headlineSmall(color: a.colors.ink.primary)),
+                ),
+              Text(detail, style: a.typography.body(color: a.colors.ink.secondary)),
+            ],
+          ),
         )
       else if (rows.isEmpty)
         Padding(
           padding: EdgeInsets.symmetric(vertical: s.grouped),
-          child: Column(
-            children: [
-              Text(
-                searched ? _optional(n['noMatch']) ?? 'No matches. Change the search or filter.' : n['empty'],
-                textAlign: TextAlign.center,
-                style: a.typography.body(color: a.colors.ink.secondary),
-              ),
-              if (!searched && detail.isNotEmpty)
-                Text(
-                  detail,
-                  textAlign: TextAlign.center,
-                  style: a.typography.note(color: a.colors.ink.secondary),
-                ),
-            ],
+          child: Text(
+            searched ? _optional(n['noMatch']) ?? 'No matches. Change the search or filter.' : n['empty'],
+            textAlign: TextAlign.center,
+            style: a.typography.body(color: a.colors.ink.secondary),
           ),
         )
       else if (hint != null)
         Text(hint, style: a.typography.bodySmall(color: a.colors.ink.secondary)),
       if (hidden.isNotEmpty)
         AuraInlineAlert(message: '${n['hiddenLabel']}: ${_shortNames(_names(n, hidden))}.'),
+      if (rows.isNotEmpty && failure.isEmpty && _optional(n['listHeading']) != null)
+        Semantics(
+          header: true,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: s.s3),
+            child: Text(n['listHeading'], style: a.typography.heading3(color: a.colors.ink.secondary)),
+          ),
+        ),
       if (rows.isNotEmpty && failure.isEmpty && _optional(n['countLabel']) != null)
         Padding(
-          padding: EdgeInsets.only(top: s.related),
+          padding: EdgeInsets.only(top: s.related, bottom: s.s2),
           child: Text(
             '${rows.length} ${n['countLabel']}',
             style: a.typography.label(color: a.colors.ink.primary),

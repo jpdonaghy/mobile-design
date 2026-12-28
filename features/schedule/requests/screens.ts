@@ -14,6 +14,8 @@ import type { Piece, Screen, Tone, Withheld } from '../../kit.ts';
 import type { Bind, GapId, Seat } from './catalog.ts';
 import {
   answer,
+  news,
+  LATE,
   replyBlock,
   ask,
   cancel,
@@ -643,45 +645,6 @@ const confirmCancel = (p: Phone, expected = p.world.request): S['dialog'] => ({
  */
 const receipt = (world: World, last: Request): boolean =>
   built(world, 12) && world.env.may.read && world.env.may.seeHistory && (last.ended !== 'unfilled' || world.env.server.receipt === 'tells');
-
-/** How a closed request ended, in the reader's own terms: for the card at the head of the week, and for the request's sheet once it has closed. */
-function news(last: Request, who: PersonId): { title: string; sub: string; quoted: boolean } {
-  const asker = last.by === who;
-  const theirs = shiftById(last.shift);
-  // An approved swap, said in days: the one the reader now works, and the one that went to the other person.
-  const taker = last.parties.find((party) => party.reply === 'accepted');
-  const traded = last.kind === 'swap' && taker?.shift ? shiftById(taker.shift) : null;
-  const swapped = traded
-    ? asker
-      ? `${dayTitle(traded.day)} is yours. ${dayTitle(theirs.day)} is ${people[taker!.who].first}’s.`
-      : `${dayTitle(theirs.day)} is yours. ${dayTitle(traded.day)} is ${people[last.by].first}’s.`
-    : 'Your schedule has changed.';
-  const title =
-    last.status === 'approved'
-      ? `${KIND[last.kind]} approved`
-      : last.status === 'rejected'
-        ? `${KIND[last.kind]} rejected`
-        : last.ended === 'lapsed'
-          ? `${KIND[last.kind]} ran out of time`
-          : `${KIND[last.kind]} cancelled`;
-  const sub =
-    last.status === 'approved'
-      ? last.kind === 'swap'
-        ? swapped
-        : asker
-          ? `${dayTitle(theirs.day)} is no longer yours.`
-          : `${dayTitle(theirs.day)} is now yours.`
-      : last.status === 'rejected' && asker && last.decided
-        ? `“${last.decided}”`
-        : asker && last.ended === 'unfilled'
-          ? `${last.parties.length === 1 ? `${people[last.parties[0]!.who].first} can` : 'No one asked can'} no longer take it. Nothing changes.`
-          : asker
-          ? 'Nothing changes.'
-          : last.status === 'cancelled' && last.ended !== 'lapsed'
-            ? `${people[last.by].first} cancelled it. Nothing changes for you.`
-            : 'Nothing changes for you.';
-  return { title, sub, quoted: last.status === 'rejected' && asker && !!last.decided };
-}
 
 function week(p: Phone): S {
   const who = holder[p.seat];
@@ -1610,7 +1573,6 @@ function tradeRow(world: World, request: Request, shiftId: string, reader: Perso
   return dayRow(s, { title, sub: { text: span(s.from, s.to), bind }, end: { text: hours(lengthOf(s)), bind }, fr: ['FR-SHARED-01', 'FR-SHARED-02', 'FR-SHARED-08'] });
 }
 
-const LATE = 'It closed before your answer went through.';
 
 function incoming(p: Phone): S {
   const { world, nav } = p;

@@ -9,6 +9,21 @@ double _gap(AuraSpacing s, dynamic value) => switch (value) {
 };
 
 extension _Layout on _CanvasState {
+  double _avatarDiameter(AuraSpacing s, _Data avatar) => avatar['diameter'] == 'large' ? s.s8 : s.s7 + s.s1;
+
+  Widget _symbol(BuildContext context, AuraIconName name, {required bool tile}) {
+    final aura = context.aura;
+    final icon = AuraIcon(name: name, color: aura.colors.ink.secondary);
+    if (!tile) return icon;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: aura.colors.surfaces.surface2,
+        borderRadius: BorderRadius.circular(aura.radii.md),
+      ),
+      child: Padding(padding: EdgeInsets.all(aura.spacing.s2), child: icon),
+    );
+  }
+
   // Stress the final display string. The same cell may also be an avatar,
   // a filter key or a relation, all of which must keep their original value.
   String _displayLabel(_Data item, String value) {
@@ -50,32 +65,34 @@ extension _Layout on _CanvasState {
     }
   }
 
+  Iterable<_Data> _visibleParts(_Data item, _Data? record) => _children(item).where(
+    (c) =>
+        _forms.visible(c) &&
+        !(_preview && c['action'] == 'remove' && _picks[_baseId] == null) &&
+        _showAction(c, record) &&
+        _hasContent(c, record, siblings: c['whenListsEmpty'] == true ? _children(item) : null),
+  );
+
   Widget _arrange(BuildContext context, _Data item, _Data? record, {bool contained = false}) {
     final s = context.aura.spacing;
-    final children = _children(item)
-        .where(
-          (c) =>
-              _forms.visible(c) &&
-              _hasContent(c, record) &&
-              !(_preview && c['action'] == 'remove' && _picks[_baseId] == null) &&
-              _showAction(c, record),
-        )
-        .toList();
+    final repeat = _optional(item['repeat']) != null;
+    // Repeated fields read the current row, never the enclosing page's record.
+    final children = repeat ? _children(item) : _visibleParts(item, record).toList();
     if (children.isEmpty) {
       if (_children(item).isNotEmpty) return const SizedBox.shrink();
-      return SizedBox(
-        height: s.s9,
+      return ConstrainedBox(
+        constraints: BoxConstraints(minHeight: s.s9),
         child: _preview
-            ? null
+            ? const SizedBox.shrink()
             : Center(
                 child: Text(
-                  'Add content',
+                  item['type'] == 'collection' ? 'Build this row with + Add in Inspector' : 'Add content',
+                  textAlign: TextAlign.center,
                   style: context.aura.typography.label(color: context.aura.colors.ink.secondary),
                 ),
               ),
       );
     }
-    final repeat = (item['repeat'] as String?)?.isNotEmpty ?? false;
     final records = repeat ? _rows(item['repeat'], item['scope']) : <_Data>[];
     if (repeat && records.isEmpty) return _hint(context, 'Add rows in Data');
     final row = item['direction'] == 'row' && (_records.selected[item['stackFor']]?.length ?? 0) < 2;
@@ -89,7 +106,7 @@ extension _Layout on _CanvasState {
           child: Row(
             spacing: s.grouped,
             children: [
-              for (final data in records)
+              for (final data in records.where((data) => _visibleParts(item, data).isNotEmpty))
                 SizedBox(
                   width: math.max(box.maxWidth - s.grouped * 2, box.maxWidth * .8),
                   child: _arrange(context, template, data, contained: contained),
@@ -106,9 +123,12 @@ extension _Layout on _CanvasState {
       'md' => s.s2,
       _ => 0.0,
     };
-    final childrenWithData = [
-      for (final data in repeat ? records : <_Data?>[record])
-        for (final child in children) (child, data),
+    final childrenWithData = <(_Data, _Data?)>[
+      if (repeat)
+        for (final data in records)
+          for (final child in _visibleParts(item, data)) (child, data)
+      else
+        for (final child in children) (child, record),
     ];
     // Keep the trailing label beside its value while it fits. Let the pair
     // wrap as a unit before a long badge can squeeze a name to one glyph.
@@ -159,8 +179,10 @@ extension _Layout on _CanvasState {
       padding: EdgeInsets.symmetric(vertical: padding),
       child: pair
           ? Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: children.first['hug'] == true ? WrapAlignment.start : WrapAlignment.spaceBetween,
+              crossAxisAlignment: item['alignTop'] == true
+                  ? WrapCrossAlignment.start
+                  : WrapCrossAlignment.center,
               spacing: gap,
               runSpacing: s.s1,
               children: parts,
@@ -168,7 +190,9 @@ extension _Layout on _CanvasState {
           : row
           ? Row(
               spacing: gap,
-              crossAxisAlignment: children.every((n) => n['type'] == 'record-action')
+              crossAxisAlignment: item['alignTop'] == true
+                  ? CrossAxisAlignment.start
+                  : children.every((n) => n['type'] == 'record-action')
                   ? CrossAxisAlignment.end
                   : CrossAxisAlignment.center,
               children: parts,
@@ -210,8 +234,17 @@ extension _Layout on _CanvasState {
         return _recordAction(context, item, record);
       case 'date-block':
         final day = DateTime.tryParse(_cell(record, item['column']));
-        if (day == null) return _preview ? const SizedBox.shrink() : _hint(context, 'Choose a date');
-        return AuraDateBlock(dow: Persona.dow(day), date: day.day, time: Persona.timeOf(day));
+        if (day == null) {
+          final fallback = _cell(record, item['fallbackSymbol']);
+          final glyph = AuraIconName.values.where((v) => v.name == fallback).firstOrNull;
+          if (glyph != null) return _symbol(context, glyph, tile: true);
+          return _preview ? const SizedBox.shrink() : _hint(context, 'Choose a date');
+        }
+        return AuraDateBlock(
+          dow: Persona.dow(day),
+          date: day.day,
+          time: item['appearance'] == 'quiet' ? AuraDateBlockTime.past : Persona.timeOf(day),
+        );
       case 'avatar':
         final initials = text
             .trim()
@@ -220,11 +253,7 @@ extension _Layout on _CanvasState {
             .take(2)
             .map((s) => s.characters.first)
             .join();
-        return AuraAvatar(
-          semanticLabel: null,
-          initials: initials,
-          size: item['diameter'] == 'large' ? 40 : 36,
-        );
+        return AuraAvatar(semanticLabel: null, initials: initials, size: _avatarDiameter(s, item));
       case 'quick-links':
         return _shortcuts(context, item, record);
       case 'big-value':
@@ -264,7 +293,29 @@ extension _Layout on _CanvasState {
       case 'list-row':
         return _listRow(item, last);
       case 'layout':
-        final content = _arrange(context, item, record, contained: true);
+        Widget content = _arrange(context, item, record, contained: true);
+        final rule = item['ruleAbove'];
+        if (rule == 'full' || rule == 'inset') {
+          final leading = _visibleParts(item, record).firstOrNull;
+          final width = switch (leading?['type']) {
+            'date-block' => s.s8 + s.s2,
+            'avatar' => _avatarDiameter(s, leading!),
+            _ => 0.0,
+          };
+          final offset = rule == 'inset' && item['direction'] == 'row' && width > 0
+              ? width + _gap(s, item['gap'])
+              : 0.0;
+          content = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: offset),
+                child: const AuraDivider(y: 0),
+              ),
+              content,
+            ],
+          );
+        }
         if (item['tinted'] != true) return content;
         return DecoratedBox(
           decoration: BoxDecoration(
@@ -291,6 +342,7 @@ extension _Layout on _CanvasState {
           contained: contained,
         );
       case 'card':
+        final content = _arrange(context, item, record, contained: true);
         return AuraCard(
           semanticLabel: label,
           elevation: switch (item['elevation']) {
@@ -298,7 +350,15 @@ extension _Layout on _CanvasState {
             'raised' => AuraCardElevation.level2,
             _ => AuraCardElevation.level1,
           },
-          child: _arrange(context, item, record, contained: true),
+          child: record?['disclosureCard'] == item['id']
+              ? Row(
+                  spacing: s.related,
+                  children: [
+                    Expanded(child: content),
+                    _disclosure(context, record?['activeDetail'] == true),
+                  ],
+                )
+              : content,
         );
       case 'definition-row':
         final definition = AuraDefinitionRow(
@@ -344,7 +404,9 @@ extension _Layout on _CanvasState {
                 _ => missing ? item['fallback'] : _suffix(_displayLabel(item, text), item['suffix']),
               };
         return Text(
-          value,
+          item['quote'] == true && item['format'] == 'plain' && item['column'] != '' && !missing
+              ? '“$value”'
+              : value,
           maxLines: item['style'] == 'label' ? 1 : null,
           overflow: item['style'] == 'label' ? TextOverflow.ellipsis : null,
           style: switch (muted ? 'body' : item['style']) {
@@ -378,7 +440,11 @@ extension _Layout on _CanvasState {
         );
         return dot ? Align(widthFactor: 1, child: mark) : mark;
       case 'icon':
-        return AuraIcon(name: AuraIconName.values.byName(item['glyph']), color: ink.secondary);
+        final name = _cell(record, item['symbolColumn']);
+        final glyph =
+            AuraIconName.values.where((v) => v.name == name).firstOrNull ??
+            AuraIconName.values.byName(item['glyph']);
+        return _symbol(context, glyph, tile: item['tile'] == true);
       case 'badge':
         final status = item['follow'] == true ? _currentState : null;
         return Align(
@@ -538,6 +604,30 @@ extension _Layout on _CanvasState {
           loading: _state(item) == 'loading',
           loadingSemanticLabel: 'Loading',
           onChanged: _state(item) == 'disabled' ? null : (value) => _update(() => _values[id] = value),
+        );
+      case 'banner':
+        if (item['operationError'] == true) {
+          final messages = (item['messages'] as List?)?.whereType<String>().where((e) => e.trim().isNotEmpty);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: s.related,
+            children: [
+              for (final message in messages != null && messages.isNotEmpty ? messages : [label])
+                AuraBanner(title: message, tone: AuraBannerTone.values.byName(item['tone'])),
+            ],
+          );
+        }
+        final title = _optional(_cell(record, item['titleColumn'])) ?? label;
+        final message = item['column'] == '' ? item['message'] as String : text;
+        final name = _cell(record, item['toneColumn']);
+        final tone =
+            AuraBannerTone.values.where((v) => v != AuraBannerTone.brand && v.name == name).firstOrNull ??
+            AuraBannerTone.values.byName(item['tone']);
+        return AuraBanner(
+          title: title,
+          message: _optional(message),
+          tone: tone,
+          icon: tone == AuraBannerTone.neutral ? AuraIconName.info : null,
         );
       case 'alert':
         return AuraInlineAlert(message: text, tone: AuraBannerTone.values.byName(item['tone'] as String));
@@ -725,7 +815,11 @@ extension _Layout on _CanvasState {
         badge: badge == null || status.isEmpty
             ? null
             : AuraBadge(
-                key: row['newest'] == true && primary ? _newest : null,
+                key: _submitted?.timeline == item['id'] && _submitted?.row == row['index']
+                    ? _submitted?.key
+                    : row['newest'] == true && primary
+                    ? _newest
+                    : null,
                 label: status,
                 tone: AuraBadgeTone.values.byName(
                   status == badge['match'] ? badge['matchTone'] : badge['tone'],

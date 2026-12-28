@@ -3,6 +3,12 @@ part of 'playground.dart';
 // Keep reading order and the screen's own scroller. Chrome and split
 // panes still use the whole viewport.
 const _readingWidth = 720.0;
+
+// Keep the time and day period together as header text wraps at larger sizes.
+final _timeOfDay = RegExp(r'\b(\d{1,2}:\d{2}) (AM|PM)\b', caseSensitive: false);
+String? _headerTimes(String? text) =>
+    text?.replaceAllMapped(_timeOfDay, (match) => '${match[1]}\u00a0${match[2]}');
+
 Widget _measure(Widget child) => Align(
   alignment: Alignment.topCenter,
   heightFactor: 1,
@@ -41,6 +47,12 @@ extension _Screens on _CanvasState {
       }
       // Reopening a flow on another record must not transfer its recipients or note.
       final prior = _picks[target];
+      if (next['type'] == 'sheet' &&
+          _doc['projection'] != null &&
+          prior != null &&
+          prior['index'] != row?['index']) {
+        _forms.discardFields(next);
+      }
       if (next['type'] == 'full-page' &&
           _optional(next['closeTarget']) != null &&
           prior != null &&
@@ -115,6 +127,9 @@ extension _Screens on _CanvasState {
   Widget _screens(BuildContext context) {
     final page = _node(_baseId);
     final sheet = _node(_sheetId);
+    final under = _node(_visit.previousSheet);
+    final showSheet = _raised && !_confirmingSheet;
+    final spacing = context.aura.spacing;
     if (_preview && _doc['run'] != null) {
       final current = _raised ? sheet : page;
       final review = current == null
@@ -183,9 +198,31 @@ extension _Screens on _CanvasState {
     return Stack(
       fit: StackFit.expand,
       children: [
-        IgnorePointer(ignoring: _raised, child: base),
+        _modalLayer(active: !_raised, child: base),
         if (sheet != null)
-          RaisedInPlace.sheet(shown: _raised && !_confirmingSheet, child: _sheet(context, sheet)),
+          RaisedInPlace.sheet(
+            shown: showSheet,
+            child: under == null
+                ? _modalLayer(active: showSheet, child: _sheet(context, sheet))
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Keep the preceding sheet as context under one scrim.
+                      // Only the top sheet is interactive or announced.
+                      Padding(
+                        padding: EdgeInsets.all(spacing.s3),
+                        child: _modalLayer(
+                          active: false,
+                          child: TickerMode(enabled: false, child: _sheet(context, under, behind: true)),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(top: spacing.s5 + spacing.s1 / 2),
+                        child: _modalLayer(active: showSheet, child: _sheet(context, sheet)),
+                      ),
+                    ],
+                  ),
+          ),
       ],
     );
   }
@@ -202,7 +239,7 @@ extension _Screens on _CanvasState {
     final screen = ScenePage(
       // Design may have scrolled a conditional layer into view. A fresh
       // preview should always start at the top of the authored screen.
-      key: ValueKey((page['id'], _preview, _doc['participant'])),
+      key: ValueKey((page['id'], _preview, _doc['participant'], _doc['run'], _doc['boardRevision'])),
       top: top == null ? null : _layer(context, top),
       bar: bottom == null ? null : _layer(context, bottom),
       maxBodyWidth: _readingWidth,
@@ -219,7 +256,7 @@ extension _Screens on _CanvasState {
                 item != bottom &&
                 item != pinned &&
                 item != floating &&
-                _hasContent(item, record) &&
+                _hasContent(item, record, siblings: children) &&
                 _forms.visible(item) &&
                 _showAction(item, record))
               if (const [
@@ -247,7 +284,7 @@ extension _Screens on _CanvasState {
           );
   }
 
-  Widget _sheet(BuildContext context, _Data sheet) {
+  Widget _sheet(BuildContext context, _Data sheet, {bool behind = false}) {
     final s = context.aura.spacing;
     final record = _record(sheet);
     final children = _children(sheet);
@@ -260,7 +297,8 @@ extension _Screens on _CanvasState {
         )
         .toList();
     final body = children.where(
-      (n) => n != header && n != footer && !operations.contains(n) && _hasContent(n, record),
+      (n) =>
+          n != header && n != footer && !operations.contains(n) && _hasContent(n, record, siblings: children),
     );
     Widget inset(Widget child) => Padding(
       padding: EdgeInsetsDirectional.symmetric(horizontal: s.padScreen),
@@ -270,8 +308,8 @@ extension _Screens on _CanvasState {
     return AuraSheet(
       key: ValueKey(sheet['id']),
       head: header == null ? _hint(context, 'Add a sheet header') : draw(header),
-      fitContent: sheet['height'] == 'fit',
-      initialDetent: sheet['height'] == 'full' ? AuraSheetDetent.full : AuraSheetDetent.half,
+      fitContent: !behind && sheet['height'] == 'fit',
+      initialDetent: behind || sheet['height'] == 'full' ? AuraSheetDetent.full : AuraSheetDetent.half,
       body: [
         if (sheet['gutters'] == true)
           inset(
@@ -294,7 +332,21 @@ extension _Screens on _CanvasState {
 
   Widget _fullPage(BuildContext context, _Data page) {
     final record = _record(page);
-    final children = _children(page).where((n) => _showButton(page, n, record)).toList();
+    // Preview receives only the currently offered actions. In Design the
+    // author can select any recovery layer to inspect the entire response.
+    final layers = _children(page);
+    final refused = layers.any(
+      (n) => _preview
+          ? n['messages'] is List
+          : n['id'] == _selected && (n['operationError'] == true || n['whenChosen'] == 'refused'),
+    );
+    final children = layers.where((n) {
+      if (n['operationError'] == true) return refused;
+      if (!_preview) {
+        if (n['whenChosen'] == (refused ? 'ready' : 'refused')) return false;
+      }
+      return _showButton(page, n, record);
+    }).toList();
     final dates = _window(page, record);
     final footer = children.where((i) => i['type'] == 'action-row' && i['variant'] == 'footer').firstOrNull;
     final actions = children
@@ -311,7 +363,7 @@ extension _Screens on _CanvasState {
           (n) =>
               n != footer &&
               !actions.contains(n) &&
-              _hasContent(n, record) &&
+              _hasContent(n, record, siblings: children) &&
               _forms.visible(n) &&
               _showAction(n, record),
         )
@@ -338,11 +390,13 @@ extension _Screens on _CanvasState {
     final pair =
         actions.length == 2 && actions.first['placement'] == 'footer' && actions.first['full'] == false;
     return AuraFullScreenModal(
-      key: ValueKey(page['id']),
+      // A refusal can arrive while the form is scrolled to its last field.
+      // Reveal the first message while the visit retains its actual inputs.
+      key: ValueKey((page['id'], refused)),
       title: dates == null
           ? _optional(_cell(record, page['titleColumn'])) ?? page['title']
           : _rangeLabel(dates),
-      subtitle: start != null && end != null ? [?sub, _interval(start, end)].join(' · ') : sub,
+      subtitle: _headerTimes(start != null && end != null ? [?sub, _interval(start, end)].join(' · ') : sub),
       badgeLabel: _optional(page['badgeColumn'] == '' ? page['badge'] : _cell(record, page['badgeColumn'])),
       closeSemanticLabel: 'Close',
       onClose: () => _closePage(page, record),
@@ -384,13 +438,14 @@ extension _Screens on _CanvasState {
 
   Widget _header(_Data item, _Data? record) {
     final date = DateTime.tryParse(_cell(record, item['column']));
+    final subtitle = _optional(item['subtitleColumn']) == null
+        ? _optional(item['sub'])
+        : _optional(_cell(record, item['subtitleColumn']));
     return AuraSheetHeader(
       title: date == null
           ? _optional(_cell(record, item['titleColumn'])) ?? item['label']
           : Persona.title(date),
-      subtitle: _optional(item['subtitleColumn']) == null
-          ? _optional(item['sub'])
-          : _optional(_cell(record, item['subtitleColumn'])),
+      subtitle: _headerTimes(subtitle),
       badgeLabel: _optional(_cell(record, item['badgeColumn'])) ?? _optional(item['badge']),
       badgeTone: item['tone'] == 'default'
           ? AuraBadgeTone.neutral
@@ -552,6 +607,7 @@ extension _Screens on _CanvasState {
   Widget _milestones(BuildContext context, _Data item, _Data? record) {
     final steps = _children(item).where((n) => _hasContent(n, record)).toList();
     if (steps.length < 3) return _hint(context, 'Add ${3 - steps.length} more steps');
+    final stopped = item['layout'] == 'segments' ? _optional(_cell(record, item['stopColumn'])) : null;
     AuraStep step(_Data n) {
       final value = _cell(record, n['column']);
       final hour = _number(record, n['column']);
@@ -579,12 +635,18 @@ extension _Screens on _CanvasState {
     final segmented = item['layout'] == 'segments';
     final current = _number(record, item['stepColumn']);
     final index = current != null && current.isFinite ? current.toInt() - 1 : item['completed'] as int;
+    final upcoming = !segmented && item['upcoming'] == true && _optional(item['stepColumn']) == null;
+    final active = upcoming ? -1 : index.clamp(0, segmented ? steps.length - 1 : steps.length);
     return AuraStepIndicator(
       layout: segmented ? AuraStepLayout.segments : AuraStepLayout.list,
       semanticLabel: item['label'],
       announce: false,
-      currentIndex: index.clamp(0, segmented ? steps.length - 1 : steps.length),
-      steps: steps.map(step).toList(),
+      showPosition: stopped == null,
+      currentIndex: active,
+      steps: [
+        for (final (i, n) in steps.indexed)
+          if (i == active && stopped != null) AuraStep(label: stopped, error: true) else step(n),
+      ],
     );
   }
 }

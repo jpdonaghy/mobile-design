@@ -39,6 +39,7 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
     if (
       last?.layers === design.layers &&
       last.tables === design.tables &&
+      last.points === design.points &&
       last.alternate?.layers === design.alternate?.layers &&
       extra === prior &&
       stamp === priorScenarios
@@ -127,7 +128,16 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
         body.append(el('strong', f.path), el('small', f.message));
         go.append(
           body,
-          el('em', f.key === 'scenario' ? 'Repair' : f.cell ? 'Data' : standalone ? 'View' : 'Inspect'),
+          el(
+            'em',
+            f.key === 'scenario' || f.key === 'point'
+              ? 'Repair'
+              : f.cell
+                ? 'Data'
+                : standalone
+                  ? 'View'
+                  : 'Inspect',
+          ),
         );
         go.onclick = () => {
           close();
@@ -188,7 +198,8 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
         title.id = 'pg-connection-' + groups.size;
         if (screen && screen !== owner)
           title.append(el('span', screen.label || components[screen.type]!.name));
-        title.append(el('strong', owner.label || components[owner.type]!.name));
+        const name = owner.label || components[owner.type]!.name;
+        title.append(el('strong', change.copy ? 'Copy of ' + name : name));
         title.title = [...title.children].map((part) => part.textContent).join(' / ');
         group.setAttribute('aria-labelledby', title.id);
         group.append(title);

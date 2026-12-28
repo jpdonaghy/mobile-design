@@ -6,12 +6,16 @@ import {
   consumers,
   previewRun,
   project,
+  reviewConditions,
+  showsResult,
   sourceFindings,
   type Context,
   type Domain,
   type Simulation,
 } from './provenance.ts';
 import { entries, type Design, type Entry } from './model.ts';
+import { offered, preparePoint, recordStep, visitAt, type ReviewPoint, type ReviewStep } from './points.ts';
+import { sampleInspector } from './screen-sample.ts';
 
 const providers = import.meta.glob<{ domain: Domain }>('../../../features/*/domain.ts');
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text: string) => {
@@ -31,8 +35,10 @@ export function domainPanel(
   const get = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const dialog = get<HTMLDialogElement>('[data-domain-dialog]');
   const trigger = get<HTMLButtonElement>('[data-domain]');
+  const samples = sampleInspector(root, editor.apply);
+  let sample: Simulation | undefined;
   const panel = get('[data-domain-body]');
-  const summary = get('[data-simulation]');
+  const summary = get('[data-sim-controls]');
   const options = get('[data-domain-options]');
   const fields = get<HTMLSelectElement>('[data-domain-columns]');
   const sources = get<HTMLSelectElement>('[data-domain-sources]');
@@ -42,12 +48,31 @@ export function domainPanel(
     sim: Simulation | undefined,
     context: Context = {};
   const people = get('[data-participants]');
+  const settings = get('[data-domain-settings]');
+  const defaults = get<HTMLButtonElement>('[data-default-conditions]');
+  const overview = get('[data-condition-summary]');
+  const views = root.querySelectorAll<HTMLButtonElement>('[data-domain-view]');
+  const buttonsFor = (id: string) =>
+    entries(document.layers.filter((n) => n.id === id))
+      .filter((e) => e.item.operation)
+      .map((e) => String(e.item.operation));
   let run: ReturnType<typeof previewRun> | undefined;
+  let ready: Promise<void> = Promise.resolve();
+  let steps: ReviewStep[] = [];
+  let cannotCapture = '';
+  let playing: ReviewPoint | undefined;
+  let startIndex: number | null = null;
+  let fresh: { page: string; person: string; answers: Context; visit: number } | undefined;
   let generation = 0,
+    boardRevision = 0,
     ticket = 0,
     person = '',
     notice = '';
-  const routes = new Map<string, { page: string; index: number | null; selected?: number[] }>();
+  const routes = new Map<
+    string,
+    { page: string; index: number | null; selected?: number[]; entity?: string }
+  >();
+  let dismiss = false;
   let recordIndex = -1;
   let hasOperations = false;
   function invalidate() {
@@ -56,6 +81,11 @@ export function domainPanel(
     generation++;
     ticket++;
     routes.clear();
+    steps = [];
+    playing = undefined;
+    startIndex = null;
+    fresh = undefined;
+    cannotCapture = '';
     notice = '';
   }
   signal.addEventListener('abort', invalidate);
@@ -91,7 +121,15 @@ export function domainPanel(
         return button;
       }),
     );
-    for (const { key, label, values } of domain!.options) {
+    const groups = new Map<string, HTMLElement>();
+    for (const { key, label, values, group = 'Settings' } of domain!.options) {
+      let section = groups.get(group);
+      if (!section) {
+        section = el('fieldset', '');
+        section.append(el('legend', group));
+        groups.set(group, section);
+        options.append(section);
+      }
       const control = el('label', label),
         select = el('select', '');
       select.replaceChildren(...Object.entries(values).map(([id, text]) => new Option(text, id)));
@@ -103,7 +141,7 @@ export function domainPanel(
         describe();
       };
       control.append(select);
-      options.append(control);
+      section.append(control);
     }
     invalidate();
   }
@@ -117,8 +155,9 @@ export function domainPanel(
     findings = [];
     active = false;
     const load = providers['../../../features/' + feature + '/domain.ts'];
+    ready = Promise.resolve();
     if (load)
-      void load().then((module) => {
+      ready = load().then((module) => {
         if (currentKey !== key || signal.aborted) return;
         base = module.domain;
         domain = domainFor(base, document);
@@ -133,9 +172,58 @@ export function domainPanel(
     row.append(el('strong', name), el('span', text));
     panel.append(row);
   }
+  function switchView(view: string) {
+    const conditions = view === 'conditions';
+    settings.hidden = get('[data-conditions-footer]').hidden = !conditions;
+    panel.hidden = conditions;
+    get('[data-domain-binding]').hidden = conditions || !fields.options.length;
+    for (const b of views) b.ariaPressed = String(b.dataset.domainView === view);
+    get('[data-domain-desc]').textContent = conditions
+      ? 'Changing a setting starts a fresh preview with fictional records.'
+      : preview
+        ? 'Inspect a binding here. Switch to Design to change it.'
+        : 'Connect a column once. Every layer using it follows the same source.';
+    get('.pg-domain-scroll').scrollTop = 0;
+    describe();
+  }
+  for (const b of views) b.onclick = () => switchView(b.dataset.domainView!);
+  get('[data-finish-conditions]').onclick = () => dialog.close();
+  defaults.onclick = () => {
+    context = { mode: 'design' };
+    for (const select of options.querySelectorAll('select')) {
+      select.selectedIndex = 0;
+      context[select.dataset.condition!] = select.value;
+    }
+    restart();
+    describe();
+  };
   function describe() {
     if (!domain || !sim) return;
     panel.replaceChildren();
+    const authored = new Set(buttonsFor(pageId));
+    if (!settings.hidden) {
+      overview.replaceChildren();
+      const page = document.layers.find((p) => p.id === pageId);
+      if (page && hasOperations) {
+        overview.append(el('strong', sim.actor + ' · ' + page.label));
+        const status = el('span', notice || sim.status || sim.path);
+        overview.append(status);
+        const available: string[] = [];
+        for (const key of authored) {
+          const label = domain.operations[key]?.name ?? key;
+          if (sim.blocked[key]) overview.append(el('small', label + ' · ' + sim.blocked[key]));
+          else if (sim.blocked[key] === null) available.push(label);
+        }
+        if (available.length) overview.append(el('small', 'Available here · ' + available.join(', ')));
+        if (sim.conflict) overview.append(el('small', sim.conflict));
+      }
+      overview.hidden = !overview.childElementCount;
+      defaults.disabled =
+        context.mode === 'design' && domain.options.every((o) => context[o.key] === Object.keys(o.values)[0]);
+      for (const s of options.querySelectorAll('select'))
+        s.closest('label')!.toggleAttribute('data-changed', s.selectedIndex !== 0);
+      return;
+    }
     const action = fields.value === 'operation';
     const field = rows()[Number(fields.value)]?.field;
     const id = sources.value;
@@ -156,19 +244,15 @@ export function domainPanel(
             : 'Connect';
     if (id && id === selected && revision !== reviewed)
       line('Changed', 'Review this definition before accepting the new revision.', 'warning');
-    if (active || action || domain.open) {
-      line(
-        'From the start',
-        sim.start ? 'Blocked · ' + sim.start : 'Available under these conditions.',
-        sim.start ? 'warning' : '',
-      );
-      line(sim.actor, sim.path);
+    if (action && op) {
+      const state = sample ?? sim;
+      line(state.actor, state.path);
       for (const [key, label] of Object.entries(domain.operations)) {
-        if (!Object.hasOwn(sim.blocked, key)) continue;
-        const reason = sim.blocked[key];
+        if (key !== id || !Object.hasOwn(state.blocked, key)) continue;
+        const reason = state.blocked[key];
         line(label.name, reason ? 'Blocked · ' + reason : 'Offered in simulation', reason ? 'warning' : '');
       }
-      if (sim.conflict) line('Conflict', sim.conflict, 'warning');
+      if (state.conflict) line('Conflict', state.conflict, 'warning');
     }
     if (op?.answers?.length)
       line(
@@ -214,7 +298,11 @@ export function domainPanel(
           (source.note ? '. ' + source.note : ''),
       );
       const links = consumers(document, domain, upstream ?? fact);
-      if (links.length) {
+      if (preview && links.length) {
+        const uses = new Set(links.map((l) => l.id));
+        const pages = document.layers.filter((p) => entries([p]).some((e) => uses.has(e.item.id)));
+        if (pages.length) line('Used on', pages.map((p) => p.label).join(' · '));
+      } else if (links.length) {
         const group = el('div', '');
         group.className = 'pg-source-uses';
         group.append(el('small', 'Used by'));
@@ -264,11 +352,8 @@ export function domainPanel(
     connect.hidden = preview;
     get('[data-domain-binding]').hidden = !fields.options.length;
     get('[data-domain-heading]').textContent = domain.name + ' domain';
-    get('[data-domain-desc]').textContent =
-      active || domain.open
-        ? 'Fictional records. Changing conditions starts a fresh run.'
-        : 'Connect a table column once. Each use follows its source.';
     pick();
+    switchView(preview ? 'conditions' : 'sources');
     dialog.showModal();
   }
   connect.onclick = () => {
@@ -308,12 +393,15 @@ export function domainPanel(
   canvas.addEventListener(
     'aura:preview-route',
     (event) => {
-      if (!preview || !run) return;
+      if (!preview || (!run && !currentKey.includes('/'))) return;
       const [session, actor, page, index, selected] = JSON.parse((event as CustomEvent<string>).detail);
       if (session !== generation || actor !== person || !document.layers.some((n) => n.id === page)) return;
       const previous = routes.get(person);
       if (selected != null && (!Array.isArray(selected) || !selected.every(Number.isInteger))) return;
-      routes.set(person, { page, index, selected });
+      const same = previous && previous.page === page && previous.index === index;
+      if (previous && !same) run?.leave(person);
+      routes.set(person, { page, index, selected, entity: same ? previous.entity : undefined });
+      if (!domain || !hasOperations) return;
       if (
         page === pageId &&
         (index ?? -1) === recordIndex &&
@@ -333,12 +421,42 @@ export function domainPanel(
       const [stamp, id, index, selected, fields] = JSON.parse((event as CustomEvent<string>).detail);
       if (stamp !== ticket || index !== recordIndex) return;
       const page = document.layers.find((p) => p.id === pageId);
-      const operation = page && entries([page]).find((e) => e.item.id === id)?.item.operation;
-      if (!operation || sim.blocked[String(operation)] !== null) return;
+      const button = page && entries([page]).find((e) => e.item.id === id)?.item;
+      const operation = button?.operation;
+      if (!operation || !showsResult(button!, !!sim.errors) || sim.blocked[String(operation)] !== null)
+        return;
       notice = sim.execute(String(operation), { selected, fields });
       // A cancelled default tells the canvas the operation succeeded and
       // its authored destination may now be opened.
-      if (sim.accepted) event.preventDefault();
+      if (sim.changedOnFailure)
+        cannotCapture =
+          'Replay the point or restart before capturing a new handoff. The service changed this request.';
+      if (sim.accepted) {
+        event.preventDefault();
+        // Only the person starting a new task discards their old draft.
+        const renew = sim.controls?.[String(operation)]?.renew;
+        if (renew && page && button?.target) {
+          const next = document.layers.find((p) => p.id === button.target);
+          const table = document.tables.find((t) => t.id === next?.source);
+          const answers: Context = {};
+          for (const { item, parents } of entries(document.layers)) {
+            if (item.type !== 'question' || parents[0]?.source !== table?.id) continue;
+            const field = table?.fields.find((f) => f.id === item.writeField);
+            if (field?.fact && Object.hasOwn(renew, field.fact)) answers[item.id] = renew[field.fact]!;
+          }
+          playing = undefined;
+          startIndex = sim.controls?.[String(operation)]?.renewIndex ?? index;
+          fresh = { page: String(button.target), person, answers, visit: ticket };
+          routes.set(person, { page: fresh.page, index: startIndex });
+        }
+      }
+      if (sim.accepted || sim.refused) {
+        try {
+          steps.push(recordStep(document, domain!, sim, page!, index, person, id, { selected, fields }));
+        } catch {
+          cannotCapture = 'An action has no stable record. Restart after checking Data.';
+        }
+      }
       ticket++;
       cache = undefined;
       editor.refresh();
@@ -356,10 +474,15 @@ export function domainPanel(
     preview = mode === 'preview';
     trigger.hidden = !domain;
     summary.hidden = true;
-    if (!domain) return view;
+    if (!domain) {
+      sample = samples.display(design, current.parents[0] ?? current.item, undefined, mode === 'design');
+      person = '';
+      return view;
+    }
     const edited =
       last?.layers !== design.layers ||
       last.tables !== design.tables ||
+      last.points !== design.points ||
       last.alternate?.layers !== design.alternate?.layers;
     if (edited && !editingLabel) {
       const variant = domainFor(base!, design);
@@ -382,13 +505,18 @@ export function domainPanel(
       current.parents[0] ||
       current.item;
     const index = route ? (route.index ?? -1) : Number(page.record || 0) - 1;
+    sample = samples.display(design, page, domain, mode === 'design');
     if (cache !== view || page.id !== pageId || !sim || summary.dataset.mode !== mode) {
       pageId = page.id;
       recordIndex = index;
       active = entries([page]).some((e) => !!e.item.operation);
       sim = run.screen(design, { ...page, record: String(index + 1) }, person, route?.selected);
-      if (preview && route && sim.onVisit)
+      // An old detail must never silently switch to another business
+      // record just because both records share the same authored row.
+      dismiss = !!route?.entity && route.entity !== sim.entity;
+      if (preview && route && sim.onVisit && !dismiss && !route.entity)
         sim.onVisit(entries([page]).flatMap((e) => (e.item.operation ? [String(e.item.operation)] : [])));
+      if (route && !dismiss) route.entity = sim.entity;
       if (edited && !editingLabel && hasOperations) {
         for (const board of design.layers) {
           const controls = entries([board]).filter((e) => e.item.operation);
@@ -415,8 +543,9 @@ export function domainPanel(
       }
       ticket++;
       cache = view;
-      projected =
-        (active && !domain.open) || (preview && hasOperations)
+      projected = sample
+        ? project(view, sample, false, pageId)
+        : (active && !domain.open) || (preview && hasOperations)
           ? project(view, sim, preview, pageId, ticket)
           : view;
       const actions = get('[data-sim-events]');
@@ -429,6 +558,10 @@ export function domainPanel(
           button.onclick = () => {
             if (!preview || observed !== sim) return;
             notice = event.apply();
+            // External events can replace the board's task list with new
+            // outcomes. Keep the participant and open detail intact.
+            if (page.type === 'board') boardRevision++;
+            cannotCapture = 'Capture the handoff before making a simulated decision.';
             cache = undefined;
             editor.refresh();
           };
@@ -437,12 +570,15 @@ export function domainPanel(
       );
       summary.dataset.mode = mode;
     }
-    const names = bindings(entry, design)
-      .map((b) => b.field.fact)
-      .filter(Boolean);
-    get('[data-domain-label]').textContent = String(
-      entry.item.operation || names.join(' + ') || (active ? sim.actor : 'Sources and rules'),
-    );
+    const fields = bindings(entry, design).filter((b) => b.field.fact);
+    const operation = entry.item.operation;
+    const label = get('[data-domain-label]');
+    label.textContent = operation
+      ? domain.operations[String(operation)]?.name ?? 'Check operation'
+      : fields.length > 1
+        ? fields.length + ' connected fields'
+        : fields[0]?.field.name ?? (active ? (sample ?? sim).actor : 'Sources and rules');
+    label.title = String(operation || fields.map((b) => b.field.fact).join(' + '));
     for (const choice of root.querySelectorAll('[data-availability]'))
       choice.ariaPressed = String(choice.getAttribute('data-availability') === context.mode);
     for (const button of people.querySelectorAll('button'))
@@ -464,34 +600,87 @@ export function domainPanel(
   const review = {
     capture: () => (active ? { ...context } : undefined),
     restore(saved: Context) {
-      if (
-        !domain ||
-        !active ||
-        !['design', 'today'].includes(saved.mode!) ||
-        Object.keys(saved).length !== domain.options.length + 1 ||
-        domain.options.some((option) => !Object.hasOwn(option.values, saved[option.key]!))
-      )
-        return false;
-      context = { ...saved };
+      const values = domain && active && reviewConditions(domain, saved);
+      if (!values) return false;
+      context = values;
       for (const select of options.querySelectorAll('select'))
-        select.value = saved[select.dataset.condition!]!;
+        select.value = context[select.dataset.condition!]!;
       restart();
       return true;
     },
   };
+  function capture(): Omit<ReviewPoint, 'id' | 'name'> {
+    if (cannotCapture) throw Error(cannotCapture);
+    const route = routes.get(person);
+    const page = document.layers.find((n) => n.id === route?.page);
+    if (!preview || !route || !page) throw Error('Open a screen in Preview first.');
+    const live = domain && hasOperations;
+    if (live && (!sim || pageId !== page.id)) throw Error('Wait for this screen to finish opening.');
+    return {
+      start: visitAt(document, page, route.index, live ? person : undefined, live ? domain : undefined, sim),
+      ...(live ? { conditions: { ...context } } : {}),
+      steps: structuredClone(steps),
+      actions: offered(page, live ? sim : undefined),
+    };
+  }
+  function play(point: ReviewPoint) {
+    const prepared = preparePoint(document, domain, point);
+    invalidate();
+    preview = true;
+    if (point.conditions) {
+      context = reviewConditions(domain!, point.conditions)!;
+      for (const select of options.querySelectorAll('select'))
+        select.value = context[select.dataset.condition!]!;
+    }
+    person = point.start.person ?? domain?.participants[0]?.id ?? '';
+    run = prepared.run;
+    playing = point;
+    startIndex = prepared.index;
+    steps = structuredClone(point.steps);
+    routes.set(person, { page: prepared.page.id, index: startIndex });
+  }
   return {
     scope,
     show,
+    revealSample: samples.reveal,
+    sampleBlock: (operation: string) => sample?.blocked[operation],
+    get sampleRecord() {
+      return sample?.sampleRecord;
+    },
+    get sampleTables() {
+      return sample ? projected?.tables : undefined;
+    },
+    capture,
+    play,
+    get ready() {
+      return ready;
+    },
+    get playing() {
+      return playing?.id;
+    },
     display,
     review,
     get session() {
-      return preview && hasOperations && domain
-        ? {
-            run: generation,
-            participant: person,
-            ...(domain.open ? { page: 0, projection: ticket, initials: sim?.initials } : {}),
-          }
-        : {};
+      if (sample) return { sampled: true, initials: sample.initials };
+      if (!preview || (!(hasOperations && domain) && !currentKey.includes('/'))) return {};
+      const entry =
+        fresh?.person === person
+          ? fresh
+          : playing && (!playing.start.person || playing.start.person === person)
+            ? playing.start
+            : undefined;
+      return {
+        run: generation,
+        boardRevision,
+        participant: person,
+        ...(sim?.entity && preview ? { entity: sim.entity, entityPage: pageId } : {}),
+        ...(dismiss ? { dismissVisit: true } : {}),
+        ...(fresh && fresh.person === person ? { initialAnswers: fresh.answers, visit: fresh.visit } : {}),
+        ...(hasOperations && domain?.open ? { page: 0, projection: ticket, initials: sim?.initials } : {}),
+        ...(entry
+          ? { page: document.layers.findIndex((p) => p.id === entry.page), pointRow: startIndex }
+          : {}),
+      };
     },
     get domain() {
       return domain;

@@ -332,7 +332,11 @@ export interface Env {
 
 export interface World {
   readonly env: Env;
+  /** Commands address this request. The other shifts keep their own invitations. */
   readonly request: Request | null;
+  readonly others?: readonly Request[];
+  /** An isolated invitation can be prepared from a row outside the sample roster. */
+  readonly assignment?: { shift: string; owner: PersonId };
   /** Requests that are over, the latest first. */
   readonly closed: readonly Request[];
 }
@@ -367,7 +371,7 @@ export const start = (env: Env = envAsDesigned()): World => ({ env, request: nul
 /** The shifts someone is down to work, after whatever has been approved. */
 export function scheduleOf(world: World, who: PersonId): Shift[] {
   let mine = SCHEDULED.filter((s) => s.of === who);
-  for (const done of world.closed) {
+  for (const done of [...world.closed].reverse()) {
     if (done.status !== 'approved') continue;
     const taker = done.parties.find((p) => p.reply === 'accepted');
     if (!taker) continue;
@@ -385,9 +389,25 @@ export function scheduleOf(world: World, who: PersonId): Shift[] {
   return mine.sort((a, b) => a.day - b.day);
 }
 
-/** The open request on a shift, if there is one. */
+export const openRequests = (world: World): Request[] =>
+  [...(world.request ? [world.request] : []), ...(world.others ?? [])];
+
+/** An operation observes exactly one shift, never an arbitrary list position. */
 export const openOn = (world: World, shiftId: string): Request | null =>
-  world.request && world.request.status === 'pending' && world.request.shift === shiftId ? world.request : null;
+  openRequests(world).find((r) => r.shift === shiftId) ?? null;
+
+export function focusShift(world: World, shift: string): World {
+  const request = openOn(world, shift);
+  if (request === world.request) return world;
+  return { ...world, request, others: openRequests(world).filter((r) => r !== request) };
+}
+
+function availableReturn(world: World, id: string) {
+  const shift = shiftById(id);
+  return !!shift && scheduleOf(world, shift.of).some((s) => s.id === id) &&
+    !openRequests(world).some((r) => r.shift === id || r.parties.some((p) =>
+      p.shift === id && !p.ceased && (p.reply === 'pending' || p.reply === 'accepted')));
+}
 
 /**
  * The parties of a request a reader is shown. Whoever asked sees everyone, and so does a
@@ -456,10 +476,10 @@ export function shiftKnown(world: World, request: Request, shiftId: string, read
 // ---------------------------------------------------------------------------------- who can be asked
 
 /** Who the server says may cover the shift. A name is all it gives. */
-export function eligibleCover(world: World, scope: PersonId, query: string): PersonId[] {
+export function eligibleCover(world: World, scope: PersonId, query: string, shift = THE_SHIFT): PersonId[] {
   if (world.env.server.search !== 'fine') return [];
   const all: PersonId[] = ['sam', 'priya', 'tom', 'lena'];
-  const out = gone(world);
+  const out = gone(world, shift);
   return all
     .filter((id) => !out.has(id))
     .filter((id) => people[id].under === scope)
@@ -468,10 +488,11 @@ export function eligibleCover(world: World, scope: PersonId, query: string): Per
 }
 
 /** The shifts the server says may be swapped for: whose, when, how long. */
-export function eligibleSwap(world: World, scope: PersonId, query: string): Shift[] {
+export function eligibleSwap(world: World, scope: PersonId, query: string, shift = THE_SHIFT): Shift[] {
   if (world.env.server.search !== 'fine') return [];
-  const out = gone(world);
+  const out = gone(world, shift);
   return ['sam-19', 'priya-19', 'tom-20', 'lena-19']
+    .filter((id) => availableReturn(world, id))
     .map(shiftById)
     .filter((s) => !out.has(s.of))
     .filter((s) => people[s.of].under === scope)
@@ -520,17 +541,17 @@ export interface Draft {
 
 export function ask(world: World, draft: Draft): Result {
   const shift = draft.shift ?? THE_SHIFT;
+  world = focusShift(world, shift);
   if (!scheduleOf(world, 'maya').some((s) => s.id === shift)) return { ok: false, error: 'Review the selected shift.' };
   const why = cannotStart(world, draft.kind, shift);
   if (why) return { ok: false, error: why };
-  if (world.request) return { ok: false, error: 'Finish the current request first.' };
   if (draft.note.trim().length > REAL.note) return { ok: false, error: `Keep the note to ${REAL.note} characters.` };
   if (draft.picks.length < REAL.asked.min) return { ok: false, error: 'Nobody is asked.' };
   if (draft.picks.length > world.env.limit.asked) return { ok: false, error: `No more than ${world.env.limit.asked} may be asked.` };
   const scopes: PersonId[] = world.env.limit.otherTeam ? ['dana', 'luis'] : ['dana'];
   const eligible = new Set(scopes.flatMap((scope) => draft.kind === 'swap'
-    ? eligibleSwap(world, scope, '').map((s) => s.id)
-    : eligibleCover(world, scope, '')));
+    ? eligibleSwap(world, scope, '', shift).map((s) => s.id)
+    : eligibleCover(world, scope, '', shift)));
   if (draft.picks.some((id) => !eligible.has(id)) || new Set(draft.picks).size !== draft.picks.length)
     return { ok: false, error: 'The choices changed. Review who can be asked.' };
   const parties: Party[] = draft.picks.map((pick) => {
@@ -538,7 +559,7 @@ export function ask(world: World, draft: Draft): Result {
     return { who: theirs ? theirs.of : (pick as PersonId), reply: 'pending', ceased: false, note: null, at: null, shift: theirs?.id ?? null };
   });
   const request: Request = {
-    id: `request-${world.closed.length + 1}`,
+    id: `request-${world.closed.length + openRequests(world).length + 1}`,
     kind: draft.kind,
     by: 'maya',
     shift,
@@ -551,14 +572,58 @@ export function ask(world: World, draft: Draft): Result {
   return { ok: true, world: { ...world, request } };
 }
 
+/** How a closed request ended, in the reader's own terms: for the card at the head of the week, and for the request's sheet once it has closed. */
+export function news(last: Request, who: PersonId): { title: string; sub: string; quoted: boolean } {
+  const kind = last.kind === 'swap' ? 'Swap' : 'Cover';
+  const asker = last.by === who;
+  const theirs = shiftById(last.shift);
+  // An approved swap, said in days: the one the reader now works, and the one that went to the other person.
+  const taker = last.parties.find((party) => party.reply === 'accepted');
+  const traded = last.kind === 'swap' && taker?.shift ? shiftById(taker.shift) : null;
+  const swapped = traded
+    ? asker
+      ? `${dayTitle(traded.day)} is yours. ${dayTitle(theirs.day)} is ${people[taker!.who].first}’s.`
+      : `${dayTitle(theirs.day)} is yours. ${dayTitle(traded.day)} is ${people[last.by].first}’s.`
+    : 'Your schedule has changed.';
+  const title =
+    last.status === 'approved'
+      ? `${kind} approved`
+      : last.status === 'rejected'
+        ? `${kind} rejected`
+        : last.ended === 'lapsed'
+          ? `${kind} ran out of time`
+          : `${kind} cancelled`;
+  const sub =
+    last.status === 'approved'
+      ? last.kind === 'swap'
+        ? swapped
+        : asker
+          ? `${dayTitle(theirs.day)} is no longer yours.`
+          : `${dayTitle(theirs.day)} is now yours.`
+      : last.status === 'rejected' && asker && last.decided
+        ? `“${last.decided}”`
+        : asker && last.ended === 'unfilled'
+          ? `${last.parties.length === 1 ? `${people[last.parties[0]!.who].first} can` : 'No one asked can'} no longer take it. Nothing changes.`
+          : asker
+          ? 'Nothing changes.'
+          : last.status === 'cancelled' && last.ended !== 'lapsed'
+            ? `${people[last.by].first} cancelled it. Nothing changes for you.`
+            : 'Nothing changes for you.';
+  return { title, sub, quoted: last.status === 'rejected' && asker && !!last.decided };
+}
+
+export const REJECTION_NOTE = 'I need you on the Friday route. Sam is new to it.';
+
+export const LATE = 'It closed before your answer went through.';
+
 /** A sample of what the server says to an Accept from someone it has withdrawn. Its own words would stand here. */
 export const INELIGIBLE = 'You are no longer eligible for this shift.';
 
 /** Those the system withdrew because they could no longer take the shift: the server stops listing them. */
-const gone = (world: World): Set<PersonId> =>
+const gone = (world: World, shift: string): Set<PersonId> =>
   new Set(
     [world.request, ...world.closed]
-      .filter((r): r is Request => !!r && !r.parties.some((p) => p.reply === 'accepted'))
+      .filter((r): r is Request => !!r && r.shift === shift && !r.parties.some((p) => p.reply === 'accepted'))
       .flatMap((r) => r.parties.filter((p) => p.ceased).map((p) => p.who)),
   );
 
@@ -572,7 +637,22 @@ export function replyBlock(world: World, who: PersonId, accept: boolean, expecte
     return 'This can no longer be answered.';
   if (accept && !shiftKnown(world, request, request.shift, who))
     return 'The shift times are unavailable. You cannot accept this request.';
+  if (accept && !stillAssigned(world, request, who)) return 'The shift assignment changed.';
   return null;
+}
+
+function stillAssigned(world: World, request: Request, who: PersonId) {
+  const back = partyOf(request, who)?.shift;
+  const assigned = world.assignment?.shift === request.shift
+    ? world.assignment.owner === request.by
+    : scheduleOf(world, request.by).some((s) => s.id === request.shift);
+  return assigned &&
+    (request.kind === 'cover' || (!!back && scheduleOf(world, who).some((s) => s.id === back)));
+}
+
+/** A simulated race needs another invitation that can still be accepted. */
+export function competingResponder(world: World, who: PersonId): PersonId | undefined {
+  return world.request?.parties.find((p) => p.who !== who && !replyBlock(world, p.who, true))?.who;
 }
 
 export function answer(world: World, who: PersonId, accept: boolean, note: string, expected?: string): Result {
@@ -580,11 +660,11 @@ export function answer(world: World, who: PersonId, accept: boolean, note: strin
   const request = world.request;
   if (block || !request) return { ok: false, error: block ?? 'This can no longer be answered.' };
   if (accept && world.env.server.accept === 'late') {
-    // Someone else asked got there first.
-    const quicker = request.parties.find((p) => p.who !== who && p.reply === 'pending' && !p.ceased);
-    if (!quicker) return { ok: false, error: 'This can no longer be answered.' };
+    const quicker = competingResponder(world, who);
     const fine: World = { ...world, env: { ...world.env, server: { ...world.env.server, accept: 'fine' } } };
-    const taken = answer(fine, quicker.who, true, '');
+    // Consume this response even if everyone else has already declined.
+    if (!quicker) return answer(fine, who, true, note, expected);
+    const taken = answer(fine, quicker, true, '');
     return taken.ok ? { ok: false, late: true, world: { ...taken.world, env: world.env } } : taken;
   }
   if (accept && world.env.server.accept === 'refuses') {
@@ -609,6 +689,7 @@ export function decide(world: World, approve: boolean, note: string, overWarning
   const request = world.request;
   if (!request || request !== expected || !world.env.may.read || !world.env.may.decide || !offers(request, 'manager', 'dana').decide) return { ok: false, error: 'This can no longer be decided.' };
   const taker = request.parties.find((p) => p.reply === 'accepted')!;
+  if (approve && !stillAssigned(world, request, taker.who)) return { ok: false, error: 'The shift assignment changed.' };
   if (approve && world.env.server.approve === 'refuses') {
     return { ok: false, reasons: [{ who: taker.who, text: 'Not qualified for this route.', grave: true }] };
   }
@@ -636,7 +717,7 @@ export function cancel(world: World, who: PersonId = 'maya', expected = world.re
       !offers(request, 'requester', who).cancel)
     return { ok: false, error: 'This request changed or can no longer be cancelled. Review it again.' };
   if (restart) {
-    const why = cannotStart({ ...world, request: null }, request.kind);
+    const why = cannotStart({ ...world, request: null }, request.kind, request.shift);
     if (why) return { ok: false, error: why };
   }
   return end(world, 'withdrawn');
@@ -697,7 +778,7 @@ export function worldAt(moment: Moment, kind: Kind, env: Env = envAsDesigned()):
       if (moment === 'approved') world = must(decide(world, true, ''));
       // A manager's own reason, of a kind the system cannot work out. A swap moves nobody off the
       // week, so being short is no reason; wanting this person on this shift is.
-      if (moment === 'rejected') world = must(decide(world, false, 'I need you on the Friday route. Sam is new to it.'));
+      if (moment === 'rejected') world = must(decide(world, false, REJECTION_NOTE));
     }
   }
   return { ...world, env };

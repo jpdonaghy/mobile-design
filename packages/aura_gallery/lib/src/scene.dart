@@ -1434,8 +1434,11 @@ class _RenderSceneRoot extends RenderProxyBox {
     for (final HitTestEntry entry in probe.path) {
       final Object target = entry.target;
       if (lives.contains(target)) return target as RenderBox;
-      // On the navigator's own page, off its live slots: nothing answers.
-      if (target is _RenderSceneRoutesPage) return null;
+      // The whole navigator can itself be inside a live slot. On a
+      // partially interactive page, keep everything outside its slots inert.
+      if (target is _RenderSceneRoutesPage) {
+        return lives.where((box) => _holds(box, target)).firstOrNull;
+      }
       if (target is _RenderSceneRoutes) routes = target;
     }
     return routes;

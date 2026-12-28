@@ -15,6 +15,7 @@ const stressText = new Set([
   'section-header',
   'action-row',
   'alert',
+  'banner',
   'quick-link',
   'panel-title',
   'pane-nav',

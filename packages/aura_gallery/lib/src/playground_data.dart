@@ -106,9 +106,18 @@ class PlaygroundData {
 
   // Rows keep an immutable index for the life of Preview. Deleting a record
   // never transfers a pending action, selection or open form to its neighbour.
-  void insert(String table, PlaygroundRow values) {
+  PlaygroundRow? _table(PlaygroundRow document, String source) =>
+      (document['tables'] as List).cast<PlaygroundRow>().where((t) => t['id'] == source).firstOrNull;
+
+  void insert(PlaygroundRow document, String table, PlaygroundRow values) {
+    final fields = (_table(document, table)!['fields'] as List).cast<PlaygroundRow>();
     _revision++;
-    (_sent[table] ??= []).add({...values});
+    // Apply once, to unwritten columns only. A cleared answer is still an answer.
+    (_sent[table] ??= []).add({
+      for (final field in fields)
+        if (field['defaultValue'] case final String value) field['id'] as String: value,
+      ...values,
+    });
   }
 
   // One inverse per transaction. A later edit or a new preview invalidates
@@ -160,10 +169,7 @@ class PlaygroundData {
 
   List<PlaygroundRow> rows(PlaygroundRow document, dynamic source) {
     if (source == null || source == '') return const [];
-    final table = (document['tables'] as List)
-        .cast<PlaygroundRow>()
-        .where((t) => t['id'] == source)
-        .firstOrNull;
+    final table = _table(document, source);
     if (table == null) return const [];
     final rows = [...(table['rows'] as List).cast<PlaygroundRow>(), ...?_sent[source]];
     return [

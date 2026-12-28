@@ -89,7 +89,7 @@ Elapsed time as `H:MM` or decimal hours. Digits-only entry with a derived colon:
 | Eye icon color | `ink.secondary` when enabled, `ink.quaternary` when disabled; glyph `eye` while hidden, `eyeOff` (slashed) while revealed |
 | Clear icon | `close` glyph, `ink.quaternary` |
 | Scroll-into-view padding (keyboard) | `s5` (20) all sides, overridable via `scrollPadding` |
-| Multiline | 1 to 4 lines (asserted); grows with content then scrolls internally; no drag handle |
+| Multiline | The typing area reserves `minLines` even when empty. It grows to `maxLines` and then scrolls internally. Both limits are between 1 and 4. It has no drag handle. |
 
 Counter text is suppressed: `maxLength` is silent and no interior counter is drawn.
 
@@ -112,7 +112,7 @@ The Field draws the enclosure; this table is the interior.
 - The eye and clear buttons show the focus ring on keyboard focus only.
 - Eye toggle: tapping flips obscured state and requests focus. Obscured state can be controlled with `obscureText` / `onObscureTextChanged`. Press treatment: compress (scale 0.97, tint wash), release 120 ms, selection haptic on touch-down.
 - Secure entry is single-line (`maxLines` must be 1). Secure requires both localized `revealSemanticLabel` and `hideSemanticLabel` (spoken only, never painted).
-- Multiline: editable region top-aligned; row cross-axis top-aligned. Use `AuraField(fixedHeight: false)`.
+- Align multiline text and its trailing control at the top. Use `AuraField(fixedHeight: false)`. Reserve lines inside the editor so a tap on any empty line can start typing.
 - `signed` and `fractionDigits` apply only to `amount`.
 - Commit points for duration and fraction-padded amount: focus loss, editing complete (when no `onEditingComplete`, the field also unfocuses), submit.
 - `extraInputFormatters` run after the content-type filter; entry aids only.
@@ -142,6 +142,7 @@ None of its own. Eye/clear press: scale to 0.97 instantly on touch, release ease
 | `secure` | `bool` | false | Obscure + eye toggle |
 | `showClearButton` | `bool` | false | Clear when focused and non-empty |
 | `maxLength` | `int?` | null | Silent keystroke cap, no counter |
+| `minLines` | `int` | 1 | From 1 through `maxLines`, including empty lines |
 | `maxLines` | `int` | 1 | 1 to 4 |
 | `onChanged` | `ValueChanged<String>?` | null | Text changed (also after commit normalization) |
 | `onSubmitted` | `ValueChanged<String>?` | null | Submit (receives normalized text) |

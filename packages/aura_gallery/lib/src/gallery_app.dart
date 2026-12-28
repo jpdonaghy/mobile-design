@@ -499,11 +499,22 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
       return;
     }
     if (!first) return;
+    _edgeControl(scope, backward: event.direction == ViewFocusDirection.backward).requestFocus();
+  }
+
+  // A live navigator adds a route scope. Enter through its first or last
+  // control without spending an extra Tab on the scope itself.
+  FocusNode _edgeControl(FocusScopeNode scope, {required bool backward}) {
     final FocusTraversalPolicy policy = FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
-    final FocusNode next = event.direction == ViewFocusDirection.backward
-        ? policy.findLastFocus(scope, ignoreCurrentFocus: true)
-        : policy.findFirstFocus(scope, ignoreCurrentFocus: true) ?? scope;
-    next.requestFocus();
+    FocusNode node = scope;
+    while (node is FocusScopeNode) {
+      final FocusNode next = backward
+          ? policy.findLastFocus(node, ignoreCurrentFocus: true)
+          : policy.findFirstFocus(node, ignoreCurrentFocus: true) ?? node;
+      if (next == node) break;
+      node = next;
+    }
+    return node;
   }
 
   /// Tab from the ground goes to the first control and Shift+Tab to the last, as they do coming
@@ -515,11 +526,8 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     }
     final FocusScopeNode? scope = _viewScope;
     if (scope == null) return KeyEventResult.ignored;
-    final FocusTraversalPolicy policy = FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
-    final FocusNode? next = HardwareKeyboard.instance.isShiftPressed
-        ? policy.findLastFocus(scope, ignoreCurrentFocus: true)
-        : policy.findFirstFocus(scope, ignoreCurrentFocus: true);
-    if (next == null || next == scope || next == node) return KeyEventResult.ignored;
+    final FocusNode next = _edgeControl(scope, backward: HardwareKeyboard.instance.isShiftPressed);
+    if (next == scope || next == node) return KeyEventResult.ignored;
     next.requestFocus();
     return KeyEventResult.handled;
   }

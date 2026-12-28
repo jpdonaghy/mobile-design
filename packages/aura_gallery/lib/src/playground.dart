@@ -32,8 +32,11 @@ Scene playgroundScene(web.Element host) => Scene(
   name: 'Playground',
   slots: const <SceneSlotInfo>[(id: 'canvas', component: 'screen')],
   live: const ['canvas'],
-  builder: (_) => LocalOverlay(
-    page: (_) => SceneSlot(id: 'canvas', child: _Canvas(host)),
+  // Include actions above the page (for example Undo) in the same live
+  // focus and semantics tree as the preview that opened them.
+  builder: (_) => SceneSlot(
+    id: 'canvas',
+    child: LocalOverlay(page: (_) => _Canvas(host)),
   ),
 );
 
@@ -50,6 +53,17 @@ String _cell(_Data? record, dynamic field) => record?[field]?.toString().trim() 
 String _suffix(String value, String suffix) => value.isEmpty ? '' : '$value $suffix'.trim();
 void _noop() {}
 void _pick(String _) {}
+
+// Overlays drawn in place keep the screen underneath mounted. While it is
+// covered, keep its controls out of all three interaction paths, as a route
+// would. Keep the wrappers mounted so reopening a layer preserves its state.
+Widget _modalLayer({required bool active, required Widget child}) => ExcludeSemantics(
+  excluding: !active,
+  child: ExcludeFocus(
+    excluding: !active,
+    child: IgnorePointer(ignoring: !active, child: child),
+  ),
+);
 
 class _Canvas extends StatefulWidget {
   const _Canvas(this.host);
@@ -68,6 +82,7 @@ class _Visit {
   final activity = _Activity();
   final history = <({String id, _Data? pick, int step})>[];
   final picks = <String, _Data>{};
+  final draftEntities = <String, String>{};
   final decisions = <(String?, int?), _Decision>{};
   String? base, sheet, previousSheet;
   int step = 0;
@@ -93,6 +108,7 @@ class _CanvasState extends State<_Canvas> {
   final _model = PlaygroundData();
   _Activity get _activity => _visit.activity;
   var _newest = GlobalKey();
+  ({String timeline, int row, GlobalKey key})? _submitted;
   _Data _doc = {};
   bool _open = false, _ends = false, _announce = false;
   bool get _missed => _visit.missed;
@@ -224,6 +240,7 @@ class _CanvasState extends State<_Canvas> {
     final reset = !_preview || !wasPreview || old['focus'] != _doc['focus'] || old['run'] != _doc['run'];
     final switching = !reset && old['participant'] != _doc['participant'];
     if (reset) {
+      _visit.draftEntities.clear();
       _lastRoute = null;
       for (final prior in _visits.values) {
         prior.dispose();
@@ -238,21 +255,43 @@ class _CanvasState extends State<_Canvas> {
       final prior = _visits.remove(_doc['participant']);
       _visit = prior ?? _Visit();
       _lastRoute = null;
-      if (prior != null) return;
+      if (prior != null && _doc['dismissVisit'] != true) {
+        _bindDraft();
+        return;
+      }
     }
-    if (reset || switching) {
+    if (old['boardRevision'] != _doc['boardRevision']) {
+      _records.toast?.dismiss();
+      _submitted = null;
+    }
+    final renew = !switching && _doc['visit'] != null && _doc['visit'] != old['visit'];
+    if (renew || _doc['dismissVisit'] == true) {
+      _lastRoute = null;
+      _records.reset();
+    }
+    if (reset || switching || renew || _doc['dismissVisit'] == true) {
       _spans.clear();
       _open = _doc['page'] == 1;
       _step = _doc['step'] ?? 0;
       _activity.reset();
       _forms.reset(nodes, _preview, _selected);
+      if (_preview && _doc['initialAnswers'] is _Data) {
+        _forms.seed((_doc['initialAnswers'] as _Data).cast<String, String>());
+      }
       if (_custom) {
         _values.clear();
         _spans.clear();
         _picks.clear();
         _decisions.clear();
         _missed = false;
-        final page = _layers[_doc['page']];
+        final page = _layers[_doc['dismissVisit'] == true ? 0 : _doc['page']];
+        // The host resolves a saved row ID in the current table on every run.
+        // Use the same live row pick as a tap so later changes still project.
+        final index = _doc['pointRow'];
+        if (index is int) {
+          final row = _rows(page['source']).where((r) => r['index'] == index).firstOrNull;
+          if (row != null) _picks[page['id']] = {...row, 'single': true};
+        }
         _raised = page['type'] == 'sheet';
         _visit.previousSheet = null;
         _sheetId = _raised ? page['id'] : null;
@@ -265,6 +304,7 @@ class _CanvasState extends State<_Canvas> {
         _resetAnswers(examples: _step);
       }
     }
+    _bindDraft();
     // A mouse selection is already in view. Never move the action under
     // the pointer when the user picks the face of a row to edit it.
     final clicked = _pickedOnCanvas == _selected;
@@ -279,6 +319,18 @@ class _CanvasState extends State<_Canvas> {
         if (mounted) _reveal(_keys[nodes.where(_active).firstOrNull?['id']]);
       });
     }
+  }
+
+  // Two requests can occupy the same source row at different times.
+  // Reopen a partial reply only for the same participant and request.
+  void _bindDraft() {
+    final entity = _doc['entity'];
+    final id = _doc['entityPage'];
+    if (entity is! String || id is! String || _doc['dismissVisit'] == true) return;
+    final prior = _visit.draftEntities[id];
+    final page = _node(id);
+    if (prior != null && prior != entity && page != null) _forms.discardFields(page);
+    _visit.draftEntities[id] = entity;
   }
 
   void _studioFrame(_Data old) {
@@ -326,7 +378,7 @@ class _CanvasState extends State<_Canvas> {
     });
   }
 
-  void _reveal(GlobalKey? key, {bool always = false}) {
+  void _reveal(GlobalKey? key, {bool always = false, bool clearToast = false}) {
     final target = key?.currentContext;
     if (target == null || !target.mounted) return;
     final scroll = Scrollable.maybeOf(target, axis: Axis.vertical);
@@ -334,7 +386,7 @@ class _CanvasState extends State<_Canvas> {
     final at = target.findRenderObject()! as RenderBox;
     final viewport = scroll.context.findRenderObject()! as RenderBox;
     final y = at.localToGlobal(Offset.zero, ancestor: viewport).dy;
-    final margin = context.aura.spacing.s9 * 2;
+    final margin = context.aura.spacing.s9 * (clearToast ? 3 : 2);
     if (always) {
       final nav = _keys[_children(_layers.first).first['id']]?.currentContext?.findRenderObject();
       if (nav is! RenderBox) return;
@@ -475,7 +527,7 @@ class _CanvasState extends State<_Canvas> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              main,
+              _modalLayer(active: !_open, child: main),
               RaisedInPlace.page(
                 shown: _open,
                 onGone: () {
@@ -487,7 +539,7 @@ class _CanvasState extends State<_Canvas> {
                       .firstOrNull;
                   _reveal(_newest.currentContext != null ? _newest : _keys[fallback?['id']], always: true);
                 },
-                child: _modal(context),
+                child: _modalLayer(active: _open, child: _modal(context)),
               ),
             ],
           );

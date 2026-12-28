@@ -1,7 +1,9 @@
+import type { ReviewPoint } from './points.ts';
 import { components, pinned, type Layer } from './catalog.ts';
 import { emptyPages, sampleTables, timeOff } from './time-off.ts';
 
 export type Field = {
+  defaultValue?: string;
   fact?: string;
   reviewed?: string;
   id: string;
@@ -15,8 +17,29 @@ export type Table = {
   fields: Field[];
   rows: Record<string, string>[];
 };
+export function newRow(table: Table): Record<string, string> {
+  return Object.fromEntries(table.fields.flatMap((f) => (f.defaultValue ? [[f.id, f.defaultValue]] : [])));
+}
+export function cellIssue(field: Field, raw = '', money = false) {
+  const value = raw.trim();
+  if (!value) return '';
+  if (field.type === 'number') {
+    if (!Number.isFinite(Number(value))) return 'a number';
+    // Beyond 2^46 a double cannot distinguish adjacent cents.
+    if (money && (!/^-?(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) || Math.abs(Number(value)) >= 2 ** 46))
+      return 'a USD amount accurate to cents';
+  }
+  if (
+    field.type === 'date' &&
+    (!/^\d{4}-\d\d-\d\d$/.test(value) ||
+      isNaN(Date.parse(value)) ||
+      new Date(value).toISOString().slice(0, 10) !== value)
+  )
+    return 'a date in YYYY-MM-DD format';
+  return '';
+}
 export type Layout = { layers: Layer[]; selected: string };
-export type Design = Layout & { tables: Table[]; alternate?: Layout };
+export type Design = Layout & { tables: Table[]; alternate?: Layout; points?: ReviewPoint[] };
 export const isSplit = (d: Layout) => d.layers[0]?.type === 'split';
 export const layouts = (d: Design) => (d.alternate ? [d, d.alternate] : [d]);
 // Both layouts share the same table identities and one undo history.
@@ -31,6 +54,7 @@ export function orient(d: Design, duo: boolean): Design {
   if (duo && from.duo) target = alternate.layers.find((p) => p.id === from.duo) ?? to;
   if (!duo && to.duo !== from.id) target = alternate.layers.find((p) => p.duo === from.id) ?? to;
   return {
+    ...d,
     layers: alternate.layers,
     selected: target === to ? alternate.selected : target.id,
     tables,

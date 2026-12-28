@@ -71,7 +71,8 @@ export function libraryGroups() {
 function section(p: Property) {
   const k = p.key;
   if (['port', 'reusable'].includes(k)) return 'Reuse';
-  if (['showIf', 'equals'].includes(k)) return 'Visibility';
+  if (['showIf', 'equals', 'showWith', 'whenChosen', 'whenListsEmpty', 'operationError', 'multipleFrom'].includes(k))
+    return 'Visibility';
   if (
     [
       'limitField',
@@ -151,6 +152,8 @@ function section(p: Property) {
       'full',
       'underStatus',
       'presentation',
+      'alignTop',
+      'ruleAbove',
       'state',
       'scenario',
       'weight',

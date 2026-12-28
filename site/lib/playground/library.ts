@@ -70,6 +70,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     title.hidden = !active;
     get('[data-study]').hidden = !!active;
     if (!active) {
+      picker.ariaLabel = 'Feature designs';
       dirty = false;
       last = undefined;
       return;
@@ -80,6 +81,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       force ||
       last?.design.layers !== d.layers ||
       last.design.tables !== d.tables ||
+      last.design.points !== d.points ||
       last.design.alternate?.layers !== d.alternate?.layers ||
       last.parts.length !== next.parts.length ||
       JSON.stringify(last.scenarios) !== JSON.stringify(next.scenarios)
@@ -100,7 +102,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   }
   function setUrl() {
     const url = new URL(location.href);
-    for (const k of ['example', 'feature', 'design', 'preview']) url.searchParams.delete(k);
+    for (const k of ['example', 'feature', 'design', 'preview', 'point']) url.searchParams.delete(k);
     if (active?.revision) {
       url.searchParams.set('feature', active.feature);
       url.searchParams.set('design', active.id);
@@ -164,6 +166,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     copy.textContent = same ? 'Save a copy' : 'Save as new';
     get('[data-new-design]').hidden = !index?.writable;
     name.parentElement!.hidden = !index?.writable;
+    get('[data-name-label]').textContent = active ? 'Design name' : 'Save current example as';
     message(
       index?.writable
         ? (dirty ? 'Unsaved changes' : 'Local checkout') + ' · ' + index.branch
@@ -283,6 +286,12 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   return {
     sync,
     key,
+    get writable() {
+      return !!index?.writable;
+    },
+    get dirty() {
+      return dirty;
+    },
     get active() {
       return active;
     },

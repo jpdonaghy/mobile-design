@@ -63,6 +63,7 @@ class AuraStepIndicator extends StatefulWidget {
     required this.currentIndex,
     required this.semanticLabel,
     this.layout = AuraStepLayout.segments,
+    this.showPosition = true,
     this.progressLabelBuilder,
     this.announce = true,
     this.completeLabel = 'Complete',
@@ -73,14 +74,17 @@ class AuraStepIndicator extends StatefulWidget {
 
   final List<AuraStep> steps;
 
-  /// The current step, counted from 0. In `list` it may be the number of steps: every step is
-  /// then complete and none is current.
+  /// The current step, counted from 0. In `list`, -1 means all steps are upcoming
+  /// and the number of steps means every step is complete.
   final int currentIndex;
 
   /// The spoken name of the set, such as "Set-up steps".
   final String semanticLabel;
 
   final AuraStepLayout layout;
+
+  /// Show the position above the title in `segments`. It is always spoken.
+  final bool showPosition;
 
   /// The position label, shown and spoken, counted from 1. Defaults to "Step 3 of 5".
   final String Function(int current, int total)? progressLabelBuilder;
@@ -240,8 +244,8 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> with SingleTicker
     super.didUpdateWidget(old);
     _move(old);
     if (!widget.announce || widget.currentIndex == old.currentIndex) return;
-    // Every step complete: no position to announce.
-    if (widget.currentIndex >= widget.steps.length) return;
+    // A plan before it starts or after it ends has no position to announce.
+    if (widget.currentIndex < 0 || widget.currentIndex >= widget.steps.length) return;
     final String message = '${_position(widget.currentIndex + 1)}, ${widget.steps[widget.currentIndex].label}';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -256,8 +260,9 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> with SingleTicker
     // In build, not the constructor, so a const indicator is still possible.
     assert(count >= _minSteps && count <= _maxSteps, 'A step indicator has 3 to 7 steps');
     assert(
-      widget.currentIndex >= 0 &&
-          (widget.currentIndex < count || (widget.currentIndex == count && widget.layout == AuraStepLayout.list)),
+      widget.layout == AuraStepLayout.list
+          ? widget.currentIndex >= -1 && widget.currentIndex <= count
+          : widget.currentIndex >= 0 && widget.currentIndex < count,
       'currentIndex is outside the steps',
     );
     return switch (widget.layout) {
@@ -282,11 +287,13 @@ class _AuraStepIndicatorState extends State<AuraStepIndicator> with SingleTicker
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              AuraPart(
-                id: 'position-label',
-                child: Text(position, style: aura.typography.kicker.copyWith(color: aura.colors.ink.secondary)),
-              ),
-              SizedBox(height: aura.spacing.s1 / 2),
+              if (widget.showPosition) ...<Widget>[
+                AuraPart(
+                  id: 'position-label',
+                  child: Text(position, style: aura.typography.kicker.copyWith(color: aura.colors.ink.secondary)),
+                ),
+                SizedBox(height: aura.spacing.s1 / 2),
+              ],
               AuraPart(
                 id: 'step-name',
                 child: Text(current.label, style: aura.typography.title.copyWith(color: aura.colors.ink.primary)),

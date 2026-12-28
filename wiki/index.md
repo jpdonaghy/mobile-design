@@ -43,6 +43,7 @@ The [chrome overview](chrome/overview.md) covers the gallery's controls. The [co
 | [Phones](studies/phones.md) | Device framing and the variant reel |
 | [Devices](studies/devices.md) | Fold, rotation and layout mapping |
 | [Anatomy](studies/anatomy.md) | Inspecting the components in a feature scene |
+| [Shift handover](studies/shift-handover.md) | Two red teams build a feature from the same brief on blank Playground canvases |
 
 ## Maintaining this wiki
 

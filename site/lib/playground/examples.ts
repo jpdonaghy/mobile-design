@@ -124,7 +124,7 @@ export function example(study: Study, samples: string[][][]): Design {
     ],
   );
   const main = part('board', 'main', { label: schedule ? 'The week' : 'A pay period' }, [
-    part('top-nav', 'nav', { label: schedule ? 'Schedule' : 'Timecard' }),
+    part('top-nav', 'nav', { label: schedule ? 'Schedule' : 'Timecard', filter: true, showTools: true }),
     periods,
     ...(!schedule
       ? [
@@ -484,7 +484,7 @@ function activityExample(samples: string[][][]): Design {
     });
   const info = samples[6]?.[1] ?? [];
   const dashboard = part('board', 'dashboard', { label: 'Today', ...page }, [
-    part('top-nav', 'top', { label: 'Time' }),
+    part('top-nav', 'top', { label: 'Time', filter: true, showTools: true }),
     part('quick-links', 'shortcuts', { label: 'Time shortcuts' }, [
       part('quick-link', 'missed', { label: 'Missed punches', column: 'missing', notice: 'to fix' }),
       part('quick-link', 'approve', { label: 'Approve timecard', glyph: 'checkCircle' }),
@@ -544,7 +544,7 @@ function activityExample(samples: string[][][]): Design {
         ]),
       ],
     ),
-    part('fab', 'floating', { label: 'On the clock', column: 'elapsed', spoken: 'On the clock' }),
+    part('fab', 'floating', { label: 'On the clock', column: 'elapsed', spoken: 'On the clock', tone: 'positive' }),
     part('nav-pill', 'bottom'),
   ]);
   return { layers: [shift, dashboard], tables: [plan, periods, calendar], selected: shift.id };

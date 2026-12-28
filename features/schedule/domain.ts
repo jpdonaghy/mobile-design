@@ -110,6 +110,7 @@ export const domain: Domain = {
     if (subject.key)
       world = {
         ...world,
+        assignment: { shift: subject.key + '/shift', owner: initial.by },
         request: {
           ...initial,
           id: subject.key,

@@ -56,7 +56,7 @@ export function boundField(key: string, id: string, childId = id + '-control') {
 export function emptyPages(): Layer[] {
   return [
     part('screen', 'balances', { label: 'Balances' }, [
-      part('top-nav', 'top', { label: 'Time off', fixed: true }),
+      part('top-nav', 'top', { label: 'Time off', fixed: true, filter: true, showTools: true }),
       part('nav-pill', 'bottom', { fixed: true }),
     ]),
     part('modal', 'request', { adapter: 'absence', label: 'Request time off', toast: 'Request sent' }, [
@@ -69,7 +69,7 @@ export function emptyPages(): Layer[] {
 
 export function timeOff(): Layer[] {
   const screen = part('screen', 'balances', { label: 'Balances' }, [
-    part('top-nav', 'top', { label: 'Time off', fixed: true }),
+    part('top-nav', 'top', { label: 'Time off', fixed: true, filter: true, showTools: true }),
     part('section-header', 'heading', { label: 'Balances as of' }),
     part('sequence-rail', 'rail', { label: 'Balances as of', firstValue: 'Dec 11', secondValue: 'Dec 31' }),
     part(

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "name": "Swap and Cover journey",
   "layouts": {
     "phone": [
@@ -60,7 +60,8 @@
                 "count": 0,
                 "column": "",
                 "notice": "waiting for your answer",
-                "target": "incoming"
+                "target": "incoming",
+                "manyTarget": "invitations"
               },
               {
                 "id": "waiting",
@@ -74,7 +75,8 @@
                 "count": 0,
                 "column": "",
                 "notice": "",
-                "target": "pending"
+                "target": "pending",
+                "manyTarget": ""
               }
             ]
           },
@@ -106,45 +108,76 @@
                 "label": "Decision",
                 "reusable": false,
                 "elevation": "soft",
-                "direction": "column",
+                "direction": "row",
                 "gap": "related",
                 "inset": "none",
                 "children": [
                   {
-                    "id": "my-news-status",
-                    "type": "text",
-                    "label": "Text",
-                    "showWith": "",
-                    "port": "",
-                    "column": "verdict",
-                    "format": "plain",
-                    "until": "",
-                    "fallback": "",
-                    "mutedFallback": false,
-                    "prefix": "",
-                    "suffix": "",
-                    "style": "strong",
-                    "muted": false,
-                    "hug": false
+                    "id": "my-news-symbol",
+                    "type": "icon",
+                    "label": "",
+                    "glyph": "swapHoriz",
+                    "symbolColumn": "symbol",
+                    "tile": true
                   },
                   {
-                    "id": "my-news-when",
-                    "type": "text",
-                    "label": "Text",
+                    "id": "my-news-text",
+                    "type": "layout",
+                    "label": "Update",
                     "showWith": "",
-                    "port": "",
-                    "column": "explain",
-                    "format": "plain",
-                    "until": "",
-                    "fallback": "",
-                    "mutedFallback": false,
-                    "prefix": "",
-                    "suffix": "",
-                    "style": "small",
-                    "muted": true,
-                    "hug": false
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "bonded",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "my-news-status",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "verdict",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "my-news-when",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "explain",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false,
+                        "quote": false
+                      }
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
-                ]
+                ],
+                "showWith": ""
               }
             ],
             "noMatch": "",
@@ -158,7 +191,8 @@
             "countLabel": "",
             "hiddenLabel": "",
             "limitLabel": "",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "their-news",
@@ -188,45 +222,76 @@
                 "label": "Decision",
                 "reusable": false,
                 "elevation": "soft",
-                "direction": "column",
+                "direction": "row",
                 "gap": "related",
                 "inset": "none",
                 "children": [
                   {
-                    "id": "their-news-status",
-                    "type": "text",
-                    "label": "Text",
-                    "showWith": "",
-                    "port": "",
-                    "column": "verdict",
-                    "format": "plain",
-                    "until": "",
-                    "fallback": "",
-                    "mutedFallback": false,
-                    "prefix": "",
-                    "suffix": "",
-                    "style": "strong",
-                    "muted": false,
-                    "hug": false
+                    "id": "their-news-symbol",
+                    "type": "icon",
+                    "label": "",
+                    "glyph": "swapHoriz",
+                    "symbolColumn": "symbol",
+                    "tile": true
                   },
                   {
-                    "id": "their-news-when",
-                    "type": "text",
-                    "label": "Text",
+                    "id": "their-news-text",
+                    "type": "layout",
+                    "label": "Update",
                     "showWith": "",
-                    "port": "",
-                    "column": "explain",
-                    "format": "plain",
-                    "until": "",
-                    "fallback": "",
-                    "mutedFallback": false,
-                    "prefix": "",
-                    "suffix": "",
-                    "style": "small",
-                    "muted": true,
-                    "hug": false
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "bonded",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "their-news-status",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "verdict",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "their-news-when",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "explain",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false,
+                        "quote": false
+                      }
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
-                ]
+                ],
+                "showWith": ""
               }
             ],
             "noMatch": "",
@@ -240,7 +305,8 @@
             "countLabel": "",
             "hiddenLabel": "",
             "limitLabel": "",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "filters",
@@ -300,7 +366,8 @@
                     "column": "mark",
                     "tone": "info",
                     "match": "Approved",
-                    "matchTone": "success"
+                    "matchTone": "success",
+                    "revealSubmitted": true
                   },
                   {
                     "id": "scheduled-hours",
@@ -329,7 +396,9 @@
             "teamTarget": "",
             "settingsTarget": ""
           }
-        ]
+        ],
+        "samplePoint": "sam-cover",
+        "samplePerson": "sam"
       },
       {
         "id": "shift",
@@ -375,7 +444,8 @@
                 "suffix": "",
                 "style": "strong",
                 "muted": false,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "plan-period",
@@ -406,7 +476,8 @@
                     "suffix": "",
                     "style": "body",
                     "muted": false,
-                    "hug": false
+                    "hug": false,
+                    "quote": false
                   },
                   {
                     "id": "plan-length",
@@ -415,24 +486,29 @@
                     "showWith": "",
                     "port": "",
                     "column": "hours",
-                    "format": "plain",
+                    "format": "hours",
                     "until": "",
                     "fallback": "",
                     "mutedFallback": false,
                     "prefix": "",
-                    "suffix": " hours",
-                    "style": "small",
-                    "muted": true,
-                    "hug": true
+                    "suffix": "hours",
+                    "style": "strong",
+                    "muted": false,
+                    "hug": true,
+                    "quote": false
                   }
                 ],
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               },
               {
                 "id": "shift-steps",
                 "type": "milestones",
                 "label": "Shift plan",
                 "layout": "list",
+                "upcoming": true,
                 "stepColumn": "",
                 "completed": 0,
                 "children": [
@@ -501,9 +577,11 @@
                     "appendLength": false,
                     "required": false
                   }
-                ]
+                ],
+                "stopColumn": ""
               }
-            ]
+            ],
+            "showWith": ""
           },
           {
             "id": "labor",
@@ -512,7 +590,7 @@
             "reusable": true,
             "elevation": "soft",
             "direction": "column",
-            "gap": "close",
+            "gap": "none",
             "inset": "none",
             "children": [
               {
@@ -530,7 +608,8 @@
                 "suffix": "",
                 "style": "strong",
                 "muted": false,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "cost-0",
@@ -544,7 +623,8 @@
                 "bind": "literal",
                 "answer": "",
                 "showIf": "",
-                "equals": ""
+                "equals": "",
+                "showWith": ""
               },
               {
                 "id": "cost-1",
@@ -558,7 +638,8 @@
                 "bind": "literal",
                 "answer": "",
                 "showIf": "",
-                "equals": ""
+                "equals": "",
+                "showWith": ""
               },
               {
                 "id": "cost-2",
@@ -572,9 +653,11 @@
                 "bind": "literal",
                 "answer": "",
                 "showIf": "",
-                "equals": ""
+                "equals": "",
+                "showWith": ""
               }
-            ]
+            ],
+            "showWith": ""
           },
           {
             "id": "on-shift",
@@ -599,38 +682,88 @@
             "gap": "close",
             "children": [
               {
-                "id": "on-title",
-                "type": "text",
-                "label": "Cover request",
+                "id": "on-link",
+                "type": "layout",
+                "label": "Request link",
                 "showWith": "",
-                "port": "",
-                "column": "pageTitle",
-                "format": "plain",
-                "until": "",
-                "fallback": "",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": "",
-                "style": "strong",
-                "muted": false,
-                "hug": false
-              },
-              {
-                "id": "on-stage",
-                "type": "text",
-                "label": "Text",
-                "showWith": "",
-                "port": "",
-                "column": "stage",
-                "format": "plain",
-                "until": "",
-                "fallback": "",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": "",
-                "style": "small",
-                "muted": false,
-                "hug": false
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "md",
+                "alignTop": false,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "on-symbol",
+                    "type": "icon",
+                    "label": "",
+                    "glyph": "swapHoriz",
+                    "symbolColumn": "symbol",
+                    "tile": true
+                  },
+                  {
+                    "id": "on-content",
+                    "type": "layout",
+                    "label": "Current stage",
+                    "showWith": "",
+                    "whenListsEmpty": false,
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "bonded",
+                    "inset": "none",
+                    "alignTop": false,
+                    "ruleAbove": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "on-title",
+                        "type": "text",
+                        "label": "Cover request",
+                        "showWith": "",
+                        "port": "",
+                        "column": "pageTitle",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "on-stage",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "stage",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": false,
+                        "hug": false,
+                        "quote": false
+                      }
+                    ]
+                  }
+                ]
               }
             ],
             "noMatch": "",
@@ -644,7 +777,8 @@
             "countLabel": "",
             "hiddenLabel": "",
             "limitLabel": "",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": "Request"
           },
           {
             "id": "ask-heading",
@@ -661,7 +795,8 @@
             "suffix": "",
             "style": "strong",
             "muted": false,
-            "hug": false
+            "hug": false,
+            "quote": false
           },
           {
             "id": "ask-swap",
@@ -754,7 +889,7 @@
             "parentKey": "",
             "singleMatch": false,
             "groupBy": "",
-            "sortBy": "name",
+            "sortBy": "choiceOrder",
             "descending": false,
             "presentation": "list",
             "interaction": "multiple",
@@ -821,12 +956,30 @@
                     "style": "strong",
                     "muted": false,
                     "hug": false,
-                    "showWith": ""
+                    "showWith": "",
+                    "quote": false
+                  },
+                  {
+                    "id": "choice-prior",
+                    "type": "badge",
+                    "label": "Previous reply",
+                    "showWith": "previous",
+                    "port": "",
+                    "column": "previous",
+                    "tone": "neutral",
+                    "positiveMatch": "",
+                    "negativeMatch": "",
+                    "dot": false,
+                    "size": "sm",
+                    "follow": false
                   }
                 ],
                 "showWith": "",
                 "tinted": false,
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               }
             ],
             "noMatch": "No one by that name",
@@ -840,7 +993,8 @@
             "countLabel": "can cover this shift",
             "hiddenLabel": "Also chosen",
             "limitLabel": "That is the most you can ask",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "retry",
@@ -971,6 +1125,18 @@
         "badgeColumn": "",
         "children": [
           {
+            "id": "refusal",
+            "type": "banner",
+            "label": "Something went wrong. Try again in a few minutes.",
+            "titleColumn": "",
+            "message": "",
+            "column": "",
+            "tone": "danger",
+            "toneColumn": "",
+            "showWith": "",
+            "operationError": true
+          },
+          {
             "id": "selected",
             "type": "collection",
             "label": "Asking",
@@ -1003,7 +1169,8 @@
             "scenario": "ready",
             "gap": "close",
             "children": [],
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "giving",
@@ -1034,7 +1201,8 @@
                 "suffix": "",
                 "style": "strong",
                 "muted": false,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "compare",
@@ -1079,7 +1247,8 @@
                         "suffix": "",
                         "style": "kicker",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "after-Hours",
@@ -1096,7 +1265,8 @@
                         "suffix": "",
                         "style": "figure",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "was-Hours",
@@ -1113,10 +1283,14 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "projected-Days",
@@ -1147,7 +1321,8 @@
                         "suffix": "",
                         "style": "kicker",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "after-Days",
@@ -1164,7 +1339,8 @@
                         "suffix": "",
                         "style": "figure",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "was-Days",
@@ -1181,13 +1357,20 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               },
               {
                 "id": "give-up",
@@ -1214,7 +1397,10 @@
                 "showWith": ""
               }
             ],
-            "stackFor": ""
+            "stackFor": "",
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
           },
           {
             "id": "message",
@@ -1268,7 +1454,7 @@
             "state": "enabled",
             "full": false,
             "placement": "footer",
-            "whenChosen": "always",
+            "whenChosen": "ready",
             "manyLabel": "",
             "supporting": "",
             "leading": "none"
@@ -1296,7 +1482,61 @@
             "operation": "request.cover",
             "reviewed": "297fc468",
             "placement": "footer",
-            "whenChosen": "always",
+            "whenChosen": "ready",
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "retry-submit",
+            "type": "button",
+            "label": "Try again",
+            "action": "next",
+            "target": "week",
+            "navigation": "open",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "plain",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": false,
+            "operation": "request.cover",
+            "reviewed": "297fc468",
+            "placement": "footer",
+            "whenChosen": "refused",
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "reselect",
+            "type": "button",
+            "label": "Choose someone else",
+            "action": "next",
+            "target": "",
+            "navigation": "back",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "placement": "footer",
+            "whenChosen": "refused",
             "manyLabel": "",
             "supporting": "",
             "leading": "none"
@@ -1311,6 +1551,18 @@
         "source": "shifts",
         "record": "maya-18",
         "children": [
+          {
+            "id": "receipt",
+            "type": "banner",
+            "label": "Request outcome",
+            "titleColumn": "feedback",
+            "message": "",
+            "column": "explain",
+            "tone": "neutral",
+            "toneColumn": "severity",
+            "showWith": "feedback",
+            "operationError": false
+          },
           {
             "id": "active-steps",
             "type": "layout",
@@ -1330,6 +1582,7 @@
                 "type": "milestones",
                 "label": "Request progress",
                 "layout": "segments",
+                "upcoming": false,
                 "stepColumn": "stepIndex",
                 "completed": 0,
                 "children": [
@@ -1372,33 +1625,20 @@
                     "appendLength": false,
                     "required": false
                   }
-                ]
+                ],
+                "stopColumn": "verdict"
               }
             ],
-            "stackFor": ""
-          },
-          {
-            "id": "state",
-            "type": "text",
-            "label": "Status",
-            "port": "",
-            "column": "verdict",
-            "format": "plain",
-            "until": "",
-            "fallback": "",
-            "mutedFallback": false,
-            "prefix": "",
-            "suffix": "",
-            "style": "strong",
-            "muted": false,
-            "hug": false,
-            "showWith": "verdict"
+            "stackFor": "",
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
           },
           {
             "id": "request-meaning",
             "type": "text",
             "label": "Text",
-            "showWith": "explain",
+            "showWith": "when",
             "port": "",
             "column": "explain",
             "format": "plain",
@@ -1409,7 +1649,8 @@
             "suffix": "",
             "style": "small",
             "muted": false,
-            "hug": false
+            "hug": false,
+            "quote": false
           },
           {
             "id": "requested",
@@ -1426,12 +1667,12 @@
             "label": "Replies",
             "source": "coworkers",
             "where": "reply",
-            "matches": "No reply yet|Accepted|Declined|Not needed",
+            "matches": "No reply yet|Accepted|Declined|Not needed|No longer eligible",
             "relation": "",
             "parentKey": "",
             "singleMatch": false,
             "groupBy": "",
-            "sortBy": "",
+            "sortBy": "replyOrder",
             "descending": false,
             "presentation": "list",
             "interaction": "none",
@@ -1455,98 +1696,128 @@
                 "weight": "",
                 "children": [
                   {
-                    "id": "person-reply",
+                    "id": "reply-avatar",
+                    "type": "avatar",
+                    "label": "Name",
+                    "port": "",
+                    "column": "name",
+                    "diameter": "large"
+                  },
+                  {
+                    "id": "answer-info",
                     "type": "layout",
-                    "label": "Coworker",
+                    "label": "Answer",
                     "showWith": "",
+                    "stackFor": "",
                     "tinted": false,
                     "reusable": false,
-                    "direction": "row",
-                    "gap": "close",
+                    "direction": "column",
+                    "gap": "bonded",
                     "inset": "none",
                     "repeat": "",
                     "scope": "all",
                     "weight": "",
                     "children": [
                       {
-                        "id": "reply-avatar",
-                        "type": "avatar",
-                        "label": "Name",
-                        "port": "",
-                        "column": "name",
-                        "diameter": "regular"
+                        "id": "answer-head",
+                        "type": "layout",
+                        "label": "Name and reply",
+                        "showWith": "",
+                        "stackFor": "",
+                        "tinted": false,
+                        "reusable": false,
+                        "direction": "row",
+                        "gap": "close",
+                        "inset": "none",
+                        "repeat": "",
+                        "scope": "all",
+                        "weight": "",
+                        "children": [
+                          {
+                            "id": "reply-name",
+                            "type": "text",
+                            "label": "Name",
+                            "port": "",
+                            "column": "name",
+                            "format": "plain",
+                            "until": "",
+                            "fallback": "",
+                            "mutedFallback": false,
+                            "prefix": "",
+                            "suffix": "",
+                            "style": "strong",
+                            "muted": false,
+                            "hug": true,
+                            "showWith": "",
+                            "quote": false
+                          },
+                          {
+                            "id": "reply",
+                            "type": "badge",
+                            "label": "Badge",
+                            "port": "",
+                            "column": "reply",
+                            "tone": "neutral",
+                            "dot": false,
+                            "size": "sm",
+                            "follow": false,
+                            "positiveMatch": "Accepted",
+                            "negativeMatch": "Declined",
+                            "showWith": ""
+                          }
+                        ],
+                        "whenListsEmpty": false,
+                        "alignTop": false,
+                        "ruleAbove": "none"
                       },
                       {
-                        "id": "reply-name",
+                        "id": "reply-return",
                         "type": "text",
-                        "label": "Name",
+                        "label": "Text",
+                        "showWith": "repliesFor",
                         "port": "",
-                        "column": "name",
+                        "column": "repliesFor",
                         "format": "plain",
                         "until": "",
                         "fallback": "",
                         "mutedFallback": false,
                         "prefix": "",
                         "suffix": "",
-                        "style": "strong",
-                        "muted": false,
+                        "style": "small",
+                        "muted": true,
                         "hug": false,
-                        "showWith": ""
+                        "quote": false
+                      },
+                      {
+                        "id": "reply-note-text",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "replyNote",
+                        "port": "",
+                        "column": "replyNote",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false,
+                        "quote": true
                       }
                     ],
-                    "stackFor": ""
-                  },
-                  {
-                    "id": "reply",
-                    "type": "badge",
-                    "label": "Badge",
-                    "port": "",
-                    "column": "reply",
-                    "tone": "neutral",
-                    "dot": false,
-                    "size": "sm",
-                    "follow": false,
-                    "positiveMatch": "Accepted",
-                    "negativeMatch": "Declined"
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
                 "showWith": "",
                 "tinted": false,
-                "stackFor": ""
-              },
-              {
-                "id": "reply-return",
-                "type": "text",
-                "label": "Text",
-                "showWith": "repliesFor",
-                "port": "",
-                "column": "repliesFor",
-                "format": "plain",
-                "until": "",
-                "fallback": "",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": "",
-                "style": "small",
-                "muted": true,
-                "hug": false
-              },
-              {
-                "id": "reply-note-text",
-                "type": "text",
-                "label": "Text",
-                "showWith": "replyNote",
-                "port": "",
-                "column": "replyNote",
-                "format": "plain",
-                "until": "",
-                "fallback": "",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": "",
-                "style": "small",
-                "muted": true,
-                "hug": false
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": true,
+                "ruleAbove": "none"
               }
             ],
             "noMatch": "",
@@ -1560,104 +1831,268 @@
             "countLabel": "",
             "hiddenLabel": "",
             "limitLabel": "",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
-            "id": "how-long",
-            "type": "text",
-            "label": "Text",
+            "id": "request-details",
+            "type": "layout",
+            "label": "Open request details",
             "showWith": "when",
-            "port": "",
-            "column": "when",
-            "format": "plain",
-            "until": "",
-            "fallback": "",
-            "mutedFallback": false,
-            "prefix": "",
-            "suffix": "",
-            "style": "small",
-            "muted": false,
-            "hug": false
-          },
-          {
-            "id": "request-note",
-            "type": "text",
-            "label": "Text",
-            "showWith": "quote",
-            "port": "",
-            "column": "quote",
-            "format": "plain",
-            "until": "",
-            "fallback": "",
-            "mutedFallback": false,
-            "prefix": "",
-            "suffix": "",
-            "style": "body",
-            "muted": false,
-            "hug": false
-          },
-          {
-            "id": "interval",
-            "type": "card",
-            "label": "Shift details",
-            "reusable": true,
-            "elevation": "soft",
+            "stackFor": "",
+            "tinted": false,
+            "reusable": false,
             "direction": "column",
-            "gap": "close",
+            "gap": "related",
             "inset": "none",
+            "repeat": "",
+            "scope": "all",
+            "weight": "",
             "children": [
               {
-                "id": "day",
-                "type": "text",
-                "label": "Date",
+                "id": "how-long",
+                "type": "definition-row",
+                "label": "Reply by",
+                "showWith": "deadlineTerm",
                 "port": "",
-                "column": "day",
-                "format": "plain",
-                "until": "",
-                "fallback": "Date unavailable",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": "",
-                "style": "title",
-                "muted": false,
-                "hug": false,
-                "showWith": ""
+                "trim": false,
+                "termColumn": "deadlineTerm",
+                "column": "due",
+                "value": "Detail",
+                "bind": "literal",
+                "answer": "",
+                "showIf": "",
+                "equals": ""
               },
               {
-                "id": "time",
-                "type": "text",
-                "label": "Shift times",
-                "port": "",
-                "column": "start",
-                "format": "span",
-                "until": "end",
-                "fallback": "Times unavailable",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": "",
-                "style": "body",
-                "muted": false,
-                "hug": false,
-                "showWith": ""
+                "id": "sent-note",
+                "type": "layout",
+                "label": "Your note",
+                "showWith": "quote",
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "author-initials",
+                    "type": "avatar",
+                    "label": "Requester",
+                    "port": "",
+                    "column": "requester",
+                    "diameter": "regular"
+                  },
+                  {
+                    "id": "sent-text",
+                    "type": "layout",
+                    "label": "Note",
+                    "showWith": "",
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "bonded",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "your-note",
+                        "type": "text",
+                        "label": "Your note",
+                        "showWith": "",
+                        "port": "",
+                        "column": "",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "label",
+                        "muted": true,
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "request-note",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "quote",
+                        "port": "",
+                        "column": "quote",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "body",
+                        "muted": false,
+                        "hug": false,
+                        "quote": false
+                      }
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
+                  }
+                ],
+                "whenListsEmpty": false,
+                "alignTop": true,
+                "ruleAbove": "none"
               },
               {
-                "id": "total",
-                "type": "text",
-                "label": "Scheduled hours",
-                "port": "",
-                "column": "hours",
-                "format": "plain",
-                "until": "",
-                "fallback": "Hours unavailable",
-                "mutedFallback": false,
-                "prefix": "",
-                "suffix": " hours",
-                "style": "small",
-                "muted": true,
-                "hug": false,
+                "id": "interval",
+                "type": "card",
+                "label": "Shift details",
+                "reusable": true,
+                "elevation": "soft",
+                "direction": "column",
+                "gap": "close",
+                "inset": "none",
+                "children": [
+                  {
+                    "id": "which-shift",
+                    "type": "text",
+                    "label": "Your shift",
+                    "showWith": "",
+                    "port": "",
+                    "column": "",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "small",
+                    "muted": true,
+                    "hug": false,
+                    "quote": false
+                  },
+                  {
+                    "id": "day",
+                    "type": "text",
+                    "label": "Date",
+                    "port": "",
+                    "column": "day",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "Date unavailable",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "title",
+                    "muted": false,
+                    "hug": false,
+                    "showWith": "",
+                    "quote": false
+                  },
+                  {
+                    "id": "time",
+                    "type": "text",
+                    "label": "Shift times",
+                    "port": "",
+                    "column": "start",
+                    "format": "span",
+                    "until": "end",
+                    "fallback": "Times unavailable",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "body",
+                    "muted": false,
+                    "hug": false,
+                    "showWith": "",
+                    "quote": false
+                  },
+                  {
+                    "id": "total",
+                    "type": "text",
+                    "label": "Scheduled hours",
+                    "port": "",
+                    "column": "hours",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "Hours unavailable",
+                    "mutedFallback": false,
+                    "prefix": "",
+                    "suffix": " hours",
+                    "style": "small",
+                    "muted": true,
+                    "hug": false,
+                    "showWith": "",
+                    "quote": false
+                  }
+                ],
                 "showWith": ""
               }
-            ]
+            ],
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
+          },
+          {
+            "id": "repeat-cover",
+            "type": "button",
+            "label": "Ask someone else",
+            "action": "next",
+            "target": "choose",
+            "navigation": "open",
+            "placement": "auto",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "supporting": "",
+            "leading": "none",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.repeatCover",
+            "reviewed": "7c6740f1"
+          },
+          {
+            "id": "repeat-swap",
+            "type": "button",
+            "label": "Ask someone else",
+            "action": "next",
+            "target": "swap-choose",
+            "navigation": "open",
+            "placement": "auto",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "supporting": "",
+            "leading": "none",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.repeatSwap",
+            "reviewed": "98b50ca3"
           },
           {
             "id": "cancel",
@@ -1674,7 +2109,7 @@
             "writeHours": "",
             "writeStatus": "",
             "statusLabel": "",
-            "variant": "destructive",
+            "variant": "ghost",
             "size": "md",
             "icon": "none",
             "state": "enabled",
@@ -1698,7 +2133,9 @@
         "subStart": "",
         "subEnd": "",
         "closeTarget": "",
-        "titleColumn": "pageTitle"
+        "titleColumn": "pageTitle",
+        "samplePoint": "sam-cover",
+        "samplePerson": "maya"
       },
       {
         "id": "pending",
@@ -1735,7 +2172,7 @@
             "parentKey": "",
             "singleMatch": false,
             "groupBy": "queue",
-            "sortBy": "",
+            "sortBy": "deadlineOrder",
             "descending": false,
             "presentation": "list",
             "interaction": "open",
@@ -1764,7 +2201,9 @@
                     "id": "asked-date",
                     "type": "date-block",
                     "label": "Day",
-                    "column": "offerDate"
+                    "column": "offerDate",
+                    "appearance": "quiet",
+                    "fallbackSymbol": ""
                   },
                   {
                     "id": "asked-info",
@@ -1795,7 +2234,22 @@
                         "suffix": "",
                         "style": "strong",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "asked-stage",
+                        "type": "badge",
+                        "label": "Badge",
+                        "port": "",
+                        "column": "stage",
+                        "tone": "info",
+                        "positiveMatch": "",
+                        "negativeMatch": "",
+                        "dot": false,
+                        "size": "sm",
+                        "follow": false,
+                        "showWith": ""
                       },
                       {
                         "id": "asked-deadline",
@@ -1812,26 +2266,20 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
-                      },
-                      {
-                        "id": "asked-stage",
-                        "type": "badge",
-                        "label": "Badge",
-                        "port": "",
-                        "column": "stage",
-                        "tone": "info",
-                        "positiveMatch": "",
-                        "negativeMatch": "",
-                        "dot": false,
-                        "size": "sm",
-                        "follow": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               }
             ],
             "noMatch": "",
@@ -1845,7 +2293,8 @@
             "countLabel": "",
             "hiddenLabel": "",
             "limitLabel": "",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "accepted",
@@ -1858,7 +2307,7 @@
             "parentKey": "",
             "singleMatch": false,
             "groupBy": "queue",
-            "sortBy": "",
+            "sortBy": "deadlineOrder",
             "descending": false,
             "presentation": "list",
             "interaction": "open",
@@ -1887,7 +2336,9 @@
                     "id": "accepted-date",
                     "type": "date-block",
                     "label": "Day",
-                    "column": "offerDate"
+                    "column": "offerDate",
+                    "appearance": "quiet",
+                    "fallbackSymbol": ""
                   },
                   {
                     "id": "accepted-info",
@@ -1918,7 +2369,22 @@
                         "suffix": "",
                         "style": "strong",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "accepted-stage",
+                        "type": "badge",
+                        "label": "Badge",
+                        "port": "",
+                        "column": "stage",
+                        "tone": "info",
+                        "positiveMatch": "",
+                        "negativeMatch": "",
+                        "dot": false,
+                        "size": "sm",
+                        "follow": false,
+                        "showWith": ""
                       },
                       {
                         "id": "accepted-deadline",
@@ -1935,26 +2401,20 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
-                      },
-                      {
-                        "id": "accepted-stage",
-                        "type": "badge",
-                        "label": "Badge",
-                        "port": "",
-                        "column": "stage",
-                        "tone": "info",
-                        "positiveMatch": "",
-                        "negativeMatch": "",
-                        "dot": false,
-                        "size": "sm",
-                        "follow": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               }
             ],
             "noMatch": "",
@@ -1968,9 +2428,338 @@
             "countLabel": "",
             "hiddenLabel": "",
             "limitLabel": "",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
+          },
+          {
+            "id": "no-pending",
+            "type": "layout",
+            "label": "No pending requests",
+            "showWith": "",
+            "whenListsEmpty": true,
+            "stackFor": "",
+            "tinted": false,
+            "reusable": false,
+            "direction": "column",
+            "gap": "close",
+            "inset": "md",
+            "repeat": "",
+            "scope": "all",
+            "weight": "",
+            "children": [
+              {
+                "id": "empty-title",
+                "type": "text",
+                "label": "No pending requests",
+                "showWith": "",
+                "port": "",
+                "column": "",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "quote": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "title",
+                "muted": false,
+                "hug": false
+              },
+              {
+                "id": "empty-tip",
+                "type": "text",
+                "label": "Open a shift on your schedule to ask for cover or a swap.",
+                "showWith": "",
+                "port": "",
+                "column": "",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "quote": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "body",
+                "muted": true,
+                "hug": false
+              }
+            ],
+            "alignTop": false,
+            "ruleAbove": "none"
+          },
+          {
+            "id": "closed-outgoing",
+            "type": "collection",
+            "label": "Past requests you sent",
+            "source": "history",
+            "where": "direction",
+            "matches": "outgoing",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "group",
+            "sortBy": "order",
+            "descending": true,
+            "presentation": "list",
+            "interaction": "open",
+            "target": "past-request",
+            "beside": false,
+            "nameColumn": "heading",
+            "empty": "",
+            "listHeading": "",
+            "choiceCount": "any",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "closed-outgoing-row",
+                "type": "layout",
+                "label": "Closed request",
+                "showWith": "",
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "alignTop": false,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "closed-outgoing-date",
+                    "type": "date-block",
+                    "label": "Day",
+                    "column": "date",
+                    "appearance": "quiet",
+                    "fallbackSymbol": ""
+                  },
+                  {
+                    "id": "closed-outgoing-info",
+                    "type": "layout",
+                    "label": "Details",
+                    "showWith": "",
+                    "whenListsEmpty": false,
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "alignTop": false,
+                    "ruleAbove": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "closed-outgoing-heading",
+                        "type": "text",
+                        "label": "Request",
+                        "showWith": "",
+                        "port": "",
+                        "column": "heading",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "closed-outgoing-result",
+                        "type": "badge",
+                        "label": "Badge",
+                        "showWith": "",
+                        "port": "",
+                        "column": "result",
+                        "tone": "neutral",
+                        "positiveMatch": "Approved",
+                        "negativeMatch": "Rejected",
+                        "dot": false,
+                        "size": "sm",
+                        "follow": false
+                      },
+                      {
+                        "id": "closed-outgoing-decision",
+                        "type": "text",
+                        "label": "Manager note",
+                        "showWith": "decision",
+                        "port": "",
+                        "column": "decision",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": true,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "closed-incoming",
+            "type": "collection",
+            "label": "Past invitations",
+            "source": "history",
+            "where": "direction",
+            "matches": "incoming",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "group",
+            "sortBy": "order",
+            "descending": true,
+            "presentation": "list",
+            "interaction": "open",
+            "target": "past-incoming",
+            "beside": false,
+            "nameColumn": "heading",
+            "empty": "",
+            "listHeading": "",
+            "choiceCount": "any",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "closed-incoming-row",
+                "type": "layout",
+                "label": "Closed request",
+                "showWith": "",
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "alignTop": false,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "closed-incoming-date",
+                    "type": "date-block",
+                    "label": "Day",
+                    "column": "date",
+                    "appearance": "quiet",
+                    "fallbackSymbol": ""
+                  },
+                  {
+                    "id": "closed-incoming-info",
+                    "type": "layout",
+                    "label": "Details",
+                    "showWith": "",
+                    "whenListsEmpty": false,
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "alignTop": false,
+                    "ruleAbove": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "closed-incoming-heading",
+                        "type": "text",
+                        "label": "Request",
+                        "showWith": "",
+                        "port": "",
+                        "column": "heading",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false
+                      },
+                      {
+                        "id": "closed-incoming-result",
+                        "type": "badge",
+                        "label": "Badge",
+                        "showWith": "",
+                        "port": "",
+                        "column": "result",
+                        "tone": "neutral",
+                        "positiveMatch": "Approved",
+                        "negativeMatch": "Rejected",
+                        "dot": false,
+                        "size": "sm",
+                        "follow": false
+                      },
+                      {
+                        "id": "closed-incoming-decision",
+                        "type": "text",
+                        "label": "Manager note",
+                        "showWith": "decision",
+                        "port": "",
+                        "column": "decision",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": true,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
-        ]
+        ],
+        "samplePoint": "sam-cover",
+        "samplePerson": "maya"
       },
       {
         "id": "incoming",
@@ -1998,20 +2787,15 @@
           },
           {
             "id": "decision",
-            "type": "text",
-            "label": "Text",
-            "showWith": "explain",
-            "port": "",
+            "type": "banner",
+            "label": "Response",
+            "titleColumn": "feedback",
+            "message": "",
             "column": "explain",
-            "format": "plain",
-            "until": "",
-            "fallback": "",
-            "mutedFallback": false,
-            "prefix": "",
-            "suffix": "",
-            "style": "small",
-            "muted": false,
-            "hug": false
+            "tone": "neutral",
+            "toneColumn": "severity",
+            "showWith": "feedback",
+            "operationError": false
           },
           {
             "id": "from",
@@ -2040,7 +2824,7 @@
                     "label": "Name",
                     "port": "",
                     "column": "requester",
-                    "diameter": "regular"
+                    "diameter": "large"
                   },
                   {
                     "id": "asking",
@@ -2050,7 +2834,7 @@
                     "tinted": false,
                     "reusable": false,
                     "direction": "column",
-                    "gap": "close",
+                    "gap": "bonded",
                     "inset": "none",
                     "repeat": "",
                     "scope": "all",
@@ -2071,7 +2855,8 @@
                         "style": "strong",
                         "muted": false,
                         "hug": false,
-                        "showWith": ""
+                        "showWith": "",
+                        "quote": false
                       },
                       {
                         "id": "asking-for",
@@ -2088,7 +2873,8 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "note",
@@ -2105,15 +2891,22 @@
                         "suffix": "",
                         "style": "small",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
                 "showWith": "",
                 "tinted": false,
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": true,
+                "ruleAbove": "none"
               }
             ],
             "repeat": "",
@@ -2121,7 +2914,10 @@
             "weight": "",
             "showWith": "",
             "tinted": false,
-            "stackFor": ""
+            "stackFor": "",
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
           },
           {
             "id": "trade-summary",
@@ -2152,7 +2948,8 @@
                 "suffix": "",
                 "style": "strong",
                 "muted": false,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "trade-line",
@@ -2172,7 +2969,9 @@
                     "id": "trade-date",
                     "type": "date-block",
                     "label": "Day",
-                    "column": "offerDate"
+                    "column": "offerDate",
+                    "appearance": "calendar",
+                    "fallbackSymbol": "symbol"
                   },
                   {
                     "id": "trade-facts",
@@ -2182,7 +2981,7 @@
                     "tinted": false,
                     "reusable": false,
                     "direction": "column",
-                    "gap": "close",
+                    "gap": "bonded",
                     "inset": "none",
                     "repeat": "",
                     "scope": "all",
@@ -2203,7 +3002,8 @@
                         "suffix": "",
                         "style": "strong",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "trade-range",
@@ -2220,10 +3020,14 @@
                         "suffix": "",
                         "style": "small",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "trade-length",
@@ -2240,10 +3044,14 @@
                     "suffix": "",
                     "style": "strong",
                     "muted": false,
-                    "hug": true
+                    "hug": true,
+                    "quote": false
                   }
                 ],
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               },
               {
                 "id": "give-line",
@@ -2264,7 +3072,9 @@
                     "id": "give-date",
                     "type": "date-block",
                     "label": "Day",
-                    "column": "returnDate"
+                    "column": "returnDate",
+                    "appearance": "calendar",
+                    "fallbackSymbol": ""
                   },
                   {
                     "id": "give-info",
@@ -2275,7 +3085,7 @@
                     "tinted": false,
                     "reusable": false,
                     "direction": "column",
-                    "gap": "close",
+                    "gap": "bonded",
                     "inset": "none",
                     "repeat": "",
                     "scope": "all",
@@ -2296,7 +3106,8 @@
                         "suffix": "",
                         "style": "strong",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "give-times",
@@ -2313,9 +3124,13 @@
                         "suffix": "",
                         "style": "small",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
-                    ]
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "give-total",
@@ -2332,12 +3147,31 @@
                     "suffix": "",
                     "style": "strong",
                     "muted": false,
-                    "hug": true
+                    "hug": true,
+                    "quote": false
                   }
-                ]
+                ],
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "inset"
               }
             ],
-            "stackFor": ""
+            "stackFor": "",
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
+          },
+          {
+            "id": "missing-time-warning",
+            "type": "banner",
+            "label": "Shift times unavailable",
+            "titleColumn": "timeWarning",
+            "message": "",
+            "column": "",
+            "tone": "warning",
+            "toneColumn": "",
+            "showWith": "timeWarning",
+            "operationError": false
           },
           {
             "id": "forecast",
@@ -2368,7 +3202,8 @@
                 "suffix": "",
                 "style": "label",
                 "muted": false,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "impact",
@@ -2413,7 +3248,8 @@
                         "suffix": "",
                         "style": "kicker",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "hours-count",
@@ -2430,7 +3266,8 @@
                         "suffix": "",
                         "style": "figure",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "hours-current",
@@ -2447,10 +3284,14 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "metric-days",
@@ -2481,7 +3322,8 @@
                         "suffix": "",
                         "style": "kicker",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "days-count",
@@ -2498,7 +3340,8 @@
                         "suffix": "",
                         "style": "figure",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "days-current",
@@ -2515,13 +3358,20 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               },
               {
                 "id": "change",
@@ -2553,7 +3403,8 @@
                 "suffix": "",
                 "style": "small",
                 "muted": true,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "their-plan",
@@ -2576,7 +3427,10 @@
                 "children": []
               }
             ],
-            "stackFor": ""
+            "stackFor": "",
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
           },
           {
             "id": "reply-note",
@@ -2587,7 +3441,7 @@
             "options": "Yes | No",
             "source": "",
             "option": "",
-            "prompt": "Add a note (optional)",
+            "prompt": "",
             "initial": "",
             "minimum": "",
             "maximum": "",
@@ -2597,7 +3451,7 @@
             "error": "",
             "showIf": "",
             "equals": "",
-            "multiline": false,
+            "multiline": true,
             "maxChars": ""
           },
           {
@@ -2656,7 +3510,9 @@
             "supporting": "",
             "leading": "none"
           }
-        ]
+        ],
+        "samplePoint": "sam-cover",
+        "samplePerson": "sam"
       },
       {
         "id": "swap-choose",
@@ -2686,7 +3542,7 @@
             "parentKey": "",
             "singleMatch": false,
             "groupBy": "day",
-            "sortBy": "",
+            "sortBy": "choiceOrder",
             "descending": false,
             "presentation": "list",
             "interaction": "multiple",
@@ -2768,7 +3624,8 @@
                         "style": "strong",
                         "muted": false,
                         "hug": false,
-                        "showWith": ""
+                        "showWith": "",
+                        "quote": false
                       },
                       {
                         "id": "offer-summary",
@@ -2785,14 +3642,35 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
-                    ]
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
+                  },
+                  {
+                    "id": "swap-choice-prior",
+                    "type": "badge",
+                    "label": "Previous reply",
+                    "showWith": "previous",
+                    "port": "",
+                    "column": "previous",
+                    "tone": "neutral",
+                    "positiveMatch": "",
+                    "negativeMatch": "",
+                    "dot": false,
+                    "size": "sm",
+                    "follow": false
                   }
                 ],
                 "showWith": "",
                 "tinted": false,
-                "stackFor": ""
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               }
             ],
             "noMatch": "No shifts by that name",
@@ -2806,7 +3684,8 @@
             "countLabel": "",
             "hiddenLabel": "Also chosen",
             "limitLabel": "That is the most you can ask",
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "swap-retry",
@@ -2937,6 +3816,18 @@
         "badgeColumn": "",
         "children": [
           {
+            "id": "swap-refusal",
+            "type": "banner",
+            "label": "Something went wrong. Try again in a few minutes.",
+            "titleColumn": "",
+            "message": "",
+            "column": "",
+            "tone": "danger",
+            "toneColumn": "",
+            "showWith": "",
+            "operationError": true
+          },
+          {
             "id": "swap-selected",
             "type": "collection",
             "label": "Asking",
@@ -2969,7 +3860,8 @@
             "scenario": "ready",
             "gap": "close",
             "children": [],
-            "choiceCount": "any"
+            "choiceCount": "any",
+            "listHeading": ""
           },
           {
             "id": "swap-giving",
@@ -3000,7 +3892,8 @@
                 "suffix": "",
                 "style": "strong",
                 "muted": false,
-                "hug": false
+                "hug": false,
+                "quote": false
               },
               {
                 "id": "swap-compare",
@@ -3045,7 +3938,8 @@
                         "suffix": "",
                         "style": "kicker",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "swap-after-Hours",
@@ -3062,7 +3956,8 @@
                         "suffix": "",
                         "style": "figure",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "swap-was-Hours",
@@ -3079,10 +3974,14 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "swap-projected-Days",
@@ -3113,7 +4012,8 @@
                         "suffix": "",
                         "style": "kicker",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "swap-after-Days",
@@ -3130,7 +4030,8 @@
                         "suffix": "",
                         "style": "figure",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "swap-was-Days",
@@ -3147,13 +4048,20 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
                     ],
-                    "stackFor": ""
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   }
                 ],
-                "stackFor": "returns"
+                "stackFor": "returns",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               },
               {
                 "id": "swap-give-up",
@@ -3180,7 +4088,10 @@
                 "showWith": ""
               }
             ],
-            "stackFor": ""
+            "stackFor": "",
+            "whenListsEmpty": false,
+            "alignTop": false,
+            "ruleAbove": "none"
           },
           {
             "id": "preview-returns",
@@ -3241,7 +4152,8 @@
                     "suffix": "",
                     "style": "kicker",
                     "muted": false,
-                    "hug": false
+                    "hug": false,
+                    "quote": false
                   },
                   {
                     "id": "return-day",
@@ -3258,7 +4170,8 @@
                     "suffix": "",
                     "style": "strong",
                     "muted": false,
-                    "hug": false
+                    "hug": false,
+                    "quote": false
                   },
                   {
                     "id": "return-time",
@@ -3290,7 +4203,8 @@
                         "suffix": "",
                         "style": "body",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "return-length",
@@ -3307,9 +4221,13 @@
                         "suffix": "",
                         "style": "strong",
                         "muted": false,
-                        "hug": true
+                        "hug": true,
+                        "quote": false
                       }
-                    ]
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "return-work",
@@ -3326,7 +4244,8 @@
                     "suffix": "",
                     "style": "small",
                     "muted": false,
-                    "hug": false
+                    "hug": false,
+                    "quote": false
                   },
                   {
                     "id": "return-breaks",
@@ -3343,7 +4262,8 @@
                     "suffix": "",
                     "style": "small",
                     "muted": true,
-                    "hug": false
+                    "hug": false,
+                    "quote": false
                   },
                   {
                     "id": "return-allocation",
@@ -3360,11 +4280,14 @@
                     "suffix": "",
                     "style": "small",
                     "muted": true,
-                    "hug": false
+                    "hug": false,
+                    "quote": false
                   }
-                ]
+                ],
+                "showWith": ""
               }
-            ]
+            ],
+            "listHeading": ""
           },
           {
             "id": "return-heading",
@@ -3381,7 +4304,8 @@
             "suffix": "",
             "style": "strong",
             "muted": false,
-            "hug": false
+            "hug": false,
+            "quote": false
           },
           {
             "id": "preview-many",
@@ -3436,7 +4360,9 @@
                     "id": "return-date",
                     "type": "date-block",
                     "label": "Day",
-                    "column": "date"
+                    "column": "date",
+                    "appearance": "calendar",
+                    "fallbackSymbol": ""
                   },
                   {
                     "id": "return-info",
@@ -3468,7 +4394,8 @@
                         "suffix": "",
                         "style": "strong",
                         "muted": false,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       },
                       {
                         "id": "return-location",
@@ -3485,9 +4412,13 @@
                         "suffix": "",
                         "style": "small",
                         "muted": true,
-                        "hug": false
+                        "hug": false,
+                        "quote": false
                       }
-                    ]
+                    ],
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
                   },
                   {
                     "id": "return-total",
@@ -3504,11 +4435,16 @@
                     "suffix": "",
                     "style": "strong",
                     "muted": false,
-                    "hug": true
+                    "hug": true,
+                    "quote": false
                   }
-                ]
+                ],
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
               }
-            ]
+            ],
+            "listHeading": ""
           },
           {
             "id": "changes",
@@ -3571,7 +4507,7 @@
             "state": "enabled",
             "full": false,
             "placement": "footer",
-            "whenChosen": "always",
+            "whenChosen": "ready",
             "manyLabel": "",
             "supporting": "",
             "leading": "none"
@@ -3599,13 +4535,937 @@
             "operation": "request.swap",
             "reviewed": "66d1d566",
             "placement": "footer",
-            "whenChosen": "always",
+            "whenChosen": "ready",
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "swap-retry-submit",
+            "type": "button",
+            "label": "Try again",
+            "action": "next",
+            "target": "week",
+            "navigation": "open",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "plain",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": false,
+            "operation": "request.swap",
+            "reviewed": "66d1d566",
+            "placement": "footer",
+            "whenChosen": "refused",
+            "manyLabel": "",
+            "supporting": "",
+            "leading": "none"
+          },
+          {
+            "id": "swap-reselect",
+            "type": "button",
+            "label": "Choose another shift",
+            "action": "next",
+            "target": "",
+            "navigation": "back",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "placement": "footer",
+            "whenChosen": "refused",
             "manyLabel": "",
             "supporting": "",
             "leading": "none"
           }
         ],
         "titleColumn": ""
+      },
+      {
+        "id": "invitations",
+        "type": "sheet",
+        "label": "Incoming requests",
+        "under": "week",
+        "source": "",
+        "record": "",
+        "dateFrom": "",
+        "dateTo": "",
+        "height": "fit",
+        "gutters": true,
+        "children": [
+          {
+            "id": "invitations-title",
+            "type": "sheet-header",
+            "label": "Incoming requests",
+            "column": "",
+            "titleColumn": "",
+            "badgeColumn": "",
+            "subtitleColumn": "",
+            "sub": "",
+            "badge": "",
+            "tone": "default"
+          },
+          {
+            "id": "queue",
+            "type": "collection",
+            "label": "Your invitations",
+            "source": "shifts",
+            "where": "queue",
+            "matches": "Incoming requests",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "",
+            "sortBy": "deadlineOrder",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "open",
+            "target": "incoming",
+            "beside": false,
+            "nameColumn": "heading",
+            "empty": "No invitations waiting for an answer.",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "queue-line",
+                "type": "layout",
+                "label": "Request",
+                "showWith": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "queue-date",
+                    "type": "date-block",
+                    "label": "Day",
+                    "column": "offerDate",
+                    "appearance": "quiet",
+                    "fallbackSymbol": ""
+                  },
+                  {
+                    "id": "queue-info",
+                    "type": "layout",
+                    "label": "Details",
+                    "showWith": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "queue-title",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "",
+                        "port": "",
+                        "column": "heading",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "strong",
+                        "muted": false,
+                        "hug": false,
+                        "quote": false
+                      },
+                      {
+                        "id": "queue-stage",
+                        "type": "badge",
+                        "label": "Badge",
+                        "port": "",
+                        "column": "stage",
+                        "tone": "info",
+                        "positiveMatch": "",
+                        "negativeMatch": "",
+                        "dot": false,
+                        "size": "sm",
+                        "follow": false,
+                        "showWith": ""
+                      },
+                      {
+                        "id": "queue-deadline",
+                        "type": "text",
+                        "label": "Text",
+                        "showWith": "when",
+                        "port": "",
+                        "column": "when",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false,
+                        "quote": false
+                      }
+                    ],
+                    "stackFor": "",
+                    "whenListsEmpty": false,
+                    "alignTop": false,
+                    "ruleAbove": "none"
+                  }
+                ],
+                "stackFor": "",
+                "whenListsEmpty": false,
+                "alignTop": false,
+                "ruleAbove": "none"
+              }
+            ],
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "choiceCount": "any",
+            "listHeading": ""
+          }
+        ],
+        "samplePoint": "two-invitations",
+        "samplePerson": "sam"
+      },
+      {
+        "id": "past-request",
+        "type": "full-page",
+        "label": "Your past request",
+        "source": "history",
+        "record": "request-1",
+        "dateFrom": "",
+        "dateTo": "",
+        "title": "Closed request",
+        "titleColumn": "title",
+        "subtitleColumn": "caption",
+        "subStart": "",
+        "subEnd": "",
+        "closeTarget": "week",
+        "sub": "",
+        "badge": "",
+        "badgeColumn": "",
+        "children": [
+          {
+            "id": "past-request-outcome",
+            "type": "banner",
+            "label": "Outcome",
+            "titleColumn": "feedback",
+            "message": "",
+            "column": "message",
+            "tone": "neutral",
+            "toneColumn": "tone",
+            "showWith": "feedback",
+            "operationError": false
+          },
+          {
+            "id": "past-request-asked",
+            "type": "section-header",
+            "label": "Asked",
+            "level": "h3",
+            "column": "",
+            "tool": "",
+            "toolTarget": ""
+          },
+          {
+            "id": "past-request-events",
+            "type": "collection",
+            "label": "Response history",
+            "source": "responses-log",
+            "where": "",
+            "matches": "",
+            "relation": "parent",
+            "parentKey": "key",
+            "singleMatch": false,
+            "groupBy": "",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "none",
+            "target": "",
+            "beside": false,
+            "nameColumn": "",
+            "empty": "",
+            "listHeading": "",
+            "choiceCount": "any",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "past-request-event",
+                "type": "layout",
+                "label": "Response",
+                "showWith": "",
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "alignTop": true,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "past-request-avatar",
+                    "type": "avatar",
+                    "label": "Name",
+                    "port": "",
+                    "column": "name",
+                    "diameter": "regular"
+                  },
+                  {
+                    "id": "past-request-data",
+                    "type": "layout",
+                    "label": "Coworker reply",
+                    "showWith": "",
+                    "whenListsEmpty": false,
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "alignTop": false,
+                    "ruleAbove": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "past-request-line",
+                        "type": "layout",
+                        "label": "Name and reply",
+                        "showWith": "",
+                        "whenListsEmpty": false,
+                        "stackFor": "",
+                        "tinted": false,
+                        "reusable": false,
+                        "direction": "row",
+                        "gap": "close",
+                        "inset": "none",
+                        "alignTop": false,
+                        "ruleAbove": "none",
+                        "repeat": "",
+                        "scope": "all",
+                        "weight": "",
+                        "children": [
+                          {
+                            "id": "past-request-name",
+                            "type": "text",
+                            "label": "Name",
+                            "showWith": "",
+                            "port": "",
+                            "column": "name",
+                            "format": "plain",
+                            "until": "",
+                            "fallback": "",
+                            "mutedFallback": false,
+                            "quote": false,
+                            "prefix": "",
+                            "suffix": "",
+                            "style": "strong",
+                            "muted": false,
+                            "hug": true
+                          },
+                          {
+                            "id": "past-request-label",
+                            "type": "badge",
+                            "label": "Badge",
+                            "showWith": "",
+                            "port": "",
+                            "column": "label",
+                            "tone": "neutral",
+                            "positiveMatch": "Accepted",
+                            "negativeMatch": "Declined",
+                            "dot": false,
+                            "size": "sm",
+                            "follow": false
+                          }
+                        ]
+                      },
+                      {
+                        "id": "past-request-time",
+                        "type": "text",
+                        "label": "Replied at",
+                        "showWith": "when",
+                        "port": "",
+                        "column": "when",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      },
+                      {
+                        "id": "past-request-swap",
+                        "type": "text",
+                        "label": "Return shift",
+                        "showWith": "exchange",
+                        "port": "",
+                        "column": "exchange",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      },
+                      {
+                        "id": "past-request-note",
+                        "type": "text",
+                        "label": "Reply note",
+                        "showWith": "note",
+                        "port": "",
+                        "column": "note",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": true,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "past-request-author",
+            "type": "layout",
+            "label": "Your note",
+            "showWith": "note",
+            "whenListsEmpty": false,
+            "stackFor": "",
+            "tinted": false,
+            "reusable": false,
+            "direction": "row",
+            "gap": "related",
+            "inset": "none",
+            "alignTop": false,
+            "ruleAbove": "none",
+            "repeat": "",
+            "scope": "all",
+            "weight": "",
+            "children": [
+              {
+                "id": "past-request-from",
+                "type": "avatar",
+                "label": "Name",
+                "port": "",
+                "column": "requester",
+                "diameter": "regular"
+              },
+              {
+                "id": "past-request-sent",
+                "type": "layout",
+                "label": "Original message",
+                "showWith": "",
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "column",
+                "gap": "close",
+                "inset": "none",
+                "alignTop": false,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "past-request-your",
+                    "type": "text",
+                    "label": "Your note",
+                    "showWith": "",
+                    "port": "",
+                    "column": "",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "quote": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "label",
+                    "muted": true,
+                    "hug": false
+                  },
+                  {
+                    "id": "past-request-message",
+                    "type": "text",
+                    "label": "Your note",
+                    "showWith": "",
+                    "port": "",
+                    "column": "note",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "quote": true,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "body",
+                    "muted": false,
+                    "hug": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "history-repeat-cover",
+            "type": "button",
+            "label": "Ask someone else",
+            "action": "next",
+            "target": "choose",
+            "navigation": "open",
+            "placement": "auto",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "supporting": "",
+            "leading": "none",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.repeatCover",
+            "reviewed": "7c6740f1"
+          },
+          {
+            "id": "history-repeat-swap",
+            "type": "button",
+            "label": "Ask someone else",
+            "action": "next",
+            "target": "swap-choose",
+            "navigation": "open",
+            "placement": "auto",
+            "whenChosen": "always",
+            "manyLabel": "",
+            "guard": false,
+            "source": "",
+            "writeDate": "",
+            "writeName": "",
+            "writeDuration": "",
+            "writeHours": "",
+            "writeStatus": "",
+            "statusLabel": "",
+            "variant": "primary",
+            "size": "md",
+            "supporting": "",
+            "leading": "none",
+            "icon": "none",
+            "state": "enabled",
+            "full": true,
+            "operation": "request.repeatSwap",
+            "reviewed": "98b50ca3"
+          }
+        ],
+        "samplePoint": "closed-requests",
+        "samplePerson": "maya"
+      },
+      {
+        "id": "past-incoming",
+        "type": "sheet",
+        "label": "Past invitation",
+        "under": "week",
+        "source": "history",
+        "record": "request-1",
+        "dateFrom": "",
+        "dateTo": "",
+        "height": "fit",
+        "gutters": true,
+        "children": [
+          {
+            "id": "past-incoming-header",
+            "type": "sheet-header",
+            "label": "Closed request",
+            "column": "",
+            "titleColumn": "title",
+            "badgeColumn": "",
+            "subtitleColumn": "caption",
+            "sub": "",
+            "badge": "",
+            "tone": "default"
+          },
+          {
+            "id": "past-incoming-outcome",
+            "type": "banner",
+            "label": "Outcome",
+            "titleColumn": "feedback",
+            "message": "",
+            "column": "message",
+            "tone": "neutral",
+            "toneColumn": "tone",
+            "showWith": "feedback",
+            "operationError": false
+          },
+          {
+            "id": "past-incoming-author",
+            "type": "layout",
+            "label": "Asked by",
+            "showWith": "",
+            "whenListsEmpty": false,
+            "stackFor": "",
+            "tinted": false,
+            "reusable": false,
+            "direction": "row",
+            "gap": "related",
+            "inset": "md",
+            "alignTop": true,
+            "ruleAbove": "none",
+            "repeat": "",
+            "scope": "all",
+            "weight": "",
+            "children": [
+              {
+                "id": "past-incoming-from",
+                "type": "avatar",
+                "label": "Name",
+                "port": "",
+                "column": "requester",
+                "diameter": "regular"
+              },
+              {
+                "id": "past-incoming-about",
+                "type": "layout",
+                "label": "Invitation",
+                "showWith": "",
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "column",
+                "gap": "close",
+                "inset": "none",
+                "alignTop": false,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "past-incoming-person",
+                    "type": "text",
+                    "label": "Requester",
+                    "showWith": "",
+                    "port": "",
+                    "column": "requester",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "quote": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "strong",
+                    "muted": false,
+                    "hug": false
+                  },
+                  {
+                    "id": "past-incoming-invitation",
+                    "type": "text",
+                    "label": "Invitation",
+                    "showWith": "",
+                    "port": "",
+                    "column": "invitation",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "quote": false,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "small",
+                    "muted": true,
+                    "hug": false
+                  },
+                  {
+                    "id": "past-incoming-message",
+                    "type": "text",
+                    "label": "Requester note",
+                    "showWith": "note",
+                    "port": "",
+                    "column": "note",
+                    "format": "plain",
+                    "until": "",
+                    "fallback": "",
+                    "mutedFallback": false,
+                    "quote": true,
+                    "prefix": "",
+                    "suffix": "",
+                    "style": "small",
+                    "muted": false,
+                    "hug": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "past-incoming-events",
+            "type": "collection",
+            "label": "Your response",
+            "source": "responses-log",
+            "where": "",
+            "matches": "",
+            "relation": "parent",
+            "parentKey": "key",
+            "singleMatch": false,
+            "groupBy": "",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "none",
+            "target": "",
+            "beside": false,
+            "nameColumn": "",
+            "empty": "",
+            "listHeading": "",
+            "choiceCount": "any",
+            "noMatch": "",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "past-incoming-event",
+                "type": "layout",
+                "label": "Response",
+                "showWith": "",
+                "whenListsEmpty": false,
+                "stackFor": "",
+                "tinted": false,
+                "reusable": false,
+                "direction": "row",
+                "gap": "related",
+                "inset": "none",
+                "alignTop": false,
+                "ruleAbove": "none",
+                "repeat": "",
+                "scope": "all",
+                "weight": "",
+                "children": [
+                  {
+                    "id": "past-incoming-avatar",
+                    "type": "avatar",
+                    "label": "Name",
+                    "port": "",
+                    "column": "name",
+                    "diameter": "regular"
+                  },
+                  {
+                    "id": "past-incoming-data",
+                    "type": "layout",
+                    "label": "Coworker reply",
+                    "showWith": "",
+                    "whenListsEmpty": false,
+                    "stackFor": "",
+                    "tinted": false,
+                    "reusable": false,
+                    "direction": "column",
+                    "gap": "close",
+                    "inset": "none",
+                    "alignTop": false,
+                    "ruleAbove": "none",
+                    "repeat": "",
+                    "scope": "all",
+                    "weight": "",
+                    "children": [
+                      {
+                        "id": "past-incoming-line",
+                        "type": "layout",
+                        "label": "Name and reply",
+                        "showWith": "",
+                        "whenListsEmpty": false,
+                        "stackFor": "",
+                        "tinted": false,
+                        "reusable": false,
+                        "direction": "row",
+                        "gap": "close",
+                        "inset": "none",
+                        "alignTop": false,
+                        "ruleAbove": "none",
+                        "repeat": "",
+                        "scope": "all",
+                        "weight": "",
+                        "children": [
+                          {
+                            "id": "past-incoming-name",
+                            "type": "text",
+                            "label": "Name",
+                            "showWith": "",
+                            "port": "",
+                            "column": "name",
+                            "format": "plain",
+                            "until": "",
+                            "fallback": "",
+                            "mutedFallback": false,
+                            "quote": false,
+                            "prefix": "",
+                            "suffix": "",
+                            "style": "strong",
+                            "muted": false,
+                            "hug": true
+                          },
+                          {
+                            "id": "past-incoming-label",
+                            "type": "badge",
+                            "label": "Badge",
+                            "showWith": "",
+                            "port": "",
+                            "column": "label",
+                            "tone": "neutral",
+                            "positiveMatch": "Accepted",
+                            "negativeMatch": "Declined",
+                            "dot": false,
+                            "size": "sm",
+                            "follow": false
+                          }
+                        ]
+                      },
+                      {
+                        "id": "past-incoming-time",
+                        "type": "text",
+                        "label": "Replied at",
+                        "showWith": "when",
+                        "port": "",
+                        "column": "when",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      },
+                      {
+                        "id": "past-incoming-swap",
+                        "type": "text",
+                        "label": "Return shift",
+                        "showWith": "exchange",
+                        "port": "",
+                        "column": "exchange",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": false,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      },
+                      {
+                        "id": "past-incoming-note",
+                        "type": "text",
+                        "label": "Reply note",
+                        "showWith": "note",
+                        "port": "",
+                        "column": "note",
+                        "format": "plain",
+                        "until": "",
+                        "fallback": "",
+                        "mutedFallback": false,
+                        "quote": true,
+                        "prefix": "",
+                        "suffix": "",
+                        "style": "small",
+                        "muted": true,
+                        "hug": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "samplePoint": "closed-requests",
+        "samplePerson": "sam"
       }
     ],
     "split": [
@@ -4059,6 +5919,48 @@
           "type": "text",
           "fact": "request.title",
           "reviewed": "2221b147"
+        },
+        {
+          "id": "feedback",
+          "name": "Response heading",
+          "type": "text",
+          "fact": "request.feedbackTitle",
+          "reviewed": "a874add2"
+        },
+        {
+          "id": "severity",
+          "name": "Response tone",
+          "type": "text",
+          "fact": "request.feedbackTone",
+          "reviewed": "76bd474f"
+        },
+        {
+          "id": "deadlineTerm",
+          "name": "Deadline label",
+          "type": "text",
+          "fact": "request.deadlineTerm",
+          "reviewed": "061b4abf"
+        },
+        {
+          "id": "symbol",
+          "name": "Request symbol",
+          "type": "text",
+          "fact": "request.noticeSymbol",
+          "reviewed": "6df19e63"
+        },
+        {
+          "id": "deadlineOrder",
+          "name": "Deadline order",
+          "type": "number",
+          "fact": "request.dueOrder",
+          "reviewed": "8b0d3067"
+        },
+        {
+          "id": "timeWarning",
+          "name": "Missing shift warning",
+          "type": "text",
+          "fact": "request.timeWarning",
+          "reviewed": "639b71e3"
         }
       ],
       "rows": [
@@ -4126,7 +6028,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4193,7 +6101,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4260,7 +6174,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4305,7 +6225,7 @@
             "Department": "Delivery",
             "Job": "Driver",
             "response": "",
-            "openable": "",
+            "openable": "yes",
             "giveHours": "",
             "beforeHours": "",
             "giveDays": "",
@@ -4327,7 +6247,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4394,7 +6320,13 @@
             "availableAction": "yes",
             "emptySwap": "",
             "period": "Dec 13 – 26",
-            "pageTitle": "Cover request"
+            "pageTitle": "Cover request",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4461,7 +6393,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4528,7 +6466,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4595,7 +6539,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4662,7 +6612,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4729,7 +6685,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4796,7 +6758,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4863,7 +6831,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4930,7 +6904,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -4997,7 +6977,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5064,7 +7050,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5131,7 +7123,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5198,7 +7196,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5265,7 +7269,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5332,7 +7342,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5399,7 +7415,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5466,7 +7488,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5533,7 +7561,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5600,7 +7634,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5667,7 +7707,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5734,7 +7780,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5801,7 +7853,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5868,7 +7926,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -5935,7 +7999,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6002,7 +8072,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6069,7 +8145,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6136,7 +8218,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6203,7 +8291,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6270,7 +8364,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6337,7 +8437,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6404,7 +8510,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6471,7 +8583,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6538,7 +8656,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6605,7 +8729,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6672,7 +8802,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6739,7 +8875,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6806,7 +8948,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6873,7 +9021,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -6940,7 +9094,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7007,7 +9167,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7074,7 +9240,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7141,7 +9313,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7208,7 +9386,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7275,7 +9459,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7342,7 +9532,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7409,7 +9605,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         },
         {
@@ -7476,7 +9678,13 @@
             "availableAction": "",
             "emptySwap": "",
             "period": "",
-            "pageTitle": ""
+            "pageTitle": "",
+            "feedback": "",
+            "severity": "",
+            "deadlineTerm": "",
+            "symbol": "",
+            "deadlineOrder": "",
+            "timeWarning": ""
           }
         }
       ]
@@ -7540,6 +9748,27 @@
           "type": "text",
           "fact": "request.repliesFor",
           "reviewed": "94ca33fd"
+        },
+        {
+          "id": "previous",
+          "name": "Prior reply",
+          "type": "text",
+          "fact": "eligible.previousReply",
+          "reviewed": "47713855"
+        },
+        {
+          "id": "choiceOrder",
+          "name": "Choice order",
+          "type": "text",
+          "fact": "eligible.order",
+          "reviewed": "031e9d13"
+        },
+        {
+          "id": "replyOrder",
+          "name": "Response order",
+          "type": "number",
+          "fact": "asked.order",
+          "reviewed": "9a3af7a1"
         }
       ],
       "rows": [
@@ -7553,7 +9782,10 @@
             "team": "My team",
             "manager": "",
             "available": "yes",
-            "repliesFor": ""
+            "repliesFor": "",
+            "previous": "",
+            "choiceOrder": "",
+            "replyOrder": ""
           }
         },
         {
@@ -7566,7 +9798,10 @@
             "team": "My team",
             "manager": "",
             "available": "yes",
-            "repliesFor": ""
+            "repliesFor": "",
+            "previous": "",
+            "choiceOrder": "",
+            "replyOrder": ""
           }
         },
         {
@@ -7579,7 +9814,10 @@
             "team": "My team",
             "manager": "",
             "available": "yes",
-            "repliesFor": ""
+            "repliesFor": "",
+            "previous": "",
+            "choiceOrder": "",
+            "replyOrder": ""
           }
         },
         {
@@ -7592,7 +9830,10 @@
             "team": "Another team",
             "manager": "Luis Ortega",
             "available": "yes",
-            "repliesFor": ""
+            "repliesFor": "",
+            "previous": "",
+            "choiceOrder": "",
+            "replyOrder": ""
           }
         }
       ]
@@ -7746,6 +9987,20 @@
           "type": "text",
           "fact": "offer.work",
           "reviewed": "63529ecd"
+        },
+        {
+          "id": "previous",
+          "name": "Prior reply",
+          "type": "text",
+          "fact": "offer.previousReply",
+          "reviewed": "eb977eaa"
+        },
+        {
+          "id": "choiceOrder",
+          "name": "Choice order",
+          "type": "text",
+          "fact": "offer.order",
+          "reviewed": "1e5ba00e"
         }
       ],
       "rows": [
@@ -7764,7 +10019,9 @@
             "available": "yes",
             "breaks": "Break 11:00 AM",
             "allocation": "East depot · Delivery · Loader",
-            "work": "Delivery route"
+            "work": "Delivery route",
+            "previous": "",
+            "choiceOrder": ""
           }
         },
         {
@@ -7782,7 +10039,9 @@
             "available": "yes",
             "breaks": "Meal 12:00 PM · Break 2:30 PM",
             "allocation": "North depot · Returns · Driver",
-            "work": "Delivery route"
+            "work": "Delivery route",
+            "previous": "",
+            "choiceOrder": ""
           }
         },
         {
@@ -7800,7 +10059,9 @@
             "available": "yes",
             "breaks": "Meal 12:00 PM · Break 2:30 PM",
             "allocation": "East depot · Delivery · Driver",
-            "work": "Delivery route"
+            "work": "Delivery route",
+            "previous": "",
+            "choiceOrder": ""
           }
         },
         {
@@ -7818,12 +10079,1063 @@
             "available": "yes",
             "breaks": "Meal 2:00 PM · Break 4:30 PM",
             "allocation": "East depot · Returns · Loader",
-            "work": "Delivery route"
+            "work": "Delivery route",
+            "previous": "",
+            "choiceOrder": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "name": "Closed requests",
+      "fields": [
+        {
+          "id": "key",
+          "name": "Request reference",
+          "type": "text",
+          "fact": "history.key",
+          "reviewed": "6e03d8b0"
+        },
+        {
+          "id": "order",
+          "name": "Receipt order",
+          "type": "number",
+          "fact": "history.order",
+          "reviewed": "e0c49494"
+        },
+        {
+          "id": "group",
+          "name": "List heading",
+          "type": "text",
+          "fact": "history.group",
+          "reviewed": "09ed74cb"
+        },
+        {
+          "id": "result",
+          "name": "Reader’s status",
+          "type": "text",
+          "fact": "history.result",
+          "reviewed": "4194674d"
+        },
+        {
+          "id": "decision",
+          "name": "Manager note",
+          "type": "text",
+          "fact": "history.decision",
+          "reviewed": "bf42e3b9"
+        },
+        {
+          "id": "direction",
+          "name": "Direction",
+          "type": "text",
+          "fact": "request.direction",
+          "reviewed": "c7685ec9"
+        },
+        {
+          "id": "heading",
+          "name": "Request and name",
+          "type": "text",
+          "fact": "request.heading",
+          "reviewed": "19c40579"
+        },
+        {
+          "id": "title",
+          "name": "Request title",
+          "type": "text",
+          "fact": "request.title",
+          "reviewed": "2221b147"
+        },
+        {
+          "id": "caption",
+          "name": "Offered shift",
+          "type": "text",
+          "fact": "request.caption",
+          "reviewed": "0f51be34"
+        },
+        {
+          "id": "date",
+          "name": "Shift date",
+          "type": "date",
+          "fact": "request.shiftDate",
+          "reviewed": "cf83653b"
+        },
+        {
+          "id": "feedback",
+          "name": "Outcome",
+          "type": "text",
+          "fact": "request.feedbackTitle",
+          "reviewed": "a874add2"
+        },
+        {
+          "id": "tone",
+          "name": "Outcome tone",
+          "type": "text",
+          "fact": "request.feedbackTone",
+          "reviewed": "76bd474f"
+        },
+        {
+          "id": "message",
+          "name": "Explanation",
+          "type": "text",
+          "fact": "request.message",
+          "reviewed": "1de66da6"
+        },
+        {
+          "id": "requester",
+          "name": "Requester",
+          "type": "text",
+          "fact": "request.askerName",
+          "reviewed": "362ed714"
+        },
+        {
+          "id": "invitation",
+          "name": "Invitation",
+          "type": "text",
+          "fact": "request.invitation",
+          "reviewed": "bfa7dd7a"
+        },
+        {
+          "id": "note",
+          "name": "Requester note",
+          "type": "text",
+          "fact": "request.askerNote",
+          "reviewed": "753abfcc"
+        }
+      ],
+      "rows": [
+        {
+          "id": "request-1",
+          "cells": {
+            "key": "request-1",
+            "order": "1",
+            "group": "Closed",
+            "result": "Approved",
+            "decision": "",
+            "direction": "outgoing",
+            "heading": "Swap · Sam Okafor",
+            "title": "Swap request",
+            "caption": "Fri, Dec 18 · 8:00 AM – 4:00 PM",
+            "date": "2026-12-18",
+            "feedback": "Swap approved",
+            "tone": "success",
+            "message": "Sat, Dec 19 is yours. Fri, Dec 18 is Sam’s.",
+            "requester": "Maya Alvarez",
+            "invitation": "asks to swap shifts with you",
+            "note": "Family in town that weekend. Thank you!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "responses-log",
+      "name": "Past responses",
+      "fields": [
+        {
+          "id": "key",
+          "name": "Response reference",
+          "type": "text",
+          "fact": "event.key",
+          "reviewed": "f10787c1"
+        },
+        {
+          "id": "parent",
+          "name": "Request reference",
+          "type": "text",
+          "fact": "event.parent",
+          "reviewed": "ddf84cf6"
+        },
+        {
+          "id": "label",
+          "name": "Response",
+          "type": "text",
+          "fact": "event.label",
+          "reviewed": "4379b61a"
+        },
+        {
+          "id": "when",
+          "name": "Replied at",
+          "type": "text",
+          "fact": "event.when",
+          "reviewed": "fa6f5e3e"
+        },
+        {
+          "id": "name",
+          "name": "Coworker",
+          "type": "text",
+          "fact": "asked.name",
+          "reviewed": "265f7d71"
+        },
+        {
+          "id": "note",
+          "name": "Reply note",
+          "type": "text",
+          "fact": "asked.replyNote",
+          "reviewed": "6f9823af"
+        },
+        {
+          "id": "exchange",
+          "name": "Return shift",
+          "type": "text",
+          "fact": "request.repliesFor",
+          "reviewed": "94ca33fd"
+        }
+      ],
+      "rows": [
+        {
+          "id": "request-1-sam",
+          "cells": {
+            "key": "request-1-sam",
+            "parent": "request-1",
+            "label": "Accepted",
+            "when": "Fri, Dec 11, 9:14 AM",
+            "name": "Sam Okafor",
+            "note": "Happy to.",
+            "exchange": "Sat, Dec 19 · 9:00 AM – 1:00 PM"
           }
         }
       ]
     }
   ],
   "parts": [],
-  "scenarios": []
+  "scenarios": [],
+  "points": [
+    {
+      "id": "sam-cover",
+      "name": "Sam’s cover invitation",
+      "start": {
+        "page": "incoming",
+        "person": "sam",
+        "under": "week",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "fine",
+        "receipt": "silent"
+      },
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask",
+          "operation": "request.findCover",
+          "target": "choose"
+        },
+        {
+          "page": "review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "send",
+          "operation": "request.cover",
+          "target": "week",
+          "selection": {
+            "table": "coworkers",
+            "rows": [
+              {
+                "row": "sam",
+                "key": "sam"
+              },
+              {
+                "row": "priya",
+                "key": "priya"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "button": "accept",
+          "operation": "request.accept",
+          "target": "week"
+        },
+        {
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week"
+        }
+      ],
+      "hint": "Decline as Sam, then open Incoming requests as Priya. She can still accept."
+    },
+    {
+      "id": "sam-swap",
+      "name": "Sam’s swap invitation",
+      "start": {
+        "page": "incoming",
+        "person": "sam",
+        "under": "week",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "fine",
+        "receipt": "silent"
+      },
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "button": "accept",
+          "operation": "request.accept",
+          "target": "week"
+        },
+        {
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week"
+        }
+      ],
+      "hint": "Accept as Sam, then approve the trade and compare both schedules."
+    },
+    {
+      "id": "eligibility-changed",
+      "name": "Sam is no longer eligible",
+      "start": {
+        "page": "incoming",
+        "person": "sam",
+        "under": "week",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "refuses",
+        "receipt": "silent"
+      },
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "button": "accept",
+          "operation": "request.accept",
+          "target": "week"
+        },
+        {
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week"
+        }
+      ],
+      "hint": "Try accepting as Sam, then switch to Maya. This service sends no receipt."
+    },
+    {
+      "id": "reply-race",
+      "name": "Priya accepts first",
+      "start": {
+        "page": "incoming",
+        "person": "sam",
+        "under": "week",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "late",
+        "receipt": "silent"
+      },
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask",
+          "operation": "request.findCover",
+          "target": "choose"
+        },
+        {
+          "page": "review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "send",
+          "operation": "request.cover",
+          "target": "week",
+          "selection": {
+            "table": "coworkers",
+            "rows": [
+              {
+                "row": "sam",
+                "key": "sam"
+              },
+              {
+                "row": "priya",
+                "key": "priya"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "button": "accept",
+          "operation": "request.accept",
+          "target": "week"
+        },
+        {
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week"
+        }
+      ],
+      "hint": "Accept as Sam. Priya’s reply reaches the service first."
+    },
+    {
+      "id": "cancellation-receipt",
+      "name": "Maya gets a cancellation receipt",
+      "start": {
+        "page": "incoming",
+        "person": "sam",
+        "under": "week",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "refuses",
+        "receipt": "tells"
+      },
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "button": "accept",
+          "operation": "request.accept",
+          "target": "week"
+        },
+        {
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week"
+        }
+      ],
+      "hint": "Try accepting as Sam. Switch to Maya and open the update to ask someone else."
+    },
+    {
+      "id": "two-invitations",
+      "name": "Two invitations for Sam",
+      "hint": "Switch to Sam and open Incoming requests. Choose Wednesday or Friday. Reply to one and check the other.",
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-16",
+            "key": "maya-16"
+          },
+          "button": "ask",
+          "operation": "request.findCover",
+          "target": "choose"
+        },
+        {
+          "page": "review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-16",
+            "key": "maya-16"
+          },
+          "button": "send",
+          "operation": "request.cover",
+          "target": "week",
+          "selection": {
+            "table": "coworkers",
+            "rows": [
+              {
+                "row": "sam",
+                "key": "sam"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Could you take Wednesday morning?"
+          }
+        },
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "start": {
+        "page": "request",
+        "person": "maya",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "actions": [
+        {
+          "button": "cancel",
+          "operation": "request.cancel",
+          "target": "week"
+        }
+      ],
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "fine",
+        "receipt": "silent",
+        "submit": "fine",
+        "history": "on",
+        "linked": "usual",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "closed-requests",
+      "name": "A past request",
+      "hint": "Close Friday’s request. In Pending requests, open the cancelled Wednesday request under Closed.",
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-16",
+            "key": "maya-16"
+          },
+          "button": "ask",
+          "operation": "request.findCover",
+          "target": "choose"
+        },
+        {
+          "page": "review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-16",
+            "key": "maya-16"
+          },
+          "button": "send",
+          "operation": "request.cover",
+          "target": "week",
+          "selection": {
+            "table": "coworkers",
+            "rows": [
+              {
+                "row": "sam",
+                "key": "sam"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Could you take Wednesday morning?"
+          }
+        },
+        {
+          "page": "request",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-16",
+            "key": "maya-16"
+          },
+          "button": "cancel",
+          "operation": "request.cancel",
+          "target": "week"
+        },
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "start": {
+        "page": "request",
+        "person": "maya",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "actions": [
+        {
+          "button": "cancel",
+          "operation": "request.cancel",
+          "target": "week"
+        }
+      ],
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "fine",
+        "receipt": "silent",
+        "submit": "fine",
+        "history": "on",
+        "linked": "usual",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "previous-decline",
+      "name": "Ask after a decline",
+      "hint": "Choose Ask someone else. Sam appears last on Saturday with his prior reply and is still selectable.",
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        },
+        {
+          "page": "incoming",
+          "person": "sam",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week",
+          "answers": {
+            "response": "I’m away that day."
+          }
+        }
+      ],
+      "start": {
+        "page": "request",
+        "person": "maya",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "actions": [
+        {
+          "button": "cancel",
+          "operation": "request.cancel",
+          "target": "week"
+        },
+        {
+          "button": "repeat-swap",
+          "operation": "request.repeatSwap",
+          "target": "swap-choose"
+        }
+      ],
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "fine",
+        "receipt": "silent",
+        "submit": "fine",
+        "history": "on",
+        "linked": "usual",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "missing-times",
+      "name": "Missing shift times",
+      "hint": "Inspect which reply is offered without the linked shift. Compare the paired reply rule in Domain.",
+      "steps": [
+        {
+          "page": "shift",
+          "person": "maya",
+          "under": "week",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "ask-swap",
+          "operation": "request.findSwap",
+          "target": "swap-choose"
+        },
+        {
+          "page": "swap-review",
+          "person": "maya",
+          "record": {
+            "table": "shifts",
+            "row": "maya-18",
+            "key": "maya-18"
+          },
+          "button": "swap-send",
+          "operation": "request.swap",
+          "target": "week",
+          "selection": {
+            "table": "returns",
+            "rows": [
+              {
+                "row": "offered-sam-19",
+                "key": "sam-19"
+              }
+            ]
+          },
+          "answers": {
+            "note": "Family in town that weekend. Thank you."
+          }
+        }
+      ],
+      "start": {
+        "page": "incoming",
+        "person": "sam",
+        "under": "week",
+        "record": {
+          "table": "shifts",
+          "row": "maya-18",
+          "key": "maya-18"
+        }
+      },
+      "actions": [
+        {
+          "button": "decline",
+          "operation": "request.decline",
+          "target": "week"
+        }
+      ],
+      "conditions": {
+        "mode": "design",
+        "lane": "new",
+        "ask": "on",
+        "swap": "on",
+        "teams": "both",
+        "search": "fine",
+        "limit": "usual",
+        "read": "on",
+        "reply": "on",
+        "cancel": "on",
+        "decide": "on",
+        "accept": "fine",
+        "receipt": "silent",
+        "submit": "fine",
+        "history": "on",
+        "linked": "missing",
+        "reason": "none"
+      }
+    }
+  ]
 }

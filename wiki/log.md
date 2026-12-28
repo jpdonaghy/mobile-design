@@ -193,3 +193,39 @@ Added the [Swap walkthrough](reference/gallery.md#play-a-swap-request) and [comp
 ## [2026-12-20] ingest | Full-screen feature flow
 
 Documented [expanding the flow map](reference/gallery.md#map-a-feature), fitting it to the tab and returning to the dialog without losing pending connections.
+
+## [2026-12-20] ingest | Playground review points
+
+Added [capture, replay and repair instructions](reference/gallery.md#review-points) for named handoffs and [recorded the checks](decisions/playground-workspaces.md#review-point-checkpoint) behind Sam’s Cover and Swap links.
+
+## [2026-12-20] ingest | Swap and Cover responses
+
+Added [review exercises](reference/gallery.md#review-a-changed-request) for eligibility changes, competing replies, receipts, expiry and asking again. Documented [the comparison with the original screens](decisions/playground-workspaces.md#response-and-recovery-checkpoint), including the conditional layers, two domain views and reviewer tips.
+
+## [2026-12-20] ingest | Optional Playground content
+
+Documented [how empty collections and bound text affect spacing](reference/gallery.md#exercise-collections) and where to edit hidden layers. The [Chrome comparisons](../tools/playground.test.mjs) check the Schedule controls with and without the outcome collections and verify that an explicit message restores the content.
+
+## [2026-12-20] ingest | Design samples
+
+Added [screen sample instructions](reference/gallery.md#design-samples), shared guidance for empty lists and the [decision to reuse recorded workflow steps](decisions/playground-workspaces.md#screen-samples) for designer views.
+
+## [2026-12-28] ingest | Swap and Cover fidelity
+
+Added [review exercises for simultaneous invitations, history and refusals](reference/gallery.md#review-concurrent-requests-and-history), documented [the mobile history scope and privacy rules](decisions/playground-workspaces.md#concurrent-requests-and-receipts) and linked the [47-scene Chrome comparison](reference/gallery.md#compare-swap-and-cover-with-the-bench). The shared [Step Indicator](../specs/components/05-banners-and-alerts/step-indicator.md) can show a plan before it starts or a stopped task with its position still available to screen readers.
+
+Updated [Text Input](../specs/components/02-inputs-and-forms/text-input.md) to reserve editable lines in an empty multiline field. The [widget test](../packages/aura/test/text_input_test.dart) checks the last line and the [browser exercise](../tools/playground.test.mjs) checks a fresh reply on the same shift.
+
+## [2026-12-28] decision | Feature design in Playground
+
+Recorded the [owner’s scope for Playground](decisions/playground-workspaces.md#feature-design-in-playground) and updated the [Swap and Cover comparison](reference/gallery.md#compare-swap-and-cover-with-the-bench). Reviewers check whether designers can express the feature within Aura and whether people can use it. Exact row geometry and alignment with the original bench are no longer open items on their own.
+
+## [2026-12-28] ingest | Feature review and designer experience
+
+Recorded the [Swap and Cover red-team findings](decisions/playground-workspaces.md#feature-review-on-2026-12-28) and how to [inspect a generated receipt](reference/gallery.md#design-samples) or [exercise the approval deadline](reference/gallery.md#review-a-changed-request). Updated the [Playground guide](reference/gallery.md#playground-study) for first components, section summaries and [search across screens and layers](reference/gallery.md#work-with-several-screens).
+
+The twelve-screen journey outgrew the minimum zoom in the [Flow dialog](reference/gallery.md#map-a-feature). Fit now measures the rendered map, including after a connection changes. [Chrome tests](../tools/playground.test.mjs) check the scroll dimensions and preservation of manual zoom, pan and pending edits.
+
+## [2026-12-28] ingest | Shift handover from a blank canvas
+
+Recorded the [written brief and independent red-team runs](studies/shift-handover.md) and added [Shift handover](../features/schedule/shift-handover/design.json) to the Schedule designs. The [Playground guide](reference/gallery.md#stress-test-a-playground-design) covers row defaults, finding controls and duplicating a bound answer. Updated the [Search Field contract](../specs/components/02-inputs-and-forms/search-field.md#accessibility) and [live canvas](../packages/aura_gallery/lib/src/playground.dart) so keyboard users can search, clear and undo a change.

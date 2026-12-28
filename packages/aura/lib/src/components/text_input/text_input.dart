@@ -73,6 +73,7 @@ class AuraTextInput extends StatefulWidget {
     this.secure = false,
     this.showClearButton = false,
     this.maxLength,
+    this.minLines = 1,
     this.maxLines = 1,
     this.onChanged,
     this.onSubmitted,
@@ -90,6 +91,7 @@ class AuraTextInput extends StatefulWidget {
     this.onObscureTextChanged,
     this.clearSemanticLabel,
   }) : assert(maxLines >= 1 && maxLines <= _maxLines, 'maxLines is 1 to 4.'),
+       assert(minLines >= 1 && minLines <= maxLines, 'minLines must be between 1 and maxLines.'),
        assert(
          !(secure || contentType == AuraTextInputContentType.credentialPassword) || maxLines == 1,
          'Secure entry is one line.',
@@ -142,6 +144,9 @@ class AuraTextInput extends StatefulWidget {
 
   /// A silent cap on the length: no counter is drawn.
   final int? maxLength;
+
+  /// Lines reserved inside the typing area, even when the field is empty.
+  final int minLines;
 
   /// 1 to 4. More than 1 grows with the text, then scrolls; put it in
   /// `AuraField(fixedHeight: false)`.
@@ -378,7 +383,7 @@ class _AuraTextInputState extends State<AuraTextInput> {
       backgroundCursorColor: colors.ink.tertiary,
       selectionColor: colors.selection.container,
       keyboardAppearance: aura.brightness,
-      minLines: 1,
+      minLines: w.minLines,
       maxLines: w.maxLines,
       keyboardType: keys.keyboard,
       textCapitalization: keys.capitals,

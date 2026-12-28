@@ -4,8 +4,10 @@ import { protectsRule, type Cell } from './checks.ts';
 import {
   bindingOptions,
   bindingTable,
+  cellIssue,
   entries,
   layouts,
+  newRow,
   reconcile,
   type Design,
   type Table,
@@ -30,7 +32,6 @@ function input(name: string, value: string, update: (value: string) => void) {
   box.ariaLabel = name;
   box.value = value;
   box.autocomplete = 'off';
-  box.maxLength = 100;
   box.oninput = () => update(box.value);
   return box;
 }
@@ -42,23 +43,11 @@ function issue(tables: Table[], money: Set<Field>) {
     if (t.fields.some((f) => !f.name.trim()) || !unique(t.fields.map((f) => f.name)))
       return 'Give each field in ' + t.name + ' a unique name.';
     for (const f of t.fields) {
+      const problem = cellIssue(f, f.defaultValue, money.has(f));
+      if (problem) return t.name + ' · New row default needs ' + problem + ' in ' + f.name + '.';
       for (const [i, row] of t.rows.entries()) {
-        const value = row[f.id]?.trim();
-        if (!value) continue;
-        if (f.type === 'number' && !Number.isFinite(Number(value)))
-          return t.name + ' · Row ' + (i + 1) + ' needs a number in ' + f.name + '.';
-        if (f.type === 'number' && money.has(f)) {
-          // Match the USD form. Beyond 2^46 a double cannot distinguish adjacent cents.
-          if (!/^-?(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) || Math.abs(Number(value)) >= 2 ** 46)
-            return t.name + ' · Row ' + (i + 1) + ' needs a USD amount accurate to cents in ' + f.name + '.';
-        }
-        if (
-          f.type === 'date' &&
-          (!/^\d{4}-\d\d-\d\d$/.test(value) ||
-            isNaN(Date.parse(value)) ||
-            new Date(value).toISOString().slice(0, 10) !== value)
-        )
-          return t.name + ' · Row ' + (i + 1) + ' needs a date in YYYY-MM-DD format.';
+        const needed = cellIssue(f, row[f.id], money.has(f));
+        if (needed) return t.name + ' · Row ' + (i + 1) + ' needs ' + needed + ' in ' + f.name + '.';
       }
     }
   }
@@ -223,6 +212,7 @@ export function editTables(
       validate();
     });
     title.dataset.tableName = '';
+    title.maxLength = 100;
     const addField = () => {
       const f: Field = { id: id(), name: 'Field ' + (t.fields.length + 1), type: 'text' };
       t.fields.push(f);
@@ -230,7 +220,7 @@ export function editTables(
       body.querySelector<HTMLInputElement>('[data-field-name="' + f.id + '"]')?.select();
     };
     const addRow = () => {
-      t.rows.push({});
+      t.rows.push(newRow(t));
       draw();
       body.querySelector<HTMLInputElement>('tbody tr:last-child input')?.focus();
     };
@@ -288,7 +278,7 @@ export function editTables(
     t.fields.forEach((f, i) => {
       const th = element('th');
       const measureWidth = (s: string) => measure?.measureText(s).width ?? s.length * 8;
-      let width = Math.max(112, measureWidth(f.name) + 56);
+      let width = Math.max(124, measureWidth(f.name) + 56, measureWidth(f.defaultValue ?? '') + 30);
       for (const row of t.rows) {
         width = Math.max(width, measureWidth(row[f.id] ?? '') + 30);
         if (width >= 252) break;
@@ -296,8 +286,15 @@ export function editTables(
       th.style.setProperty('--field-width', Math.min(252, Math.ceil(width)) + 'px');
       const name = input('Field ' + (i + 1) + ' name', f.name, (v) => {
         f.name = v;
+        initial.ariaLabel = 'New row default for ' + v;
+        const source = th.querySelector<HTMLSelectElement>('[data-column-source]');
+        if (source) source.ariaLabel = 'Domain source for ' + v;
+        grid.querySelectorAll<HTMLInputElement>('tbody [data-cell$="-' + i + '"]').forEach((cell, j) => {
+          cell.ariaLabel = v + ' · Row ' + (j + 1);
+        });
         validate();
       });
+      name.maxLength = 100;
       name.dataset.fieldName = f.id;
       name.onfocus = () => explain(f);
       const type = element('select');
@@ -336,6 +333,17 @@ export function editTables(
         };
         th.append(source);
       }
+      const initial = input('New row default for ' + f.name, f.defaultValue ?? '', (value) => {
+        if (value.trim()) f.defaultValue = value;
+        else delete f.defaultValue;
+        validate();
+      });
+      initial.placeholder = 'New row default';
+      initial.dataset.defaultValue = f.id;
+      initial.title = 'Used for new rows and for fields left out of a new record form. Existing rows stay the same.';
+      initial.onfocus = () => (info.textContent = initial.title);
+      if (f.type === 'number') initial.inputMode = 'decimal';
+      th.append(initial);
       header.append(th);
     });
     header.append(element('th'));
@@ -364,7 +372,7 @@ export function editTables(
             return;
           }
           cells.forEach((values, k) => {
-            const target = t.rows[i + k] ?? (t.rows[i + k] = {});
+            const target = t.rows[i + k] ?? (t.rows[i + k] = newRow(t));
             values.forEach((v, index) => (target[t.fields[j + index]!.id] = v));
           });
           draw();

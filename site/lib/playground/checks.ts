@@ -32,6 +32,7 @@ export type Connection = {
   from?: string;
   to?: string;
   choices: () => { id: string; name: string }[];
+  copy?: boolean;
 };
 
 // Work only on the proposed tree. The live document, undo history and Flutter
@@ -39,7 +40,24 @@ export type Connection = {
 export function reviewConnections(before: Design, draft: Design) {
   const old = new Map(entries(before.layers).map((e) => [e.item.id, e]));
   const changes: Connection[] = [];
-  for (const entry of entries(draft.layers)) {
+  const proposed = entries(draft.layers);
+  // Resolve copied answers first. Otherwise the copy claims the original's
+  // column and the review asks the author to rebind the original instead.
+  for (const entry of proposed) {
+    const { item } = entry;
+    if (old.has(item.id) || item.type !== 'question' || !item.writeField) continue;
+    const key = 'writeField';
+    const choices = () => bindingOptions(entry, 'form-field', draft, key);
+    if (choices().some((f) => f.id === item.writeField)) continue;
+    const table = bindingTable(entry, 'form-field', draft, key);
+    const previous = table?.fields.find((f) => f.id === item.writeField)?.name ?? String(item.writeField);
+    const prop = components.question!.props.find((p) => p.key === key)!;
+    changes.push({
+      entry, key, previous, choices, copy: true, label: prop.name, fallback: prop.placeholder ?? '',
+    });
+    item.writeField = '';
+  }
+  for (const entry of proposed) {
     const { item } = entry;
     const prior = old.get(item.id);
     if (!prior) continue;
@@ -91,7 +109,7 @@ const parts = (value: unknown) =>
     .split('|')
     .map((s) => s.trim());
 const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
-const inScope = (n: Layer, row: Record<string, string>) =>
+export const inScope = (n: Layer, row: Record<string, string>) =>
   !n.where || parts(n.matches).includes(text(row[String(n.where)]));
 
 function relationship(
@@ -148,6 +166,7 @@ function relationship(
 // Only follow destinations that Preview can actually open. A sheet's backdrop
 // and a hidden target left over after switching to Back are not navigation.
 function activeRoute(n: Layer, key: string, form: boolean) {
+  if (key === 'manyTarget') return !!n.source;
   if (key === 'filterTarget') return !!n.filter;
   if (key === 'toolTarget') return !!n.tool;
   if (n.type === 'button' && n.operation) return !!n.target;
@@ -359,19 +378,47 @@ export function checkDesign(design: Design): Finding[] {
       const target = pages.get(String(n.target));
       if (target?.source && target.source !== n.source)
         report('target', 'Use the same table on the destination to open the matching record.');
+      const many = pages.get(String(n.manyTarget));
+      if (many) {
+        const lists = entries([many]).flatMap(({ item }) =>
+          item.type === 'collection' && item.source === n.source && item.interaction === 'open' ? [item] : [],
+        );
+        if (many.source || !lists.length) {
+          report('manyTarget', 'Choose a screen with an Open collection on this table and no screen record.');
+        } else if (n.where && lists.every((list) => list.where === n.where)) {
+          // Multiple lists can partition a queue. Only a shared filter field
+          // proves a value is excluded, independently of the current sample.
+          const included = new Set(lists.flatMap((list) => parts(list.matches)));
+          const missing = parts(n.matches).find((value) => !included.has(value));
+          if (missing !== undefined) {
+            const value = missing ? '“' + missing + '”' : 'a blank value';
+            report(
+              'manyTarget',
+              `No Open collection on ${many.label} includes ${value}. Check Matches on the link and its destination.`,
+            );
+          }
+        }
+      }
     }
+    if (
+      (n.operationError || n.whenChosen === 'refused' || n.whenChosen === 'ready') &&
+      !page.children?.some((c) => c.operation && c.whenChosen !== 'refused')
+    )
+      report(
+        n.operationError ? 'operationError' : 'whenChosen',
+        'Connect a button to a domain operation that can run before a refusal.',
+      );
+    if (
+      n.type === 'button' &&
+      (n.whenChosen === 'some' || n.whenChosen === 'empty') &&
+      page.children?.filter((c) => c.type === 'collection' && c.interaction === 'multiple').length !== 1
+    )
+      report('whenChosen', 'Use one Select many collection on this page for a selection-dependent button.');
     if (!['collection', 'rollup', 'record-action', 'timeline'].includes(n.type)) continue;
     if (!table) {
       report('source', 'Choose a table for this layer.');
       continue;
     }
-    if (
-      n.type === 'button' &&
-      n.whenChosen &&
-      n.whenChosen !== 'always' &&
-      page.children?.filter((c) => c.type === 'collection' && c.interaction === 'multiple').length !== 1
-    )
-      report('whenChosen', 'Use one Select many collection on this page for a selection-dependent button.');
     if (n.type === 'full-page' && !!n.subStart !== !!n.subEnd)
       report(n.subStart ? 'subEnd' : 'subStart', 'Choose both fields for the time range.');
     if (n.type === 'alert' && n.multipleFrom && !selectable.has(n.multipleFrom))

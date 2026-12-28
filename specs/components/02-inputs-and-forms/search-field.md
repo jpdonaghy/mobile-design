@@ -87,9 +87,10 @@ Part ids, back to front: `surface`, `focus-border`, `search-icon`, `text-field`,
 Surface/border changes animate: `durFast` 120 ms, curve `standard` cubic-bezier(0.4, 0, 0.2, 1); zero duration when reduced motion is on.
 
 ## Accessibility
+- Expose one enabled, editable text field, including before the first keystroke. The clear action remains a separate control.
 - `semanticLabel` is the sole accessible name and is NOT rendered as a visible label.
 - The placeholder is exposed as a hint only while the field is empty and differs from `semanticLabel`; the visible placeholder is excluded from semantics.
-- Clear action: 48 x 48 target with tooltip/spoken label `clearSemanticLabel`.
+- Give the 48 x 48 clear action a single spoken label from `clearSemanticLabel`.
 - Resting edge is intentionally invisible (filled affordance); focus gives a 1 px brand outline plus icon color change.
 
 ## Glass

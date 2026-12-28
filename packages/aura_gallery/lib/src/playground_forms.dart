@@ -31,6 +31,12 @@ class _FormState {
     }
   }
 
+  void seed(Map<String, String> answers) {
+    // The host resolves answer IDs against the authored layers. A later
+    // screen's inputs may still be hidden in the initial projection.
+    _draft.addAll(answers);
+  }
+
   String read(String id) => _hidden.contains(id)
       ? ''
       : _draft[id] ?? _committed[id] ?? (preview ? '' : (fields[id]?['initial'] ?? ''));
@@ -210,7 +216,7 @@ extension _Forms on _CanvasState {
         }
         final index = _picks[form['id']]?['index'];
         if (index == null) {
-          _model.insert(form['source'], changes);
+          _model.insert(_doc, form['source'], changes);
         } else {
           _model.save(form['source'], index, changes);
         }
@@ -308,6 +314,7 @@ extension _Forms on _CanvasState {
       ),
       _ => AuraTextInput(
         controller: _forms.control(id),
+        minLines: multiline ? 4 : 1,
         maxLines: multiline ? 4 : 1,
         maxLength: max != null && max > 0 ? max : null,
         enabled: enabled,
@@ -333,12 +340,7 @@ extension _Forms on _CanvasState {
       fixedHeight: !multiline && control is! AuraChoiceGroup<String>,
       collapseEmptyFoot: multiline || control is AuraSelectField<String>,
       enabled: enabled,
-      child: multiline
-          ? ConstrainedBox(
-              constraints: BoxConstraints(minHeight: context.aura.affordance.touchTarget * 2),
-              child: control,
-            )
-          : control,
+      child: control,
     );
   }
 
