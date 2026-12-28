@@ -4,10 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { localKeys } from './access.mjs';
 
 process.env.ASTRO_TELEMETRY_DISABLED = '1';
 process.env.ASTRO_DISABLE_UPDATE_CHECK = 'true';
 process.env.AURA_WORKSPACE = '1';
+Object.assign(process.env, localKeys());
 const port = Number(process.env.AURA_WORKSPACE_PORT ?? 4330);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Choose a valid local workspace port.');
 let database;
@@ -41,8 +43,16 @@ try {
   const { dev } = await import('astro');
   server = await dev({ server: { host: '127.0.0.1', port } });
   console.log('Local Playground · http://127.0.0.1:' + server.address.port + '/sub/path/playground/index.html');
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  console.log('Get your local access key in another terminal with npm run workspace:key -- author or reviewer.');
+  // A Vite configuration reload can leave a watcher from the previous
+  // server alive. End this command once the server and database are down.
+  const quit = async () => {
+    if (closing) return;
+    await stop();
+    process.exit(0);
+  };
+  process.on('SIGINT', quit);
+  process.on('SIGTERM', quit);
 } catch (error) {
   await stop();
   throw error;

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
 import { designStore } from './design-store.mjs';
 import { connectWorkspace } from './workspace-store.ts';
 import { deserialize, serialize, format, limit } from '../site/lib/playground/document.ts';
@@ -30,6 +32,7 @@ test('local PostgreSQL workspace', {
   skip: port ? false : 'Set AURA_TEST_PG_PORT for a disposable local database.',
 }, async (t) => {
   const config = {
+    host: '127.0.0.1',
     port: Number(port),
     database: process.env.AURA_PG_DATABASE,
     username: process.env.AURA_PG_USER,
@@ -37,7 +40,10 @@ test('local PostgreSQL workspace', {
   };
   assert.ok(Object.values(config).every(Boolean), 'Provide explicit test database, user, password and port.');
   const feature = featureId();
-  const connect = () => connectWorkspace(config);
+  const connect = async (identity = 'local') => {
+    const connection = await connectWorkspace(config);
+    return { ...connection.forIdentity(identity), close: connection.close };
+  };
   const revisions = new Map();
   await t.test('create an empty feature, preserve all four design formats and isolate drafts', async (t) => {
     const store = await connect();
@@ -78,6 +84,96 @@ test('local PostgreSQL workspace', {
 
   const store = await connect();
   t.after(() => store.close());
+  await t.test('an unrelated identity cannot discover a feature, open a design, copy or replay a save', async t => {
+    const connection = await connectWorkspace(config);
+    t.after(() => connection.close());
+    const body = write(loans());
+    const saved = await store.save(feature, 'private', body);
+    const source = { kind: 'workspace', feature, id: 'private', revision: saved.revision };
+    const denied = { status: 403 };
+    for (const id of [undefined, '', 'Local', 'local ', 'visitor']) {
+      const stranger = connection.forIdentity(id);
+      await assert.rejects(stranger.access(), denied);
+      await assert.rejects(stranger.index(), denied);
+      await assert.rejects(stranger.read(feature, 'private'), denied);
+      await assert.rejects(stranger.read(featureId(), 'absent'), denied);
+      await assert.rejects(stranger.createFeature(feature, brief), denied);
+      await assert.rejects(stranger.save(feature, 'private', body), denied);
+      await assert.rejects(stranger.save(feature, 'copied', { ...write(loans()), source, identity: 'local' }), denied);
+    }
+    const reviewer = connection.forIdentity('reviewer');
+    const { workspaceId } = await store.access();
+    assert.deepEqual(await store.access(), { workspaceId, identity: 'local', writable: true });
+    assert.deepEqual(await reviewer.access(), { workspaceId, identity: 'reviewer', writable: false });
+    assert.equal((await reviewer.index()).find(f => f.id === feature).brief, brief.brief);
+    assert.deepEqual(await reviewer.read(feature, 'private'), saved);
+    await assert.rejects(reviewer.createFeature(featureId(), { ...brief, identity: 'local' }), denied);
+    await assert.rejects(reviewer.save(feature, 'private', body), denied);
+    await assert.rejects(reviewer.save(feature, 'private', {
+      ...write(loans(), saved.revision), writable: true, author: 'local',
+    }), denied);
+    await assert.rejects(reviewer.save(feature, 'copied', { ...write(loans()), source }), denied);
+    await assert.rejects(store.read(feature, 'copied'), { status: 404 });
+    assert.deepEqual(await store.read(feature, 'private'), saved);
+  });
+
+  await t.test('migrating 1B preserves its revision, original author and retry and enforces later revocation', async () => {
+    // Build an actual 1B workspace in a separate database inside the disposable test cluster.
+    const cluster = postgres(config);
+    const database = 'upgrade_' + randomUUID().replaceAll('-', '');
+    await cluster`create database ${cluster(database)}`;
+    const target = { ...config, database };
+    const sql = postgres(target);
+    let connection;
+    try {
+      await sql`create schema aura_workspace`;
+      await sql`create table aura_workspace.migration (version integer primary key)`;
+      await sql.unsafe(readFileSync(new URL('./workspace/001.sql', import.meta.url), 'utf8')).simple();
+      await sql`insert into aura_workspace.migration values (1)`;
+      const revision = randomUUID();
+      const body = write(loans());
+      const document = format(body.document);
+      const digest = createHash('sha256').update(JSON.stringify([feature, 'legacy', null, null, document])).digest('hex');
+      await sql`insert into aura_workspace.feature values (${feature}, ${brief.name}, ${brief.purpose}, ${brief.brief})`;
+      await sql`insert into aura_workspace.revision
+        (feature, design, name, number, revision, request_id, request_digest, author, document)
+        values (${feature}, 'legacy', ${body.document.name}, 1, ${revision}, ${body.requestId}, ${digest},
+          'local', ${document}::text::json)`;
+      connection = await connectWorkspace(target);
+      const author = connection.forIdentity('local');
+      const { workspaceId } = await author.access();
+      assert.ok(workspaceId);
+      assert.notEqual(workspaceId, (await store.access()).workspaceId);
+      assert.equal((await author.index())[0].brief, brief.brief);
+      assert.deepEqual((await author.read(feature, 'legacy')).document, body.document);
+      assert.equal((await author.save(feature, 'legacy', body)).revision, revision);
+      const peer = connection.forIdentity('peer');
+      await assert.rejects(peer.access(), { status: 403 });
+      await sql`insert into aura_workspace.membership values (${workspaceId}, 'peer', 'author')`;
+      await assert.rejects(peer.save(feature, 'legacy', body), { status: 409 });
+      const attempt = { ...write(loans(), revision), author: 'local' };
+      const next = await peer.save(feature, 'legacy', attempt);
+      const history = await sql`select author from aura_workspace.revision order by number`;
+      assert.deepEqual(history.map(row => row.author), ['local', 'peer']);
+      await sql`update aura_workspace.membership set member_role = 'reviewer' where identity = 'peer'`;
+      await assert.rejects(peer.save(feature, 'legacy', attempt), { status: 403 });
+      assert.equal((await peer.read(feature, 'legacy')).revision, next.revision);
+      await sql`delete from aura_workspace.membership where identity = 'local'`;
+      await assert.rejects(author.index(), { status: 403 });
+      await assert.rejects(author.read(feature, 'legacy'), { status: 403 });
+      await assert.rejects(author.save(feature, 'legacy', body), { status: 403 });
+      await connection.close();
+      connection = await connectWorkspace(target);
+      await assert.rejects(connection.forIdentity('local').access(), { status: 403 });
+      assert.equal((await connection.forIdentity('reviewer').access()).workspaceId, workspaceId);
+    } finally {
+      await connection?.close();
+      await sql.end();
+      await cluster`drop database ${cluster(database)}`;
+      await cluster.end();
+    }
+  });
+
   await t.test('invalid input cannot reserve a name, overwrite a good design or leave a partial save', async () => {
     const missing = featureId();
     await assert.rejects(store.createFeature(missing, { ...brief, brief: '   ' }), { status: 400 });

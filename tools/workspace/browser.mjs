@@ -16,9 +16,11 @@ test('workspace browser · ' + phase, { timeout: 90000 }, async t => {
   t.after(() => server.stop());
   const origin = 'http://127.0.0.1:' + server.address.port;
   const base = origin + '/sub/path/playground/';
-  const headers = { 'x-aura-design': '1', origin };
+  const key = process.env.AURA_WORKSPACE_AUTHOR_KEY;
+  const headers = { 'x-aura-design': '1', origin, authorization: 'Bearer ' + key };
   const url = base + 'workspace/index.json';
   assert.equal((await fetch(url)).status, 403);
+  assert.equal((await fetch(url, { headers: { 'x-aura-design': '1', origin } })).status, 401);
   assert.equal((await fetch(url, { headers: { ...headers, origin: 'http://localhost:1' } })).status, 403);
   const result = await fetch(url, { headers });
   assert.equal(result.status, 200);
@@ -55,8 +57,11 @@ test('workspace browser · ' + phase, { timeout: 90000 }, async t => {
   });
   await page.goto(base + 'index.html' + (phase === 'save' ? '' : link));
   await phone.waitFor({ timeout: 30000 });
+  if (phase === 'save') await files.click();
+  await find('[data-workspace-key]').fill(key);
+  await find('[data-workspace-key]').press('Enter');
   if (phase === 'save') {
-    await files.click();
+    await find('[data-new-feature]').waitFor();
     assert.equal(await find('[data-feature-picker]').inputValue(), '');
     await find('[data-new-feature]').click();
     const form = find('[data-feature-form]');

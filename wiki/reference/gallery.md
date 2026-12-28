@@ -351,10 +351,18 @@ Open **Feature designs** with the folder above Layers. Check where you are savin
 
 **Design in the local workspace**
 
-1. Choose **New feature**. Enter a name, purpose and written brief. Choose [Guided design](#guided-design), **Blank design** or a copy of the current design. Creating the feature saves the brief immediately. Open the folder to read the brief again.
-2. Finish or cancel any open dialog and press Cmd/Ctrl+S. Name the design and choose **Save** on the first save. For a copy in a new feature use **Save as new**. A blue dot marks unsaved work. Wait for **Saved to workspace** before closing. Saves are explicit and unsent edits have no recovery copy yet.
+1. Unlock the folder with your [local author key](../start.md#run-the-local-playground-workspace). Choose **New feature**. Enter a name, purpose and written brief. Choose [Guided design](#guided-design), **Blank design** or a copy of the current design. Creating the feature saves the brief immediately. Open the folder to read the brief again.
+2. A blue dot marks changes awaiting a workspace save. **Saved in this browser** confirms a recovery copy. Finish or cancel any open dialog and press Cmd/Ctrl+S. Name the design and choose **Save** on the first save. For a copy in a new feature use **Save as new**. Wait for **Saved to workspace** before asking a reviewer to open the link.
 3. Reopen the design from **Local workspace** or use its link on this machine with the same service and database. The link includes `workspace=local`. Renaming a design keeps its link. A link to a [review point](#review-points) uses the same workspace. There is no publication or sync to another computer.
 4. If a reply is lost, retry the unchanged save. If another tab saved first, use **Save a copy** with a new name to keep your edits before reopening the other version. To start from a Gallery example, open it under **Gallery · Read only** and choose **Copy to workspace** or select an existing local feature. The copy keeps its source revision and has independent records.
+
+**Recover work after an interruption**
+
+Open the same local workspace, address and browser profile. Unlock with the original author key. In **Feature designs**, choose the feature and look under **Browser drafts**. Choose **Recover** to open the draft for editing or **Discard** to remove that recovery copy. Closing the recovery prompt leaves the confirmed design open. Review links always play confirmed work. **Lock this tab** clears the tab’s access key and leaves protected drafts available after unlocking.
+
+An unconfirmed save may already have reached PostgreSQL. Retry with Cmd/Ctrl+S to reuse the request. If a newer revision blocks your save, give the draft its own name and choose **Save a copy**. Unsaved design changes are protected after they reach the editor, including before the first named save. Text in open dialogs, uncaptured Preview actions and edits to disposable examples stay outside recovery. If recovery is unavailable, save explicitly before leaving. Clearing site data removes local drafts. Confirmed designs stay in PostgreSQL.
+
+The reviewer key opens confirmed briefs, designs and review points read-only. Changes tried in Preview stay local to the session. Preview participants do not confer workspace permissions.
 
 **Maintain examples in a checkout**
 

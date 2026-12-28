@@ -3177,7 +3177,8 @@ test('retrying a workspace copy after a lost reply preserves its request and sep
   await page.route('**/playground/workspace/index.json', (route) => {
     privateReads++;
     const designs = requests.length ? [{ id: 'requests', name: 'Requests' }] : [];
-    return route.fulfill({ json: { writable: true, features: [{ id: 'schedule', name: 'Schedule', designs }] } });
+    return route.fulfill({ json: { writable: true, workspaceId: 'test', identity: 'local',
+      features: [{ id: 'schedule', name: 'Schedule', designs }] } });
   });
   await page.route('**/playground/workspace/schedule/requests.json', (route) => {
     requests.push(route.request().postDataJSON());
@@ -3192,6 +3193,10 @@ test('retrying a workspace copy after a lost reply preserves its request and sep
   assert.equal(privateReads, 0);
   for (let i = 0; i < 2; ++i) {
     await title.click();
+    if (!i) {
+      await page.locator('[data-workspace-key]').fill('local-test-key');
+      await page.locator('[data-workspace-key]').press('Enter');
+    }
     await page.locator('[data-feature-picker]').selectOption('schedule');
     await page.locator('[data-design-name]').fill('Requests');
     await page.locator('[data-copy-design]').click();
