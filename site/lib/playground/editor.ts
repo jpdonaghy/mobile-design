@@ -1043,6 +1043,7 @@ function edit(root: HTMLElement) {
             (key === 'messageField' && item.effect !== 'notice') ||
             (key === 'reviewQueue' && !item.reviewQueue && (item.effect !== 'set' || item.scope !== 'row' ||
               !bindingOptions(entry, 'queue', history.current).length)) ||
+            (key === 'approvalAction' && (!item.reviewQueue || !item.checkOverlap)) ||
             (key === 'undoable' && item.effect === 'notice') ||
             (key === 'minRows' && !item.countTable) ||
             (key === 'ceiling' && !item.limitField) ||
@@ -1485,7 +1486,7 @@ function edit(root: HTMLElement) {
           (next) => commitDesign(next),
           ({ design, table }) => openTables(table.id, {
             table: table.id, row: 0, field: table.fields[0]!.id,
-          }, design));
+          }, design), !domain.domain && study !== 'time-off' && !split);
       case 'set-up-table': {
         const draft = tableDraft(history.current, newId);
         if (draft) openTables(draft.table.id, {

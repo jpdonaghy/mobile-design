@@ -1,7 +1,7 @@
 part of 'playground.dart';
 
 // Occupied intervals are half-open, so consecutive shifts can touch.
-bool _overlaps(_Data n, _Data target, List<_Data> rows) {
+bool _overlaps(_Data n, _Data target, List<_Data> rows, [Set<int> reserving = const {}]) {
   if (n['statusField'] == '' || n['startField'] == n['endField'] || _optional(n['reserved']) == null) {
     return true;
   }
@@ -15,7 +15,7 @@ bool _overlaps(_Data n, _Data target, List<_Data> rows) {
   return rows.any((other) {
     if (other['index'] == target['index'] ||
         _cell(other, n['dayField']) != day ||
-        !_matches(_cell(other, n['statusField']), n['reserved'])) {
+        (!reserving.contains(other['index']) && !_matches(_cell(other, n['statusField']), n['reserved']))) {
       return false;
     }
     if (group != null) {
@@ -27,6 +27,19 @@ bool _overlaps(_Data n, _Data target, List<_Data> rows) {
     final to = _hour(other, n['endField']);
     return from == null || to == null || from >= to || (from < end && start < to);
   });
+}
+
+// A batch can create a conflict between two previously available rows.
+// Check all proposed reservations before enabling any part of the write.
+bool _blocksIntervals(_Data n, List<_Data> targets, List<_Data> rows) {
+  final reserving =
+      targets.length > 1 &&
+          n['effect'] == 'set' &&
+          n['property'] == n['statusField'] &&
+          _matches(n['setValue'], n['reserved'])
+      ? targets.map((row) => row['index'] as int).toSet()
+      : const <int>{};
+  return targets.any((r) => _overlaps(n, r, rows, reserving));
 }
 
 extension _RecordActions on _CanvasState {
@@ -184,7 +197,7 @@ extension _RecordActions on _CanvasState {
                     targets.any((r) => _number(r, n['limitField']) == null) ||
                     targets.fold<num>(0, (sum, r) => sum + _number(r, n['limitField'])!) > limit)) ||
             (n['countTable'] != '' && targets.any((r) => minimum < (_number(r, n['minRows']) ?? 1))) ||
-            (n['checkOverlap'] == true && targets.any((r) => _overlaps(n, r, rows))) ||
+            (n['checkOverlap'] == true && _blocksIntervals(n, targets, rows)) ||
             (pair != 'none' &&
                 (candidates.isEmpty ||
                     candidates.map((r) => _cell(r, n['pairName'])).toSet().length != candidates.length)));
@@ -281,6 +294,13 @@ extension _RecordActions on _CanvasState {
         final table = n['source'] as String;
         final effect = n['effect'];
         if (effect == 'set' || effect == 'exclusive') {
+          if (_recordLinks.contains((table, n['property'])) ||
+              (relatedIndex != null &&
+                  (_recordLinks.contains((table, n['pairWrite'])) ||
+                      (n['pairSet'] != '' && _recordLinks.contains((table, n['pairField'])))))) {
+            _notice('This action tries to edit an automatic record link. Check the action in Design.');
+            return;
+          }
           if (!_validState(table, n['property'], n['setValue'])) return;
           if (effect == 'exclusive' && !_validState(table, n['property'], n['otherValue'])) return;
           if (relatedIndex != null &&

@@ -20,7 +20,7 @@
             "accountTarget": "",
             "filterTarget": "",
             "searchTarget": "",
-            "todoTarget": "added-ca6609a5-6112-494d-8bb7-b93969aeeb28",
+            "todoTarget": "",
             "assistantTarget": ""
           },
           {
@@ -297,7 +297,8 @@
             "closeAfter": false,
             "overlapLabel": "Unavailable",
             "reviewQueue": "added-9e531e6c-80da-4be4-aaeb-970a7ed26610",
-            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
+            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf",
+            "approvalAction": "added-9d2b6283-6fa8-4b44-a32c-84ea783e96f8"
           },
           {
             "id": "added-2e604eee-e27d-4a31-98fc-efb6feb0fc4d",
@@ -963,7 +964,7 @@
           }
         ],
         "data": "3d739b3d",
-        "rules": "8fb0cc3b"
+        "rules": "99e404a1"
       },
       "actions": [],
       "steps": [],
@@ -996,7 +997,7 @@
           }
         ],
         "data": "3d739b3d",
-        "rules": "8fb0cc3b"
+        "rules": "99e404a1"
       },
       "actions": [],
       "steps": [],

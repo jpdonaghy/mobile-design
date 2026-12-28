@@ -105,7 +105,9 @@ export function domainPanel(
   function restart() {
     invalidate();
     if (domain?.open) person = domain.participants[0]!.id;
-    else person = document.roles?.[0]?.id ?? '';
+    // A provider without a journey restarts the scenario for the current
+    // participant. Only local designs take their identity from Preview roles.
+    else if (!domain) person = document.roles?.[0]?.id ?? '';
     editor.refresh();
   }
   let roster: readonly { id: string; name: string }[] | undefined;

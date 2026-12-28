@@ -14,8 +14,20 @@ Run commands from the repository root. [Setup](../start.md#run-it) covers the tw
 | Widget, specimen or scene | `npm run gallery:refresh` | Run the widget test, build the site and try the live view |
 | Tokens or icons | Follow [Foundation regeneration](foundations.md#regenerate-a-token-or-icon) | Check generated diffs and affected widgets |
 | Gallery layout or interaction | `npm run build` | `npm run check` and the desktop checks below |
+| Playground authoring or Preview | `npm run gallery` for renderer changes, then `npm run build` | [Playground checks](#playground-checks) |
 
 `npm run gallery:refresh` regenerates Dart exports, the specimen and type lists, scene indexes, the Flutter bundle and wiki catalog. It requires Flutter and Chrome. `npm run gallery` alone rebuilds the web bundle when indexes are already current. `npm run build` builds the static site with the bundle on disk.
+
+## Playground checks
+
+The [project gates](../../tools/gates.mjs) check the saved files and gallery build. Run the [interaction tests](../../tools/playground.test.mjs) separately. For a quick check after changing participants, include both Schedule providers and local [Preview roles](../reference/gallery.md#preview-roles). The older Schedule request keeps the current participant on restart. Cover starts a fresh journey as the requester. A local design returns to its first role.
+
+```sh
+node --test tools/playground-*.test.mjs
+node --test --test-name-pattern="built Schedule design|participant navigation|Cover journey uses|Guided roles|A shared" tools/playground.test.mjs
+```
+
+Run `node --test tools/playground.test.mjs` for the full suite, including rebuilds from empty. Run `../../tools/flutter.sh test` in `packages/aura_gallery` for the renderer’s data tests. The [red-team exercises](features.md#challenge-an-approval-flow) cover edits to an otherwise working design.
 
 ## Desktop checks
 

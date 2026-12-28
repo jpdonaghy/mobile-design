@@ -52,7 +52,7 @@ export function reviewConnections(before: Design, draft: Design) {
     const { item } = entry;
     if (old.has(item.id) || item.type !== 'question' || !item.writeField) continue;
     const key = 'writeField';
-    const choices = () => bindingOptions(entry, 'form-field', draft, key);
+    const choices = () => bindingOptions(entry, 'form-field', draft, key, proposed);
     if (choices().some((f) => f.id === item.writeField)) continue;
     const table = bindingTable(entry, 'form-field', draft, key);
     const previous = table?.fields.find((f) => f.id === item.writeField)?.name ?? String(item.writeField);
@@ -76,7 +76,7 @@ export function reviewConnections(before: Design, draft: Design) {
         key === 'showIf' &&
         item.type === 'step' &&
         (entry.index === 0 || entry.index === entry.parents.at(-1)!.children!.length - 1);
-      const choices = () => (edge ? [] : bindingOptions(entry, binding, draft, key));
+      const choices = () => (edge ? [] : bindingOptions(entry, binding, draft, key, proposed));
       if (!moved && (!protectsRule(item, key) || choices().some((f) => f.id === value))) continue;
       // Field IDs are local to a table. Even an identical ID in a different
       // table requires a decision. A row number has no identity across tables.
@@ -284,7 +284,8 @@ export function checkDesign(design: Design): Finding[] {
   const pages = new Map(design.layers.map((n) => [n.id, n]));
   const links = new Map(design.layers.map((n) => [n.id, new Set<string>()]));
   const findings: Finding[] = [];
-  for (const { entry, page, key, target } of routes(design, all)) {
+  const navigation = routes(design, all);
+  for (const { entry, page, key, target } of navigation) {
     if (!target) continue;
     if (pages.has(target)) links.get(page.id)!.add(target);
     else
@@ -336,7 +337,7 @@ export function checkDesign(design: Design): Finding[] {
         !String(n[key]).startsWith('missing:')
       )
         continue;
-      if (!bindingOptions(e, binding, design, key).some((option) => option.id === n[key]))
+      if (!bindingOptions(e, binding, design, key, all).some((option) => option.id === n[key]))
         report(
           key,
           property +
@@ -349,7 +350,7 @@ export function checkDesign(design: Design): Finding[] {
       n.type === 'text' &&
       n.column &&
       n.format !== 'plain' &&
-      !bindingOptions(e, 'field', design, 'column').some((f) => f.id === n.column)
+      !bindingOptions(e, 'field', design, 'column', all).some((f) => f.id === n.column)
     )
       report('format', 'Choose As written for text or connect a number field.');
     const table = sourceOf(e, design.tables);
@@ -561,31 +562,39 @@ export function checkDesign(design: Design): Finding[] {
       const queue = byId.get(String(n.reviewQueue));
       if (queue?.type === 'collection') {
         const waiting = text(n.setValue);
+        // A second predicate copied onto the queue is evaluated *after*
+        // the request has changed the record's state.
         const accepts = (item: Layer) =>
           item.source === n.source && item.where === n.property && parts(item.matches).includes(waiting) &&
-          (!item.andWhere || (item.andWhere === n.andWhere &&
-            parts(n.andMatches).every((v) => parts(item.andMatches).includes(v))));
+          (!item.andWhere || (item.andWhere === n.property
+            ? parts(item.andMatches).includes(waiting)
+            : item.andWhere === n.andWhere && parts(n.andMatches).every((v) => parts(item.andMatches).includes(v))));
         const decisions = entries([queue]).map((entry) => entry.item)
           .filter((action) => action.type === 'record-action' && action.effect === 'set' &&
             action.scope === 'row' && action.property === n.property && accepts(action));
         const outcomes = new Set(decisions.map((action) => text(action.setValue)).filter(Boolean));
-        if (design.roles?.length) {
-          const review = all.find((e) => e.item === queue)?.parents[0];
-          const links = all.map((e) => e.item).filter((item) => item.type === 'button' &&
-            item.navigation === 'open' && item.target === review?.id);
-          const reachable = design.roles.some((role) => {
-            const visible = (item: Layer) => !item.availableTo || item.availableTo === role.id;
-            return (!links.length || links.some(visible)) &&
-              new Set(decisions.filter(visible).map((d) => d.setValue)).size >= 2;
-          });
-          if (!reachable) report('reviewQueue', 'Give a reviewer access to the queue and both decisions.');
-        }
+        const review = all.find((e) => e.item === queue)?.parents[0];
+        const reachable = (design.roles ?? [{ id: '' }]).some((role) => {
+          const visible = (item: Layer) => !item.availableTo || item.availableTo === role.id;
+          const seen = new Set([design.layers[0]!.id]);
+          for (const screen of seen) for (const { page, entry, target } of navigation) {
+            const next = pages.get(target);
+            if (page.id === screen && next && visible(entry.item) && visible(next)) seen.add(target);
+          }
+          return review && seen.has(review.id) && new Set(decisions.filter(visible).map((d) => d.setValue)).size >= 2;
+        });
         if (n.effect !== 'set' || n.scope !== 'row' || !waiting || !accepts(queue))
           report('reviewQueue', 'The request must enter the approval queue. Check the new value and both filters.');
         else if (outcomes.has(waiting) || outcomes.size < 2)
           report('reviewQueue', 'The approval queue needs two different decisions for the waiting state.');
-        else if (n.checkOverlap && ![...outcomes].some((v) => parts(n.reserved).includes(v)))
-          report('reserved', 'Include the approved state in occupied values.');
+        else if (!reachable)
+          report('reviewQueue', 'Give a reviewer a route from the first screen to the queue and both decisions.');
+        else if (n.checkOverlap) {
+          const approval = decisions.find((action) => action.id === n.approvalAction);
+          if (!approval) report('approvalAction', 'Choose the action that approves the request in the queue.');
+          else if (n.statusField !== n.property || !parts(n.reserved).includes(text(approval.setValue)))
+            report('reserved', 'Check the request state field and include the approved state in occupied values.');
+        }
       }
     }
     if (n.scope === 'selected' && !selectable.has(n.source))

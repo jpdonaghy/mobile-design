@@ -95,3 +95,15 @@ The initial follow-up review used three exercises in Chrome. The [Facilities rep
 In the original exercise, we requested C1 at 13:00, opened **Coordinator review** and added a point. Playing it reopened an empty queue. A point taken after the first failed N1 reservation reopened the correct offer with **Reserve projector** instead of **Retry**. The test simulated a writable library in memory. At the time, [review points](../reference/gallery.md#review-points) reopened ordinary designs with their original records. [Sam’s swap invitation](../reference/gallery.md#review-points) could already replay Schedule operations and restore Sam as the participant.
 
 Now use the [saved handoffs](../studies/equipment-reservations.md#review-a-handoff) to try both points in a fresh tab. Repeat the [reservation exercise](../studies/equipment-reservations.md#replay-the-exercise) after a change. Verify who can act, which records change and what the next person sees when opening the review link from a fresh session.
+
+## Challenge an approval flow
+
+On 2026-12-28 a reviewer used an empty Guided workspace and a written brief. Show two vehicle trips. A driver requests one trip, a dispatcher approves or declines it and the driver sees the result. Hand off a pending decision to another reviewer. The reviewer used the editor with a temporary, in-memory library. Both outcomes, switching roles during confirmation, Undo and Redo worked. Try the [Playground checks](verification.md#playground-checks) after changing the shared controls.
+
+| Change one thing at a time | What to verify |
+|---|---|
+| Request approval on Status while it is Open. Try adding Status equals Open as a second condition. | [Build a flow](../../site/lib/playground/journey-panel.ts) excludes Status from the second choice. The queue must still match the record after submission. |
+| Remove the only route to the dispatcher’s queue, then restore it through another screen. | [Checks](../../site/lib/playground/checks.ts) flags the disconnected request and accepts a connected path the dispatcher can use. A standalone sketch remains informational. |
+| In Workshop desk, change the occupied outcomes to Pending and Declined. Then try reserving all matching projector slots. | [The approved state](../reference/gallery.md#edit-states-and-time-ranges) must be occupied. The two overlapping N1 slots block the batch. Shorten the first two slots to end at 10 and 11 to allow the batch. |
+| Open details for a repair note and add an edit form. | Only the note is editable. After saving it, check both tickets in the same room. The [automatic link](../../tools/playground-related.test.mjs) stays with its original ticket. |
+| Save a search for Pending and rename that state. Separately, remove the confirmation on Approve. | [Review points](../reference/gallery.md#review-points) flag the changed example. Replace the point and verify the same link on a fresh build. |

@@ -273,3 +273,7 @@ Two teams built [Facilities repairs](studies/facilities-repairs.md) in the edito
 ## [2026-12-28] ingest | Reproducible Playground handoffs
 
 [Preview roles](reference/gallery.md#preview-roles) share committed changes and keep separate visits. [Review points](reference/gallery.md#review-points) now preserve the [camera decision and projector retry](studies/equipment-reservations.md#review-a-handoff) and the [repair resolution](studies/facilities-repairs.md#replay-the-exercise). Version 4 stores checked examples separately from authored data. The [feature guide](guides/features.md#test-a-change-and-a-handoff) preserves the original failure cases.
+
+## [2026-12-28] ingest | Playground red-team review
+
+Recorded the [vehicle pool exercise](guides/features.md#challenge-an-approval-flow) and follow-up edits to queues, occupied intervals, automatic links and handoffs. Added [verification steps](guides/verification.md#playground-checks) that cover Schedule restart and scenario changes alongside local roles. Recaptured the [saved points](reference/gallery.md#review-points) in the editor under the stronger checks with the same links.

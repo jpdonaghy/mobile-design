@@ -2068,6 +2068,7 @@ test('flow builder adds editable, checked layers and keeps pending review and de
     endField: 'end', reserved: 'Waiting|Held', blocked: 'Busy', queue: 'Review', approve: 'Held', decline: 'Free', title,
   };
   assert.throws(() => build(info, 'approval', { ...action, endField: 'start' }), /different number/);
+  assert.throws(() => build(info, 'approval', { ...action, andWhere: status, andMatches: 'Free' }), /different field/);
   assert.throws(() => build(info, 'approval', { ...action, decline: 'Waiting' }), /distinct/);
   assert.equal(info.layers.length, 2);
   const inbox = build({ ...create, selected: info.selected }, 'approval', action);
@@ -2083,6 +2084,13 @@ test('flow builder adds editable, checked layers and keeps pending review and de
   const request = saved.layers[1].children.find((n) => n.label === 'Request');
   assert.equal(request.overlapGroup, 'unit');
   assert.equal(request.response, 'fail');
+  assert.equal(request.approvalAction, actions[0].id);
+  actions[0].label = 'Allocate';
+  queue.children.reverse();
+  assert.deepEqual(checkDesign(saved), []);
+  request.reserved = 'Waiting|Free';
+  assert.ok(checkDesign(saved).some((f) => f.key === 'reserved' && f.id === request.id));
+  request.reserved = 'Waiting|Held';
   saved.tables[0].rows[0].unit = '';
   assert.ok(checkDesign(saved).some((f) => f.cell?.field === 'unit'));
 });

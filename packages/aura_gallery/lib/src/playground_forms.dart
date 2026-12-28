@@ -149,7 +149,19 @@ extension _Forms on _CanvasState {
   void _startForm(_Data page, {int at = 0, bool restart = false}) {
     // A create-only form must not prefill or overwrite a row passed by a link.
     if (page['writeMode'] == 'create') _picks.remove(page['id']);
-    _forms.begin(page, restart: restart, row: restart ? null : _picks[page['id']]);
+    final row = restart ? null : _picks[page['id']];
+    // Older forms may still point a question at an automatic relationship.
+    // Never prefill the internal key or let the draft overwrite it.
+    _forms.begin(
+      page,
+      restart: restart,
+      row: row == null
+          ? null
+          : {
+              for (final entry in row.entries)
+                if (!_recordLinks.contains((page['source'], entry.key))) entry.key: entry.value,
+            },
+    );
     _missed = false;
     final all = _children(_children(page).first);
     final shown = _forms.steps(page);
@@ -236,6 +248,11 @@ extension _Forms on _CanvasState {
             if (q['type'] == 'question' && q['writeField'] != '')
               q['writeField'] as String: _forms.read(q['id']).trim(),
         };
+        if (changes.keys.any((key) => _recordLinks.contains((form['source'], key))) ||
+            _recordLinks.contains((form['parentSource'], form['parentProperty']))) {
+          _notice('This form tries to edit an automatic record link. Check the form in Design.');
+          return;
+        }
         if (changes.isEmpty) {
           _notice('Bind a field to a column before saving.');
           return;

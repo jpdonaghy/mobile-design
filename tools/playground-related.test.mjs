@@ -37,8 +37,27 @@ function exercise() {
     related: 'yes', required: 'yes', parentKey: rowIdentity.id, relation,
     parentProperty: status, parentValue: 'Done', allowField: status, allowMatches: 'Active', ...extra,
   });
-  return { submit, parent, child, message, relation, area };
+  return { submit, parent, child, message, relation, area, build };
 }
+
+test('automatic parent keys are unavailable on child details, inputs and direct writes', () => {
+  const { submit, message, relation, child, build } = exercise();
+  const design = submit();
+  const list = entries(design.layers).find(({ item }) => item.type === 'collection' && item.source === child.id).item;
+  design.selected = list.id;
+  const detail = build(design, 'detail', { label: 'Update', title: message });
+  const choices = (entry, kind, key, doc) => bindingOptions(entry, kind, doc, key).map((f) => f.id);
+  const page = entries(detail.layers).find((e) => e.item.id === detail.selected);
+  assert.deepEqual(choices(page, 'field', 'titleColumn', detail), [message]);
+  const edit = { label: 'Edit', fields: [message], toast: 'Saved' };
+  assert.throws(() => build(detail, 'edit', { ...edit, fields: [message, relation] }), /automatically/);
+  assert.throws(() => build(detail, 'change', { label: 'Write', property: relation }), /Choose a field/);
+  const form = build(detail, 'edit', edit);
+  const question = entries([form.layers.at(-1)]).find(({ item }) => item.type === 'question');
+  assert.deepEqual(choices(question, 'form-field', 'writeField', form), [message]);
+  question.item.writeField = relation;
+  assert.ok(checkDesign(form).some((f) => f.id === question.item.id && f.key === 'writeField'));
+});
 
 test('related forms bind to stable IDs, share states and keep answers separate from links', () => {
   const { submit, parent, child, message, relation } = exercise();
