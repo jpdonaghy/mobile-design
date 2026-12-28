@@ -24,7 +24,7 @@ import '../../styles/gallery-select.css';
             <p data-version></p>
             <p>Choose a check name to filter the list or a mark to inspect a page. Each column represents one page. The totals count clear checks out of those that apply.</p>
             <p>Chrome checks the main page with axe at desktop size. It cannot verify Flutter semantics or replace a keyboard review.</p>
-            <p>Performance tracks compressed HTML, page elements and eager Flutter views against the first local measurement. It doesn’t measure frame rate.</p>
+            <p>Performance compares compressed HTML, elements and eager Flutter views with the first local measurement. Playground tracks the shared editor and its static scripts once. Each design tracks its JSON and any separate bench.</p>
             <p>Run <code>npm run verify</code> or <code>npm run quality</code> to refresh browser results.</p>
           </div>
         </details>
@@ -32,6 +32,7 @@ import '../../styles/gallery-select.css';
       <div data-map></div>
     </section>
     <p class="q-message" role="status" hidden></p>
+    <p class="q-message" data-editor-warning data-state="review" role="status" hidden></p>
     <p class="q-message" data-wiki role="status" hidden>The wiki catalog is out of date. Run <code>npm run gallery:sync</code> to check references and refresh it.</p>
     <section class="q-work" aria-label="Page review">
       <div class="q-controls">
@@ -66,7 +67,8 @@ import '../../styles/gallery-select.css';
               <span data-group></span>
               <h2 data-title aria-live="polite"></h2>
               <div class="q-links">
-                <a data-open>Open page <span aria-hidden="true">↗</span></a>
+                <a data-open><span data-open-label>Open page</span> <span aria-hidden="true">↗</span></a>
+                <a data-open-bench hidden>Open bench <span aria-hidden="true">↗</span></a>
                 <SpecLink data-doc />
               </div>
             </div>

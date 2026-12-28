@@ -2,7 +2,7 @@
 import DeviceShell from '../../components/DeviceShell.astro';
 import Demo from '../../layouts/Demo.astro';
 import {exercises} from '../../lib/playground/exercises.ts';
-import { libraryGroups, propertyGroups } from '../../lib/playground/workspace.ts';
+import { libraryGroups } from '../../lib/playground/workspace.ts';
 import { components } from '../../lib/playground/catalog.ts';
 import { places } from '../../lib/playground/screen-guide.ts';
 import { allScenes } from '../../lib/scenes.ts';
@@ -163,9 +163,6 @@ const art = {
 };
 const icon = (path: string) =>
   `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-// Wide or wordy options would wrap the selection indicator across rows.
-const usePicker = (choices:Record<string,string>) =>
-  Object.keys(choices).length > 3 || Object.values(choices).join('').length > 26;
 const design = initial();
 ---
 <Demo title="Playground">
@@ -380,21 +377,13 @@ const design = initial();
         <label class="pg-compare" hidden>Duo layout<select data-duo-target></select></label>
         <label class="pg-compare" hidden>Compare with<select data-compare
           data-references={JSON.stringify(allScenes().map(({id,name}) => ({scene:id,label:name})))}></select></label>
-        {Object.entries(guides).map(([type, guide]) =>
-          <div data-guide={type} hidden>
-          <details hidden={!guide.use && !guide.avoid && !guide.note && !guide.href}>
-            <summary><Fragment set:html={icon(art.book)}/>How to use<Fragment set:html={icon(art.down)}/></summary>
-            {guide.note && <p>{guide.note}</p>}
-            {guide.use && <p><strong>Use when</strong> {guide.use}</p>}
-            {guide.avoid && <p><strong>Avoid when</strong> {guide.avoid}</p>}
-            {guide.href && <a href={guide.href} target="_blank" rel="noopener">Component reference ↗</a>}
-          </details>
-          {guide.states.length>0 && <label class="pg-state"><span>Inspect state</span><select data-state-preview aria-label="Inspect state">
-            <option value="">Default state</option>
-            {guide.states.map(s=><option value={s.id}>{s.label}</option>)}
-          </select></label>}
+        <template data-guides={JSON.stringify(guides)}>
+          <div>
+            <details>
+              <summary><Fragment set:html={icon(art.book)}/>How to use<Fragment set:html={icon(art.down)}/></summary>
+            </details>
           </div>
-        )}
+        </template>
         <button class="pg-launch" data-do="launch" hidden></button>
         <div class="pg-subtools" data-container hidden>
           <button data-do="inputs" hidden><Fragment set:html={icon(art.inputs)}/><span>Set up inputs</span></button>
@@ -417,32 +406,11 @@ const design = initial();
           <span></span>
           <button type="button" class="pg-quiet" data-expand-sections></button>
         </div>
-        {Object.entries(components).map(([type, item]) =>
-          <div data-form={type} hidden={type!=='layout'}>
-            {propertyGroups(item.props).map(([name,fields]) =>
-              <details class="pg-section" data-section={name} open>
-              <summary>{name}<small></small><Fragment set:html={icon(art.down)}/></summary>
-              {fields.map(p =>
-              <div class="pg-prop" data-prop={p.key}>
-                {p.binding ? <label>{p.name}<select data-bind={p.binding} data-placeholder={p.placeholder}></select><small data-sample hidden></small></label> : p.choices && usePicker(p.choices) ? <label>{p.name}<select data-choice>{Object.entries(p.choices).map(([id,name])=><option value={id} selected={p.initial===id}>{name}</option>)}</select></label> : p.choices ? <>
-                  <span>{p.name}</span>
-                  <aura-segments role="group" class="pg-choice" aria-label={p.name}>
-                    {Object.entries(p.choices).map(([id,name]) => <button data-value={id} aria-pressed={p.initial===id}>{name}</button>)}
-                  </aura-segments>
-                </> : typeof p.initial==='boolean' ?
-                  <label class="pg-switch">{p.name}<input type="checkbox" role="switch" checked={p.initial}/></label>
-                : typeof p.initial==='number' ?
-                  <label>{p.name}<output>{p.initial}</output><input type="range" min={p.min??0} max={p.max} step={type==='range-picker'?3:1} value={p.initial}/></label>
-                : <label>{p.name}<input type="text" value={p.initial} placeholder={p.optional?'Optional':String(p.initial)}
-                  autocomplete="off" maxlength={type==='segments'?24:100}/></label>}
-                {p.key === 'nameColumn' && <small class="pg-binding-help">Names the row for screen readers and selections. Use + Add to show fields in the row.</small>}
-                {type === 'modal' && p.key === 'source' && <small class="pg-binding-help" data-default-help hidden>Set new row defaults in Data for fields this form leaves out.</small>}
-              </div>
-              )}
-              </details>
-            )}
-          </div>
-        )}
+        <template data-property-group>
+          <details class="pg-section" open>
+            <summary><small></small><Fragment set:html={icon(art.down)}/></summary>
+          </details>
+        </template>
       </div>
       <footer data-layer-actions hidden>
         {([['up','Move up'],['down','Move down'],['copy','Duplicate'],['remove','Remove']] as const).map(([a,name]) =>

@@ -4,6 +4,7 @@ import {
   layerName,
   components,
   composable,
+  fixedRailFields,
   layer,
   newForm,
   recordForm,
@@ -28,6 +29,7 @@ import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
 import { layerSearch } from './layer-search.ts';
+import { inspectorPanels } from './inspector-panels.ts';
 import { inspectorSections } from './inspector-sections.ts';
 import { recommend } from './workspace.ts';
 import { editTables } from './tables.ts';
@@ -104,7 +106,8 @@ function edit(root: HTMLElement) {
       render();
     },
   });
-  const studio = stateStudio(root, signal, render, domain.review);
+  const panels = inspectorPanels(root);
+  const studio = stateStudio(root, signal, render, domain.review, panels.guides);
   const sections = inspectorSections(root, signal);
   const review = designReview(root, (finding) => {
     focus = '';
@@ -817,7 +820,7 @@ function edit(root: HTMLElement) {
                               : 'No matching fields';
   }
 
-  function inspector(entry: Entry) {
+  function inspector(entry: Entry, guide: HTMLElement, form: HTMLElement) {
     const { item, parents, index } = entry;
     const parent = parents.at(-1);
     const block = components[item.type]!;
@@ -956,7 +959,6 @@ function edit(root: HTMLElement) {
         : 'Add a table with Caption, From and Through. A timeline can follow the selected dates.';
     }
     if (item.type === 'timeline' && item.children!.length) action('inside').disabled = false;
-    const guide = get('[data-guide="' + item.type + '"]');
     const statePicker = guide.querySelector<HTMLSelectElement>('[data-state-preview]');
     if (statePicker) {
       for (const opt of statePicker.options) opt.hidden = !supportsState(item, opt.value);
@@ -965,17 +967,13 @@ function edit(root: HTMLElement) {
       statePicker.value = state;
     }
     if (shown !== item.id) {
-      for (const panel of root.querySelectorAll<HTMLElement>('[data-guide]')) panel.hidden = panel !== guide;
       get('[data-saved-note]').textContent = '';
       get('[data-inspector]').scrollTop = 0;
-      for (const form of root.querySelectorAll<HTMLElement>('[data-form]'))
-        form.hidden = form.dataset.form !== item.type;
     }
     const canWeight =
       item.repeat &&
       item.direction === 'row' &&
       (!item.children?.length || (item.children.length === 1 && item.children[0]!.type === 'shape'));
-    const form = get(`[data-form="${item.type}"]`);
     for (const prop of form.querySelectorAll<HTMLElement>('[data-prop]')) {
       const key = prop.dataset.prop!;
       // Show new controls on older files without writing a default on open.
@@ -1102,8 +1100,7 @@ function edit(root: HTMLElement) {
           item.type !== 'sheet-header') ||
         (key === 'height' && item.type !== 'sheet') ||
         (item.type === 'sequence-rail' &&
-          ((['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'].includes(key) &&
-            !!item.source) ||
+          ((fixedRailFields.includes(key) && !!item.source) ||
             (key === 'pin' && !item.pin && parent?.type !== 'board'))) ||
         (item.type === 'timeline' &&
           ((['filterMode', 'alternate'].includes(key) && !item.segments) ||
@@ -1319,10 +1316,11 @@ function edit(root: HTMLElement) {
     action('library').disabled = !adding && screenSize(current) >= screenLimit;
     if (!adding) libraryFor();
     renderTree(top, current);
-    inspector(current);
-    const form = get('[data-form="' + current.item.type + '"]');
-    review.annotate(current.item.id, form, rows);
-    sections(form, current.item, shown !== current.item.id);
+    panels.show(current.item.type, (guide, form) => {
+      inspector(current, guide, form);
+      review.annotate(current.item.id, form, rows);
+      sections(form, current.item, shown !== current.item.id);
+    });
     shown = current.item.id;
   }
 

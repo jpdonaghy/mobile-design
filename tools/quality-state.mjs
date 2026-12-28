@@ -4,9 +4,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { flutterInput, flutterVersion } from './flutter-state.mjs';
 import { buildCatalog } from './wiki-catalog.mjs';
 import { lessonFor } from '../site/lib/foundation-lessons.ts';
+import { designRoute } from '../site/lib/print-id.ts';
 
 const roots = ['specs', 'chrome', 'site', 'features', 'packages/aura/test/goldens', 'tools/art', 'tokens'];
-const extra = ['site/public/flutter/main.dart.js', 'site/public/flutter/flutter_bootstrap.js', 'tools/quality-scan.mjs', 'tools/quality-state.mjs', 'tools/flutter-state.mjs', 'tools/spec-header.mjs', 'package-lock.json', 'tools/package-lock.json', 'astro.config.mjs'];
+const extra = ['site/public/flutter/main.dart.js', 'site/public/flutter/flutter_bootstrap.js', 'tools/quality-scan.mjs', 'tools/quality-state.mjs', 'tools/quality-scripts.mjs', 'tools/flutter-state.mjs', 'tools/spec-header.mjs', 'package-lock.json', 'tools/package-lock.json', 'astro.config.mjs'];
 export function affectsQuality(file) {
   return file === 'wiki/catalog.md' || /^packages\/aura\/test\/\w+_test\.dart$/.test(file) ||
     flutterInput(file) || extra.includes(file) || (roots.some(root => file.startsWith(root + '/')) &&
@@ -62,20 +63,46 @@ export function sourceFiles(kind, id, file, scenes = []) {
   return files;
 }
 
-export function readReport(file = '.quality/latest.json') {
+export function readReport(file = '.quality/latest.json', { recover = true } = {}) {
   try { return JSON.parse(readFileSync(file, 'utf8')); }
   catch (error) {
-    if (error.code === 'ENOENT' || error instanceof SyntaxError) return {};
+    // A damaged scan can be repeated. Only an explicit reset should replace
+    // an unreadable historical baseline.
+    if (error.code === 'ENOENT' || (error instanceof SyntaxError && recover)) return {};
     throw error;
   }
+}
+
+// Transfer sizes and findings are recalculated on every scan. Reuse only the
+// browser evidence and retry failed or incomplete measurements.
+export function reusableMeasurement(old, key) {
+  return old?.key === key && !old.error && Array.isArray(old.violations) &&
+    Number.isFinite(old.costs?.nodes) && Number.isFinite(old.costs?.views);
+}
+
+// Gallery IDs stay stable across a move from the bench to Playground. Older design
+// baselines don't record the destination. Leave those and all other IDs intact.
+export function costKey({ id, href }) {
+  const design = designRoute(href);
+  if (design) return 'playground:' + design;
+  const bench = href.match(/\/features\/([^/]+\/[^/]+)\/index\.html$/);
+  return bench ? 'bench:' + bench[1] : id;
+}
+
+export function compareCosts(baseline, key, costs) {
+  baseline[key] ??= costs;
+  return regressions(costs, baseline[key]);
 }
 
 // Compare structural costs under identical conditions, independent of host CPU and network speed.
 export function regressions(now, base) {
   if (!base) return [];
   const changes = [];
-  if (now.bytes - base.bytes > Math.max(2048, base.bytes * .15))
-    changes.push('Compressed HTML grew from ' + (base.bytes / 1024).toFixed(1) + ' to ' + (now.bytes / 1024).toFixed(1) + ' KiB');
+  for (const [field, label] of [['bytes', 'Compressed HTML'], ['scriptBytes', 'Static JavaScript'], ['designBytes', 'Design JSON']]) {
+    if (!(field in now) || !(field in base)) continue;
+    if (now[field] - base[field] > Math.max(2048, base[field] * .15))
+      changes.push(label + ' grew from ' + (base[field] / 1024).toFixed(1) + ' to ' + (now[field] / 1024).toFixed(1) + ' KiB');
+  }
   if (now.nodes - base.nodes > Math.max(50, base.nodes * .15))
     changes.push('Page elements grew from ' + base.nodes + ' to ' + now.nodes);
   if (now.views > base.views) changes.push('Eager Flutter views increased from ' + base.views + ' to ' + now.views);

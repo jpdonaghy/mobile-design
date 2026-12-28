@@ -1,5 +1,7 @@
 import types from '../../packages/aura_gallery/lib/src/component_types.g.dart?raw';
 import { items } from './items';
+import { designs } from '../../features/index';
+import { href as pageHref } from './paths';
 import { document, spec, specDocHref } from './specs';
 import { specimenOf } from './specimens';
 import { modelStatus } from './exploded-models';
@@ -14,7 +16,7 @@ export interface Finding { state: State; detail: string; link?: string }
 export type Kind = 'component' | 'foundation' | 'feature';
 export interface Entry {
   files: { label: string; path: string }[];
-  id: string; name: string; href: string; kind: Kind; group: string; doc: string | null;
+  id: string; name: string; href: string; bench?: string; kind: Kind; group: string; doc: string | null;
   artwork: Finding; anatomy: Finding; usage: Finding; guidance?: Finding;
 }
 const skip = (detail: string): Finding => ({ state: 'na', detail });
@@ -79,11 +81,15 @@ export function catalog(): Entry[] {
     const id = printId(href);
     const source = printSource(id);
     const definition = kind === 'feature' && feature(id);
-    const route = kind === 'feature' ? designRoute(href) ?? href.split('/features/')[1]!.replace(/\/index\.html$/, '') : id;
+    const editable = designRoute(href);
+    const route = kind === 'feature' ? editable ?? href.split('/features/')[1]!.replace(/\/index\.html$/, '') : id;
+    // Search has one result per design. A registered bench is still a live destination.
+    const bench = editable && designs.some(d => d.feature + '/' + d.id === editable)
+      ? pageHref('features/' + editable) : undefined;
     const doc = kind === 'feature' ? null : specDocHref(id);
     const section = kind === 'component' && document(id).headings.find(h => /accessib/i.test(h.text));
     return [{
-      id, name, href, kind, group: item.group ?? '', doc,
+      id, name, href, bench, kind, group: item.group ?? '', doc,
       files: [
         ...sourceFiles(kind, route, kind !== 'feature' ? spec(id)?.file : undefined, definition ? scenesOf(definition).map(scene => scene.id) : []),
         ...printFiles(id, source).map(path => ({ label: 'Artwork', path })),

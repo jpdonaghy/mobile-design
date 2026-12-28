@@ -284,6 +284,7 @@ function setup(): void {
   function drawBoard(): void {
     for (const seat of SEATS) {
       const row = root!.querySelector<HTMLElement>(`[data-board="${seat}"]`)!;
+      const surfaces = new Map<HTMLElement, string>();
       row.replaceChildren(
         ...frames
           .filter((frame) => frame.seat === seat)
@@ -292,6 +293,12 @@ function setup(): void {
             const well = h('div', 'bn-still__well');
             const screen = still(frame, env);
             const wire = drawScreen(screen, { standing, still: true, pins });
+            // Only the foreground surface of a still can be read or scrolled.
+            const front = screen.dialog ? null : screen.sheet ? 'sheet' : 'page';
+            for (const scroller of wire.querySelectorAll<HTMLElement>('[data-scroll]')) {
+              if (scroller.dataset.scroll !== front) scroller.inert = true;
+              else surfaces.set(scroller, people[holder[seat]].first + ' · ' + frame.label);
+            }
             if (frame.foot) wire.setAttribute('data-foot', '');
             well.append(wire);
             item.append(well, h('span', 'bn-still__label', frame.label));
@@ -310,6 +317,16 @@ function setup(): void {
         reveal(wire);
         placePins(wire);
       }
+      // Stills have no interactive controls. Give keyboard users a scroll
+      // target only where the fixed phone viewport actually clips content.
+      void document.fonts.ready.then(() => {
+        for (const [scroller, label] of surfaces) {
+          if (scroller.scrollHeight <= scroller.clientHeight) continue;
+          scroller.role = 'group';
+          scroller.ariaLabel = label;
+          scroller.tabIndex = 0;
+        }
+      });
     }
   }
 

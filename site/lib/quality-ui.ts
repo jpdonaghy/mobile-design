@@ -1,37 +1,63 @@
 import { asset } from './paths';
 import { reveal } from './choreography';
+import { designRoute } from './print-id';
 import type { Entry, Finding, State } from './quality';
 
 const labels = { artwork: 'Artwork', anatomy: 'Anatomy', usage: 'Usage', accessibility: 'Accessibility', performance: 'Performance' };
 type Check = keyof typeof labels;
 const checks = Object.keys(labels) as Check[];
 const status = { issue: 'Issue', review: 'Review', pass: 'Clear', pending: 'Pending', na: 'N/A' };
+interface Costs { bytes: number; nodes: number; views: number; designBytes?: number }
 interface Reading {
-  costs: { bytes: number; nodes: number; views: number };
+  costs: Costs;
   changes: string[];
   violations: { id: string; help: string; count: number; target: string }[];
   error?: boolean;
 }
-interface Report { version?: string; checked?: string; results?: Record<string, Reading> }
+interface Report {
+  version?: string; checked?: string; results?: Record<string, Reading>; benches?: Record<string, Reading>;
+  editor?: { costs: Costs & { scriptBytes: number }; changes: string[] };
+}
 interface Source { version: string; rows: Entry[]; wiki: boolean; flutter: 'current' | 'stale' | 'missing' | 'unverified' }
-type Row = Entry & { accessibility: Finding; performance: Finding; reading?: Reading };
+type Row = Entry & { accessibility: Finding; performance: Finding; violations: Reading['violations'] };
 
-function assess(entry: Entry, reading?: Reading): Row {
+const size = (bytes: number) => (bytes / 1024).toFixed(1) + ' KiB';
+const structure = ({ nodes, views }: Costs) => nodes + ' elements · ' + views + (views === 1 ? ' eager view' : ' eager views');
+const measured = (costs?: Costs) => !!costs && [costs.bytes, costs.nodes, costs.views].every(Number.isFinite);
+const complete = (reading?: Reading): reading is Reading => !!reading && !reading.error && measured(reading.costs) &&
+  Array.isArray(reading.changes) && Array.isArray(reading.violations);
+
+function performanceOf(entry: Entry, reading?: Reading, bench?: Reading, editor?: Report['editor']): Finding {
+  const pending: Finding = { state: 'pending', detail: 'Awaiting current page measurements.' };
+  if (!complete(reading) || (entry.bench && !complete(bench))) return pending;
+  const { costs } = reading;
+  const lines = [...reading.changes];
+  if (designRoute(entry.href)) {
+    if (costs.designBytes === undefined || !editor || !measured(editor.costs) ||
+        !Number.isFinite(editor.costs.scriptBytes) || !Array.isArray(editor.changes)) return pending;
+    const shared = editor.costs;
+    lines.push('Design JSON · ' + size(costs.designBytes) + ' gzip',
+      'Shared editor · ' + size(shared.bytes) + ' HTML · ' + size(shared.scriptBytes) + ' static JS (gzip) · ' + structure(shared));
+  } else lines.push(size(costs.bytes) + ' gzip · ' + structure(costs));
+  if (bench) lines.push(...bench.changes.map(note => 'Bench · ' + note),
+    'Bench · ' + size(bench.costs.bytes) + ' gzip · ' + structure(bench.costs));
+  return { state: reading.changes.length || bench?.changes.length ? 'review' : 'pass', detail: lines.join('\n') };
+}
+
+function assess(entry: Entry, report?: Report): Row {
   const { guidance } = entry;
-  const ready = reading && !reading.error;
+  const reading = report?.results?.[entry.id], bench = entry.bench ? report?.benches?.[entry.id] : undefined;
+  const performance = performanceOf(entry, reading, bench, report?.editor);
+  const ready = performance.state !== 'pending';
+  const violations = [...(reading?.violations ?? []), ...(bench?.violations ?? []).map(v => ({ ...v, help: 'Bench · ' + v.help }))];
   const notes = guidance?.state === 'review' ? guidance.detail : '';
   const accessibility: Finding = {
-    state: ready && reading.violations.length ? 'issue' : notes ? 'review' : ready ? 'pass' : 'pending',
-    detail: [ready ? reading.violations.length ? 'Chrome found accessibility issues.' : 'No automated violations in the page content.'
-      : reading?.error ? 'Chrome could not complete this check.' : 'Awaiting a current Chrome check.', notes].filter(Boolean).join(' '),
+    state: violations.length ? 'issue' : notes ? 'review' : ready ? 'pass' : 'pending',
+    detail: [violations.length ? 'Chrome found accessibility issues.' : ready ? 'No automated violations in the page content.'
+      : reading?.error || bench?.error ? 'Chrome could not complete this check.' : 'Awaiting a current Chrome check.', notes].filter(Boolean).join(' '),
     link: notes ? guidance?.link : undefined,
   };
-  const costs = reading?.costs;
-  const performance: Finding = !costs ? { state: 'pending', detail: 'Awaiting current page measurements.' }
-    : { state: reading.changes.length ? 'review' : 'pass', detail: [
-      ...reading.changes, (costs.bytes / 1024).toFixed(1) + ' KiB gzip · ' + costs.nodes + ' elements · ' + costs.views + ' eager views',
-    ].join('. ') };
-  return { ...entry, accessibility, performance, reading };
+  return { ...entry, accessibility, performance, violations };
 }
 
 const flagged = (state: State) => state === 'issue' || state === 'review';
@@ -109,6 +135,10 @@ function mount() {
     get('[data-group]').textContent = (row.kind === 'component' ? 'Component · ' : '') + row.group;
     get('[data-title]').textContent = row.name;
     get<HTMLAnchorElement>('[data-open]').href = row.href;
+    get('[data-open-label]').textContent = designRoute(row.href) ? 'Open Playground' : 'Open page';
+    const bench = get<HTMLAnchorElement>('[data-open-bench]');
+    bench.hidden = !row.bench;
+    if (row.bench) bench.href = row.bench;
     const doc = get<HTMLAnchorElement>('[data-doc]');
     doc.hidden = !row.doc;
     if (row.doc) doc.href = row.doc;
@@ -132,7 +162,8 @@ function mount() {
         link.href = finding.link;
         body.append(link);
       } else body.textContent = finding.detail;
-      if (key === 'accessibility') for (const v of row.reading?.violations ?? []) {
+      if (key === 'performance') body.dataset.costs = '';
+      if (key === 'accessibility') for (const v of row.violations) {
         const rule = make('details');
         rule.append(make('summary', v.help + ' (' + v.count + ')'), make('code', v.id + ' · ' + v.target));
         body.append(rule);
@@ -180,7 +211,7 @@ function mount() {
     visible = scope.filter(row => {
       if (query && ![row.name, row.group, row.id, ...row.files.map(file => file.path)].some(word => word.toLowerCase().includes(query))) return false;
       if (mode === 'review') return relevant(row).length > 0;
-      if (mode === 'pending') return targets.some(key => row[key].state === 'pending' || (key === 'accessibility' && !row.reading?.costs));
+      if (mode === 'pending') return targets.some(key => row[key].state === 'pending' || (key === 'accessibility' && row.performance.state === 'pending'));
       return targets.some(key => row[key].state !== 'na');
     });
     if (mode === 'review') visible.sort((a, b) => score(b) - score(a));
@@ -304,14 +335,18 @@ function mount() {
       return res.json();
     };
     const message = get('.q-message');
+    const editorWarning = get('[data-editor-warning]');
     try {
       const [source, report]: [Source, Report] = await Promise.all([load('source'), load('report').catch(() => ({}))]);
       if (signal.aborted || id !== request) return;
       version = source.version;
       get('[data-wiki]').hidden = source.wiki;
       const current = source.flutter === 'current' && source.version === report.version;
-      rows = source.rows.map(entry => assess(entry, current ? report.results?.[entry.id] : undefined));
-      const pending = rows.some(row => !row.reading?.costs);
+      rows = source.rows.map(entry => assess(entry, current ? report : undefined));
+      const changes = current ? report.editor?.changes : undefined;
+      editorWarning.hidden = !changes?.length;
+      editorWarning.textContent = changes?.length ? 'Shared Playground editor needs review. ' + changes.join('. ') : '';
+      const pending = rows.some(row => row.performance.state === 'pending');
       const fresh = current && !pending;
       const time = report.checked && new Date(report.checked).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
       get('[data-fresh]').textContent = (import.meta.env.DEV ? 'Live catalog' : 'Build snapshot') + ' · ' +
@@ -331,6 +366,7 @@ function mount() {
     } catch {
       if (signal.aborted || id !== request) return;
       ready = false;
+      editorWarning.hidden = true;
       rows = [];
       map.replaceChildren();
       get('.q-split').hidden = get('.q-empty').hidden = get('[data-wiki]').hidden = true;

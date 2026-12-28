@@ -1,10 +1,13 @@
 // Run after npm run quality or npm run verify.
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import test from 'node:test';
 import { preview } from 'astro';
 import { open } from './shot.mjs';
-import { regressions, affectsQuality } from './quality-state.mjs';
+import { regressions, affectsQuality, compareCosts, costKey, readReport, reusableMeasurement } from './quality-state.mjs';
+import { staticScripts } from './quality-scripts.mjs';
+import { designRoute, printId } from '../site/lib/print-id.ts';
 import { printSource } from './art/prints.mjs';
 
 const source = JSON.parse(await readFile('dist/quality/source.json', 'utf8'));
@@ -44,6 +47,77 @@ test('cost changes require both minimum and relative growth, and inputs exclude 
   assert.equal(affectsQuality('specs/components/new-control.md'), true);
   assert.equal(affectsQuality('features/schedule/catalog.local.json'), false);
   assert.equal(affectsQuality('.quality/latest.json'), false);
+  const previous = { key: 'abc', costs: base, violations: [] };
+  assert.equal(reusableMeasurement(previous, 'abc'), true);
+  assert.equal(reusableMeasurement(previous, 'def'), false);
+  assert.equal(reusableMeasurement({ ...previous, error: true }, 'abc'), false);
+  assert.equal(reusableMeasurement({ ...previous, costs: { nodes: 0 } }, 'abc'), false);
+  assert.equal(reusableMeasurement({ ...previous, violations: undefined }, 'abc'), false);
+  assert.deepEqual(readReport(import.meta.filename), {});
+  assert.throws(() => readReport(import.meta.filename, { recover: false }), SyntaxError);
+});
+
+test('a design keeps one catalog ID and independent bench, editor and document histories', () => {
+  const bench = '/sub/path/features/week/requests/index.html';
+  const playground = '/sub/path/playground/index.html?design=requests&feature=week';
+  const id = printId(bench);
+  assert.equal(printId(playground), id);
+  const benchKey = costKey({ id, href: bench });
+  const documentKey = costKey({ id, href: playground });
+  assert.equal(benchKey, 'bench:week/requests');
+  assert.equal(documentKey, 'playground:week/requests');
+  assert.equal(costKey({ id, href: '/features/week/requests/index.html' }), benchKey);
+  assert.equal(costKey({ id: 'week', href: '/features/week/index.html' }), 'week');
+  const saved = { [id]: { bytes: 24000, nodes: 400, views: 0 }, tabs: { bytes: 10000, nodes: 200, views: 2 } };
+  const baseline = structuredClone(saved);
+  const first = { bytes: 32000, nodes: 1000, views: 1, scriptBytes: 80000 };
+  assert.deepEqual(compareCosts(baseline, 'playground:editor', first), []);
+  assert.deepEqual(compareCosts(baseline, documentKey, { designBytes: 900 }), []);
+  assert.deepEqual(compareCosts(baseline, benchKey, { bytes: 35000, nodes: 700, views: 0 }), []);
+  assert.deepEqual(baseline[id], saved[id]);
+  assert.deepEqual(baseline.tabs, saved.tabs);
+  assert.equal(compareCosts(baseline, 'tabs', { ...saved.tabs, views: 3 }).length, 1);
+  assert.deepEqual(compareCosts(baseline, documentKey, { designBytes: 2948 }), []);
+  assert.match(compareCosts(baseline, documentKey, { designBytes: 3000 })[0], /Design JSON/);
+  assert.match(compareCosts(baseline, benchKey, { bytes: 41000, nodes: 700, views: 0 })[0], /HTML/);
+  assert.match(compareCosts(baseline, 'playground:editor', { ...first, bytes: 17000, scriptBytes: 94000 })[0], /JavaScript/);
+  assert.deepEqual(baseline['playground:editor'], first);
+});
+
+test('editor script cost counts static imports and re-exports once and invalidates changed chunks', () => {
+  const html = '<script src="/sub/path/app.js"></script><script src="/sub/path/lib/ui.js"></script>';
+  const files = {
+    '/app.js': 'import "./lib/ui.js"; export * from "./lib/shared.js"; import("./delayed.js");',
+    '/lib/ui.js': 'import "./shared.js"; import "../app.js";',
+    '/lib/shared.js': 'export const state = "ready";',
+  };
+  const scan = () => staticScripts(html, '/sub/path', path => files[path]);
+  const first = scan();
+  assert.equal(first.bytes, Object.values(files).reduce((total, file) => total + gzipSync(file).length, 0));
+  assert.deepEqual(scan(), first);
+  files['/lib/shared.js'] = 'export const state = "saved";';
+  assert.notEqual(scan().key, first.key);
+});
+
+test('saved designs share one editor reading and retain each registered bench', async () => {
+  const html = await readFile('dist/playground/index.html', 'utf8');
+  assert.equal(report.editor.costs.bytes, gzipSync(html).length);
+  assert.ok(report.editor.costs.scriptBytes > 0);
+  const saved = rows.filter(row => designRoute(row.href));
+  assert.ok(saved.some(row => row.bench));
+  assert.equal(Object.keys(report.results).length, rows.length);
+  for (const row of saved) {
+    const file = await readFile('dist/playground/library/' + designRoute(row.href) + '.json');
+    const { costs } = report.results[row.id];
+    assert.equal(costs.designBytes, gzipSync(file).length);
+    assert.equal(costs.nodes, report.editor.costs.nodes);
+    assert.equal(costs.views, report.editor.costs.views);
+    if (row.bench) {
+      const bench = await readFile('dist' + row.bench.slice(source.base.length));
+      assert.equal(report.benches[row.id].costs.bytes, gzipSync(bench).length);
+      assert.equal(printId(row.bench), row.id);
+    } else assert.equal(report.benches[row.id], undefined);
+  }
 });
 
 test('Chrome filters, inspects, navigates and discards stale measurements', async t => {
@@ -103,10 +177,34 @@ test('Chrome filters, inspects, navigates and discards stale measurements', asyn
   await review.getByRole('link', { name: 'Gallery quality' }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForSelector('[data-check]');
+  const dual = rows.find(row => row.bench);
+  const editor = { ...report.editor, changes: ['Static JavaScript grew'] };
+  await page.route('**/quality/report.json', route => route.fulfill({ json: { ...report, editor } }));
+  await page.goto(base + 'quality/index.html?show=all&page=' + dual.id + '&check=performance');
+  await page.waitForSelector('[data-editor-warning]');
+  assert.match(await page.locator('[data-editor-warning]').innerText(), /Shared Playground editor.*JavaScript grew/);
+  assert.equal(await page.locator('[data-open]').getAttribute('href'), dual.href);
+  assert.equal(await page.getByRole('link', { name: 'Open Playground', exact: true }).count(), 1);
+  assert.equal(await page.locator('[data-open-bench]').getAttribute('href'), dual.bench);
+  assert.equal(await page.locator('[data-bench]').count(), 0);
+  assert.match(await page.locator('[data-costs]').innerText(), /Design JSON.*Shared editor.*static JS.*Bench/s);
+  assert.doesNotMatch(await page.locator('[data-costs]').innerText(), /JavaScript grew/);
+  await page.setViewportSize({ width: 320, height: 760 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await page.unroute('**/quality/report.json');
+  for (const partial of [{ benches: { [dual.id]: { error: true } } }, { editor: undefined }]) {
+    await page.route('**/quality/report.json', route => route.fulfill({ json: { ...report, ...partial } }));
+    await page.reload();
+    await page.waitForSelector('[data-check=performance] [data-state=pending]');
+    assert.match(await page.locator('[data-costs]').innerText(), /Awaiting/);
+    assert.match(await page.locator('.q-message').first().innerText(), /did not finish/);
+    await page.unroute('**/quality/report.json');
+  }
   await page.route('**/quality/report.json', route => route.fulfill({ json: { ...report, version: 'old' } }));
   await page.reload();
   await page.waitForSelector('[data-check]');
   assert.match(await page.locator('[data-fresh]').textContent(), /out of date/);
+  assert.equal(await page.locator('[data-editor-warning]').isVisible(), false);
   assert.equal(await page.locator('[data-check=performance] [data-state=pending]').count(), rows.length);
   assert.equal(await page.locator('[data-check=accessibility] [data-state=issue]').count(), 0);
   await page.unroute('**/quality/report.json');

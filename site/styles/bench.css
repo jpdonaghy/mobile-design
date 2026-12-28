@@ -879,6 +879,11 @@ button.bn-call__rule:hover .bn-call__name {
   font-size: var(--chrome-text-sm);
 }
 
+.bn-still__well:has([data-scroll]:focus-visible) {
+  outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: var(--chrome-focus-gap);
+}
+
 /* ------------------------------------------------------------------ what it takes, to decide */
 
 .bn-flows {
