@@ -277,3 +277,25 @@ Two teams built [Facilities repairs](studies/facilities-repairs.md) in the edito
 ## [2026-12-28] ingest | Playground red-team review
 
 Recorded the [vehicle pool exercise](guides/features.md#challenge-an-approval-flow) and follow-up edits to queues, occupied intervals, automatic links and handoffs. Added [verification steps](guides/verification.md#playground-checks) that cover Schedule restart and scenario changes alongside local roles. Recaptured the [saved points](reference/gallery.md#review-points) in the editor under the stronger checks with the same links.
+
+## [2026-12-28] query | Feature design in Playground and Figma
+
+Compared the [feature design tasks](guides/features.md#compare-feature-design-with-figma) within the [Playground scope](decisions/playground-workspaces.md#feature-design-in-playground). Replaying the two Facilities repairs designs exposed a decision about triage. Proposed exercises cover comparing alternatives, reviewing the decision and revising a feature across screens.
+
+## [2026-12-28] decision | Boundaries for external Playground assistants
+
+Recorded the [owner’s boundaries and proposed delivery plan](decisions/playground-collaboration.md). Design and review remain usable without AI. External hosts can use skills and MCP within the same Aura constraints. The designer, enterprise and framework reviews moved publication controls and fixed human review ahead of external proposals. The [repository-only decision](decisions/playground-workspaces.md#decisions-from-2026-12-20) still governs current work.
+
+## [2026-12-28] query | Playground persistence and hosting
+
+Compared [storage and hosting options](decisions/playground-collaboration.md#local-workspace-recommendation) against the current static build, saved document sizes and designer recovery needs. Separating the private workspace from Gallery publication is a proposal. No provider or change of storage policy was approved.
+
+## [2026-12-28] decision | Keep Playground local and provider independent
+
+The owner deferred [hosting and deployment](decisions/playground-collaboration.md#when-to-revisit-hosting) until the complete Playground experience is satisfactory locally. Recorded the [recommended architecture](decisions/playground-collaboration.md#local-workspace-recommendation) and [Phase 1 milestones](decisions/playground-collaboration.md#phase-1-milestones). Local backup, restore and independent browser sessions replace the proposed hosted pilot. The existing library and Gallery build remain unchanged.
+
+## [2026-12-28] ingest | Local Playground workspaces and shared edits
+
+Implemented [1A and 1B](decisions/playground-collaboration.md#phase-1-milestones). Guided and manual edits share placement, data and connection checks. The [local workspace](start.md#run-the-local-playground-workspace) stores feature briefs and full design revisions in PostgreSQL. [Feature designs](reference/gallery.md#persistence-and-sharing) separates working copies from Gallery examples. [Verification](guides/verification.md#playground-checks) covers matching names across stores, lost save replies, competing edits and a clean browser reopening a saved review after both restarts.
+
+The [local Chrome comparison](../tools/playground-performance.mjs) alternated five loads per build for Schedule requests, Cover and Equipment reservations against `dfd6527`. Median canvas readiness was 5–15 ms slower. Median time from layer selection to the next frame stayed within 0.1 ms of the earlier build. These measurements cover static examples on one machine. The [workspace exercise](../tools/workspace/browser.mjs) separately verified that an empty collection became a single saved feature with a playable review point after restart.

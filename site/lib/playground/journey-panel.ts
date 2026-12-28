@@ -116,7 +116,8 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
   if (!status.length) add(parent, 'p', 'Add a text field in Data for the current state first.');
   const property = pick(parent, 'property', 'Field to update', status, status.find((f) => f.states)?.id ??
     status.find((f) => /^status$/i.test(f.name))?.id);
-  text(parent, 'matches', 'Only when it matches (use | for alternatives)');
+  // A control named "matches" hides the form's native Element.matches().
+  text(parent, 'whenMatches', 'Only when it matches (use | for alternatives)');
   const second = pick(parent, 'andWhere', 'And where', [{ id: '', name: 'No second condition' }, ...fields]);
   const extra = text(parent, 'andMatches', 'Also matches (use | for alternatives)');
   extra.disabled = extra.parentElement!.hidden = true;
@@ -148,7 +149,7 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
         second.dispatchEvent(new Event('change'));
       }
     }
-    for (const key of ['matches', 'setValue', 'approve', 'decline', 'reserved']) {
+    for (const key of ['whenMatches', 'setValue', 'approve', 'decline', 'reserved']) {
       const control = parent.querySelector<HTMLInputElement>('input[name="' + key + '"]');
       if (control) stateSuggestions(control, field);
     }
@@ -162,7 +163,8 @@ export function showJourney(
   apply: (design: Design) => void, setup: (draft: { table: Table; design: Design }) => void,
   allowRoles: boolean,
 ) {
-  const { page, list, tasks, source, tables, origin } = contextFor(current);
+  const target = current.selected;
+  const { page, list, tasks, source, tables, origin } = contextFor(current, target);
   const content = (table: Table) => {
     const links = recordLinks(entries(current.layers), table);
     return { ...table, fields: table.fields.filter((f) => !links.has(f.id)) };
@@ -261,15 +263,16 @@ export function showJourney(
   form.onsubmit = (event) => {
     event.preventDefault();
     const data = new FormData(form);
+    if (data.has('whenMatches')) data.set('matches', String(data.get('whenMatches')));
     if (task.value === 'list' && !data.get('table')) {
-      const draft = listDraft(current, id);
+      const draft = listDraft(current, id, target);
       if (!draft) return void (status.textContent = 'Make room for a list on this screen first.');
       close();
       return setup(draft);
     }
     let next: Design;
     try {
-      next = proposal(current, task.value as Task, data, id);
+      next = proposal(current, task.value as Task, data, id, target);
     } catch (error) {
       status.textContent = (error as Error).message;
       return;

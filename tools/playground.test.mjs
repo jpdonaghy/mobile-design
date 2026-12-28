@@ -3145,6 +3145,75 @@ test('the built Schedule design opens from the collection with editable sources 
   assert.equal(await title.evaluate(el => el.hasAttribute('data-dirty')),false);
 });
 
+test('a workspace link cannot open or write a matching checkout design when the service is disabled', async (t) => {
+  const { page } = await playground(t);
+  await page.route('**/playground/library/index.json', async (route) => {
+    const index = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...index, branch: 'work', writable: true } });
+  });
+  const requests = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/library/schedule/')) requests.push(request.url());
+  });
+  await page.goto(new URL('index.html?workspace=local&feature=schedule&design=requests', page.url()).href);
+  const error = page.locator('[data-file-note][data-error]');
+  await error.waitFor({ timeout: 15000 });
+  await page.locator('[data-close-library]').click();
+  await page.keyboard.press('Control+s');
+  await error.waitFor();
+  assert.match(await error.innerText(), /local workspace/);
+  assert.ok(await page.locator('[data-write-design]').isHidden());
+  assert.deepEqual(requests, []);
+});
+
+test('retrying a workspace copy after a lost reply preserves its request and separates identical slugs', async (t) => {
+  const { page } = await playground(t);
+  const requests = [];
+  let privateReads = 0;
+  await page.route('**/playground/library/index.json', async (route) => {
+    const index = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...index, writable: false, workspace: true } });
+  });
+  await page.route('**/playground/workspace/index.json', (route) => {
+    privateReads++;
+    const designs = requests.length ? [{ id: 'requests', name: 'Requests' }] : [];
+    return route.fulfill({ json: { writable: true, features: [{ id: 'schedule', name: 'Schedule', designs }] } });
+  });
+  await page.route('**/playground/workspace/schedule/requests.json', (route) => {
+    requests.push(route.request().postDataJSON());
+    // The first write succeeded, but the response was truncated. Refreshing
+    // the picker shows the already-created copy before the retry.
+    if (requests.length === 1) return route.fulfill({ body: '{' });
+    return route.fulfill({ json: { document: requests[0].document, revision: 'local', domain: 'schedule' } });
+  });
+  await page.goto(new URL('index.html?feature=schedule&design=requests', page.url()).href);
+  const title = page.locator('[data-file-title]');
+  await title.waitFor({ timeout: 15000 });
+  assert.equal(privateReads, 0);
+  for (let i = 0; i < 2; ++i) {
+    await title.click();
+    await page.locator('[data-feature-picker]').selectOption('schedule');
+    await page.locator('[data-design-name]').fill('Requests');
+    await page.locator('[data-copy-design]').click();
+    if (!i) {
+      await page.locator('[data-file-note][data-error]').waitFor();
+      await page.locator('[data-close-library]').click();
+    }
+  }
+  await page.locator('[data-library-dialog]').waitFor({ state: 'hidden' });
+  assert.ok(requests[0].requestId && requests[0].source.revision);
+  assert.equal(requests[0].source.kind, 'library');
+  assert.deepEqual(requests[1], requests[0]);
+  assert.equal(new URL(page.url()).searchParams.get('workspace'), 'local');
+  assert.equal(await title.innerText(), 'Requests');
+  await title.click();
+  await page.locator('[data-feature-picker]').selectOption('library:schedule');
+  await page.locator('[data-design-list]').getByRole('button', { name: /^Swap and cover Open/ }).click();
+  await page.locator('[data-library-dialog]').waitFor({ state: 'hidden' });
+  assert.equal(new URL(page.url()).searchParams.has('workspace'), false);
+  assert.equal(await title.innerText(), 'Swap and cover');
+});
+
 test('screen search, scenario repair and Duo assignments work across a large design', async (t) => {
   const { page, doc, action, screen } = await playground(t);
   await page.route('**/playground/library/schedule/requests.json', async (route) => {

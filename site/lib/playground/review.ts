@@ -1,7 +1,9 @@
-import { checkDesign, reviewConnections, type Finding } from './checks.ts';
-import { scenarioFindings, type Scenario } from './document.ts';
+import { prepareEdit } from './operations.ts';
+import { type Finding } from './checks.ts';
+import { layoutFindings } from './findings.ts';
+import type { Scenario } from './document.ts';
 import { components } from './catalog.ts';
-import { isSplit, layouts, type Design } from './model.ts';
+import type { Design } from './model.ts';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, label: string) {
   const element = document.createElement(tag);
@@ -48,29 +50,7 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
     prior = extra;
     last = design;
     priorScenarios = stamp;
-    findings = [...extra, ...scenarioFindings(design, scenarios)];
-    const phone = isSplit(design) ? design.alternate : design;
-    const splits = isSplit(design) ? design : design.alternate;
-    for (const page of phone?.layers ?? []) {
-      if (page.duo && !splits?.layers.some((p) => p.id === page.duo))
-        findings.push({
-          id: page.id,
-          split: false,
-          key: 'duo',
-          path: page.label,
-          message: 'This Duo layout is missing. Choose another layout.',
-        });
-    }
-    for (const layout of layouts(design)) {
-      if (layout !== design && isSplit(layout) && !layout.layers.some((p) => p.children?.length)) continue;
-      for (const f of checkDesign({ ...layout, tables: design.tables })) {
-        findings.push({
-          ...f,
-          split: isSplit(layout),
-          path: (layout !== design ? (isSplit(layout) ? 'Duo / ' : 'Phone / ') : '') + f.path,
-        });
-      }
-    }
+    findings = layoutFindings(design, scenarios, extra);
     issues = new Map();
     for (const f of findings)
       if (!f.standalone) {
@@ -149,10 +129,11 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
     dialog.showModal();
   }
 
-  function propose(before: Design, draft: Design, commit: () => void) {
-    const affected = reviewConnections(before, draft);
+  function propose(before: Design, draft: Design, commit: (next: Design) => void) {
+    const edit = prepareEdit(before, draft);
+    const affected = edit.changes;
     if (!affected.length) {
-      commit();
+      commit(edit.apply());
       return;
     }
     list.replaceChildren();
@@ -217,13 +198,8 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
         current = index;
       };
       select.onchange = () => {
-        entry.item[key] = select.value;
-        if (key === 'template') {
-          // A replacement original supplies a different set of named inputs.
-          const remap = affected.filter((c) => c.key === 'input' && c.entry.parents.at(-1) === entry.item);
-          for (const c of remap) c.entry.item.input = '';
-          for (const c of remap) options(selects[affected.indexOf(c)]!, c);
-        }
+        for (const reset of edit.choose(index, select.value))
+          options(selects[reset]!, affected[reset]!);
         validate();
       };
       row.append(detail, select);
@@ -244,8 +220,7 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
         removed = 0,
         conflict = false;
       for (const [index, select] of selects.entries()) {
-        const item = affected[index]!;
-        const invalid = !!select.value && !item.choices().some((o) => o.id === select.value);
+        const invalid = edit.invalid(index);
         select.setAttribute('aria-invalid', String(invalid));
         select.toggleAttribute('data-disconnect', !!select.selectedIndex && !select.value);
         select.title = select.selectedOptions[0]!.text;
@@ -269,7 +244,7 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
       validate();
       if (!apply.disabled) {
         close();
-        commit();
+        commit(edit.apply());
       }
     };
     dialog.showModal();

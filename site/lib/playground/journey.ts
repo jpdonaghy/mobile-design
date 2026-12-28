@@ -1,15 +1,15 @@
 import { requireStates } from './states.ts';
 // A guided edit proposes regular layers and connections. Only Apply changes
 // the editor's document. A later edit never depends on how they were added.
-import { layer, recordForm, type Layer } from './catalog.ts';
-import { canInsert, entries, recordLinks, rowIdentity, screenLimit, type Design, type Table } from './model.ts';
-import { screenIndex } from './screen-guide.ts';
+import { components, layer, recordForm, type Layer } from './catalog.ts';
+import { entries, recordLinks, rowIdentity, screenLimit, type Design, type Table } from './model.ts';
+import { placeInDraft, screenInDraft, targetEntry } from './operations.ts';
 
 export type Task = 'list' | 'detail' | 'create' | 'edit' | 'change' | 'approval';
 
-export function contextFor(design: Design) {
+export function contextFor(design: Design, target = design.selected) {
   const all = entries(design.layers);
-  const selected = all.find((e) => e.item.id === design.selected)!;
+  const selected = targetEntry(design, target);
   const path = [...selected.parents, selected.item];
   const page = path[0]!;
   const list = path.find((n) => n.type === 'collection');
@@ -31,11 +31,23 @@ export function contextFor(design: Design) {
   return { page, list, origin, tables, tasks, source };
 }
 
-export function proposal(current: Design, task: Task, data: FormData, id: () => string) {
+// Form controls adapt to the same plain values used by the design model.
+// An omitted checkbox is false. The particular visible layer is a UI choice.
+export function proposal(current: Design, task: Task, data: FormData, id: () => string, target = current.selected) {
+  const options: Record<string, string> = {};
+  for (const [key, value] of data) if (key !== 'fields') options[key] = String(value);
+  return buildFlow(current, target, task, { ...options, fields: data.getAll('fields').map(String) }, id);
+}
+
+type FlowOptions = { fields?: string[]; [key: string]: string | string[] | boolean | undefined };
+export function buildFlow(current: Design, target: string, task: Task, data: FlowOptions, id: () => string) {
   const design = structuredClone(current);
-  const { page, list, origin, tables, tasks, source } = contextFor(design);
+  const { page, list, origin, tables, tasks, source } = contextFor(design, target);
   if (!tasks.includes(task)) throw Error('Select the screen or collection again.');
-  const value = (key: string) => String(data.get(key) ?? '').trim();
+  const value = (key: string) => {
+    const input = data[key];
+    return typeof input === 'string' ? input.trim() : '';
+  };
   const access = (key = 'availableTo'): Record<string, string> => {
     const role = value(key);
     if (!role) return {};
@@ -63,7 +75,9 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
     : task === 'detail' ? tables.find((t) => t.id === list?.source) : source;
   if (!table) throw Error('Choose a table with fields.');
   const label = required('label');
-  const fields = newChild ? [table.fields[0]!] : table.fields.filter((f) => data.getAll('fields').includes(f.id));
+  const fields = newChild ? [table.fields[0]!] : table.fields.filter((f) => data.fields?.includes(f.id));
+  if (!newChild && fields.length !== (data.fields?.length ?? 0))
+    throw Error('Choose fields from ' + table.name + '.');
   const links = recordLinks(entries(design.layers), table);
   if (fields.some((f) => links.has(f.id))) throw Error('The parent key is filled in automatically.');
   const column = (key: string) => {
@@ -72,16 +86,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
     return field.id;
   };
   function append(parent: Layer, item: Layer) {
-    const dest = entries(design.layers).find((e) => e.item === parent);
-    if (!dest || !canInsert(design, dest, item)) throw Error('This layer cannot fit here. Check the screen and its layer limit.');
-    const children = parent.children!;
-    children.splice(parent.type === 'board' ? screenIndex(parent, item) : children.length, 0, item);
-    return item;
-  }
-  function screen(next: Layer) {
-    if (entries([next]).length > screenLimit) throw Error('Choose fewer fields for this screen.');
-    design.layers.push(next);
-    return next;
+    return placeInDraft(design, parent.id, item, 'guided');
   }
   const rows = (title: string) => [
     layer('text', id(), { column: title, style: 'strong' }),
@@ -90,23 +95,23 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
   if (task === 'list') {
     const title = column('title');
     const children = rows(title);
-    if (data.has('search')) children.unshift(layer('filters', id(), { searchField: title }));
+    if (data.search) children.unshift(layer('filters', id(), { searchField: title }));
     design.selected = append(page, layer('collection', id(), {
       label, source: table.id, nameColumn: title, empty: value('empty'), noMatch: value('noMatch'),
     }, children)).id;
   } else if (task === 'detail' && list) {
     const title = column('title');
-    const detail = screen(layer('full-page', id(), {
+    const detail = screenInDraft(design, layer('full-page', id(), {
       label, title: label, source: table.id, titleColumn: title, record: table.rows.length ? '1' : '',
     }, fields.filter((f) => f.id !== title).map((f) =>
       layer('definition-row', id(), { label: f.name, column: f.id, value: '', wrapValue: f.type === 'text' }))));
-    Object.assign(list, { interaction: 'open', target: detail.id, beside: data.has('beside') });
+    Object.assign(list, { interaction: 'open', target: detail.id, beside: !!data.beside });
     design.selected = detail.id;
   } else if (task === 'edit' || task === 'create') {
     if (!fields.length) throw Error('Choose at least one field to enter.');
-    const form = screen(recordForm(id()));
+    const form = screenInDraft(design, recordForm(id()));
     Object.assign(form, { label, source: table.id, writeMode: task, toast: required('toast'), ...access() });
-    if (task === 'create' && (newChild || data.has('related'))) {
+    if (task === 'create' && (newChild || data.related)) {
       if (!source || source === table) throw Error('Choose a separate table for the related records.');
       const parentKey = newChild ? rowIdentity.id : required('parentKey');
       const relation = newChild ? table.fields[1]!.id : column('relation');
@@ -127,7 +132,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
       if (value('parentProperty')) {
         const field = source.fields.find((f) => f.id === value('parentProperty') && f.type === 'text' && !f.timeRange);
         if (!field || field.id === parentKey) throw Error('Update a different field from the parent key.');
-        if (!data.has('required')) throw Error('Require answers before updating the parent record.');
+        if (!data.required) throw Error('Require answers before updating the parent record.');
         form.parentProperty = field.id;
         form.parentValue = required('parentValue');
         if (form.parentValue.includes('|')) throw Error('Choose a single new value for the parent.');
@@ -150,15 +155,14 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
     step.ask = label;
     for (const f of fields) {
       const question = layer('question', id(), {
-        label: f.name, kind: f.type, writeField: f.id, required: data.has('required'),
-        multiline: f.type === 'text' && data.has('multiline'),
+        label: f.name, kind: f.type, writeField: f.id, required: !!data.required,
+        multiline: f.type === 'text' && !!data.multiline,
       });
       if (f.states) Object.assign(question, {
         kind: 'choices', options: f.states.map((s) => s.name).join('|'), multiline: false,
       });
-      const dest = entries(design.layers).find((e) => e.item === step)!;
-      if (!canInsert(design, dest, question)) throw Error('Choose fewer form fields.');
-      step.children!.splice(step.children!.length - 1, 0, question);
+      if (entries([form]).length >= screenLimit) throw Error('Choose fewer form fields.');
+      placeInDraft(design, step.id, question);
     }
     append(page, layer('button', id(), { label, target: form.id }));
     design.selected = form.id;
@@ -173,16 +177,21 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
     const field = table.fields.find((f) => f.id === property)!;
     requireStates(field, matches, setValue);
     if (task === 'approval') requireStates(field, required('approve'), required('decline'));
-    if (data.has('overlap')) requireStates(field, required('reserved'));
+    if (data.overlap) requireStates(field, required('reserved'));
+    const response = value('response') || 'instant';
+    if (!Object.hasOwn(components['record-action']!.props.find((p) => p.key === 'response')!.choices!, response))
+      throw Error('Choose an available response.');
+    const andWhere = value('andWhere') ? column('andWhere') : '';
+    const andMatches = andWhere ? required('andMatches') : '';
+    if (andWhere) requireStates(table.fields.find((f) => f.id === andWhere)!, andMatches);
     const action = layer('record-action', id(), {
       label, source: table.id, property, where: property, matches, setValue,
       ...access(),
-      andWhere: value('andWhere') ? column('andWhere') : '',
-      andMatches: value('andWhere') ? required('andMatches') : '',
-      toast: required('toast'), response: value('response') || 'instant',
-      confirm: value('confirm'), undoable: data.has('undoable'),
+      andWhere, andMatches,
+      toast: required('toast'), response,
+      confirm: value('confirm'), undoable: !!data.undoable,
     });
-    if (data.has('overlap')) {
+    if (data.overlap) {
       const start = column('startField'), end = column('endField');
       if (start === end || [start, end].some((key) =>
         !table.fields.some((f) => f.id === key && ['number', 'time'].includes(f.type))))
@@ -212,7 +221,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
         });
       const queue = required('queue');
       const approve = decision('Approve', yes, 'primary');
-      const inbox = screen(layer('full-page', id(), { label: queue, title: queue }, [
+      const inbox = screenInDraft(design, layer('full-page', id(), { label: queue, title: queue }, [
         layer('collection', id(), {
           label: queue, source: table.id, where: property, matches: setValue,
           andWhere: String(action.andWhere), andMatches: String(action.andMatches), empty: 'No requests waiting.',

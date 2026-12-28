@@ -33,6 +33,15 @@ site runs, but its live components do not draw.
 Open <http://localhost:4321/sub/path/index.html>. The site is served under a sub-path on
 purpose: it is hosted that way.
 
+### Run the local Playground workspace
+
+After installing both sets of packages and building the Gallery above, choose one way to run the [workspace service](../tools/workspace/start.mjs) in place of `npm run dev`.
+
+- **Local Docker** · Run `npm run workspace:local` with a local Unix socket and the `postgres:17-alpine` image already installed. The [runner](../tools/workspace/local-database.mjs) uses a loopback port, the persistent volume `aura-playground-pg17` and a generated password in `~/.local/share/aura-playground/pg17.password`. Keep that file with the machine that owns the volume. Ctrl+C stops the temporary container and retains the data. Start again with the same command.
+- **Native PostgreSQL** · Set `AURA_PG_PASSWORD` in your shell and run `npm run workspace`. Use a dedicated local database with permission to create the `aura_workspace` schema. The [store](../tools/workspace-store.ts) applies migrations on startup. It connects to `127.0.0.1` with defaults `AURA_PG_PORT=55432`, `AURA_PG_DATABASE=aura` and `AURA_PG_USER=aura`. Adjust those variables to match your installation. Ctrl+C leaves your database running.
+
+Open [Playground on this machine](http://127.0.0.1:4330/sub/path/playground/index.html) or use the address printed at startup. Set `AURA_WORKSPACE_PORT` to choose another port. Open the folder above Layers to [create or reopen a design](reference/gallery.md#persistence-and-sharing). Use fictional records. This version has one local author and everyone with access to the running service on this machine shares the same workspace.
+
 ## Check it
 
 See [verification by task](guides/verification.md) for a shorter feedback loop.

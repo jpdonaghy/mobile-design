@@ -13,6 +13,7 @@ import {
   type Domain,
   type Simulation,
 } from './provenance.ts';
+import { operationFindings } from './findings.ts';
 import { entries, type Design, type Entry } from './model.ts';
 import { offered, preparePoint, recordStep, visitAt, type ReviewPoint, type ReviewStep } from './points.ts';
 import { sampleInspector } from './screen-sample.ts';
@@ -182,6 +183,7 @@ export function domainPanel(
     if (load)
       ready = load().then((module) => {
         if (currentKey !== key || signal.aborted) return;
+        last = undefined;
         base = module.domain;
         domain = domainFor(base, document);
         setup();
@@ -501,6 +503,11 @@ export function domainPanel(
     get('[data-availability]').parentElement!.hidden = !domain;
     get('[data-restart-sim]').textContent = domain ? 'Restart request' : 'Restart preview';
     if (!domain) {
+      if (!editingLabel && (last?.layers !== design.layers || last.tables !== design.tables ||
+        last.alternate?.layers !== design.alternate?.layers)) {
+        findings = sourceFindings(design);
+        last = design;
+      }
       sample = samples.display(design, current.parents[0] ?? current.item, undefined, mode === 'design');
       if (!design.roles?.some((role) => role.id === person)) person = design.roles?.[0]?.id ?? '';
       if (preview && design.roles?.length) {
@@ -554,28 +561,7 @@ export function domainPanel(
         sim.onVisit(entries([page]).flatMap((e) => (e.item.operation ? [String(e.item.operation)] : [])));
       if (route && !dismiss) route.entity = sim.entity;
       if (edited && !editingLabel && hasOperations) {
-        for (const board of design.layers) {
-          const controls = entries([board]).filter((e) => e.item.operation);
-          if (!controls.length) continue;
-          const result = run.screen(design, board);
-          if (result.conflict)
-            findings.push({
-              id: board.id,
-              key: 'domain',
-              path: board.label,
-              message: 'Conflict · ' + result.conflict,
-            });
-          for (const { item } of controls) {
-            const why = result.blocked[String(item.operation)];
-            if (why?.startsWith('Connect '))
-              findings.push({
-                id: item.id,
-                key: 'domain',
-                path: board.label + ' / ' + item.label,
-                message: why,
-              });
-          }
-        }
+        findings.push(...operationFindings(design, run));
       }
       ticket++;
       cache = view;

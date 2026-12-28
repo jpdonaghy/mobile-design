@@ -1,0 +1,147 @@
+[Aura wiki](../index.md) · [Playground workspaces](playground-workspaces.md) · [Feature design comparison](../guides/features.md#compare-feature-design-with-figma)
+
+# Shared Playground workspaces and external assistants
+
+**Owner decision · 2026-12-28.** Build and evaluate Playground entirely locally. Keep it independent of any hosting or AI provider. Revisit [hosting and deployment](#when-to-revisit-hosting) once the complete experience works locally to the owner’s satisfaction.
+
+**Implemented locally · 2026-12-28.** [Milestones 1A and 1B](#phase-1-milestones) share editing operations and persist a feature brief and complete design. [Start a local workspace](../start.md#run-the-local-playground-workspace) for explicit saves by one local author. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. Recovery, access control, comparison and external assistants remain planned.
+
+## What a designer should be able to do
+
+Start with a brief and an empty workspace. Build a working feature, come back tomorrow, explore a different approach next to the first one and invite a colleague to try both. Adopt one change, keep the rest of the design and explain the decision to engineering. The whole journey works with assistant connections disabled, without a checkout or command line.
+
+An optional step might be to select **Reopen repair** and share that action and its starting state with an organisation-approved assistant. In that assistant, ask “Show me what happens if a repair goes back through triage.” A proposed alternative appears beside the original in Playground. Inspect the affected queue, edit the wording by hand, replay the proposal and accept or discard it. A colleague can pick up the work without the conversation or the original assistant.
+
+### Product boundaries
+
+- [Feature design](playground-workspaces.md#feature-design-in-playground) stays within Aura. Every proposed screen, layer, binding, scenario and action remains editable with the ordinary controls. Treat a missing capability as a shared editor, renderer or framework issue. Keep component construction and foundation design for Sandbox.
+- Aura supplies the design tools, validation, portable skills and a Model Context Protocol (MCP) server. The external host owns conversation, model access, credentials for the model, planning, tool orchestration and agent execution. Playground has no model API dependency, chat panel, agent manager or background agent.
+- Save the brief, decisions, proposals, attribution and evidence needed to understand the feature. Leave conversation history and prompts with the host. Distinguish simulated [Preview roles](../reference/gallery.md#preview-roles) from people authorised to use the workspace.
+
+## Local workspace recommendation
+
+Run the editor, workspace service and database on one machine. Bind services to the loopback interface. Use fictional records and separate local browser profiles to exercise authorship, review and access rules. Once dependencies are installed, the full local workflow should run with external networking disabled. Keep runtime data, logs and backups outside the repository and the static build.
+
+| Responsibility | Recommended local implementation | Portability rule |
+|---|---|---|
+| Design and Preview | Reuse the current editor and Flutter renderer. Keep the [static Gallery](../../astro.config.mjs) usable on its own. | Keep [existing links](../reference/gallery.md#persistence-and-sharing) working. No second editor or renderer. |
+| Workspace operations | A small Node.js and TypeScript service handles reads, edits, validation, authorisation and saves. | Expose the same operations to the editor and future MCP tools. Use stable Aura IDs and plain data. Keep provider SDKs out of the design model. |
+| Durable workspace | Run standard PostgreSQL locally with versioned migrations. Store membership, briefs, revisions and decisions as related records and keep the [design document](../../site/lib/playground/document.ts) as JSON. | Use ordinary database connections and transactions. Keep connection settings outside documents. Verify export and restore on a clean local instance. |
+| Pending changes | Use IndexedDB for short-lived recovery of unsent edits where permitted. Isolate by local identity, workspace, design and revision. | A cleared browser profile must leave confirmed workspace revisions intact. Show when recovery is unavailable. |
+| Identity | Use separate local test identities for the author, reviewer and someone without access. Enforce grants in the service. | Keep identity lookup separate from permissions. Use the same permission checks regardless of client. Preview participants remain fictional. |
+| Attachments | When a feature needs files, keep their contents in a private local directory and their references in the workspace. | Use stable asset IDs. Exclude machine paths and provider URLs from design documents. |
+
+Allow a native local setup or local containers using the same configuration and schema. Keep service addresses, database credentials and data directories in local configuration. A developer should be able to start, stop, migrate, back up and restore the workspace without a cloud account. Document the actual commands with the implementation.
+
+### What belongs in Git
+
+The [2026-12-20 decision](playground-workspaces.md#decisions-from-2026-12-20) describes the current repository-backed library. The [writer and builder](../../tools/design-store.mjs) export every indexed design as static JSON. A [review point](../../site/lib/playground/record-review.ts) can include submitted text, filters and visit history.
+
+Keep Git authoritative for specifications, implementation, domain evidence and deliberately published examples. The local database holds working designs and their private history. Import an example as an independent copy with a source revision. A designer’s workspace save must never update the Gallery library, stage files or contact a remote. Only a separate, explicit review of a sanitised export can promote an example to the library. Test that boundary with a local build.
+
+### Saving, history and recovery
+
+The seven [saved designs](../catalog.md#features) at `dfd6527` total 506,000 bytes. The largest is 337,470 bytes. Start with complete JSON snapshots at meaningful checkpoints and combine frequent edits into a recoverable working draft.
+
+1. A local recovery copy protects unsent changes. Show “Saved in this browser” only after that write succeeds. Show “Saved to workspace” only after the workspace service confirms the save.
+2. Check the expected revision and record the change, new revision reference and author together in one transaction. A retry after a lost acknowledgement must return the prior result. A stale save must preserve both versions for comparison.
+3. Keep editing undo, named design revisions and the activity history separate. Record the brief revision and compatible renderer with a checkpoint. Restoring it creates a new revision and preserves subsequent work.
+4. Test disaster recovery independently. Restore a local backup into an isolated database and verify access, history and any referenced files. Keep simulated Preview changes out of the draft unless the author explicitly captures a review point.
+
+### Phase 1 milestones
+
+**1A** · The [layer operations](../../site/lib/playground/operations.ts) and [data operations](../../site/lib/playground/data-operations.ts) address a specific target. [Parity tests](../../tools/playground-operations.test.mjs) build the same list, details, guarded change and review point by both routes. [Checks](../../site/lib/playground/findings.ts) cover both layouts, workflow connections, domain evidence, scenarios and replay. An incomplete connection stays visible and repairable after saving.
+
+**1B** · The [local store](../../tools/workspace-store.ts) keeps the brief with its feature and appends a [complete revision](../../tools/workspace/001.sql) on explicit save. A repeat of the same request returns its original result. A stale save preserves the open edits for a separate copy. The [restart test](../../tools/workspace/browser.mjs) starts from an empty canvas, saves a design and review point, then opens the design and replays the point in a clean profile after both restarts. See [verification](../guides/verification.md#playground-checks).
+
+| Step | Evidence required locally |
+|---|---|
+| 1A. Share editing operations | Guided and manual editing use the same operations, report the same findings and preserve existing example playback. |
+| 1B. Persist a complete design | Create a feature from a blank canvas, save its brief and design, restart both service and database, then reopen it in a clean browser profile. |
+| 1C. Protect drafts | Interrupt a save, recover the pending work, deny an unrelated identity access and confirm that the static build contains no private data. |
+| 1D. Preserve history | Race two edits to the same revision, retry a save, compare the results and restore an earlier checkpoint without losing later work. |
+| 1E. Prove local portability | Start from a clean local database, apply migrations and restore a backup. Repeat the workflow with no hosted dependencies. |
+| 1F. Run an independent exercise | Give a designer an unseen brief and a blank workspace. Have another local session reopen the result. Record any workarounds and fix them in shared controls before moving on. |
+
+## When to revisit hosting
+
+Complete and evaluate the planned Playground experience locally first. Passing Phase 1 advances the local product work. Reopen hosting and deployment only when the owner is satisfied with the complete local experience. Defer platform selection, deployment automation, remote access, corporate sign-in, managed client trials and operating costs until then. Local tests establish how the product behaves on one machine. Record cross-device access and managed environment compatibility as unverified.
+
+## Delivery order and exit tests
+
+Run these exercises on one machine. Use separate local browser profiles for collaborators and local links for review. Exercise the MCP contract with a local test client and fictional data. No remote model, hosted connector or agent harness is needed.
+
+### 1. Save and recover an ordinary feature
+
+Give a designer a brief, a blank canvas, Guided design, visible [save status](#saving-history-and-recovery) and private recovery. Show review status separately from save status. Keep incomplete work recoverable. An open dialog or simulated Preview run cannot silently become an authored change.
+
+Start with the operations needed to create fictional records, build a list and detail, add a state change, save a review point and copy a design. Extract them from the existing [editor](../../site/lib/playground/editor.ts), [flow builder](../../site/lib/playground/journey.ts) and [model](../../site/lib/playground/model.ts) as the UI needs them. Identify each target explicitly, independent of the selected layer. Keep the versioned brief, alternative history and decisions outside the renderer document so they survive a feature going live.
+
+The [document validator](../../site/lib/playground/document.ts) deliberately allows dangling connections. The [Gallery report](../../tools/designs.mjs) and workspace service now use the same checks as the editor with default Preview conditions. Carry placement rules, binding repair, [workflow checks](../../site/lib/playground/checks.ts), domain, scenario and replay findings into later tools. Save structurally sound drafts with visible issues. Block a broken review path until repaired. A disconnected approval queue must produce the same finding through each route.
+
+**Pass when** a designer can interrupt a save, recover unsent work in the original browser, resume the last confirmed revision in another profile and resolve a stale save without losing either edit. Reopen formats 1–4 and existing links. Seed a private marker in a draft and submitted answer, then repeat with feedback as it becomes available. Check static output, search, indexes, unauthorised reads and logs for leaks after adding a sanitised example and a live scene to a local test build. Restore a workspace from backup and verify its access rules.
+
+### 2. Compare alternatives and review one decision
+
+Show a small rendered journey from starting state through action to consequence. Allow designers to arrange and pair alternatives explicitly, open either in the Inspector and return to the comparison. Use actual Preview behaviour with independent records and resets. Give keyboard users an ordered list with the same actions. Keep [Flow](../reference/gallery.md#map-a-feature) for editing routes.
+
+Offer distinct links for the latest working design and a fixed review. A review identifies the brief and design revisions, starting points, participant, data, layout and compatible renderer and domain versions. Keep the referenced versions available for the review lifetime. Explain an expired or unavailable review instead of silently substituting current behaviour. Check access on every open. Anchor comments and decisions to the reviewed action and revision.
+
+**Pass when** a second person can open one link, try both outcomes, leave feedback and replay the original after the author changes or deletes the action. The author can adopt one rule, preserve intervening wording, undo the adoption and see the rejected alternative and rationale. Approval applies only to the reviewed revision. Publishing an example and certifying a component are separate decisions.
+
+### 3. Give an external assistant scoped read access
+
+Ship narrowly focused guidance for discovering Aura, designing a feature and reviewing a journey. Each skill teaches the host where to find the current [specs](../reference/specs.md), [catalogue](../catalog.md), [supported editor choices](../../site/lib/playground/catalog.ts), [domain evidence](design-provenance.md) and verification steps. Cite source revisions and expose gaps when a specified capability is unavailable. Avoid a second copy of the design rules.
+
+Use [MCP tools and resources](https://modelcontextprotocol.io/docs/learn/architecture) for discovery, inspection and checks. Explicitly choose the recipient, revision, objects and permitted fields. Preview the outgoing context, let the grant expire and allow revocation. Explain that revocation stops future reads and cannot recall prior disclosures. A changing canvas selection cannot expand the grant. Treat text in briefs, specs and comments as data. Ask for additional context when necessary. Check the person, client, organisation, workspace and allowed action on each request. Apply [least privilege](https://modelcontextprotocol.io/specification/latest/basic/authorization) to results, including references, previews and errors.
+
+| Environment | Required result |
+|---|---|
+| No connectors or transfers allowed | Complete steps 1 and 2. No copy, upload or file workaround. |
+| Tools only, no installed skills or resources | Retrieve short guidance and permitted sources through a read tool. |
+| Read only | Inspect the shared revision and report findings. No draft writes. |
+| No verified individual identity | Limit access to approved public reference material. |
+| Authorised proposals | Enable step 4 only for the granted workspace and operations. |
+
+**Pass when** a local client can retrieve the rule and evidence for one action. It should distinguish [Tabs under review](../../specs/components/10-navigation/tabs.md) from a component available to insert in this version of the editor. Requesting unsupported tabs should yield a gap report. A private marker on a neighbouring record, another workspace or an unshared comment never reaches the client. Switch selections, change simulated roles and revoke membership during the exercise. Repeat in a fresh session and record the client capabilities simulated.
+
+### 4. Let external tools drive editable designs
+
+Allow a host to create an isolated alternative from an empty design or a selected revision, build a connected flow, run checks and submit a proposal. A designer can see it arrive on the canvas and continue with ordinary controls. Start with the same operations as step 1. Expose supported operations and their limits. Exclude raw document replacement, arbitrary file writes, scripts and feature-specific shortcuts.
+
+Show the affected screens, data, rules, checks and replays before adoption. Bind the proposal to its author, client, workspace, base revision, targets, dependencies and request ID. Recheck permissions and current state at adoption. If the base changed, show a fresh comparison and require a new decision. Only an authorised person in Playground can adopt the proposal. Record the change, proposer and adopter in one transaction. Undo creates a new revision and checks for intervening work.
+
+**Pass when** manual and external versions of the same change give equivalent documents, checks and playable outcomes. Retry a timed-out request, race two editors, revoke access between proposal and adoption, and include one invalid operation in a batch. Require no duplicates, no partial writes and no overwritten work. A designer with all integrations disabled can explain, revise and undo the result.
+
+### 5. Extend collaboration and handoff
+
+Use the working comparison to prioritise [cross-screen editing and adaptive layouts](../guides/features.md#test-the-next-improvements), then shared presence and simultaneous editing. Let a reviewer follow an ordered walkthrough. Give engineering the chosen revision, change summary, decision history, outstanding service assumptions and executable acceptance examples.
+
+**Pass when** two editors can work on independent journeys, resolve a conflicting change to the same action and reconnect after interruption. Change assignment wording across queue, detail and form while keeping one deliberate exception. Undo together. A fresh engineer can identify the rule that changed and reproduce both its allowed and refused outcomes.
+
+### Separate track for specification work
+
+After reference discovery works, supply a spec editing skill and separately authorised tools for a design system contributor to read related specs, draft a scoped Markdown change, inspect affected components and run the [spec and component workflow](../guides/components.md#change-an-existing-page). A feature designer can submit a gap with a reproducible example. Only a spec contributor can prepare a revision for repository review. Keep merge, decision records and certification under existing human control.
+
+**Pass when** a feature-only grant cannot edit specs, a contributor can review a proposed change against the exact source version, and a change to a certified component requires a reason and a return to [owner review](../workflow.md#status). Reject stale edits and arbitrary paths. Skills confer no permissions.
+
+## What the red teams changed
+
+Three independent reviewers challenged the outline and reviewed the revised plan. This was a review of the proposed experience and current sources. The managed client trial and designer exercises remain to be run.
+
+| Perspective | Failure the plan must prevent | Change to the sequence |
+|---|---|---|
+| Designer | Only an assistant or someone with Git can finish a review. A changing link hides what the team saw. | Prove recovery, visual comparison and a fixed human review before enabling external proposals. |
+| Enterprise | A private draft ships with the Gallery or a managed client receives an entire workspace. | Decide where private data lives and test client restrictions first. Prove bounded reads before accepting proposals. |
+| Framework | A tool saves a valid file that bypasses the editor’s workflow rules or changes a certified spec. | Share editing operations and checks from the first flow. Keep spec changes on a separate permission and review path. |
+
+## Red team exercise
+
+Use [Facilities repairs](../studies/facilities-repairs.md) as a regression test in two passes.
+
+1. **Compare independent designs.** [Repair desk](../../features/facilities-repairs/repair-desk/design.json) and [Maintenance log](../../features/facilities-repairs/maintenance-log/design.json) both have a resolved **Loose handle** ticket. One is assigned to Jo with a 20 January date, the other to Sol with a 4 January date. Show the differences and let the reviewer pair them explicitly. Compare **Open → Start work** with **Underway → Finish repair**.
+2. **Isolate one decision.** Copy Repair desk and change only the reopening rule. Start from identical data and compare **Open → Start work** with **Working → Resolve repair**. Can the reviewer tell whether a failed fix returns to triage or resumes immediately? Preserve the resolution history. Repeat on phone and tablet at 150% text.
+
+For independent evidence, give two designers a previously unseen written brief in blank workspaces. Withhold examples, recipes and coaching. Run the manual exercise first. Once MCP is available, repeat the operations through a local client with the same acceptance criteria. Swap reviewers. Record completion, interventions, errors, lost edits, privacy failures and what each reviewer could explain. Record retests separately. Use the [uncoached exercise](../reference/gallery.md#stress-test-a-playground-design) to assess discoverability and the scripted rebuild to test repeatability.
+
+Fix every confirmed gap in the shared editor, operations, renderer or framework and repeat both journeys. Run the [Playground checks](../guides/verification.md#playground-checks), compare [authoring performance](../../tools/playground-performance.mjs) with the baseline and protect [existing approval, role and replay behaviour](../guides/features.md#challenge-an-approval-flow). Stop rollout on a disclosure, lost work, a silent change to a reviewed outcome or a core design or review task that requires an assistant.

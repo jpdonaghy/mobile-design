@@ -29,6 +29,10 @@ node --test --test-name-pattern="built Schedule design|participant navigation|Co
 
 Run `node --test tools/playground.test.mjs` for the full suite, including rebuilds from empty. Run `../../tools/flutter.sh test` in `packages/aura_gallery` for the renderer’s data tests. The [red-team exercises](features.md#challenge-an-approval-flow) cover edits to an otherwise working design.
 
+The [operation tests](../../tools/playground-operations.test.mjs) compare Guided and manual authoring, including repair of broken connections. Run `node tools/designs.mjs` to see the shared findings for checked-in designs. The `workspace` gate type-checks the Node service without starting a database.
+
+Run `npm run workspace:test` for [local persistence](../start.md#run-the-local-playground-workspace). Use a local Docker daemon with `postgres:17-alpine` already available, the built Gallery and Chrome. The [runner](../../tools/test-workspace.mjs) creates a disposable database with a separate password and volume. The [store tests](../../tools/playground-workspace-store.test.mjs) exercise migrations, saved formats, stale edits, retries, source revisions and isolation. They skip without the test database. The [browser test](../../tools/workspace/browser.mjs) enters a brief on an empty workspace, builds and saves a flow, restarts PostgreSQL and the service, then opens the original, saves a copy and plays a review link in a fresh profile. External page requests fail the test.
+
 ## Desktop checks
 
 After a build, `node tools/component-layout.mjs` checks every component page against the search index, specimen variants, available sections and registered feature screens. The component browser checks below also focus every **In the wild** link and verify that the scene reveals its target. The full `npm run verify` also updates [Gallery quality](quality.md). Use `npm run quality` to refresh the dashboard alone.

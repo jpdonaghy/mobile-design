@@ -1,6 +1,6 @@
 import { layer } from './catalog.ts';
-import { screenIndex } from './screen-guide.ts';
-import { canInsert, entries, screenSize, screenLimit, type Design, type Entry, type Table } from './model.ts';
+import { placeInDraft, targetEntry } from './operations.ts';
+import { canInsert, screenSize, screenLimit, type Design, type Entry, type Table } from './model.ts';
 
 // Start with the component's data contract. The draft lives only in Data
 // until Apply, so cancelling creates neither bindings nor an undo entry.
@@ -21,11 +21,12 @@ function timelineEntry(id: () => string, title = '', subtitle = '') {
   ]);
 }
 
-export function tableDraft(current: Design, id: () => string) {
+export function tableDraft(current: Design, id: () => string, target = current.selected) {
   const design = structuredClone(current);
-  const entry = entries(design.layers).find((e) => e.item.id === design.selected);
-  const name = entry && setupFor(design, entry);
-  if (!name || !entry) return;
+  const entry = targetEntry(design, target);
+  const name = setupFor(design, entry);
+  if (!name) return;
+  design.selected = target;
   const taken = new Set(design.tables.map((t) => t.name.trim().toLowerCase()));
   const table: Table = { id: id(), name, fields: [], rows: [{}] };
   for (let i = 2; taken.has(table.name.toLowerCase()); i++) table.name = name + ' ' + i;
@@ -39,12 +40,12 @@ export function tableDraft(current: Design, id: () => string) {
       { id: status, name: 'Status', type: 'text' },
     ];
     item.nameColumn = title;
-    item.children!.push(
+    for (const child of [
       layer('filters', id(), { searchField: title }),
       layer('text', id(), { column: title, style: 'strong' }),
       layer('text', id(), { column: detail, muted: true, showWith: detail }),
       layer('badge', id(), { column: status, showWith: status, tone: 'neutral' }),
-    );
+    ]) placeInDraft(design, target, child);
   } else if (item.type === 'timeline') {
     const date = id(), title = id(), subtitle = id();
     table.fields = [
@@ -53,7 +54,7 @@ export function tableDraft(current: Design, id: () => string) {
       { id: subtitle, name: 'Subtitle', type: 'text' },
     ];
     item.date = date;
-    item.children!.push(timelineEntry(id, title, subtitle));
+    placeInDraft(design, target, timelineEntry(id, title, subtitle));
   } else {
     const caption = id(), from = id(), through = id();
     table.fields = [
@@ -70,13 +71,13 @@ export function tableDraft(current: Design, id: () => string) {
   return { design, table };
 }
 
-export function listDraft(current: Design, id: () => string) {
-  const layers = structuredClone(current.layers);
-  const selected = entries(layers).find((e) => e.item.id === current.selected)!;
-  if (selected.item.type === 'collection' && setupFor(current, selected)) return tableDraft(current, id);
+export function listDraft(current: Design, id: () => string, target = current.selected) {
+  const selected = targetEntry(current, target);
+  if (selected.item.type === 'collection' && setupFor(current, selected)) return tableDraft(current, id, target);
   const page = selected.parents[0] ?? selected.item;
   const list = layer('collection', id());
-  if (!canInsert(current, { item: page, parents: [], index: layers.indexOf(page) }, list)) return;
-  page.children!.splice(screenIndex(page, list), 0, list);
-  return tableDraft({ ...current, layers, selected: list.id }, id);
+  if (!canInsert(current, targetEntry(current, page.id), list)) return;
+  const draft = { ...current, layers: structuredClone(current.layers) };
+  placeInDraft(draft, page.id, list, 'guided');
+  return tableDraft(draft, id, list.id);
 }

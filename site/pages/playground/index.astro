@@ -518,7 +518,10 @@ const design = initial();
           <select aria-label="Feature" data-feature-picker></select>
           <button data-new-feature hidden><Fragment set:html={icon(art.add)}/>New feature</button>
         </div>
-        <div data-feature-info hidden><strong></strong><p></p></div>
+        <div data-feature-info hidden>
+          <strong></strong><p></p>
+          <details hidden><summary>Feature brief</summary><p></p></details>
+        </div>
         <div class="pg-file-controls pg-start-design">
           <button data-new-design><Fragment set:html={icon(art.add)}/>Blank design</button>
           <button data-guided-design><Fragment set:html={icon(art.layers)}/>Guided design</button>
@@ -535,8 +538,15 @@ const design = initial();
         <div class="pg-files-body">
           <label>Feature name<input name="feature" maxlength="80" required autocomplete="off" /></label>
           <label>Purpose<input name="purpose" maxlength="160" required placeholder="What should someone be able to do?" /></label>
-          <label>Description<textarea name="summary" maxlength="600" rows="3" required placeholder="Who is it for? What should this feature cover?"></textarea></label>
-          <p>Creates a local feature marked In design and opens an empty guided screen. Save your design when you’re ready.</p>
+          <label><span data-brief-label>Description</span><textarea name="summary" maxlength="600" rows="3" required placeholder="Who is it for? What should this feature cover?"></textarea></label>
+          <label hidden>Start with
+            <select data-feature-start>
+              <option value="guided">Guided design</option>
+              <option value="blank">Blank design</option>
+              <option value="copy">Copy of current design</option>
+            </select>
+          </label>
+          <p data-feature-note></p>
         </div>
         <footer>
           <button type="button" data-cancel-feature>Cancel</button>

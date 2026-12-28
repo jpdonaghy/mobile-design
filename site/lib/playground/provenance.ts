@@ -234,7 +234,10 @@ function answerInputs(nodes: Entry[], fields: Field[]) {
   });
 }
 
-export function sourceFindings(design: Design, domain: Domain): Finding[] {
+export function sourceFindings(
+  design: Design,
+  domain: Pick<Domain, 'sources' | 'operations'> = { sources: {}, operations: {} },
+): Finding[] {
   const result: Finding[] = [];
   for (const table of design.tables) {
     const group = collectionFor(table.fields, domain.sources);
