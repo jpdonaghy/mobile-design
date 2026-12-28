@@ -64,12 +64,31 @@ void main() {
       for (final p in P.values)
         for (final b in [light, dark]) compose(p: p, b: b).colors.brand.primary,
     ];
-    expect(primaries, const [Color(0xFF121524), Color(0xFFF0F2F6), Color(0xFF000000), Color(0xFFFFFFFF)]);
+    expect(primaries, const [Color(0xFF26293D), Color(0xFFF0F2F6), Color(0xFF000000), Color(0xFFFFFFFF)]);
     expect(compose().colors.hairlines.grid, const Color(0x0F121524)); // `#121524` @ 5.88%
     expect([for (final d in D.values) compose(d: d).spacing.padCard], [14, 20, 24]);
     expect([for (final r in R.values) compose(r: r).radii.lg], [8, 20, 28]);
     expect(compose().typography.display.height, 44 / 40);
     expect(compose().typography.display.letterSpacing, closeTo(-0.8, 1e-9));
+  });
+
+  test('Cool light keeps primary text and keyboard focus one step darker than actions', () {
+    final colors = compose().colors;
+    const action = Color(0xFF26293D);
+    const text = Color(0xFF121524);
+    expect(colors.brand.primary, action);
+    expect(colors.brand.press, const Color(0xFF393D50));
+    expect(colors.selection.indicator, action);
+    expect(colors.selection.onContainer, action);
+    expect(colors.selection.outline, action);
+    expect(colors.selection.onRange, action);
+    expect(colors.selection.range, const Color(0x2E26293D));
+    expect(colors.wayfinding.active, action);
+    expect(colors.contrast.fill, action);
+    expect(colors.ink.primary, text);
+    expect(colors.wayfinding.focus, text);
+    expect(colors.surfaces.inverse, text);
+    expect(colors.surfaces.scrim, text);
   });
 
   test('the page dim: the scrim at 48% in light, 62% in dark, half of it under glass', () {

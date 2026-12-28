@@ -61,7 +61,7 @@ Same row as [AuraCheckbox](./checkbox.md) except the indicator, which is [AuraSe
 | State | Radio fill | Radio border | Dot | Label |
 |---|---|---|---|---|
 | Unselected | transparent | `hairlines.lineControl` (`#7B8290` / `#9AA1AD`) | none | `ink.primary` (`#121524` / `#F0F2F6`) |
-| Selected | transparent | `selection.indicator` (`#121524` / `#F0F2F6`) | `selection.indicator` | `ink.primary` |
+| Selected | transparent | `selection.indicator` (`#26293D` / `#F0F2F6`) | `selection.indicator` | `ink.primary` |
 | Unselected, field error | transparent | `negative.color` (`#820500` / `#FFABA6`) | none | `ink.primary` |
 | Disabled, unselected | transparent | `hairlines.line` | none | `ink.quaternary` (`#54565A` / `#9AA1AD`) |
 | Disabled, selected | transparent | `ink.quaternary` | `ink.quaternary` | `ink.quaternary` |

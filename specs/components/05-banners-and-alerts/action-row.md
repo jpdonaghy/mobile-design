@@ -73,8 +73,8 @@ Strip layout:
 | Part | `brand` (proposition) | `settled` (receipt) | `neutral` (nothing available) |
 |---|---|---|---|
 | Fill | horizontal gradient (logical start to end) from `brand.soft` (light `#F0F2F6` / dark `#26293D`) to `brand.soft` @ 50% over `surfaces.paper` (light `#F5F6F7` / dark ~`#1D1F2D`) | flat `brand.soft` @ 18% over `surfaces.paper` (light ~`#F7F8FA` / dark ~`#161925`) | flat `surfaces.paper` (light `#F8F9FB` / dark `#13151D`) |
-| Border (strip: top + bottom, 1) | `brand.primary` @ 22% (light `#121524` / dark `#F0F2F6`) | `hairlines.line` (`#DCDFE9` / `#393D50`) | `hairlines.line` |
-| Icon disc fill | `brand.primary` (`#121524` / `#F0F2F6`) | `positive.color` (`#026035` / `#8BD5AD`) | `surfaces.surface2` (`#F0F2F6` / `#26293D`) |
+| Border (strip: top + bottom, 1) | `brand.primary` @ 22% (light `#26293D` / dark `#F0F2F6`) | `hairlines.line` (`#DCDFE9` / `#393D50`) | `hairlines.line` |
+| Icon disc fill | `brand.primary` (`#26293D` / `#F0F2F6`) | `positive.color` (`#026035` / `#8BD5AD`) | `surfaces.surface2` (`#F0F2F6` / `#26293D`) |
 | Icon glyph | `brand.ink` (`#F0F2F6` / `#121524`) | `surfaces.paper` (`#F8F9FB` / `#13151D`; not white: dark green is too bright for white) | `ink.tertiary` (`#494F60` / `#C1C5D0`) |
 | Kicker color | `brand.primary` | `ink.secondary` (`#26293D` / `#DCDFE9`) | `ink.secondary` |
 | Default glyph | text row `spark`; value row `doc` | always `check` | text `spark`; value `calendar` |

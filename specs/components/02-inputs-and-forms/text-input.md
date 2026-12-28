@@ -81,7 +81,7 @@ Elapsed time as `H:MM` or decimal hours. Digits-only entry with a derived colon:
 | Value type | `prose`: `body` 16/24 · 400. All other types: `fieldValue` 16/24 · 400 (same metrics at default) |
 | Value color | `ink.primary` (light `#121524` / dark `#F0F2F6`); `ink.quaternary` (`#54565A` / `#9AA1AD`) when the owning Field is dependent-pending |
 | Placeholder | `fieldValue` 16/24 · 400, `ink.secondary` (`#26293D` / `#DCDFE9`); `ink.quaternary` while disabled or waiting |
-| Cursor | `brand.primary` (`#121524` / `#F0F2F6`) |
+| Cursor | `brand.primary` (`#26293D` / `#F0F2F6`) |
 | Unit gap | `s2` (8) between editable region and unit |
 | Unit type | `metadata` 12/16 · 400, `ink.secondary` (`ink.quaternary` while disabled or waiting); digits set tabular (digit runs only; punctuation and letters stay proportional); not selectable; read as a separate node |
 | Eye / clear button hit area | 48 x 48 square (`standardTapTarget`), icon aligned to logical end |

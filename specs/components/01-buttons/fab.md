@@ -57,7 +57,7 @@ Colours (shared; light / dark, palette `cool`). The chip is "the other brightnes
 
 | Part | Token | Light | Dark |
 |---|---|---|---|
-| Fill | light: `surfaces.inverse`; dark: `ink.primary` | `#121524` | `#F0F2F6` |
+| Fill | `contrast.fill` | `#26293D` | `#F0F2F6` |
 | Ink (label, glyph, `foregroundOf`) | light: `ink.onInverse`; dark: `surfaces.paper` | `#FFFFFF` | `#13151D` |
 | Edge | chip ink @ 12%, 1 px, drawn over the content | `#FFFFFF` @ 12% | `#13151D` @ 12% |
 | Shadow 1 | `surfaces.scrim` @ 18%, offset (0, 6), blur 20 | scrim `#121524` | scrim `#0B0D14` |
@@ -121,7 +121,7 @@ Reduced motion: both the press release and the resize become instant.
 - One button node with the accessible name above; descendant semantics excluded.
 - Hit area 60 x 60 for the circle (>= 44); the pill is 56 tall + 4 = 60.
 - Circle always needs `semanticLabel` (no visible text).
-- Contrast: label/glyph on the chip are the maximal pair (white on `#121524`, `#13151D` on `#F0F2F6`).
+- In `cool`, the chip’s label and glyph use white on `#26293D` by day and `#13151D` on `#F0F2F6` at night.
 - It takes focus and is pressed by Enter or Space, as every control is (decision `focus-every-control`).
 
 ## Glass

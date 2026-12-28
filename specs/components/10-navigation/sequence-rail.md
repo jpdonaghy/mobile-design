@@ -63,7 +63,7 @@ One look for both.
 | Cell border (1 px) | `hairlines.line` | `#DCDFE9` | `#393D50` |
 | Kicker, amount | `ink.secondary` | `#26293D` | `#DCDFE9` |
 | Label | `ink.primary` | `#121524` | `#F0F2F6` |
-| Chosen cell fill and border | `brand.primary` | `#121524` | `#F0F2F6` |
+| Chosen cell fill and border | `brand.primary` | `#26293D` | `#F0F2F6` |
 | Chosen label | `brand.ink` | `#F0F2F6` | `#121524` |
 | Chosen kicker, chosen amount | `brand.ink` @ 88% | | |
 | Focus ring (2 px, 2 clear of the cell) | `wayfinding.focus` | `#121524` | `#F0F2F6` |

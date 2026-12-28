@@ -37,7 +37,7 @@ A class a spec names must exist in the package. One that is not built yet is lis
 ## How to read the specs
 
 - **Colors** name a semantic token, then give its value in the default palette:
-  `brand.primary` (light `#121524` / dark `#F0F2F6`). `foundations/color.md` lists every token for
+  `brand.primary` (light `#26293D` / dark `#F0F2F6`). `foundations/color.md` lists every token for
   both palettes (`cool`, the default, and `black`) in light and dark.
 - **Spacing** uses the static ladder (`s1`–`s9`: 4–56) or a density token (`padCard`, `padScreen`,
   `gapList`, `rowH`, `controlH`). Density tokens show the comfortable value first.

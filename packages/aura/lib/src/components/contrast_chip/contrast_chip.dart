@@ -8,7 +8,7 @@ typedef AuraContrastChip = AuraContrastColors;
 
 /// The contrast chip colours for [theme] (contrast-chip.md, Contract).
 ///
-/// `fill` and `ink` come from [theme] itself: `surfaces.inverse` and `ink.onInverse` when it is
+/// `fill` and `ink` come from [theme] itself: `brand.primary` and `ink.onInverse` when it is
 /// light, `ink.primary` and `surfaces.paper` when it is dark. `positive`, `warning` and `muted`
 /// (an idle status) come from the same palette at the opposite brightness, so they stay visible
 /// on the chip. Only palette and brightness change the result.

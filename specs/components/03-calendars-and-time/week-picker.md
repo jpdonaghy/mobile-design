@@ -48,12 +48,12 @@ Visuals come from `AuraDateSelectionVisual`; classification order: unavailable, 
 | plain | `ink.primary` (light `#121524` / dark `#F0F2F6`) | none | none | shown if today |
 | unavailable (outside `minDate`..`maxDate`) | `ink.quaternary` (`#54565A` / `#9AA1AD`) | none | none | shown if today |
 | blackout | `ink.tertiary` (`#494F60` / `#C1C5D0`), struck through | none | none | shown if today |
-| selected (single, or lone/one-day range endpoint) | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `selection.indicator` (`#121524` / `#F0F2F6`) | none | hidden |
+| selected (single, or lone/one-day range endpoint) | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `selection.indicator` (`#26293D` / `#F0F2F6`) | none | hidden |
 | rangeStart | `selection.onIndicator` | `selection.indicator` | half-width band on the logical end half | hidden |
 | rangeEnd | `selection.onIndicator` | `selection.indicator` | half-width band on the logical start half | hidden |
-| rangeSpan | `selection.onRange` (`#121524` / `#F0F2F6`) | none | full-width band | shown if today |
+| rangeSpan | `selection.onRange` (`#26293D` / `#F0F2F6`) | none | full-width band | shown if today |
 
-Band color `selection.range`: light `rgba(18,21,36,0.1804)` / dark `rgba(242,243,243,0.149)`; square corners.
+Band color `selection.range`: light `rgba(38,41,61,0.1804)` / dark `rgba(242,243,243,0.149)`; square corners.
 
 Range continuation: when a complete range (start and end differ) runs beyond the visible week, a band tab extends from the first (or last) column through the page inset so the band appears continuous while swiping: width `s2` (8) placed outside the column edge (start -8 or end -8, i.e. into the 8 page inset), top `s1/2` (2), height 44 (`48 - s1`), color `selection.range`. Start-side tab appears when the range starts before the week and ends on/after the week start; end-side tab when it ends after the week end and starts on/before it.
 

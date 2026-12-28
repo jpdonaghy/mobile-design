@@ -45,7 +45,7 @@ Time (tense):
 | `time` | Well fill | Text color (dow and number) | Outline |
 |---|---|---|---|
 | `past` (default) | `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`) | `ink.secondary` (`#26293D` / `#DCDFE9`) | none |
-| `today` | `brand.primary` (`#121524` / `#F0F2F6`) | `brand.ink` (`#F0F2F6` / `#121524`) | none |
+| `today` | `brand.primary` (`#26293D` / `#F0F2F6`) | `brand.ink` (`#F0F2F6` / `#121524`) | none |
 | `future` | `surfaces.paper` (`#F8F9FB` / `#13151D`) | `ink.secondary` (`#26293D` / `#DCDFE9`) | dashed, `hairlines.lineStrong` (`#C1C5D0` / `#494F60`) |
 
 Attention (`attention: true`): a warning dot, combinable with any time value; it does not change the fill.

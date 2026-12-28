@@ -61,7 +61,7 @@ Segment (when it owns chrome):
 | Radius | `radius.md` (soft 14; sharp 6; pill 999) |
 | Text | digits centred in their segment, form and hero alike |
 | Placeholder | hour `–`, minute `––` in `ink.quaternary` (`#54565A` / `#9AA1AD`), same style as the value |
-| Cursor | `brand.primary` (`#121524` / `#F0F2F6`); selection highlight `brand.soft` (`#F0F2F6` / `#26293D`) |
+| Cursor | `brand.primary` (`#26293D` / `#F0F2F6`); selection highlight `brand.soft` (`#F0F2F6` / `#26293D`) |
 | Max length | 2 digits; digits only; numeric keyboard |
 If the Field draws the container itself (scope present and `containerless: false`), the segment draws no fill, border or radius, only the text.
 

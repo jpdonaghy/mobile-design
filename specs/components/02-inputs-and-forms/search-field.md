@@ -44,7 +44,7 @@ Part ids, back to front: `surface`, `focus-border`, `search-icon`, `text-field`,
 | Variant | Fill | Radius | Shadow | Border (1 px) |
 |---|---|---|---|---|
 | Default (`floating: false`), rest | `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`) | `radius.md` (soft 14; sharp 6; pill 999) | none | `brand.primary` at alpha 0 (invisible) |
-| Default, focused | same | same | none | `brand.primary` (`#121524` / `#F0F2F6`) |
+| Default, focused | same | same | none | `brand.primary` (`#26293D` / `#F0F2F6`) |
 | Floating, light, rest | `surfaces.paper` (`#F8F9FB`) | `radius.pill` (999) | `navResting`: 0 4 16 rgba(15,18,26,0.102) + 0 1 3 rgba(15,18,26,0.0588) | transparent |
 | Floating, light, focused | same | pill | `navResting` | `brand.primary` |
 | Floating, dark, rest | `surfaces.surface` (`#1F222D`) | pill | none (elevation replaced by tone) | `hairlines.lineStrong` (`#494F60`) |

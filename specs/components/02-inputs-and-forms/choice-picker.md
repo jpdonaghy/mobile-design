@@ -43,7 +43,7 @@ Part ids, back to front: `row-container`, `text-column`, `trailing-text`, `state
 ## Variants
 | `variant` | Container | Separator |
 |---|---|---|
-| `rows` (default) | each row a card: fill `surfaces.surface` (`#FFFFFF` / `#1F222D`), radius `radius.md` (14), border 1 `hairlines.line` (`#DCDFE9` / `#393D50`); selected: fill `neutral.soft` (`#DCDFE9` / `#393D50`) and border 2 `selection.outline` (`#121524` / `#F0F2F6`) drawn inside the shape | `s2` (8) vertical gap between rows |
+| `rows` (default) | each row a card: fill `surfaces.surface` (`#FFFFFF` / `#1F222D`), radius `radius.md` (14), border 1 `hairlines.line` (`#DCDFE9` / `#393D50`); selected: fill `neutral.soft` (`#DCDFE9` / `#393D50`) and border 2 `selection.outline` (`#26293D` / `#F0F2F6`) drawn inside the shape | `s2` (8) vertical gap between rows |
 | `contained` | transparent, no border, no radius | 1 px `hairlines.line` below every row except the last |
 
 ## Sizes / Dimensions
@@ -66,7 +66,7 @@ Type: label `body` 16/24 · 400, or `label` 16/24 · 500 when any option has `su
 | State | Row | Indicator |
 |---|---|---|
 | Unselected | fill `surfaces.surface`, border 1 `hairlines.line` (rows) | no fill, ring 2 `hairlines.lineControl` (`#7B8290` / `#9AA1AD`; decision `mark-edge`), no dot |
-| Selected | fill `neutral.soft` and border 2 `selection.outline` (rows only), painted inside the row, so the layout does not change | ring 2 and dot `selection.indicator` (`#121524` / `#F0F2F6`); no fill, no check |
+| Selected | fill `neutral.soft` and border 2 `selection.outline` (rows only), painted inside the row, so the layout does not change | ring 2 and dot `selection.indicator` (`#26293D` / `#F0F2F6`); no fill, no check |
 | Pressed | platform default ink-well feedback on the row trigger (not the Aura 6% wash) | |
 | Disabled | not supported (no disabled input) | |
 

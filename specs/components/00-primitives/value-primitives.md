@@ -126,7 +126,7 @@ Examples: `11.65` delta -> `+12%`; `-3.456` -> `−3.5%`; `0.05` -> `0%`; `245` 
 | delta, bad | `negative.color` (light `#820500` / dark `#FFABA6`) | `negative.soft` (light `#FFE5E7` / dark `#351B22`) |
 | composition | `ink.primary` (light `#121524` / dark `#F0F2F6`) | `surfaces.surface2` |
 | warning | `warning.color` (light `#772900` / dark `#FFC17B`) | `warning.soft` (light `#FCECDB` / dark `#332319`) |
-| progress | `brand.primary` (light `#121524` / dark `#F0F2F6`) | `brand.soft` (light `#F0F2F6` / dark `#26293D`) |
+| progress | `brand.primary` (light `#26293D` / dark `#F0F2F6`) | `brand.soft` (light `#F0F2F6` / dark `#26293D`) |
 
 Meaning is carried by the sign character and the label, not colour alone.
 

@@ -72,7 +72,7 @@ class AuraSelectionMark extends StatelessWidget {
 | State | Box fill | Edge | Check, dash | Dot |
 |---|---|---|---|---|
 | Off | none | `hairlines.lineControl` (`#7B8290` / `#9AA1AD`; decision `mark-edge`) | none | none |
-| On, mixed | `selection.indicator` (`#121524` / `#F0F2F6`) | `selection.indicator` | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `selection.indicator` |
+| On, mixed | `selection.indicator` (`#26293D` / `#F0F2F6`) | `selection.indicator` | `selection.onIndicator` (`#F0F2F6` / `#121524`) | `selection.indicator` |
 | Off, error | none | `negative.color` (`#820500` / `#FFABA6`) | none | none |
 | On, error | as on | | | |
 | Off, disabled | none | `hairlines.line` (`#DCDFE9` / `#393D50`) | none | none |

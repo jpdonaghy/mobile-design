@@ -45,7 +45,7 @@ Day `time` (date block):
 | `time` | Fill | Date ink |
 |---|---|---|
 | `past` (default) | `surface2` (light `#F0F2F6` / dark `#26293D`) | `ink.secondary` (light `#26293D` / dark `#DCDFE9`) |
-| `today` | `brand.primary` (light `#121524` / dark `#F0F2F6`) | `brand.ink` (light `#F0F2F6` / dark `#121524`) |
+| `today` | `brand.primary` (light `#26293D` / dark `#F0F2F6`) | `brand.ink` (light `#F0F2F6` / dark `#121524`) |
 | `future` | `paper` (light `#F8F9FB` / dark `#13151D`) + dashed rounded outline `hairlines.lineStrong` (light `#C1C5D0` / dark `#494F60`), stroke 2, dash 4, gap 4 | `ink.secondary` (light `#26293D` / dark `#DCDFE9`) |
 
 `attention: true` adds one 6 px dot (`warning.color` light `#772900` / dark `#FFC17B`) at the block's top-end corner with a 2 px `paper` halo; independent of `time`; always pair with a worded badge.

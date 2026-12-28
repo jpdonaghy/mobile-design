@@ -77,7 +77,7 @@ void main() {
 
   // contrast-chip.md, Resolved values: fill, ink, positive, warning, muted.
   const Map<(AuraPalette, Brightness), List<int>> resolved = <(AuraPalette, Brightness), List<int>>{
-    (AuraPalette.cool, Brightness.light): <int>[0xFF121524, 0xFFFFFFFF, 0xFF8BD5AD, 0xFFFFC17B, 0xFFDCDFE9],
+    (AuraPalette.cool, Brightness.light): <int>[0xFF26293D, 0xFFFFFFFF, 0xFF8BD5AD, 0xFFFFC17B, 0xFFDCDFE9],
     (AuraPalette.cool, Brightness.dark): <int>[0xFFF0F2F6, 0xFF13151D, 0xFF026035, 0xFF772900, 0xFF26293D],
     (AuraPalette.black, Brightness.light): <int>[0xFF000000, 0xFFFFFFFF, 0xFF8BD5AD, 0xFFFFC17B, 0xFFE5E5E5],
     (AuraPalette.black, Brightness.dark): <int>[0xFFFFFFFF, 0xFF121212, 0xFF026035, 0xFF772900, 0xFF262626],
@@ -118,7 +118,7 @@ void main() {
                   '${palette.name} ${brightness.name} ${density.name} ${radius.name} ${card.name}';
               expect(
                 chip.fill,
-                light ? theme.colors.surfaces.inverse : theme.colors.ink.primary,
+                light ? theme.colors.brand.primary : theme.colors.ink.primary,
                 reason: where,
               );
               expect(

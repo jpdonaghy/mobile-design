@@ -86,7 +86,7 @@ A step is in one of four states. They come from `currentIndex` and each step's `
 
 | State | Segment | Node | Connector after it | Name | Status words |
 |---|---|---|---|---|---|
-| Complete | `progress.stepComplete` (`coolNeutral.400` `#9AA1AD` / `coolNeutral.600` `#646A79`) | fill `brand.primary` (`#121524` / `#F0F2F6`), `check` in `brand.ink` (`#F0F2F6` / `#121524`) | solid, `brand.primary` | `ink.primary` | "Complete", `ink.secondary` |
+| Complete | `progress.stepComplete` (`coolNeutral.400` `#9AA1AD` / `coolNeutral.600` `#646A79`) | fill `brand.primary` (`#26293D` / `#F0F2F6`), `check` in `brand.ink` (`#F0F2F6` / `#121524`) | solid, `brand.primary` | `ink.primary` | "Complete", `ink.secondary` |
 | Current | `brand.primary` | fill `surfaces.surface` (`#FFFFFF` / `#1F222D`), a 2 ring in `brand.primary` drawn inside, the dot in `brand.primary` | dashed, `hairlines.lineStrong` (`#C1C5D0` / `#494F60`), 4 on and 4 off | `ink.primary` | "Current", `ink.secondary` |
 | Not started | fill `surfaces.surface`, a 1 edge in `hairlines.lineStrong` drawn inside (decision `step-upcoming-segment`) | fill `surfaces.surface`, a 2 ring in `hairlines.lineStrong` drawn inside, the step's number in `ink.secondary` | solid, `hairlines.lineStrong` | `ink.secondary` | none, or its own `status`, `ink.secondary` |
 | Error | `negative.color` (`#820500` / `#FFABA6`) | fill `negative.color`, `exclamation` in `surfaces.surface` | dashed, `hairlines.lineStrong`, 4 on and 4 off | `ink.primary` | "Needs attention", `negative.color` |

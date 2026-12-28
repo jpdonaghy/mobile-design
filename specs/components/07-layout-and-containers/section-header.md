@@ -162,7 +162,7 @@ None on the header. Action wash and menu/sheet transitions are owned by those co
 
 Accessibility: plain text, not a heading.
 
-Visuals: label is `kicker` 14/20 · 500; `muted` and `primary` both resolve to `ink.secondary` (`#26293D` / `#DCDFE9`), `brand` to `brand.primary` (`#121524` / `#F0F2F6`); not uppercased. `trailingText` is `bodySmall` 14/20 · 400 in `ink.secondary` (`#26293D` / `#DCDFE9`). With a trailing part the two sit in one baseline-aligned row: the label is flexible and shrinks first, then `s2` (8) gap, then the trailing part immediately after the label (it is **not** pushed to the far edge). Adds no horizontal padding (the host owns the gutter) and no space below. Use it in cards/bands where `AuraSectionHeader` is not allowed.
+Visuals: label is `kicker` 14/20 · 500; `muted` and `primary` both resolve to `ink.secondary` (`#26293D` / `#DCDFE9`), `brand` to `brand.primary` (`#26293D` / `#F0F2F6`); not uppercased. `trailingText` is `bodySmall` 14/20 · 400 in `ink.secondary` (`#26293D` / `#DCDFE9`). With a trailing part the two sit in one baseline-aligned row: the label is flexible and shrinks first, then `s2` (8) gap, then the trailing part immediately after the label (it is **not** pushed to the far edge). Adds no horizontal padding (the host owns the gutter) and no space below. Use it in cards/bands where `AuraSectionHeader` is not allowed.
 
 ## Content guidelines
 - Sentence-case section names, short ("Breakdown · Aug 14"); use H2 for page sections, H3 beneath.

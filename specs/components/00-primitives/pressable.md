@@ -44,7 +44,7 @@ One treatment per element class. `compress` is the only combination (scale over 
 
 | Treatment | What changes while pressed | Colors | Use for | Default haptic |
 |---|---|---|---|---|
-| `darken` | Fill swaps from `fillColor` to `pressedFillColor`. Child (label, icon) is untouched. | base = `fillColor` (falls back to `brand.primary`, light `#121524` / dark `#F0F2F6`); pressed = `pressedFillColor` (falls back to `brand.press`, light `#393D50` / dark `#C1C5D0`). Fill is rounded by `borderRadius` (square when null). | Solid fills: primary / inverse / destructive buttons, panels that swap `surface` to `surface2`. | `light` |
+| `darken` | Fill swaps from `fillColor` to `pressedFillColor`. Child (label, icon) is untouched. | base = `fillColor` (falls back to `brand.primary`, light `#26293D` / dark `#F0F2F6`); pressed = `pressedFillColor` (falls back to `brand.press`, light `#393D50` / dark `#C1C5D0`). Fill is rounded by `borderRadius` (square when null). | Solid fills: primary / inverse / destructive buttons, panels that swap `surface` to `surface2`. | `light` |
 | `tint` (default) | A wash fades in over the child. | `ink.primary` (light `#121524` / dark `#F0F2F6`) @ `tintOpacity` 6%. Wash is clipped to `borderRadius` when given; otherwise full-bleed over the child's box. | Flat surfaces: list rows (full-bleed), chips, cards, ghost buttons, text buttons. | `selection` |
 | `compress` | The whole visual (child + tint wash) scales to `pressScale` 0.97 about its centre **and** takes the tint wash. | wash as `tint`. | Freestanding compact elements under ~64 px: icon buttons, tab-bar items, nav-pill segments. | `selection` |
 

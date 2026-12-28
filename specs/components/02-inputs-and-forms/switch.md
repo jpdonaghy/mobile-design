@@ -69,7 +69,7 @@ Type: label `body` 16/24 · 400 or `label` 16/24 · 500; supporting `bodySmall` 
 | State | Row text | Track fill | Track outline | Thumb |
 |---|---|---|---|---|
 | Off | label `ink.primary` (light `#121524` / dark `#F0F2F6`) | `surfaces.surface2` (`#F0F2F6` / `#26293D`) | `hairlines.lineControl` (`#7B8290` / `#9AA1AD`) | `surfaces.surface` (`#FFFFFF` / `#1F222D`) |
-| On | same | `wayfinding.active` (`#121524` / `#F0F2F6`) | `wayfinding.active` | `wayfinding.onActive` (`#F0F2F6` / `#121524`) |
+| On | same | `wayfinding.active` (`#26293D` / `#F0F2F6`) | `wayfinding.active` | `wayfinding.onActive` (`#F0F2F6` / `#121524`) |
 | Disabled (`onChanged` null), on or off | label `ink.quaternary` (`#54565A` / `#9AA1AD`) | `surfaces.surface2` | `hairlines.line` (`#DCDFE9` / `#393D50`) | `ink.quaternary` |
 | Loading | label `ink.quaternary` (row is not enabled) | on/off colours as above (not greyed) | on/off colours | on/off thumb colours + indicator: spinner (or 8 dot when reduced motion) in `wayfinding.active` if on, `ink.primary` if off |
 | Pressed | `ink.primary` @ 6% wash over the full row, instant on touch-down, eases out over 120 ms (`easeOut` cubic-bezier(0.2, 0.7, 0.2, 1)) on release | | | |

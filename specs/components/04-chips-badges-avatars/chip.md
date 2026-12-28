@@ -57,7 +57,7 @@ A **dropdown chip** (`AuraChip.dropdown`) takes one value from a list that its t
 |---|---|---|---|
 | `defaultStyle` | `surfaces.surface2` (light `#F0F2F6` / dark `#26293D`) | 1px `hairlines.line` (`#DCDFE9` / `#393D50`) | `ink.secondary` (`#26293D` / `#DCDFE9`) |
 | `prompt` | `neutral.soft` (`#DCDFE9` / `#393D50`) | none | `ink.primary` (`#121524` / `#F0F2F6`) |
-| `active: true` (either variant) | `selection.indicator` (`#121524` / `#F0F2F6`) | none | `selection.onIndicator` (`#F0F2F6` / `#121524`): the label, the check and the icons |
+| `active: true` (either variant) | `selection.indicator` (`#26293D` / `#F0F2F6`) | none | `selection.onIndicator` (`#F0F2F6` / `#121524`): the label, the check and the icons |
 | `onDismiss` given (either variant, active or not) | `selection.indicator`, as selected | none | `selection.onIndicator`: the label, the leading icon and the remove glyph |
 | Dropdown chip, no value | per `variant` | per `variant` | per `variant`: the label, the leading icon and the arrow |
 | Dropdown chip with a value (either variant) | `selection.indicator`, as selected | none | `selection.onIndicator`: the value, the leading icon and the arrow |

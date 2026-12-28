@@ -21,14 +21,18 @@ void main() {
     expect(find.text('Try asking'), findsOneWidget);
   });
 
-  testWidgets('muted and primary share an ink; brand differs', (WidgetTester tester) async {
-    Future<Color?> ink(AuraKickerColor c) async {
-      await pumpAura(tester, AuraKicker(text: 'x', color: c));
-      return tester.widget<Text>(find.text('x')).style!.color;
-    }
+  testWidgets('muted and primary use secondary ink, brand uses the action colour', (WidgetTester tester) async {
+    for (final brightness in Brightness.values) {
+      final colors = AuraThemeData.compose(brightness: brightness).colors;
+      Future<Color?> ink(AuraKickerColor c) async {
+        await pumpAura(tester, AuraKicker(text: 'x', color: c), brightness: brightness);
+        return tester.widget<Text>(find.text('x')).style!.color;
+      }
 
-    expect(await ink(AuraKickerColor.muted), await ink(AuraKickerColor.primary));
-    expect(await ink(AuraKickerColor.brand), isNot(await ink(AuraKickerColor.muted)));
+      expect(await ink(AuraKickerColor.muted), colors.ink.secondary);
+      expect(await ink(AuraKickerColor.primary), colors.ink.secondary);
+      expect(await ink(AuraKickerColor.brand), colors.brand.primary);
+    }
   });
 
   testWidgets('wraps at 200% text without overflow', (WidgetTester tester) async {

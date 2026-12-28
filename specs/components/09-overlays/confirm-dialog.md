@@ -48,7 +48,7 @@ Part ids, back to front: `container`, `title`, `message`, `actions`.
 
 | `tone` | Confirming button | Fill | Label | Pressed fill | Focus ring |
 |---|---|---|---|---|---|
-| `neutral` (default) | `AuraButtonVariant.primary` | `brand.primary` (light `#121524` / dark `#F0F2F6`) | `brand.ink` (light `#F0F2F6` / dark `#121524`) | `brand.press` (light `#393D50` / dark `#C1C5D0`) | `wayfinding.focus` (= `brand.primary`) |
+| `neutral` (default) | `AuraButtonVariant.primary` | `brand.primary` (light `#26293D` / dark `#F0F2F6`) | `brand.ink` (light `#F0F2F6` / dark `#121524`) | `brand.press` (light `#393D50` / dark `#C1C5D0`) | `wayfinding.focus` |
 | `destructive` | `AuraButtonVariant.destructive` | `priority.criticalFill` (light `#D0271D` / dark `#FFABA6`) | `priority.criticalInk` (light `#FFFFFF` / dark `#000000`) | `priority.criticalPress` (light `#820500` / dark `#FE9FA4`) | `priority.criticalFill` |
 
 The dismissive action is always `AuraButtonVariant.ghost`: transparent, 1 px `hairlines.lineStrong` border (light `#C1C5D0` / dark `#494F60`), label `ink.primary`. No icon: the question and the red button carry the meaning.
