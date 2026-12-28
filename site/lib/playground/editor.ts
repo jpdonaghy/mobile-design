@@ -10,6 +10,10 @@ import {
   type Layer,
   type Value,
 } from './catalog.ts';
+import { pointPanel } from './point-panel.ts';
+import { withPoints } from './points.ts';
+import { domainPanel } from './domain-panel.ts';
+import { designLibrary } from './library.ts';
 import { exercises } from './exercises.ts';
 import { adaptiveStage, profileFromUrl, family, type Profile } from './viewport.ts';
 import { duoStage } from './duo.ts';
@@ -20,15 +24,21 @@ import { componentPicker } from './picker.ts';
 import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
+import { layerSearch } from './layer-search.ts';
+import { inspectorSections } from './inspector-sections.ts';
 import { recommend } from './workspace.ts';
 import { editTables } from './tables.ts';
 import { designReview } from './review.ts';
-import type { Cell } from './checks.ts';
+import { inScope, type Cell } from './checks.ts';
 import { boundField } from './time-off.ts';
 import {
   accepts,
   placementProblem,
   canInsert,
+  canvasDesign,
+  screenSize,
+  screenLimit,
+  selectedScreen,
   bounds,
   duplicate,
   entries,
@@ -59,8 +69,6 @@ function edit(root: HTMLElement) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const action = (name: string) => get<HTMLButtonElement>(`[data-do="${name}"]`);
   const canvas = get('[data-playground]');
-  const newFormSize = entries([newForm('count')]).length;
-  const recordFormSize = entries([recordForm('count')]).length;
   const duo = duoStage(root, signal, choose);
   const deviceButtons = root.querySelectorAll<HTMLButtonElement>('[data-device]');
   let split = false;
@@ -69,16 +77,39 @@ function edit(root: HTMLElement) {
     profile = next;
     render();
   });
-  const prefersSplit = (design?: Design) =>
-    study === 'schedule' || !!(design && orient(design, true).layers[0]?.children?.length);
+  const prefersSplit = (design?: Design) => {
+    if (!design) return study === 'schedule';
+    const phone = orient(design, false);
+    const layout = selectedScreen(phone).duo;
+    if (layout !== undefined) return !!layout && !!phone.alternate?.layers.some((p) => p.id === layout);
+    return study === 'schedule' || !!phone.alternate?.layers[0]?.children?.length;
+  };
   const stack = get('[data-stack]');
   const library = get('[data-library]');
   const template = get<HTMLTemplateElement>('[data-layer-template]');
   const status = get('[data-status]');
-  const studio = stateStudio(root, signal, render);
+  function visit(id: string, alternate: boolean) {
+    if (alternate !== split) changeDevice(alternate);
+    if (find(id)) choose(id);
+  }
+  const domain = domainPanel(root, signal, {
+    refresh: render,
+    visit,
+    apply(next) {
+      history.change(next);
+      render();
+    },
+  });
+  const studio = stateStudio(root, signal, render, domain.review);
+  const sections = inspectorSections(root, signal);
   const review = designReview(root, (finding) => {
     focus = '';
-    choose(finding.id);
+    if (finding.key === 'point') return points.show();
+    if (finding.scenario !== undefined) return studio.repair(currentKey, history.current, finding.scenario);
+    visit(finding.id, finding.split ?? split);
+    if (finding.key === 'samplePoint') return domain.revealSample();
+    if (finding.key === 'duo') return duoTarget.focus();
+    if (finding.key === 'domain') return domain.show();
     if (finding.key === 'inputs') return perform('inputs');
     if (finding.cell) return openTables(finding.cell.table, finding.cell);
     const form = get('[data-form="' + selected().item.type + '"]');
@@ -94,21 +125,85 @@ function edit(root: HTMLElement) {
   const studyPicker = get<HTMLSelectElement>('[data-study]');
   const addScreen = get<HTMLSelectElement>('[data-new-page]');
   const nav = get('[data-screens-nav]');
+  const duoTarget = get<HTMLSelectElement>('[data-duo-target]');
+  const navigator = layerSearch(root, signal, () => history.current, () => tree(), (id) => {
+    focus = '';
+    choose(id);
+    rows.get(id)?.querySelector<HTMLButtonElement>('[data-select]')?.focus({ preventScroll: true });
+  });
+  const search = navigator.input;
   const compare = get<HTMLSelectElement>('[data-compare]');
   const workspaces = new Map<
-    Study,
-    { history: History; saved: Layer[]; original: ReturnType<typeof initial> }
+    string,
+    { history: History; saved: Layer[]; original: Design; revision?: string | null }
   >();
   let study: Study = 'time-off';
   let samples: string[][][] = [];
   let history = new History();
   studyPicker.disabled = true;
-  function switchStudy(next: Study) {
+  let currentKey: string = study;
+  let revision: string | null | undefined;
+  let previousExample = study as Study;
+  const files = designLibrary(root, signal, {
+    study: () => study,
+    read: () => ({ design: history.current, parts: saved, scenarios: studio.export(currentKey) }),
+    example: () => switchStudy(previousExample),
+    saved: (design) => {
+      original = orient(design, split);
+      revision = files.active?.revision;
+      history.end();
+      render();
+    },
+    load: (content, key, fileRevision) => {
+      const stored = workspaces.get(key);
+      const reuse = key !== currentKey && stored && stored.revision === fileRevision;
+      if (!reuse) {
+        workspaces.set(key, {
+          history: new History(content.design),
+          original: content.design,
+          saved: content.parts,
+          revision: fileRevision,
+        });
+        studio.restore(key, content.scenarios);
+      }
+      switchStudy(content.design.layers[0]?.type === 'screen' ? 'time-off' : 'document', key);
+    },
+  });
+  const points = pointPanel(
+    root,
+    domain,
+    files,
+    () => history.current,
+    (next) => {
+      history.change(withPoints(history.current, next));
+      render();
+    },
+    (point) => {
+      if (split) changeDevice(false, profile);
+      domain.play(point);
+      focus = adding = state = '';
+      step = 0;
+      history.current = { ...history.current, selected: point.start.page };
+      switchMode('preview');
+    },
+  );
+  function switchStudy(next: Study, key: string = next) {
     history.end();
-    workspaces.set(study, { history, original, saved });
+    if (
+      key !== currentKey &&
+      (!currentKey.includes('/') || !get('[data-file-title]').hasAttribute('data-dirty'))
+    )
+      workspaces.set(currentKey, { history, original, saved, revision });
+    else if (key !== currentKey) workspaces.delete(currentKey);
+    if (!key.includes('/')) previousExample = next;
+    currentKey = key;
+    navigator.clear();
+    mode = 'design';
+    launchModal = false;
     study = next;
-    studyPicker.value = study;
-    const stored = workspaces.get(study);
+    studyPicker.value = study === 'document' ? previousExample : study;
+    const stored = workspaces.get(key);
+    revision = stored?.revision;
     saved = stored?.saved ?? [];
     split = family(profile) === 'duo' && prefersSplit(stored?.history.current);
     original = orient(stored?.original ?? withDuo(example(study, samples), study, samples), split);
@@ -123,26 +218,55 @@ function edit(root: HTMLElement) {
     // temporarily hides this navigator and uses its own fixed tabs.
     const url = new URL(location.href);
     url.searchParams.delete('preview');
-    if (study === 'time-off') url.searchParams.delete('example');
+    if (files.active || study === 'time-off') url.searchParams.delete('example');
     else url.searchParams.set('example', study);
     if (location.href !== url.href) window.history.replaceState(window.history.state, '', url);
     render();
   }
   function pageControls(index: number) {
-    const refs = JSON.parse(studyPicker.selectedOptions[0]!.dataset.screens!) as {
+    const refs = (files.active ? [] : JSON.parse(studyPicker.selectedOptions[0]!.dataset.screens!)) as {
       label: string;
       scene: string;
     }[];
-    const multi = study !== 'time-off' && !split;
+    const multi = study !== 'time-off';
     const title = studyPicker.selectedOptions[0]!.text;
     if (studyPicker.title !== title) studyPicker.title = title;
     get('.pg-pages').hidden = multi || split;
     nav.hidden = addScreen.hidden = !multi;
-    addScreen.disabled = tree().length >= 120;
-    addScreen.querySelector<HTMLOptionElement>('[value=modal]')!.disabled = tree().length + newFormSize > 120;
-    addScreen.querySelector<HTMLOptionElement>('[value=record-form]')!.disabled =
-      tree().length + recordFormSize > 120;
-    compare.parentElement!.hidden = !multi || !refs.length || !!selected().parents.length;
+    search.hidden = !multi || (history.current.layers.length < 5 && tree().length < 24);
+    if (!multi) navigator.clear();
+    if (search.hidden) search.value = '';
+    if (addScreen.dataset.split !== String(split)) {
+      addScreen.dataset.split = String(split);
+      for (const option of addScreen.options)
+        if (option.value) {
+          option.hidden = option.disabled = (option.value === 'split') !== split;
+        }
+      addScreen.options[0]!.text = split ? '＋ Layout' : '＋ Screen';
+    }
+    const current = history.current.layers[index]!;
+    const layouts = history.current.alternate?.layers ?? [];
+    duoTarget.parentElement!.hidden =
+      split ||
+      !multi ||
+      !!selected().parents.length ||
+      (!layouts.some((p) => p.children?.length) && layouts.length < 2 && current.duo === undefined);
+    if (!duoTarget.parentElement!.hidden) {
+      const opts = layouts.map((p) => [p.label, p.id] as const);
+      if (current.duo && !layouts.some((p) => p.id === current.duo))
+        opts.push(['Missing layout', String(current.duo)]);
+      const stamp = JSON.stringify(opts);
+      if (duoTarget.dataset.options !== stamp) {
+        duoTarget.dataset.options = stamp;
+        duoTarget.replaceChildren(
+          new Option('Automatic', '@auto'),
+          new Option('Responsive', ''),
+          ...opts.map(([name, id]) => new Option(name, id)),
+        );
+      }
+      duoTarget.value = String(current.duo ?? '@auto');
+    }
+    compare.parentElement!.hidden = split || !multi || !refs.length || !!selected().parents.length;
     if (multi) {
       const labels = history.current.layers.map((n) => n.label);
       if (nav.dataset.pages !== JSON.stringify(labels)) {
@@ -163,6 +287,7 @@ function edit(root: HTMLElement) {
           }),
         );
       }
+      navigator.filter();
       if (compare.dataset.example !== study) {
         compare.dataset.example = study;
         compare.replaceChildren(
@@ -189,11 +314,18 @@ function edit(root: HTMLElement) {
     adding = '',
     shown = '',
     scale = 1,
-    compact = false,
-    serial = 0;
+    compact = false;
   let step = 0;
-  const newId = () => 'added-' + ++serial;
-  const tree = () => entries(history.current.layers);
+  const newId = () => 'added-' + crypto.randomUUID();
+  let indexed: Layer[] | undefined,
+    allEntries: Entry[] = [];
+  const tree = () => {
+    if (indexed !== history.current.layers) {
+      indexed = history.current.layers;
+      allEntries = entries(indexed);
+    }
+    return allEntries;
+  };
   const find = (id: string) => tree().find((e) => e.item.id === id)!;
   const selected = () => find(history.current.selected);
   const defaults = (n: Layer) =>
@@ -202,6 +334,7 @@ function edit(root: HTMLElement) {
     const result: Layer = { ...defaults(n), ...(n.children ? { children: n.children } : {}) };
     // Restoring presentation must preserve field bindings and valid containment.
     for (const { key, binding } of components[n.type]!.props) if (binding) result[key] = n[key];
+    if (n.duo !== undefined) result.duo = n.duo;
     if ('port' in n) result.port = n.port;
     if ('reusable' in n) result.reusable = n.reusable;
     if (n.key) result.key = n.key;
@@ -239,6 +372,7 @@ function edit(root: HTMLElement) {
     if (next === split && isSplit(history.current) === split) return render();
     history.end();
     split = next;
+    navigator.clear();
     history.current = orient(history.current, next);
     original = orient(original, next);
     focus = shown = adding = state = '';
@@ -247,12 +381,14 @@ function edit(root: HTMLElement) {
     render();
   }
   function changePage(page: number) {
+    navigator.clear();
     focus = '';
     step = 0;
     const target = history.current.layers[page]!;
     choose(target.type !== 'modal' ? target.id : target.children![0]!.children![0]!.id);
   }
   function choose(id: string) {
+    navigator.clear();
     history.end();
     studio.show(false);
     history.current = { ...history.current, selected: id };
@@ -263,6 +399,22 @@ function edit(root: HTMLElement) {
   const showPicker = componentPicker(root, signal, () => {
     libraryFor();
     pickerTrigger.focus({ preventScroll: true });
+  }, (type) => {
+    // The Layers picker targets the screen. Offer the nearest valid parent
+    // explicitly so a search never silently changes the insertion point.
+    const entry = selected();
+    const part = candidate(type);
+    const path = [...entry.parents, entry.item];
+    const start = path.findIndex((n) => n.id === adding);
+    if (start < 0) return;
+    const target = path.slice(start + 1)
+      .findLast((n) => canInsert(history.current, find(n.id), part));
+    if (!target) return;
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.textContent = 'Add ' + components[type]!.name + ' to ' + caption(target);
+    add.onclick = () => insert(part, target.id);
+    return add;
   });
   function libraryFor(parent?: Layer, trigger = 'library') {
     if (!parent && library.hidden) return;
@@ -270,7 +422,10 @@ function edit(root: HTMLElement) {
       studio.show(false);
       render();
     }
-    if (parent) pickerTrigger = action(trigger);
+    if (parent) {
+      navigator.clear();
+      pickerTrigger = action(trigger);
+    }
     adding = parent?.id ?? '';
     library.hidden = !parent;
     stack.hidden = !!parent;
@@ -284,7 +439,7 @@ function edit(root: HTMLElement) {
       const reason = placementProblem(dest, part);
       btn.hidden = !!reason;
       btn.disabled = !canInsert(history.current, dest, part);
-      btn.title = reason || (btn.disabled ? 'This layout has reached its layer limit.' : '');
+      btn.title = reason || (btn.disabled ? 'This screen has reached its layer limit.' : '');
     }
     get('[data-fields]').hidden = parent.type !== 'step' || pageOf(dest).adapter !== 'absence';
     for (const btn of library.querySelectorAll<HTMLButtonElement>('[data-field]')) {
@@ -381,9 +536,45 @@ function edit(root: HTMLElement) {
       if (title.textContent !== summary) title.textContent = summary;
       const detail = hint === summary ? '' : String(hint ?? '');
       if (subtitle.textContent !== detail) subtitle.textContent = detail;
-      const titleText = detail ? summary + ' · ' + detail : summary;
+      const condition =
+        item.showWith &&
+        sourceOf(byId.get(item.id)!, history.current.tables)?.fields.find((f) => f.id === item.showWith)
+          ?.name;
+      const rule = item.operationError || item.whenChosen === 'refused'
+        ? 'Shown after the service refuses an operation'
+        : item.whenChosen === 'ready'
+        ? 'Shown before an operation is refused'
+        : item.whenChosen === 'some'
+        ? 'Shown with a selection'
+        : item.whenChosen === 'empty'
+        ? 'Shown when no choices are available'
+        : item.showIf
+        ? 'Shown when ' + (byId.get(String(item.showIf))?.item.label || 'an answer') +
+          (item.equals ? ' equals ' + item.equals : ' has a value')
+        : item.multipleFrom
+        ? 'Shown for multiple selections'
+        : item.whenListsEmpty
+        ? 'Shown when the other collections in this group are empty'
+        : condition
+          ? 'Shown when ' + condition + ' has a value'
+          : item.operation && domain.sampleBlock(String(item.operation));
+      row.toggleAttribute('data-conditional', !!rule);
+      const titleText = [summary, detail, rule]
+        .filter(Boolean)
+        .join(' · ');
       if (row.title !== titleText) row.title = titleText;
     });
+    const first = get('[data-first]');
+    first.hidden = !!top.children?.some((part) => !pinned(part)) || !!focus || !components[top.type]!.accepts;
+    if (!first.hidden) {
+      const target = byId.get(top.id)!;
+      let count = 0;
+      for (const button of first.querySelectorAll<HTMLButtonElement>('[data-first-add]')) {
+        button.hidden = count === 3 || !canInsert(history.current, target, candidate(button.dataset.firstAdd!));
+        if (!button.hidden) count++;
+      }
+      first.hidden = !count;
+    }
     const branch = rows.get(active);
     if (!branch || stack.hidden) return;
     // Make room for the children of the expanded branch. Keep the list
@@ -397,7 +588,7 @@ function edit(root: HTMLElement) {
 
   // The starter imports its sample rows exactly once. A blank document
   // never sees them, even when the Flutter view is remounted for Original.
-  function receiveSamples() {
+  async function receiveSamples() {
     if (!canvas.dataset.samples) return;
     observer.disconnect();
     samples = JSON.parse(canvas.dataset.samples);
@@ -419,6 +610,8 @@ function edit(root: HTMLElement) {
     )
       switchStudy(exampleKey);
     else render();
+    await files.start();
+    await points.openLink();
     root.ariaBusy = 'false';
   }
   const observer = new MutationObserver(receiveSamples);
@@ -452,7 +645,8 @@ function edit(root: HTMLElement) {
     const field = table?.fields.find((f) => f.id === (suggestion?.id ?? entry.item[key]));
     const examples: string[] = [];
     if (field && table) {
-      for (const row of table.rows) {
+      const shown = domain.sampleTables?.find((t) => t.id === table.id) ?? table;
+      for (const row of shown.rows) {
         const value = row[field.id]?.trim();
         if (value) examples.push(value);
         if (examples.length === 2) break;
@@ -495,6 +689,8 @@ function edit(root: HTMLElement) {
     if (sample) {
       sample.hidden = !field || !!suggestion;
       sample.textContent = field && !suggestion ? [field.type, ...examples].join(' · ') : '';
+      const hint = prop.querySelector<HTMLElement>('[data-default-help]');
+      if (hint) hint.hidden = !table || !!entry.item.adapter;
     }
     const prompt = select.dataset.placeholder!;
     const options = [{ id: '', name: prompt }, ...choices];
@@ -505,7 +701,9 @@ function edit(root: HTMLElement) {
     }
     select.value = String(entry.item[key] ?? '');
     select.disabled = choices.length === 0;
-    if (select.disabled)
+    if (select.disabled && table && ['maxChars', 'limitFrom'].includes(key)) {
+      select.options[0]!.textContent = 'Add a number field in ' + table.name;
+    } else if (select.disabled)
       select.options[0]!.textContent =
         kind === 'answer' || kind === 'condition'
           ? 'Add a form field'
@@ -527,7 +725,7 @@ function edit(root: HTMLElement) {
                           ? 'Create a table in Data'
                           : kind === 'range'
                             ? 'No range picker'
-                            : !sourceOf(entry, history.current.tables)
+                            : !table
                               ? 'Choose a table first'
                               : 'No matching fields';
   }
@@ -556,7 +754,8 @@ function edit(root: HTMLElement) {
     action('revert').disabled = JSON.stringify(item) === JSON.stringify(resetProps(item));
     action('parent').hidden = !parent || item.id === focus;
     if (parent) action('parent').textContent = '‹ ' + (parent.label || caption(parent));
-    get('[data-type]').textContent = block.name;
+    get('[data-type]').textContent =
+      item.type === 'modal' && item.children?.[0]?.children?.length === 1 ? 'Record form' : block.name;
     const launch = action('launch');
     const destination =
       study === 'time-off' ? 1 : history.current.layers.findIndex((n) => n.id === item.target);
@@ -621,7 +820,7 @@ function edit(root: HTMLElement) {
     get('[data-do=inside] span').textContent =
       item.type === 'timeline' && item.children?.length ? 'Edit entry' : linked ? 'Override' : 'Add';
     action('inside').disabled =
-      tree().length >= 120 ||
+      screenSize(entry) >= screenLimit ||
       (item.type === 'steps' && !canInsert(history.current, entry, newStep('candidate'))) ||
       !!(
         (split || ['activity-list', 'action-stack'].includes(item.type)) &&
@@ -633,6 +832,12 @@ function edit(root: HTMLElement) {
       history.current.tables.find((t) => t.id === item.sumSource) ?? sourceOf(entry, history.current.tables);
     const inherited = parents.some((n) => n.repeat);
     const rowData = inherited || !!table;
+    const collection = [...parents, item].findLast((part) => part.type === 'collection');
+    const sample = collection && domain.sampleTables?.find((t) => t.id === collection.source);
+    const notice = get('[data-no-sample-rows]');
+    notice.hidden = !sample || !collection || sample.rows.some((row) => inScope(collection, row));
+    if (!notice.hidden) notice.querySelector('div')!.textContent =
+      'No rows match “' + collection!.label + '” in this sample.';
     const inForm = pageOf(entry).type === 'modal';
     const writes = item.type === 'button' && item.action === 'submit' && pageOf(entry).adapter === 'absence';
     const hasData =
@@ -645,7 +850,6 @@ function edit(root: HTMLElement) {
       item.type === 'timeline' ||
       writes;
     get('[data-count]').textContent = String(history.current.tables.length);
-    action('edit-table').hidden = !hasData;
     get('[data-do=edit-table] span').textContent = table
       ? table.name + ' · ' + table.rows.length + (table.rows.length === 1 ? ' row' : ' rows')
       : 'Manage tables';
@@ -671,25 +875,47 @@ function edit(root: HTMLElement) {
       item.direction === 'row' &&
       (!item.children?.length || (item.children.length === 1 && item.children[0]!.type === 'shape'));
     const form = get(`[data-form="${item.type}"]`);
-    if (shown !== item.id) for (const group of form.querySelectorAll('details')) group.open = true;
     for (const prop of form.querySelectorAll<HTMLElement>('[data-prop]')) {
       const key = prop.dataset.prop!;
       prop.hidden =
+        (key === 'record' && domain.sampleRecord?.page === item.id) ||
         (key === 'underStatus' && item.children?.some((n) => n.type === 'top-nav') === true) ||
         (key === 'reusable' && !linkable(item)) ||
         (item.type === 'argument' && !!item.column && ['answer', 'value'].includes(key)) ||
         (key === 'filterTarget' && !item.filter) ||
         (key === 'toolTarget' && !item.tool) ||
         (key === 'matches' && !item.where) ||
+        (key === 'whenListsEmpty' &&
+          !item.whenListsEmpty && !parent?.children?.some((n) => n.type === 'collection')) ||
         (key === 'descending' && !item.sortBy) ||
         (item.type === 'modal' && key === 'source' && !!item.adapter) ||
         (item.type === 'question' && key === 'writeField' && !pageOf(entry).source) ||
         (item.type === 'collection' &&
-          ((['target', 'beside'].includes(key) && item.interaction !== 'open') ||
+          ((key === 'choiceCount' && item.interaction !== 'selected') ||
+            (key === 'listHeading' && item.presentation === 'names') ||
+            (['target', 'beside'].includes(key) && item.interaction !== 'open') ||
+            (['limitFrom', 'instructions', 'singleHint', 'countLabel', 'hiddenLabel', 'limitLabel'].includes(
+              key,
+            ) &&
+              item.interaction !== 'multiple') ||
+            (['failure', 'limitFrom', 'emptyDetail', 'otherDetail'].includes(key) && !pageOf(entry).source) ||
+            (['singleHint', 'limitLabel'].includes(key) && !item.limitFrom) ||
             (key === 'relation' && !pageOf(entry).source) ||
             (['parentKey', 'singleMatch'].includes(key) && !item.relation))) ||
         (item.type === 'filters' &&
-          ((key === 'allLabel' && !item.facet) ||
+          ((key === 'allLabel' && (!item.facet || !!item.segmented)) ||
+            (key === 'segmented' && !item.facet) ||
+            ([
+              'calendarAnchor',
+              'calendarTitle',
+              'calendarWork',
+              'markedLabel',
+              'anchorLabel',
+              'availableLabel',
+            ].includes(key) &&
+              !item.calendarDate) ||
+            (['refineBy', 'firstGroup'].includes(key) && (!item.segmented || !item.facet)) ||
+            (key === 'refineLabel' && (!item.segmented || !item.refineBy)) ||
             (['label', 'searchField'].includes(key) && !item.searchable))) ||
         (item.type === 'rollup' && key === 'unitCost' && !item.factorTable) ||
         (item.type === 'record-action' &&
@@ -721,28 +947,52 @@ function edit(root: HTMLElement) {
         (key === 'bind' && study !== 'time-off') ||
         (item.type === 'definition-row' && key === 'answer' && (!!item.column || item.bind !== 'literal')) ||
         (item.type === 'question' &&
-          ((['minimum', 'maximum', 'format'].includes(key) && item.kind !== 'number') ||
+          ((['multiline', 'maxChars'].includes(key) && item.kind !== 'text') ||
+            (['minimum', 'maximum', 'format'].includes(key) && item.kind !== 'number') ||
             (['source', 'option'].includes(key) && item.kind !== 'select') ||
             (key === 'options' && !['choices', 'attachment'].includes(String(item.kind))) ||
             (key === 'prompt' && item.kind === 'choices'))) ||
         (item.type === 'transition' &&
           ((key === 'delay' && item.timing !== 'after') ||
             (key === 'moment' && item.timing !== 'planned'))) ||
+        (item.type === 'badge' &&
+          ['positiveMatch', 'negativeMatch'].includes(key) &&
+          (!item.column || !!item.follow)) ||
+        (item.type === 'milestones' && key === 'stopColumn' && item.layout !== 'segments') ||
+        (item.type === 'milestones' && key === 'upcoming' && (item.layout === 'segments' || !!item.stepColumn)) ||
+        (item.type === 'milestones' &&
+          key === 'completed' &&
+          (!!item.stepColumn || (item.layout !== 'segments' && !!item.upcoming))) ||
+        (item.type === 'week-strip' &&
+          ((key === 'markLabel' && !item.markedDate) ||
+            (['optionDate', 'optionsLabel'].includes(key) && !item.optionTable) ||
+            (key === 'otherLabel' && !item.optionTable && !item.otherDate) ||
+            (key === 'changeLabel' && item.highlight === 'none'))) ||
         (item.type === 'badge' && item.follow && ['tone', 'label', 'column'].includes(key)) ||
         (item.type === 'big-value' &&
           ((['fromHour', 'toHour', 'subtract'].includes(key) && item.metric !== 'difference') ||
             (key === 'seconds' && item.metric !== 'elapsed'))) ||
         (item.type === 'milestone' && ['offset', 'duration'].includes(key) && !item.clock) ||
-        (item.type === 'quick-link' && key === 'count' && !!item.column) ||
+        (item.type === 'quick-link' &&
+          ((key === 'count' && !!item.column) ||
+            (!item.source && ['where', 'matches', 'countRows', 'manyTarget'].includes(key)) ||
+            (!!item.source && ['count', 'column'].includes(key)))) ||
+        (['sheet-header', 'full-page'].includes(item.type) && key === 'sub' && !!item.subtitleColumn) ||
         (key === 'appendLength' && (!item.clock || !item.duration)) ||
         (key === 'threshold' && !['duration', 'end'].includes(String(item.when))) ||
         (split && key === 'hideFlagged') ||
+        (item.type === 'banner' &&
+          ((key === 'operationError' && parent?.type !== 'full-page' && !item.operationError) ||
+            (item.operationError && ['titleColumn', 'message', 'column', 'toneColumn', 'showWith'].includes(key)) ||
+            (!item.operationError && ((key === 'message' && !!item.column) || (key === 'label' && !!item.titleColumn))))) ||
         (item.type === 'event-step' && key === 'status' && !!item.column) ||
         (item.type === 'fact' && key === 'value' && !!item.column) ||
         (['sumDate', 'sumStart', 'sumEnd', 'portion'].includes(key) && !item.sumSource) ||
         (key === 'amount' && !!item.sumSource) ||
         (key === 'railStatus' && !item.rail) ||
-        (['dateFrom', 'dateTo', 'record', 'caption', 'badgeColumn'].includes(key) && !item.source) ||
+        (['dateFrom', 'dateTo', 'record', 'caption', 'badgeColumn'].includes(key) &&
+          !item.source &&
+          item.type !== 'sheet-header') ||
         (key === 'height' && item.type !== 'sheet') ||
         (item.type === 'sequence-rail' &&
           ((['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'].includes(key) &&
@@ -754,9 +1004,10 @@ function edit(root: HTMLElement) {
         (item.type === 'entry-value' && ['until', 'otherwise'].includes(key) && item.format !== 'duration') ||
         (item.type === 'text' &&
           ((key === 'format' && !item.column && item.format === 'plain') ||
+            (key === 'quote' && (!item.column || item.format !== 'plain')) ||
             (key === 'prefix' && (!item.column || item.format !== 'clock')) ||
-            (['until', 'fallback', 'mutedFallback'].includes(key) &&
-              (!item.column || item.format === 'plain' || item.format === 'clock')))) ||
+            (key === 'until' && (!item.column || !['span', 'duration'].includes(String(item.format)))) ||
+            (['fallback', 'mutedFallback'].includes(key) && !item.column))) ||
         (item.type === 'sheet-actions' &&
           ((key === 'counter' && item.behavior !== 'confirm') ||
             (key === 'clearField' && item.behavior !== 'save') ||
@@ -769,8 +1020,9 @@ function edit(root: HTMLElement) {
             (key === 'suffix' && !item.sumSource) ||
             (key === 'target' && (item.action === 'none' || study === 'time-off')))) ||
         (item.type === 'timeline-entry' &&
-          ['target', 'alternateTarget', 'requires'].includes(key) &&
+          ['target', 'alternateTarget', 'requires', 'hideUnavailable'].includes(key) &&
           !item.tappable) ||
+        (key === 'hideUnavailable' && !item.requires) ||
         (key === 'weight' && !canWeight) ||
         (key === 'gap' && !!item.weight && !!canWeight) ||
         (key === 'hug' && parent?.direction !== 'row') ||
@@ -779,6 +1031,7 @@ function edit(root: HTMLElement) {
             entries(item.children ?? []).some((e) => e.item.type === 'collection') ||
             inherited ||
             entries(item.children ?? []).some((e) => e.item.repeat || e.item.type === 'timeline'))) ||
+        (key === 'alignTop' && item.direction !== 'row') ||
         (key === 'scope' && item.type === 'layout' && !item.repeat) ||
         (['termColumn', 'column'].includes(key) && !rowData && !isSlot(item)) ||
         (key === 'label' && !!item.termColumn) ||
@@ -791,9 +1044,14 @@ function edit(root: HTMLElement) {
         (['suffix', 'detailLabel'].includes(key) && item.type === 'select-field' && !item.detail) ||
         (key === 'matchTone' && !item.match) ||
         (item.type === 'button' &&
-          ((key === 'action' && !inForm) ||
+          ((['supporting', 'leading'].includes(key) && item.variant !== 'row') ||
+            (['icon', 'size', 'full'].includes(key) && item.variant === 'row') ||
+            (['placement', 'whenChosen', 'manyLabel'].includes(key) && pageOf(entry).type !== 'full-page') ||
+            (key === 'manyLabel' && item.whenChosen !== 'some') ||
+            (!!item.operation && key === 'navigation') ||
+            (key === 'action' && !inForm) ||
             (key === 'navigation' && (inForm || study === 'time-off')) ||
-            (key === 'target' && !inForm && item.navigation === 'back') ||
+            (key === 'target' && !item.operation && !inForm && item.navigation !== 'open') ||
             (key === 'guard' && (!inForm || !['next', 'submit'].includes(String(item.action)))) ||
             (key === 'target' && (study === 'time-off' || (inForm && item.action !== 'submit'))) ||
             ((key === 'source' || key.startsWith('write') || key === 'statusLabel') && !writes) ||
@@ -835,9 +1093,15 @@ function edit(root: HTMLElement) {
         setPressed(option, item[key] === option.dataset.value);
       }
     }
+    action('edit-table').hidden = !hasData && !form.querySelector('[data-prop]:not([hidden]) [data-bind=table]');
   }
 
+  let pendingCheck = 0;
+  let editingLabel = false;
+  signal.addEventListener('abort', () => clearTimeout(pendingCheck));
   function render() {
+    clearTimeout(pendingCheck);
+    pendingCheck = 0;
     clearGuide();
     const current = selected();
     if (shown !== current.item.id || mode !== 'design' || !supportsState(current.item, state)) state = '';
@@ -860,7 +1124,13 @@ function edit(root: HTMLElement) {
     layoutSwitch.hidden = device !== 'duo';
     layoutSwitch.textContent = activeSplit ? 'Use responsive layout' : 'Edit split layout';
     if (mode !== 'design') studio.show(false);
-    const view = studio.render(history.current, study, page, step, activeSplit);
+    files.sync();
+    domain.scope(files.active?.feature ?? study, currentKey);
+    const view = studio.render(history.current, currentKey, page, step, activeSplit);
+    if (mode === 'design' && !activeSplit && tree().length > screenLimit)
+      view.document = canvasDesign(view.document, page);
+    view.document = domain.display(history.current, view.document, current, mode, editingLabel);
+    points.display(preview);
     const wire = JSON.stringify({
       outsideSource: outsideSource(history.current),
       layers: view.document.layers,
@@ -870,6 +1140,7 @@ function edit(root: HTMLElement) {
       comparing: studio.comparing || undefined,
       selected: history.current.selected,
       page: launchModal ? launchPage : pageIndex,
+      ...domain.session,
       step: !launchModal && page.type === 'modal' ? step : 0,
       preview,
       scale,
@@ -915,29 +1186,35 @@ function edit(root: HTMLElement) {
       !history.current.tables.length &&
       JSON.stringify(history.current.layers) === JSON.stringify(emptyLayout.layers) &&
       JSON.stringify(history.current.alternate?.layers) === JSON.stringify(emptyLayout.alternate?.layers);
-    action('reset').dataset.hint = 'Restore the example on both devices, including its shared tables.';
+    action('reset').dataset.hint = files.active
+      ? 'Restore the last saved layouts and tables.'
+      : 'Restore the example on both devices, including its shared tables.';
     action('reset').disabled =
       JSON.stringify(history.current.layers) === JSON.stringify(original.layers) &&
       JSON.stringify(history.current.alternate?.layers) === JSON.stringify(original.alternate?.layers) &&
-      JSON.stringify(history.current.tables) === JSON.stringify(original.tables);
+      JSON.stringify(history.current.tables) === JSON.stringify(original.tables) &&
+      JSON.stringify(history.current.points ?? []) === JSON.stringify(original.points ?? []);
     action('back').hidden = !focus;
     action('return').hidden = !ref;
     get('.pg-responsive').hidden = ref || (preview && activeSplit);
     duo(activeSplit ? view.document : undefined, mode, studio.comparing);
     responsive(profile, activeSplit);
-    action('library').disabled = !adding && tree().length >= 120;
+    action('library').disabled = !adding && screenSize(current) >= screenLimit;
     if (!adding) libraryFor();
     renderTree(top, current);
     inspector(current);
-    review.refresh(history.current);
-    review.annotate(current.item.id, get('[data-form="' + current.item.type + '"]'), rows);
+    if (editingLabel) pendingCheck = window.setTimeout(render, 140);
+    else review.refresh(history.current, points.checks(), studio.export(currentKey));
+    const form = get('[data-form="' + current.item.type + '"]');
+    review.annotate(current.item.id, form, rows);
+    sections(form, current.item, shown !== current.item.id);
     shown = current.item.id;
   }
 
   function commit(layers: Layer[], id: string, group?: string) {
     const draft = { ...history.current, layers, selected: id };
     const apply = () => {
-      history.change(reconcile(draft), group);
+      history.change(reconcile(draft, history.current), group);
       adding = '';
       render();
     };
@@ -950,9 +1227,26 @@ function edit(root: HTMLElement) {
   function update(key: string, value: Value, group?: string) {
     const { item } = selected();
     if (item[key] === value) return;
+    if (group && key === 'label' && tree().length > screenLimit) {
+      // A label cannot change a binding. Keep other screen trees shared
+      // across undo steps and check the graph after the typing burst.
+      const active = pageOf(selected());
+      const copy = structuredClone(active);
+      entries([copy]).find((e) => e.item.id === item.id)!.item.label = String(value);
+      const layers = history.current.layers.map((p) => (p === active ? copy : p));
+      history.change({ ...history.current, layers }, group);
+      editingLabel = true;
+      try {
+        render();
+      } finally {
+        editingLabel = false;
+      }
+      return;
+    }
     const layers = structuredClone(history.current.layers);
     const node = entries(layers).find((e) => e.item.id === item.id)!.item;
-    node[key] = value;
+    if (key === 'duo' && value === '@auto') delete node.duo;
+    else node[key] = value;
     if (node.type === 'argument' && key === 'column' && value) node.answer = '';
     if (node.type === 'argument' && key === 'answer' && value) node.column = '';
     if (key === 'timing') {
@@ -1005,6 +1299,8 @@ function edit(root: HTMLElement) {
         render();
       },
       cell,
+      domain.domain,
+      !!files.active,
     );
   }
   function perform(name: string) {
@@ -1028,10 +1324,12 @@ function edit(root: HTMLElement) {
           (id) => {
             focus = '';
             choose(id);
+            if (find(id).item.operation) domain.show();
           },
           commit,
         );
       case 'checks':
+        if (pendingCheck) render();
         return review.show();
       case 'data':
       case 'edit-table': {
@@ -1042,6 +1340,9 @@ function edit(root: HTMLElement) {
               sourceOf(entry, history.current.tables)?.id);
         return openTables(table);
       }
+      case 'change-sample':
+        return domain.revealSample();
+      case 'browse':
       case 'library': {
         const page = pageOf(entry);
         const target = focus
@@ -1049,7 +1350,7 @@ function edit(root: HTMLElement) {
           : page.type === 'modal'
             ? page.children![0]!.children![step]
             : page;
-        libraryFor(adding ? undefined : target);
+        libraryFor(adding ? undefined : target, name);
         return;
       }
       case 'launch':
@@ -1098,9 +1399,9 @@ function edit(root: HTMLElement) {
           const copy = structuredClone(item);
           for (const e of entries([copy])) if (e.item.reusable) e.item.reusable = false;
           saved.push(copy);
+          files.sync(true);
         }
-        get('[data-saved-note]').textContent =
-          'Saved to + for this session. Insertions are independent copies.';
+        get('[data-saved-note]').textContent = 'Added to the library. Save your design to keep this copy.';
         return;
       case 'undo':
       case 'redo':
@@ -1195,6 +1496,7 @@ function edit(root: HTMLElement) {
         if (folded.has(data.select)) folded.delete(data.select);
         return choose(data.select);
       }
+      if (data.firstAdd) return insert(candidate(data.firstAdd), pageOf(selected()).id);
       if (data.add) return insert(candidate(data.add), adding);
       if (data.field) return insert(boundField(data.field, 'candidate'), adding);
       if (data.jumpInstance) {
@@ -1240,13 +1542,20 @@ function edit(root: HTMLElement) {
       const select = event.target;
       if (!(select instanceof HTMLSelectElement) || mode !== 'design') return;
       if (select === studyPicker) return switchStudy(select.value as Study);
+      if (select === duoTarget) return update('duo', select.value);
       if (select === addScreen && select.value) {
+        if ((select.value === 'split') !== split) return;
+        navigator.clear();
         const next =
           select.value === 'record-form'
             ? recordForm(newId())
             : select.value === 'modal'
               ? newForm(newId())
-              : layer(select.value, newId());
+              : layer(
+                  select.value,
+                  newId(),
+                  split ? { label: 'Split layout ' + (history.current.layers.length + 1) } : {},
+                );
         step = 0;
         select.value = '';
         focus = '';
@@ -1288,6 +1597,12 @@ function edit(root: HTMLElement) {
         document.querySelector('dialog[open], :popover-open')
       )
         return;
+      if (escape && search.value && mode === 'design') {
+        event.preventDefault();
+        navigator.clear();
+        search.focus();
+        return;
+      }
       if (escape && studio.open) {
         event.preventDefault();
         if (!studio.endComparison()) perform('studio-close');

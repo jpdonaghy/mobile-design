@@ -1,11 +1,18 @@
+import { components } from './catalog.ts';
+
 // Search only the layers allowed by the current insertion point. A disabled
 // result remains discoverable, but Enter never inserts it.
-export function componentPicker(root: HTMLElement, signal: AbortSignal, close: () => void) {
+export function componentPicker(
+  root: HTMLElement,
+  signal: AbortSignal,
+  close: () => void,
+  alternative: (type: string) => HTMLButtonElement | undefined,
+) {
   const input = root.querySelector<HTMLInputElement>('[data-find]')!;
   const list = root.querySelector<HTMLElement>('[data-library]')!;
   const empty = list.querySelector<HTMLElement>('[data-no-matches]')!;
   let results: HTMLButtonElement[] = [];
-  let unavailable: { text: string; reason: string }[] = [];
+  let unavailable: { text: string; reason: string; type: string }[] = [];
   let available: { button: HTMLButtonElement; text: string }[] = [];
   const normalize = (s: string) => s.toLowerCase().replace(/[-_]/g, ' ');
   function filter() {
@@ -23,6 +30,8 @@ export function componentPicker(root: HTMLElement, signal: AbortSignal, close: (
       const normalized = normalize(input.value.trim());
       const blocked = unavailable.find((o) => o.text === normalized);
       empty.textContent = blocked?.reason || 'No matching components here.';
+      const nested = blocked && alternative(blocked.type);
+      if (nested) empty.append(nested);
     }
     list.scrollTop = 0;
   }
@@ -51,6 +60,7 @@ export function componentPicker(root: HTMLElement, signal: AbortSignal, close: (
     input.parentElement!.hidden = !open;
     input.value = '';
     if (!open) {
+      empty.replaceChildren();
       available = [];
       unavailable = [];
       results = [];
@@ -60,8 +70,15 @@ export function componentPicker(root: HTMLElement, signal: AbortSignal, close: (
     // matching component ID before falling back to the shared display name.
     const blocked = [...list.querySelectorAll<HTMLButtonElement>('[data-add][hidden]')];
     unavailable = [
-      ...blocked.map((b) => ({ text: normalize(b.dataset.add!), reason: b.title })),
-      ...blocked.map((b) => ({ text: normalize(b.textContent!.trim()), reason: b.title })),
+      ...blocked.map((b) => ({ text: normalize(b.dataset.add!), reason: b.title, type: b.dataset.add! })),
+      ...blocked.flatMap((b) => {
+        const component = components[b.dataset.add!]!;
+        return [component.name, ...(component.tasks ?? [])].map((task) => ({
+          text: normalize(task),
+          reason: b.title,
+          type: b.dataset.add!,
+        }));
+      }),
     ];
     available = [...list.querySelectorAll<HTMLButtonElement>('button:not([hidden])')]
       .filter((b) => !b.parentElement!.hidden)

@@ -4,6 +4,8 @@
 
 For a live feature page, start with [Develop a feature](../guides/features.md). The optional design bench below is for exploring a flow before implementing its screens.
 
+Use [Playground](gallery.md#review-a-domain-binding) for the editable incoming request and [domain provenance](../decisions/design-provenance.md) for its evidence and unresolved rules. This page covers the full reference bench.
+
 A feature design works a flow out before anything is built: who does what, on which screen,
 from which data, under which rules. It is written as data, drawn as wires on phones, and
 checked. Real scenes of Aura components come after the flow is agreed.
@@ -91,4 +93,4 @@ node tools/designs.mjs --check   # the gate: every screen draws; every binding, 
                                  # requirement it names is real
 ```
 
-The gate runs in `npm run verify`.
+The gate runs in `npm run verify`. The report counts reference frames and requirement citations per path. A Cover requirement mentioned only by Swap frames appears separately. A citation records what the author intended to illustrate. Use the [Playground handoff exercise](gallery.md#review-a-domain-binding) and [regression tests](../../tools/playground-documents.test.mjs) to check what actually happens. Unresolved draft references remain repairable in the editor.

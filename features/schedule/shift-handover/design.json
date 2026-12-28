@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "name": "Shift handover",
+  "layouts": {
+    "phone": [
+      {
+        "id": "main",
+        "type": "board",
+        "label": "Handover",
+        "source": "",
+        "record": "",
+        "underStatus": true,
+        "children": [
+          {
+            "id": "added-8dfbe0c3-3518-4eb3-98b2-8375768f1bba",
+            "type": "top-nav",
+            "label": "Shift handover",
+            "filter": false,
+            "showTools": false,
+            "accountTarget": "",
+            "filterTarget": "",
+            "searchTarget": "",
+            "todoTarget": "",
+            "assistantTarget": ""
+          },
+          {
+            "id": "added-6a0bc82b-5438-42fd-9d30-a59034099168",
+            "type": "collection",
+            "label": "Team notes",
+            "source": "added-93209f10-ab45-4635-bde3-11d44866b85c",
+            "where": "",
+            "matches": "",
+            "relation": "",
+            "parentKey": "",
+            "singleMatch": false,
+            "groupBy": "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1",
+            "sortBy": "",
+            "descending": false,
+            "presentation": "list",
+            "interaction": "open",
+            "target": "added-fd0619e7-8e4a-474b-ac2f-4310a879ee85",
+            "beside": true,
+            "nameColumn": "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8",
+            "empty": "No notes yet. Add one for the next shift.",
+            "listHeading": "",
+            "choiceCount": "any",
+            "noMatch": "No matching titles. Clear the search to see all notes.",
+            "emptyDetail": "",
+            "otherDetail": "",
+            "failureTitle": "",
+            "failure": "",
+            "limitFrom": "",
+            "instructions": "",
+            "singleHint": "",
+            "countLabel": "",
+            "hiddenLabel": "",
+            "limitLabel": "",
+            "scenario": "ready",
+            "gap": "close",
+            "children": [
+              {
+                "id": "added-01949bfb-9c54-4bdf-9d0f-e3e198d807ff",
+                "type": "filters",
+                "label": "Find a note by title",
+                "searchable": true,
+                "searchField": "added-d396945d-e818-41da-ad1b-93269385e836",
+                "facet": "",
+                "allLabel": "All",
+                "segmented": false,
+                "firstGroup": "",
+                "refineBy": "",
+                "refineLabel": "Group",
+                "calendarDate": "",
+                "calendarAnchor": "",
+                "calendarWork": "",
+                "calendarTitle": "",
+                "markedLabel": "Scheduled",
+                "anchorLabel": "Selected",
+                "availableLabel": "Available",
+                "sortable": false
+              },
+              {
+                "id": "added-bc512926-feda-4ca3-8260-a81f58a97941",
+                "type": "text",
+                "label": "Text",
+                "showWith": "",
+                "port": "",
+                "column": "added-d396945d-e818-41da-ad1b-93269385e836",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "quote": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "strong",
+                "muted": false,
+                "hug": false
+              },
+              {
+                "id": "added-a23632cd-7a28-4e85-9577-195d0d498412",
+                "type": "text",
+                "label": "Text",
+                "showWith": "",
+                "port": "",
+                "column": "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8",
+                "format": "plain",
+                "until": "",
+                "fallback": "",
+                "mutedFallback": false,
+                "quote": false,
+                "prefix": "",
+                "suffix": "",
+                "style": "small",
+                "muted": true,
+                "hug": false
+              }
+            ]
+          },
+          {
+            "id": "added-a475fcae-13c1-4a63-9666-92da9513fe40",
+            "type": "fab",
+            "label": "Add note",
+            "column": "",
+            "spoken": "",
+            "tone": "none",
+            "target": "added-c695bc47-af87-4588-aecf-199942855872"
+          }
+        ]
+      },
+      {
+        "id": "added-c695bc47-af87-4588-aecf-199942855872",
+        "type": "modal",
+        "label": "New note",
+        "toast": "Note added",
+        "source": "added-93209f10-ab45-4635-bde3-11d44866b85c",
+        "children": [
+          {
+            "id": "added-c695bc47-af87-4588-aecf-199942855872-steps",
+            "type": "steps",
+            "label": "Details",
+            "children": [
+              {
+                "id": "added-c695bc47-af87-4588-aecf-199942855872-step",
+                "type": "step",
+                "label": "Details",
+                "ask": "What needs doing?",
+                "help": "All fields are required.",
+                "gap": "grouped",
+                "showIf": "",
+                "equals": "",
+                "children": [
+                  {
+                    "id": "added-4bdcadeb-1bc1-4879-a021-0d04cc5fe93d",
+                    "type": "question",
+                    "label": "Title",
+                    "kind": "text",
+                    "multiline": false,
+                    "maxChars": "",
+                    "writeField": "added-d396945d-e818-41da-ad1b-93269385e836",
+                    "options": "Yes | No",
+                    "source": "",
+                    "option": "",
+                    "prompt": "e.g. Check delivery",
+                    "initial": "",
+                    "minimum": "",
+                    "maximum": "",
+                    "format": "plain",
+                    "required": true,
+                    "help": "",
+                    "error": "Enter a title.",
+                    "showIf": "",
+                    "equals": ""
+                  },
+                  {
+                    "id": "added-791d0a40-65c6-4e50-9a3e-77c9068769df",
+                    "type": "question",
+                    "label": "Work area",
+                    "kind": "text",
+                    "multiline": false,
+                    "maxChars": "",
+                    "writeField": "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8",
+                    "options": "Yes | No",
+                    "source": "",
+                    "option": "",
+                    "prompt": "e.g. Stockroom",
+                    "initial": "",
+                    "minimum": "",
+                    "maximum": "",
+                    "format": "plain",
+                    "required": true,
+                    "help": "",
+                    "error": "Enter a work area.",
+                    "showIf": "",
+                    "equals": ""
+                  },
+                  {
+                    "id": "added-53d5fe46-2395-46cd-8f54-bb2a8b354a61",
+                    "type": "question",
+                    "label": "Instructions",
+                    "kind": "text",
+                    "multiline": true,
+                    "maxChars": "",
+                    "writeField": "added-a34097ed-d218-4c99-b69e-ab466e3efdeb",
+                    "options": "Yes | No",
+                    "source": "",
+                    "option": "",
+                    "prompt": "What should the next person do?",
+                    "initial": "",
+                    "minimum": "",
+                    "maximum": "",
+                    "format": "plain",
+                    "required": true,
+                    "help": "",
+                    "error": "Enter instructions.",
+                    "showIf": "",
+                    "equals": ""
+                  },
+                  {
+                    "id": "added-c695bc47-af87-4588-aecf-199942855872-step-foot",
+                    "type": "page-footer",
+                    "label": "Footer",
+                    "direction": "column",
+                    "gap": "related",
+                    "inset": "none",
+                    "children": [
+                      {
+                        "id": "added-c695bc47-af87-4588-aecf-199942855872-step-next",
+                        "type": "button",
+                        "label": "Add note",
+                        "action": "submit",
+                        "target": "main",
+                        "navigation": "open",
+                        "placement": "auto",
+                        "whenChosen": "always",
+                        "manyLabel": "",
+                        "guard": false,
+                        "source": "",
+                        "writeDate": "",
+                        "writeName": "",
+                        "writeDuration": "",
+                        "writeHours": "",
+                        "writeStatus": "",
+                        "statusLabel": "",
+                        "variant": "primary",
+                        "size": "md",
+                        "supporting": "",
+                        "leading": "none",
+                        "icon": "none",
+                        "state": "enabled",
+                        "full": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "added-fd0619e7-8e4a-474b-ac2f-4310a879ee85",
+        "type": "full-page",
+        "label": "Note",
+        "source": "added-93209f10-ab45-4635-bde3-11d44866b85c",
+        "record": "",
+        "dateFrom": "",
+        "dateTo": "",
+        "title": "Handover note",
+        "titleColumn": "added-d396945d-e818-41da-ad1b-93269385e836",
+        "subtitleColumn": "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8",
+        "subStart": "",
+        "subEnd": "",
+        "closeTarget": "main",
+        "sub": "",
+        "badge": "",
+        "badgeColumn": "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1",
+        "children": [
+          {
+            "id": "added-6d4ae774-dc3c-4770-8c13-76511418fae3",
+            "type": "text",
+            "label": "Text",
+            "showWith": "",
+            "port": "",
+            "column": "added-a34097ed-d218-4c99-b69e-ab466e3efdeb",
+            "format": "plain",
+            "until": "",
+            "fallback": "",
+            "mutedFallback": false,
+            "quote": false,
+            "prefix": "",
+            "suffix": "",
+            "style": "body",
+            "muted": false,
+            "hug": false
+          },
+          {
+            "id": "added-bac77eeb-cfd4-48b6-9d64-67e746f0755a",
+            "type": "record-action",
+            "label": "Mark done",
+            "source": "added-93209f10-ab45-4635-bde3-11d44866b85c",
+            "scope": "row",
+            "where": "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1",
+            "matches": "Open",
+            "effect": "set",
+            "property": "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1",
+            "setValue": "Done",
+            "otherValue": "",
+            "messageField": "",
+            "limitField": "",
+            "ceiling": "",
+            "countTable": "",
+            "minRows": "",
+            "checkOverlap": false,
+            "dayField": "",
+            "startField": "",
+            "endField": "",
+            "statusField": "",
+            "reserved": "Busy",
+            "pair": "none",
+            "pairField": "",
+            "pairValue": "",
+            "pairName": "",
+            "pairWrite": "",
+            "pairSet": "",
+            "blocked": "Check your entries.",
+            "confirm": "",
+            "response": "instant",
+            "toast": "Marked done",
+            "undoable": true,
+            "variant": "primary",
+            "closeAfter": true
+          }
+        ]
+      }
+    ],
+    "split": [
+      {
+        "id": "duo",
+        "type": "split",
+        "label": "Split screen",
+        "source": "",
+        "record": "",
+        "date": "",
+        "cover": "detail",
+        "children": []
+      }
+    ]
+  },
+  "tables": [
+    {
+      "id": "added-93209f10-ab45-4635-bde3-11d44866b85c",
+      "name": "Notes",
+      "fields": [
+        {
+          "id": "added-d396945d-e818-41da-ad1b-93269385e836",
+          "name": "Title",
+          "type": "text"
+        },
+        {
+          "id": "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8",
+          "name": "Area",
+          "type": "text"
+        },
+        {
+          "id": "added-a34097ed-d218-4c99-b69e-ab466e3efdeb",
+          "name": "Instructions",
+          "type": "text"
+        },
+        {
+          "id": "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1",
+          "name": "Status",
+          "type": "text",
+          "defaultValue": "Open"
+        }
+      ],
+      "rows": [
+        {
+          "id": "47f91e2b-8e5e-407d-901d-c4c470d615db",
+          "cells": {
+            "added-d396945d-e818-41da-ad1b-93269385e836": "Check delivery",
+            "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8": "Front desk",
+            "added-a34097ed-d218-4c99-b69e-ab466e3efdeb": "Count the blue crates and leave the signed receipt in the handover tray.",
+            "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1": "Open"
+          }
+        },
+        {
+          "id": "ca1eae43-3ec5-4fa4-a2b5-9462b560fcc2",
+          "cells": {
+            "added-d396945d-e818-41da-ad1b-93269385e836": "Check delivery",
+            "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8": "Stockroom",
+            "added-a34097ed-d218-4c99-b69e-ab466e3efdeb": "Match the cartons to the packing list. Set any damaged cartons aside, note their numbers and leave the list on the desk for the afternoon team.",
+            "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1": "Open"
+          }
+        },
+        {
+          "id": "1c98cc1b-055d-4cf4-91a9-47157b232ff5",
+          "cells": {
+            "added-d396945d-e818-41da-ad1b-93269385e836": "Return keys",
+            "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8": "Loading bay",
+            "added-a34097ed-d218-4c99-b69e-ab466e3efdeb": "Put the spare set back in the key cabinet.",
+            "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1": "Done"
+          }
+        },
+        {
+          "id": "0e63e02a-7d9a-4cec-805d-c2abbeab7ea6",
+          "cells": {
+            "added-d396945d-e818-41da-ad1b-93269385e836": "Restock labels",
+            "added-cb0bf713-c8c0-455f-a82c-366aabff3bc8": "Packing",
+            "added-a34097ed-d218-4c99-b69e-ab466e3efdeb": "Refill the label dispenser before the next collection.",
+            "added-ffcb2fd8-4229-4a10-83b8-02a5d93c94e1": "Open"
+          }
+        }
+      ]
+    }
+  ],
+  "parts": [],
+  "scenarios": []
+}

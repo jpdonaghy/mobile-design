@@ -54,6 +54,8 @@ export function sourceFiles(kind, id, file, scenes = []) {
     add('Definition', 'features/' + id + '/feature.json');
     add('Preview', 'features/' + id + '/preview.js');
     add('Design', 'features/' + id + '/screens.ts');
+    add('Playground', 'features/' + id + '/design.json');
+    add('Domain', 'features/' + id.split('/')[0] + '/domain.ts');
     for (const scene of scenes) add('Scene', 'packages/aura_gallery/lib/scenes/' + scene.replaceAll('-', '_') + '.dart');
   }
   return files;

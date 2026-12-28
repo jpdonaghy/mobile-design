@@ -1,0 +1,220 @@
+// Server and build only. Expose the same small index in dev and on a static host.
+import { execFileSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+  linkSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { format, limit, validSlug, validate } from '../site/lib/playground/document.ts';
+
+const error = (message, status = 400) => {
+  throw Object.assign(new Error(message), { status });
+};
+const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
+const stale = () => error('This design or branch changed. Reopen it or save a separate copy.', 409);
+const folders = (path) =>
+  readdirSync(path, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && validSlug(d.name))
+    .map((d) => d.name)
+    .sort();
+
+export function designStore(root = process.cwd(), validateDocument = validate) {
+  const base = join(root, 'features');
+  function branch() {
+    try {
+      return execFileSync('git', ['branch', '--show-current'], {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+    } catch {
+      return '';
+    }
+  }
+  function registered(feature) {
+    return (
+      validSlug(feature) &&
+      stat(base)?.isDirectory() &&
+      stat(join(base, feature))?.isDirectory() &&
+      stat(join(base, feature, 'feature.json'))?.isFile()
+    );
+  }
+  function pathOf(feature, id) {
+    if (!registered(feature) || !validSlug(id)) error('Unknown feature or invalid design ID.');
+    const folder = join(base, feature, id);
+    if (stat(folder) && !stat(folder).isDirectory()) error('Invalid design folder.');
+    const path = join(folder, 'design.json');
+    const file = stat(path);
+    if (file && (!file.isFile() || file.nlink !== 1)) error('Invalid design path.');
+    if (file?.size > limit) error('The design exceeds 1 MiB.', 413);
+    return path;
+  }
+  function read(feature, id) {
+    const path = pathOf(feature, id);
+    if (!existsSync(path)) error('Design not found.', 404);
+    const bytes = readFileSync(path);
+    const document = validateDocument(JSON.parse(bytes.toString('utf8')));
+    return { document, revision: createHash('sha256').update(bytes).digest('hex') };
+  }
+  function index() {
+    return folders(base)
+      .filter(registered)
+      .map((feature) => ({
+        id: feature,
+        name: JSON.parse(readFileSync(join(base, feature, 'feature.json'), 'utf8')).name,
+        designs: folders(join(base, feature))
+          .filter((id) => stat(join(base, feature, id, 'design.json')))
+          .map((id) => {
+            try {
+              return { id, name: read(feature, id).document.name };
+            } catch {
+              return { id, name: id, invalid: true };
+            }
+          }),
+      }));
+  }
+  function save(feature, id, { branch: expected, revision, document }) {
+    const path = pathOf(feature, id);
+    const body = format(validateDocument(document));
+    if (Buffer.byteLength(body) > limit) error('The design exceeds 1 MiB.', 413);
+    if (!expected || branch() !== expected) stale();
+    if (!existsSync(dirname(path))) {
+      try {
+        mkdirSync(dirname(path));
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+      }
+    }
+    pathOf(feature, id);
+    const lock = path + '.lock',
+      tmp = path + '.' + randomUUID() + '.tmp';
+    try {
+      writeFileSync(lock, '', { flag: 'wx' });
+    } catch (e) {
+      if (e.code === 'EEXIST') stale();
+      throw e;
+    }
+    try {
+      writeFileSync(tmp, body, { flag: 'wx' });
+      if (
+        branch() !== expected ||
+        (stat(pathOf(feature, id)) ? read(feature, id).revision : null) !== revision
+      )
+        stale();
+      if (revision === null) {
+        try {
+          linkSync(tmp, path);
+        } catch (e) {
+          if (e.code === 'EEXIST') stale();
+          throw e;
+        }
+        unlinkSync(tmp);
+      } else renameSync(tmp, path);
+      return read(feature, id);
+    } finally {
+      if (stat(tmp)) unlinkSync(tmp);
+      unlinkSync(lock);
+    }
+  }
+  return { index, read, save, branch };
+}
+
+async function bodyOf(req) {
+  let bytes = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > limit + 4096) error('The design exceeds 1 MiB.', 413);
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+export default function playgroundLibrary() {
+  const store = designStore();
+  return {
+    name: 'aura-playground-library',
+    hooks: {
+      'astro:server:setup': ({ server }) => {
+        server.middlewares.use(async (req, res, next) => {
+          const url = req.url.split('?')[0];
+          const match = url.match(
+            /^(?:\/sub\/path)?\/playground\/library\/(?:index|([a-z0-9-]+)\/([a-z0-9-]+))\.json$/,
+          );
+          if (!match) return next();
+          const [, feature, id] = match;
+          const send = (status, data) => {
+            res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify(data));
+          };
+          try {
+            // Use Astro's live runner. The compatibility loader caches the
+            // first catalog even after a designer sees updated choices.
+            const schema = await server.environments.ssr.runner.import('/site/lib/playground/document.ts');
+            const store = designStore(process.cwd(), schema.validate);
+            const branch = store.branch();
+            const local =
+              ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
+              /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host);
+            if (req.method === 'GET') {
+              const result = feature ? store.read(feature, id) : { features: store.index() };
+              return send(200, { ...result, branch, writable: !!branch && local });
+            }
+            if (
+              !feature ||
+              req.method !== 'PUT' ||
+              !local ||
+              req.headers.origin !== 'http://' + req.headers.host ||
+              req.headers['content-type'] !== 'application/json' ||
+              req.headers['x-aura-design'] !== '1'
+            )
+              return send(403, { error: 'Save from the local Gallery.' });
+            return send(200, store.save(feature, id, await bodyOf(req)));
+          } catch (e) {
+            send(e.status ?? 400, { error: e.code ? 'Could not access the design file.' : e.message });
+          }
+        });
+      },
+      'astro:build:done': ({ dir }) => {
+        const library = join(fileURLToPath(dir), 'playground', 'library');
+        const features = store.index();
+        mkdirSync(library, { recursive: true });
+        writeFileSync(join(library, 'index.json'), JSON.stringify({ features, writable: false }));
+        for (const f of features)
+          for (const d of f.designs) {
+            mkdirSync(join(library, f.id), { recursive: true });
+            writeFileSync(join(library, f.id, d.id + '.json'), JSON.stringify(store.read(f.id, d.id)));
+          }
+      },
+    },
+  };
+}
+
+// A partially migrated bench keeps its route but appears once in discovery.
+export function galleryDesigns(benches, root = process.cwd()) {
+  const all = new Map(benches.map((b) => [b.feature + '/' + b.id, { ...b, bench: true, editable: false }]));
+  for (const feature of designStore(root).index())
+    for (const d of feature.designs) {
+      if (d.invalid) continue;
+      const key = feature.id + '/' + d.id;
+      const bench = all.get(key);
+      all.set(key, {
+        feature: feature.id,
+        id: d.id,
+        name: d.name,
+        editable: true,
+        bench: !!bench,
+        summary: bench?.summary ?? feature.name + ' design in Playground.',
+      });
+    }
+  return [...all.values()];
+}

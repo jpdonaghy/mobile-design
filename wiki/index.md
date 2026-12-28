@@ -15,11 +15,12 @@
 
 Run `npm run wiki -- "scene pick"` from the repository root to search this wiki. For a change that spans several areas, start with [what drives the gallery](sources.md).
 
-**Pinned for planning** · [Playground projects and portability](reference/gallery.md#persistence-and-sharing) belong to Aura’s broader persistence and sharing strategy.
+**Playground workspaces** · [Save a design](reference/gallery.md#persistence-and-sharing), [inspect Schedule’s domain](reference/gallery.md#review-a-domain-binding), [play a Cover request](reference/gallery.md#play-a-cover-request) or review the [conversion plan](decisions/playground-workspaces.md).
 
 ## Design and implementation
 
 - [Approved component page](decisions/component-page.md) — section order, navigation, animation and lighting.
+- [Domain provenance in Playground](decisions/design-provenance.md) — how designs should trace fields and actions to business schemas, workflow rules, evidence and gaps.
 - [Reading and writing specs](reference/specs.md) — metadata, build order and project scope.
 - [Shared primitives](reference/primitives.md) — the roles of the basic building blocks.
 - [Component builder](reference/builder.md) — the handoff for implementing one widget, specimen and test.
@@ -42,6 +43,7 @@ The [chrome overview](chrome/overview.md) covers the gallery's controls. The [co
 | [Phones](studies/phones.md) | Device framing and the variant reel |
 | [Devices](studies/devices.md) | Fold, rotation and layout mapping |
 | [Anatomy](studies/anatomy.md) | Inspecting the components in a feature scene |
+| [Shift handover](studies/shift-handover.md) | Two red teams build a feature from the same brief on blank Playground canvases |
 
 ## Maintaining this wiki
 

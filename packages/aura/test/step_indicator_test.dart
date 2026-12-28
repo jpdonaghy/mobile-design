@@ -160,6 +160,37 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a list can return to a plan with no step started', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pumpAura(tester, _list(0, _three));
+    await pumpAura(tester, _list(-1, _three));
+    await tester.pumpAndSettle();
+    expect(find.text('Current'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 1 of 3, Details, not started'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    handle.dispose();
+  });
+
+  testWidgets('stopped segments can hide the position and still speak it', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pumpAura(
+      tester,
+      const AuraStepIndicator(
+        semanticLabel: 'Set-up steps',
+        currentIndex: 1,
+        showPosition: false,
+        steps: _steps,
+      ),
+    );
+    expect(find.text('Tax'), findsOneWidget);
+    expect(find.text('Step 2 of 5'), findsNothing);
+    expect(find.bySemanticsLabel('Step 2 of 5, Tax'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 2 of 5, Tax, needs attention'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    handle.dispose();
+  });
+
   testWidgets('in list, a current step one past the last makes every step complete', (tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pumpAura(tester, _list(3, _three));

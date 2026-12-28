@@ -5,7 +5,7 @@ import { specimenOf } from './specimens';
 import { modelStatus } from './exploded-models';
 import { usage } from './use-rows';
 import { feature, scenesOf } from './features';
-import { printId } from './print-id';
+import { designRoute, printId } from './print-id';
 import { printFiles, printSource } from '../../tools/art/prints.mjs';
 import { sourceFiles } from '../../tools/quality-state.mjs';
 
@@ -79,7 +79,7 @@ export function catalog(): Entry[] {
     const id = printId(href);
     const source = printSource(id);
     const definition = kind === 'feature' && feature(id);
-    const route = kind === 'feature' ? href.split('/features/')[1]!.replace(/\/index\.html$/, '') : id;
+    const route = kind === 'feature' ? designRoute(href) ?? href.split('/features/')[1]!.replace(/\/index\.html$/, '') : id;
     const doc = kind === 'feature' ? null : specDocHref(id);
     const section = kind === 'component' && document(id).headings.find(h => /accessib/i.test(h.text));
     return [{

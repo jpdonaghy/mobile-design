@@ -8,7 +8,12 @@
 //
 //   node tools/designs.mjs           the report: counts, and what no screen reaches
 //   node tools/designs.mjs --check   one line; exit 1 when anything is wrong
-import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { designStore } from './design-store.mjs';
+import { deserialize, serialize, scenarioFindings } from '../site/lib/playground/document.ts';
+import { domainFor, sourceFindings } from '../site/lib/playground/provenance.ts';
+import { pointFindings } from '../site/lib/playground/points.ts';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -23,6 +28,25 @@ const problems = [];
 const lines = [];
 let frameCount = 0;
 let saidCount = 0;
+
+const store = designStore(root);
+let documents = 0;
+for (const feature of store.index()) {
+  const path = 'features/' + feature.id + '/domain.ts';
+  const domain = existsSync(join(root, path)) ? (await load(path)).domain : null;
+  for (const file of feature.designs) {
+    const at = feature.id + '/' + file.id;
+    try {
+      const { document } = store.read(feature.id, file.id);
+      const { design, parts, scenarios } = deserialize(document);
+      if (!isDeepStrictEqual(serialize(document.name, design, parts, scenarios), document))
+        problems.push(at + ': content changes during a round trip');
+      const findings = [...sourceFindings(design, domain ?? { operations: {}, sources: {} }), ...scenarioFindings(design, scenarios), ...pointFindings(design, domain ? domainFor(domain, design) : undefined)];
+      for (const f of findings) lines.push(at + ' · ' + f.path + ' · ' + f.message);
+      documents++;
+    } catch (e) { problems.push(at + ': ' + e.message); }
+  }
+}
 
 for (const design of designs) {
   const dir = `features/${design.feature}/${design.id}`;
@@ -53,12 +77,18 @@ for (const design of designs) {
   const mine = requirements.filter((r) => !r.setAside && (r.seat === 'any' || seats.includes(r.seat)));
   const standing = { mapped: 0, derived: 0, gap: 0, none: 0 };
   const reached = new Set();
+  const paths = new Map();
+  for (const frame of screens.frames) if (seats.includes(frame.seat) && frame.kind) {
+    if (!paths.has(frame.kind)) paths.set(frame.kind, { frames: 0, cited: new Set() });
+    paths.get(frame.kind).frames++;
+  }
   const ruled = new Set();
   const leaned = new Set();
   const facts = new Set();
 
   const envs = [
     ['as designed', model.envAsDesigned()],
+    ['buildable today', { ...model.envAsDesigned(), built: model.builtToday() }],
     ['every gap open', { ...model.envAsDesigned(), built: model.builtAll(false) }],
   ];
   for (const [name, env] of envs) {
@@ -97,7 +127,10 @@ for (const design of designs) {
         }
         for (const id of says.fr ?? []) {
           if (!required.has(id)) wrong(`${where} cites ${id}, which is not a requirement`);
-          if (counted) reached.add(id);
+          if (counted) {
+            reached.add(id);
+            paths.get(frame.kind)?.cited.add(id);
+          }
         }
       }
     }
@@ -108,12 +141,18 @@ for (const design of designs) {
   const unruled = Object.keys(rules).filter((id) => !ruled.has(id));
   const unused = Object.keys(mapped).filter((id) => !facts.has(id));
   lines.push(
-    `${at}: ${seats.join(' and ')}; ${shown} screens; ${mine.length - unreached.length} of ${mine.length} requirements reached` +
+    `${at}: ${seats.join(' and ')}; ${shown} reference frames; ${mine.length - unreached.length} of ${mine.length} requirements cited` +
       `${requirements.length - aside.length > mine.length ? ` (${requirements.length - aside.length - mine.length} more are for seats not in scope)` : ''}` +
       `${aside.length ? `, ${aside.length} set aside by the owner` : ''}; ` +
       `parts: ${standing.mapped} mapped, ${standing.derived} worked out, ${standing.gap} on a gap, ${standing.none} ours`,
   );
   if (!check) {
+    for (const [kind, { frames, cited }] of paths) {
+      const prefix = 'FR-' + kind.toUpperCase() + '-';
+      const elsewhere = mine.filter((r) => r.id.startsWith(prefix) && reached.has(r.id) && !cited.has(r.id));
+      lines.push('  ' + kind + ' · ' + frames + ' frames · ' + cited.size + ' references');
+      if (elsewhere.length) lines.push('    cited only on other paths: ' + elsewhere.map((r) => r.id).join(', '));
+    }
     const by = (topic) => unreached.filter((r) => r.topic === topic).map((r) => r.id.replace('FR-', ''));
     const topics = [...new Set(unreached.map((r) => r.topic))];
     lines.push(`  no screen cites ${unreached.length}:`);
@@ -131,4 +170,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 if (!check) for (const line of lines) console.log(line);
-console.log(`designs: ${designs.length} ${designs.length === 1 ? 'design' : 'designs'}, ${frameCount} drawings, ${saidCount} parts checked`);
+console.log(`designs: ${designs.length} ${designs.length === 1 ? 'design' : 'designs'}, ${documents} Playground ${documents === 1 ? 'file' : 'files'}, ${frameCount} drawings, ${saidCount} parts checked`);

@@ -1,7 +1,7 @@
 import { profiles, fitDevice } from '../preview/profiles.js';
 import { surface, turn } from '../preview/device-motion.js';
 import { createPreview } from '../../../features/schedule/preview.js';
-import { entries, type Design } from './model.ts';
+import { entries, selectedScreen, type Design } from './model.ts';
 import { type Selection, splitData, navigate, paintSplit } from './split.ts';
 
 export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: string) => void) {
@@ -125,7 +125,9 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
       }
       return;
     }
-    const id = doc.layers[0]!.id;
+    const screen = selectedScreen(doc);
+    doc = { ...doc, layers: [screen] };
+    const id = screen.id;
     if (comparing && !comparison) {
       comparison = {
         id,
@@ -143,6 +145,7 @@ export function duoStage(root: HTMLElement, signal: AbortSignal, choose: (id: st
       // that day in view. Respect explicit changes to the initial selection.
       const keepDay =
         next === mode &&
+        updated.root.id === data.root.id &&
         Object.is(updated.home, data.home) &&
         updated.initial.row === data.initial.row &&
         updated.initial.detail === data.initial.detail &&

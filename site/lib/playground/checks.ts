@@ -16,7 +16,9 @@ export function protectsRule(layer: Layer, key: string) {
     ['record-action', 'rollup'].includes(layer.type) ||
     layer.type === 'argument' ||
     key === 'template' ||
-    ['where', 'relation', 'parentKey', 'showIf'].includes(key) ||
+    ['where', 'relation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
+      key,
+    ) ||
     key.startsWith('write')
   );
 }
@@ -30,6 +32,7 @@ export type Connection = {
   from?: string;
   to?: string;
   choices: () => { id: string; name: string }[];
+  copy?: boolean;
 };
 
 // Work only on the proposed tree. The live document, undo history and Flutter
@@ -37,7 +40,24 @@ export type Connection = {
 export function reviewConnections(before: Design, draft: Design) {
   const old = new Map(entries(before.layers).map((e) => [e.item.id, e]));
   const changes: Connection[] = [];
-  for (const entry of entries(draft.layers)) {
+  const proposed = entries(draft.layers);
+  // Resolve copied answers first. Otherwise the copy claims the original's
+  // column and the review asks the author to rebind the original instead.
+  for (const entry of proposed) {
+    const { item } = entry;
+    if (old.has(item.id) || item.type !== 'question' || !item.writeField) continue;
+    const key = 'writeField';
+    const choices = () => bindingOptions(entry, 'form-field', draft, key);
+    if (choices().some((f) => f.id === item.writeField)) continue;
+    const table = bindingTable(entry, 'form-field', draft, key);
+    const previous = table?.fields.find((f) => f.id === item.writeField)?.name ?? String(item.writeField);
+    const prop = components.question!.props.find((p) => p.key === key)!;
+    changes.push({
+      entry, key, previous, choices, copy: true, label: prop.name, fallback: prop.placeholder ?? '',
+    });
+    item.writeField = '';
+  }
+  for (const entry of proposed) {
     const { item } = entry;
     const prior = old.get(item.id);
     if (!prior) continue;
@@ -74,6 +94,8 @@ export function reviewConnections(before: Design, draft: Design) {
 
 export type Cell = { table: string; field: string; row: number };
 export type Finding = {
+  scenario?: number;
+  split?: boolean;
   id: string;
   key: string;
   path: string;
@@ -87,7 +109,7 @@ const parts = (value: unknown) =>
     .split('|')
     .map((s) => s.trim());
 const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
-const inScope = (n: Layer, row: Record<string, string>) =>
+export const inScope = (n: Layer, row: Record<string, string>) =>
   !n.where || parts(n.matches).includes(text(row[String(n.where)]));
 
 function relationship(
@@ -144,8 +166,10 @@ function relationship(
 // Only follow destinations that Preview can actually open. A sheet's backdrop
 // and a hidden target left over after switching to Back are not navigation.
 function activeRoute(n: Layer, key: string, form: boolean) {
+  if (key === 'manyTarget') return !!n.source;
   if (key === 'filterTarget') return !!n.filter;
   if (key === 'toolTarget') return !!n.tool;
+  if (n.type === 'button' && n.operation) return !!n.target;
   if (n.type === 'button') return form ? n.action === 'submit' : n.navigation === 'open';
   if (n.type === 'collection') return n.interaction === 'open';
   if (n.type === 'action-row') return n.action !== 'none';
@@ -171,7 +195,9 @@ export function routes(design: Design, all = entries(design.layers)) {
       if (prop.binding !== 'destination' || !activeRoute(n, prop.key, page.type === 'modal')) continue;
       const name =
         prop.key === 'target'
-          ? n.label || components[n.type]!.name
+          ? n.operation
+            ? 'After ' + n.label
+            : n.label || components[n.type]!.name
           : prop.key === 'toolTarget'
             ? String(n.tool)
             : prop.name;
@@ -213,6 +239,25 @@ export function checkDesign(design: Design): Finding[] {
     const report = (key: string, message: string, cell?: Cell) => {
       findings.push({ id: n.id, key, path, message, cell });
     };
+    for (const { key, binding, name: property } of components[n.type]!.props) {
+      if (!binding || !n[key] || binding === 'destination') continue;
+      // A starter can be checked before Flutter supplies its initial rows.
+      // Persisted references carry a stable ID even when the table is empty.
+      if (
+        binding === 'record' &&
+        !sourceOf(e, design.tables)?.rows.length &&
+        !String(n[key]).startsWith('missing:')
+      )
+        continue;
+      if (!bindingOptions(e, binding, design, key).some((option) => option.id === n[key]))
+        report(
+          key,
+          property +
+            ' points to a missing or incompatible ' +
+            (binding === 'record' ? 'row' : 'source') +
+            '.',
+        );
+    }
     if (
       n.type === 'text' &&
       n.column &&
@@ -225,6 +270,7 @@ export function checkDesign(design: Design): Finding[] {
     if (
       !(page.type === 'screen' && n.type === 'action-row' && n.action === 'open') &&
       !n.target &&
+      !n.operation &&
       ((n.type === 'collection' && n.interaction === 'open') ||
         (n.type === 'action-row' && n.action !== 'none') ||
         (n.type === 'button' && !form && n.navigation === 'open' && page.type !== 'screen'))
@@ -262,6 +308,9 @@ export function checkDesign(design: Design): Finding[] {
           report('record', 'Choose the range to show first.');
       }
     }
+    if (n.optionTable && !n.optionDate) report('optionDate', 'Choose the date for each selection.');
+    if (n.calendarDate && !n.calendarAnchor)
+      report('calendarAnchor', 'Choose a starting week for the date filter.');
     if (n.sumSource) {
       const missing = ['sumDate', 'sumStart', 'sumEnd'].find((key) => !n[key]);
       if (missing) report(missing, 'Choose a date, start and end to total these intervals.');
@@ -322,18 +371,72 @@ export function checkDesign(design: Design): Finding[] {
           report('maximum', 'The maximum is below the minimum. No answer can pass.');
       }
     }
+    if (n.type === 'date-block' && !n.column) report('column', 'Choose a date for the date block.');
+    if (n.type === 'week-strip' && !n.anchorDate)
+      report('anchorDate', 'Choose the date that anchors the week.');
+    if (n.type === 'quick-link' && n.source) {
+      const target = pages.get(String(n.target));
+      if (target?.source && target.source !== n.source)
+        report('target', 'Use the same table on the destination to open the matching record.');
+      const many = pages.get(String(n.manyTarget));
+      if (many) {
+        const lists = entries([many]).flatMap(({ item }) =>
+          item.type === 'collection' && item.source === n.source && item.interaction === 'open' ? [item] : [],
+        );
+        if (many.source || !lists.length) {
+          report('manyTarget', 'Choose a screen with an Open collection on this table and no screen record.');
+        } else if (n.where && lists.every((list) => list.where === n.where)) {
+          // Multiple lists can partition a queue. Only a shared filter field
+          // proves a value is excluded, independently of the current sample.
+          const included = new Set(lists.flatMap((list) => parts(list.matches)));
+          const missing = parts(n.matches).find((value) => !included.has(value));
+          if (missing !== undefined) {
+            const value = missing ? '“' + missing + '”' : 'a blank value';
+            report(
+              'manyTarget',
+              `No Open collection on ${many.label} includes ${value}. Check Matches on the link and its destination.`,
+            );
+          }
+        }
+      }
+    }
+    if (
+      (n.operationError || n.whenChosen === 'refused' || n.whenChosen === 'ready') &&
+      !page.children?.some((c) => c.operation && c.whenChosen !== 'refused')
+    )
+      report(
+        n.operationError ? 'operationError' : 'whenChosen',
+        'Connect a button to a domain operation that can run before a refusal.',
+      );
+    if (
+      n.type === 'button' &&
+      (n.whenChosen === 'some' || n.whenChosen === 'empty') &&
+      page.children?.filter((c) => c.type === 'collection' && c.interaction === 'multiple').length !== 1
+    )
+      report('whenChosen', 'Use one Select many collection on this page for a selection-dependent button.');
     if (!['collection', 'rollup', 'record-action', 'timeline'].includes(n.type)) continue;
     if (!table) {
       report('source', 'Choose a table for this layer.');
       continue;
     }
+    if (n.type === 'full-page' && !!n.subStart !== !!n.subEnd)
+      report(n.subStart ? 'subEnd' : 'subStart', 'Choose both fields for the time range.');
+    if (n.type === 'alert' && n.multipleFrom && !selectable.has(n.multipleFrom))
+      report('multipleFrom', 'Add a Select many collection for the same table.');
     if (n.type === 'timeline' && !n.date) report('date', 'Choose the date for each timeline entry.');
     if (n.type === 'collection') {
+      if (n.presentation === 'names' && (!n.nameColumn || n.interaction !== 'selected'))
+        report(
+          !n.nameColumn ? 'nameColumn' : 'interaction',
+          'Names in a line needs a row label and Show selected rows.',
+        );
       const parent = design.tables.find((t) => t.id === page.source);
       if (n.relation && (!parent || !n.parentKey))
         report(parent ? 'parentKey' : 'relation', 'Match this field to a field on the detail screen.');
       else if (n.relation && parent) relationship(n, table, parent, report);
       const target = pages.get(String(n.target));
+      if (n.interaction === 'selected' && !selectable.has(n.source))
+        report('interaction', 'Add a Select many collection for the same table.');
       if (n.interaction === 'open' && target?.source && target.source !== n.source)
         report('target', 'The destination uses another table. Use the same table to pass the selected row.');
     }
@@ -387,6 +490,7 @@ export function checkDesign(design: Design): Finding[] {
       }
     }
   }
+  if (design.layers[0]?.type === 'split') return findings;
   const reached = new Set<string>();
   if (design.layers.length) reached.add(design.layers[0]!.id);
   for (const page of reached) for (const id of links.get(page) ?? []) reached.add(id);

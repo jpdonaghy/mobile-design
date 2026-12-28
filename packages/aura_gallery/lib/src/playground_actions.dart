@@ -237,3 +237,102 @@ extension _RecordActions on _CanvasState {
     _records.pending = Timer(const Duration(milliseconds: 800), finish);
   }
 }
+
+// Submit only the values on the current review screen. The host checks the
+// ticket, bindings and current offer before acknowledging a navigation.
+extension _Operations on _CanvasState {
+  // An acknowledged operation can take the reader back to a long list.
+  // Follow only its own row on a timeline using the same source table.
+  Future<void> _revealSubmission(_Data page, _Data? record, bool clearToast) async {
+    final index = record?['index'];
+    final board = _node(_baseId);
+    if (_raised || index is! int || board == null || board['type'] != 'board') return;
+    final timeline = _children(board)
+        .where(
+          (node) =>
+              node['type'] == 'timeline' &&
+              node['source'] == page['source'] &&
+              _walk(_children(node)).any((n) => n['type'] == 'entry-badge' && n['revealSubmitted'] == true),
+        )
+        .firstOrNull;
+    if (timeline == null) return;
+    final key = GlobalKey();
+    _submitted = (timeline: timeline['id'] as String, row: index, key: key);
+    final visit = _visit;
+    final run = _doc['run'];
+    // ScenePage measures its navigation and pinned rail on the first
+    // layout. Scroll against the resulting viewport, before user input.
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || _submitted?.key != key) return;
+    _submitted = null;
+    if (_visit == visit && _doc['run'] == run && _baseId == board['id'] && !_raised) {
+      _reveal(key, clearToast: clearToast);
+    }
+  }
+
+  Future<void> _operate(_Data item, _Data? record) async {
+    final page = _node(_raised ? _sheetId : _baseId);
+    if (page == null) return;
+    final questions = _children(page).where((n) => n['type'] == 'question' && _forms.visible(n));
+    if (questions.any((n) => _issue(n) != null)) {
+      _update(() => _missed = true);
+      return;
+    }
+    final source = item['selection'];
+    final picks = _records.selected[source]?.toList() ?? <int>[];
+    if (source != null && picks.isEmpty) {
+      _notice('Go back and make a selection first.');
+      return;
+    }
+    final detail = jsonEncode([
+      item['ticket'],
+      item['id'],
+      record?['index'],
+      picks,
+      {
+        for (final n in questions)
+          if (n['writeField'] != '') n['writeField']: _forms.read(n['id']),
+      },
+    ]);
+    if (item['confirmation'] != null) {
+      final sheet = _raised;
+      final projection = _doc['projection'];
+      if (sheet) _update(() => _confirmingSheet = true);
+      final yes = await showAuraConfirmDialog(
+        context,
+        title: item['confirmation'],
+        message: item['explanation'],
+        confirmLabel: item['label'],
+        cancelLabel: item['cancelLabel'] ?? 'Go back',
+        tone: item['confirmDestructive'] == true || item['variant'] == 'destructive'
+            ? AuraConfirmDialogTone.destructive
+            : AuraConfirmDialogTone.neutral,
+      );
+      if (!mounted || projection != _doc['projection']) return;
+      if (sheet) _update(() => _confirmingSheet = false);
+      if (yes != true) return;
+    }
+    final handled = !widget.host.dispatchEvent(
+      web.CustomEvent('aura:operation', web.CustomEventInit(detail: detail.toJS, cancelable: true)),
+    );
+    if (!handled || !mounted || item['renew'] != null) return;
+    if (item['target'] != '') {
+      // Acknowledged submissions consume only this task's draft. Back,
+      // service errors and visits by other participants retain their input.
+      if (source != null) _records.selected.remove(source);
+      _forms.discardFields(page);
+      _go(item['target'], row: record, source: page['source']);
+      unawaited(_revealSubmission(page, record, _optional(item['toast']) != null));
+      if (item['target'] == _layers.first['id']) _history.clear();
+    }
+    if (_optional(item['toast']) != null) {
+      _records.toast?.dismiss();
+      _records.toast = showAuraToast(
+        context,
+        message: item['toast'],
+        tone: item['variant'] == 'primary' ? AuraBannerTone.success : AuraBannerTone.info,
+      );
+    }
+  }
+}

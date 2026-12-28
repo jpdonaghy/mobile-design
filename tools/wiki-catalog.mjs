@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { specHeader } from './spec-header.mjs';
+import { galleryDesigns } from './design-store.mjs';
 import { designs } from '../features/index.ts';
 
 export function buildCatalog(root = process.cwd()) {
@@ -36,11 +37,12 @@ export function buildCatalog(root = process.cwd()) {
     row(spec.file, spec);
   }
   table('## Features');
+  const library = galleryDesigns(designs, root);
   for (const file of files('features').filter(f => /^features\/[^/]+\/feature\.json$/.test(f))) {
     const id = file.split('/')[1];
     row(file, {...JSON.parse(read(file)), id});
-    for (const design of designs.filter(d => d.feature === id)) {
-      row('features/' + id + '/' + design.id + '/screens.ts', {...design, id: id + '/' + design.id});
+    for (const design of library.filter(d => d.feature === id)) {
+      row('features/' + id + '/' + design.id + (design.editable ? '/design.json' : '/screens.ts'), {...design, id: id + '/' + design.id});
     }
   }
   return rows.join('\n') + '\n';

@@ -261,6 +261,29 @@ void main() {
     expect(region.height, 96, reason: 'four lines of 24, then it scrolls');
   });
 
+  testWidgets('empty reserved lines belong to the editor and receive the first tap', (
+    WidgetTester tester,
+  ) async {
+    final AuraPartRegistry parts = await _pump(
+      tester,
+      const AuraField(
+        label: 'Reply',
+        fixedHeight: false,
+        child: AuraTextInput(contentType: AuraTextInputContentType.prose, minLines: 4, maxLines: 4),
+      ),
+    );
+    final Rect region = parts['editable-region'];
+    expect(region.height, 96);
+    expect(tester.getRect(find.byType(EditableText)).height, region.height);
+    await tester.tapAt(region.bottomCenter - const Offset(0, 8));
+    await tester.pump();
+    expect(_editable(tester).focusNode.hasFocus, isTrue);
+    expect(
+      () => AuraTextInput(contentType: AuraTextInputContentType.prose, minLines: 2),
+      throwsAssertionError,
+    );
+  });
+
   testWidgets('at 200% text nothing clips', (WidgetTester tester) async {
     for (final Widget form in <Widget>[_hours(), _password()]) {
       final AuraPartRegistry parts = await _pump(tester, form, width: 300, textScale: 2);

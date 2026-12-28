@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { build, preview } from 'astro';
+import { designRoute } from '../site/lib/print-id.ts';
 import { open } from './shot.mjs';
 import { readReport, regressions, sourceVersion } from './quality-state.mjs';
 
@@ -24,9 +25,13 @@ const write = (file, data) => {
 const axe = readFileSync(new URL('./node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 
 async function measure(page, root, row, html) {
-  const response = await page.goto(root + row.href + '?presentation=afterlight&theme=light&backdrop=signature', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  const url = new URL(row.href, root);
+  for (const [key, value] of Object.entries({presentation:'afterlight', theme:'light', backdrop:'signature'}))
+    url.searchParams.set(key, value);
+  const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 15000 });
   if (!response?.ok()) throw Error('Page returned ' + response?.status());
   await page.locator('main').waitFor({ state: 'attached', timeout: 5000 });
+  if (designRoute(row.href)) await page.locator('[data-pg][aria-busy=false] [data-file-title]:visible').waitFor({ timeout: 12000 });
   const stage = page.locator('[data-room-view=stage]');
   if (await stage.count()) {
     await page.locator('[data-room-view=stage][data-aura-ready]').waitFor({ state: 'attached', timeout: 7000 });
@@ -60,13 +65,15 @@ async function scan() {
     .update(readFileSync(outDir + '/flutter/main.dart.js')).digest('hex');
   for (const row of rows) {
     if (!row.href.startsWith(base + '/')) throw Error('Outside the gallery base: ' + row.href);
-    const html = readFileSync(outDir + row.href.slice(base.length), 'utf8');
+    const html = readFileSync(outDir + row.href.split('?')[0].slice(base.length), 'utf8');
+    const design = designRoute(row.href);
+    const file = design ? readFileSync(outDir + '/playground/library/' + design + '.json') : '';
     // Every page embeds the global search catalog. A new search entry changes transfer
     // size everywhere but doesn't change the rendered content under audit.
-    const key = createHash('sha256').update(shared)
+    const key = createHash('sha256').update(shared).update(file)
       .update(html.replace(/<script [^>]*data-search-items[^>]*>[\s\S]*?<\/script>/, '')).digest('hex').slice(0, 20);
     const old = previous.results?.[row.id];
-    const bytes = gzipSync(html).length;
+    const bytes = gzipSync(html).length + (file ? gzipSync(file).length : 0);
     if (old?.costs && old.key === key && !reset) {
       results[row.id] = old;
       old.costs.bytes = bytes;

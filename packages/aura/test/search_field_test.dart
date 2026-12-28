@@ -95,6 +95,10 @@ void main() {
     await pumpAuraParts(tester, _field(c));
     expect(find.bySemanticsLabel('Search conversations'), findsOneWidget);
     expect(find.bySemanticsLabel('Search by conversation title'), findsNothing);
+    expect(
+      tester.getSemantics(find.byType(EditableText)),
+      isSemantics(isTextField: true, hasEnabledState: true, isEnabled: true, isReadOnly: false),
+    );
     handle.dispose();
   });
 

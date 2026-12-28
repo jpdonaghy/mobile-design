@@ -577,6 +577,20 @@ export type Standing = 'mapped' | 'derived' | 'gap' | 'none';
 export const standingOf = (bind: Bind): Standing =>
   typeof bind === 'string' ? 'mapped' : 'derived' in bind ? 'derived' : 'gap' in bind ? 'gap' : 'none';
 
-/** Every mapped fact a binding leans on. */
-export const factsOf = (bind: Bind): readonly MappedId[] =>
-  typeof bind === 'string' ? [bind] : 'derived' in bind ? bind.derived : [];
+/** A displayed clock is formatted from the deadline in the request model.
+ * The formatted representation has no separate service observation. */
+export const transformations: Partial<Record<MappedId, { inputs: MappedId[]; how: string }>> = {
+  'request.replyByShown': { inputs: ['request.replyBy'], how: 'Format the deadline in the source wall clock.' },
+};
+
+export function factsOf(bind: Bind): readonly MappedId[] {
+  const found = new Set<MappedId>();
+  function visit(id: MappedId) {
+    if (found.has(id)) return;
+    found.add(id);
+    transformations[id]?.inputs.forEach(visit);
+  }
+  if (typeof bind === 'string') visit(bind);
+  else if ('derived' in bind) bind.derived.forEach(visit);
+  return [...found];
+}

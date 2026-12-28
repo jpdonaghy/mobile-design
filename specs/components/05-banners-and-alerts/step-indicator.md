@@ -96,10 +96,11 @@ It is not interactive: no hover, press, focus or disabled look. Back and Next ar
 ## Layout & behaviour
 - `segments`: the track is as wide as its parent and the segments share it equally. `list`: rows stack, each as tall as its words.
 - **An error never stands alone.** The indicator only flags the step. The screen adds the alert that fits: an [inline alert](inline-alert.md) under the step when the person can fix it there, or a [banner](banner.md) at the top of the screen when the step failed on our side.
-- The position label comes from `progressLabelBuilder(current, total)`, counted from 1. The default is "Step 3 of 5".
+- The position label comes from `progressLabelBuilder(current, total)`, counted from 1. The default is "Step 3 of 5". For a stopped process in `segments`, set `showPosition` to false and name the outcome in the step title. The position and its gap disappear, but the position is still spoken.
 - Reading direction: step 1 is at the start, so at the right in right-to-left. In `list` the nodes and connectors stand at the start.
 - Text size: the words follow it and wrap. The track, the nodes and the connectors do not. In `list` a row grows with its words and its connector with it.
-- Fewer than 3 steps or more than 7 is an error in debug builds, as is a `currentIndex` that names no step, apart from the number of steps in `list`. Both are checked when it is built, so a list of steps can be a constant.
+- In `list`, a plan that has yet to begin uses `currentIndex: -1`. All its steps start numbered and none is current. As with a completed list, there is no position to announce.
+- Fewer than 3 steps or more than 7 is an error in debug builds, as is a `currentIndex` that names no step, apart from -1 or the number of steps in `list`. Both are checked when it is built, so a list of steps can be a constant.
 - A change of `currentIndex` is drawn at once.
 - **Body.** In `list` a step with a `body` draws it under its words. It is usually the current step's: a task taken as steps down one page shows the open step's answers there, and each step still to come stands under them. `segments` draws no body.
 
@@ -130,7 +131,8 @@ It is not interactive: no hover, press, focus or disabled look. Back and Next ar
 | Name | Type | Default | Purpose |
 |---|---|---|---|
 | `steps` | List<AuraStep> | required | The steps in order, 3 to 7 |
-| `currentIndex` | int | required | The current step, counted from 0. In `list`, the number of steps: every step complete |
+| `currentIndex` | int | required | The current step, counted from 0. In `list`, -1 means all upcoming and the number of steps means all complete |
+| `showPosition` | bool | true | Show the position above the title in `segments`. The position is always spoken |
 | `layout` | AuraStepLayout | `segments` | `segments` or `list` |
 | `semanticLabel` | String | required | The spoken name of the set, such as "Set-up steps" |
 | `progressLabelBuilder` | String Function(int current, int total)? | null ("Step 3 of 5") | The position label, shown and spoken |
