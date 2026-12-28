@@ -1,4 +1,4 @@
-import { caption, components } from './catalog.ts';
+import { caption, components, layerName } from './catalog.ts';
 import { bindingTable, type Design, type Entry } from './model.ts';
 
 const normalize = (s: string) => s.toLocaleLowerCase().replace(/[-_]+/g, ' ').trim();
@@ -6,7 +6,7 @@ const normalize = (s: string) => s.toLocaleLowerCase().replace(/[-_]+/g, ' ').tr
 // Index the authoring tree, including folded and conditionally hidden layers.
 // Resolve binding names once per edit and only when someone searches.
 function indexLayers(design: Design, nodes: Entry[]) {
-  const labels = new Map(nodes.map(({ item }) => [item.id, item.label || caption(item)]));
+  const labels = new Map(nodes.map(({ item }) => [item.id, layerName(item)]));
   return nodes.flatMap((entry) => {
     const { item, parents } = entry;
     if (!parents.length) return [];
@@ -14,9 +14,10 @@ function indexLayers(design: Design, nodes: Entry[]) {
     const page = parents[0]!;
     const group = parents.slice(1).findLast((p) => p.type === 'collection');
     const screen = [page.label, group?.label].filter(Boolean).join(' · ');
-    const title = item.label || type;
+    const title = layerName(item);
     const links = new Set<string>();
     const copy: string[] = [];
+    if (item.type === 'timeline' && item.label) copy.push(item.label);
     for (const { key, binding, choices } of components[item.type]!.props) {
       const value = item[key];
       if (!binding && !choices && key !== 'label' && typeof value === 'string' && value.trim())

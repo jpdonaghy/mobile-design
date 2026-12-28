@@ -29,7 +29,7 @@ Every page is built on a Screen. It pads the content at the sides, spaces it by 
 - You need a header or footer. Use [Top nav](../10-navigation/top-nav.md) or [Page footer](../07-layout-and-containers/page-footer.md).
 
 ## Anatomy
-1. **Column** of the children, stretched to full width, with top and bottom padding.
+1. **Column** of the children, stretched to full width, with top and bottom padding. Keep the available width even when there are no children so a pinned bar remains visible.
 2. **Per-child gutter**: each inset child is wrapped in start/end padding of `padScreen`; a child that is `AuraFullBleed` or a bare `AuraSectionHeader` is not (they reach the edge or pad themselves). Each child sits in its own box, inside its gutter.
 3. **Gap or boundary** between consecutive children.
 4. **Scroll container** (vertical) around the column, unless `scrollable: false`.

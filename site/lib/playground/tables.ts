@@ -64,6 +64,7 @@ export function editTables(
   cell?: Cell,
   domain?: Domain,
   persistent = false,
+  creating = false,
 ) {
   const tables = structuredClone(design.tables);
   const rowIds = new Map(tables.flatMap((t) => t.rows.map((row, i) => [row, t.rowIds?.[i]] as const)));
@@ -237,7 +238,10 @@ export function editTables(
     remove.className = 'pg-danger';
     const addColumn = control('Add field', addField, '＋ Field');
     addColumn.className = plus.className = 'pg-table-add';
-    tools.append(title, addColumn, plus, remove);
+    tools.append(title, addColumn, plus);
+    // Cancel discards the proposed table together with its new layers.
+    // Once applied, the table can be removed independently as usual.
+    if (!creating || t.id !== selected) tools.append(remove);
     body.append(tools);
     if (!t.fields.length) {
       const e = element('section');
@@ -462,7 +466,7 @@ export function editTables(
       const original = layouts(design).find((d) => d.layers[0]?.id === layout.layers[0]?.id);
       reconcile({ ...layout, tables }, original && { ...original, tables: design.tables });
     }
-    if (JSON.stringify(tables) !== JSON.stringify(design.tables)) apply(next);
+    if (creating || JSON.stringify(tables) !== JSON.stringify(design.tables)) apply(next);
     dialog.close();
   };
   dialog.querySelector<HTMLButtonElement>('[data-cancel]')!.onclick = () => dialog.close();

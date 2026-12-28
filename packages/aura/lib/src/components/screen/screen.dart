@@ -337,7 +337,9 @@ class _AuraScreenState extends State<AuraScreen>
     // The last child scrolls clear of the button.
     if (fab != null) bottom = math.max(bottom, fabBottom + _fabExtent(s) + s.s4);
 
-    Widget body = _column(aura, top: top, bottom: bottom);
+    // An empty Column has no child to stretch. The scroll area still
+    // supplies the width of the overlaid rail under loose constraints.
+    Widget body = SizedBox(width: double.infinity, child: _column(aura, top: top, bottom: bottom));
     if (widget.scrollable) {
       Widget view = SingleChildScrollView(controller: _controller, child: body);
       if (pinned != null) view = NotificationListener<ScrollNotification>(onNotification: _onScroll, child: view);

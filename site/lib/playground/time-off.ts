@@ -71,7 +71,10 @@ export function timeOff(): Layer[] {
   const screen = part('screen', 'balances', { label: 'Balances' }, [
     part('top-nav', 'top', { label: 'Time off', fixed: true, filter: true, showTools: true }),
     part('section-header', 'heading', { label: 'Balances as of' }),
-    part('sequence-rail', 'rail', { label: 'Balances as of', firstValue: 'Dec 11', secondValue: 'Dec 31' }),
+    part('sequence-rail', 'rail', {
+      label: 'Balances as of', today: 'Today', firstValue: 'Dec 11', end: 'Year end', secondValue: 'Dec 31',
+      custom: 'Custom', prompt: 'Choose date',
+    }),
     part(
       'layout',
       'distribution',

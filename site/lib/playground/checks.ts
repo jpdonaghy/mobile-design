@@ -1,5 +1,5 @@
 import { outsideSource } from './compositions.ts';
-import { components, type Layer } from './catalog.ts';
+import { components, layerName, type Layer } from './catalog.ts';
 import {
   bindingOptions,
   bindingTable,
@@ -234,7 +234,7 @@ export function checkDesign(design: Design): Finding[] {
   for (const e of all) {
     const n = e.item,
       page = e.parents[0] ?? n;
-    const name = n.label || components[n.type]!.name;
+    const name = layerName(n);
     const path = n === page ? name : page.label + '  /  ' + name;
     const report = (key: string, message: string, cell?: Cell) => {
       findings.push({ id: n.id, key, path, message, cell });
@@ -266,6 +266,10 @@ export function checkDesign(design: Design): Finding[] {
     )
       report('format', 'Choose As written for text or connect a number field.');
     const table = sourceOf(e, design.tables);
+    if (n.type === 'timeline-entry' && !n.children?.some((child) => child.type === 'entry-title'))
+      report('children', 'Add a title to identify each entry.');
+    if (n.type === 'entry-title' && !n.column && table)
+      report('column', 'Choose the field to show as the entry title.');
     const form = page.type === 'modal';
     if (
       !(page.type === 'screen' && n.type === 'action-row' && n.action === 'open') &&
@@ -289,6 +293,20 @@ export function checkDesign(design: Design): Finding[] {
     if (n.type === 'split' && n.children?.length) {
       if (!table) report('source', 'Choose the records shared by both panes.');
       else if (!n.date) report('date', 'Choose the date for each record.');
+    }
+    if (n.type === 'sequence-rail') {
+      // Older drawings can request a pin on a sheet or on several rails.
+      // Keep the drawing editable and point to the pin the screen cannot use.
+      if (n.pin) {
+        const parent = e.parents.at(-1);
+        if (parent?.type !== 'board') report('pin', 'Turn off Pin or move this rail to a screen.');
+        else if (parent.children?.find((part) => part.type === 'sequence-rail' && part.pin) !== n)
+          report('pin', 'Only one rail can stay pinned. Turn off Pin on one of the rails.');
+      }
+      if (!n.source) {
+        const missing = ['firstValue', 'secondValue'].find((key) => !text(n[key]));
+        if (missing) report(missing, 'Enter both rail values or choose a table of date ranges.');
+      }
     }
     if (n.type === 'range-nav' || (n.type === 'sequence-rail' && n.source)) {
       if (!table) report('source', 'Choose a table of date ranges.');
@@ -423,7 +441,10 @@ export function checkDesign(design: Design): Finding[] {
       report(n.subStart ? 'subEnd' : 'subStart', 'Choose both fields for the time range.');
     if (n.type === 'alert' && n.multipleFrom && !selectable.has(n.multipleFrom))
       report('multipleFrom', 'Add a Select many collection for the same table.');
-    if (n.type === 'timeline' && !n.date) report('date', 'Choose the date for each timeline entry.');
+    if (n.type === 'timeline') {
+      if (!n.date) report('date', 'Choose the date for each timeline entry.');
+      else if (!n.children?.length) report('children', 'Add an entry to show a row on the timeline.');
+    }
     if (n.type === 'collection') {
       if (n.presentation === 'names' && (!n.nameColumn || n.interaction !== 'selected'))
         report(

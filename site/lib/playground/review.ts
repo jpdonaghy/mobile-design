@@ -274,5 +274,5 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
     };
     dialog.showModal();
   }
-  return { refresh, annotate, show, propose };
+  return { refresh, annotate, show, propose, firstIssue: (id: string) => issues.get(id)?.[0], visit };
 }

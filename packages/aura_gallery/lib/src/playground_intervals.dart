@@ -251,25 +251,61 @@ extension _Intervals on _CanvasState {
     return _duration(total);
   }
 
-  Widget _rail(BuildContext context, _Data item) {
-    final rows = _rows(item['source']);
-    final dates = [for (final row in rows) _window(item, row)];
-    if (rows.isEmpty || dates.contains(null) || _record(item) == null) {
-      return _hint(context, 'Choose valid dates and an initial row');
+  Widget _rail(BuildContext context, _Data item, String instance) {
+    final pinned = item['pin'] == true;
+    Widget hint(String message) {
+      final child = _hint(context, message);
+      if (!pinned || _preview) return child;
+      // The screen measures the unfinished band too. Keep scrolling content
+      // behind it until the author supplies the rail's labels or date ranges.
+      final aura = context.aura;
+      return ColoredBox(
+        color: aura.colors.surfaces.paper,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: aura.spacing.padScreen, vertical: aura.spacing.s3),
+          child: child,
+        ),
+      );
     }
-    return AuraSequenceRail<int>(
-      key: ValueKey((item['id'], MediaQuery.textScalerOf(context))),
-      variant: item['pin'] == true ? AuraSequenceRailVariant.pinned : AuraSequenceRailVariant.inline,
-      items: [
+
+    final manual = item['source'] == '';
+    final id = manual ? instance : item['id'];
+    final List<AuraSequenceItem<int>> items;
+    final int selected;
+    if (manual) {
+      if (_optional(item['firstValue']) == null || _optional(item['secondValue']) == null) {
+        return hint('Enter First value and Second value or choose a table');
+      }
+      items = [
+        AuraSequenceItem(id: 0, kicker: _optional(item['today']), label: item['firstValue']),
+        AuraSequenceItem(id: 1, kicker: _optional(item['end']), label: item['secondValue']),
+        if (_optional(item['prompt']) != null)
+          AuraSequenceItem(id: 2, kicker: _optional(item['custom']), label: item['prompt']),
+      ];
+      selected = _values[id] ?? 0;
+    } else {
+      final rows = _rows(item['source']);
+      final dates = [for (final row in rows) _window(item, row)];
+      final current = _record(item);
+      if (rows.isEmpty || dates.contains(null) || current == null) {
+        return hint('Choose valid dates and an initial row');
+      }
+      items = [
         for (final (i, row) in rows.indexed)
           AuraSequenceItem(
             id: i,
             kicker: _optional(_cell(row, item['caption'])),
             label: _rangeLabel(dates[i]!),
           ),
-      ],
-      selectedId: _record(item)!['index'],
-      onSelected: item['locked'] == true ? (_) {} : (index) => _update(() => _values[item['id']] = index),
+      ];
+      selected = current['index'];
+    }
+    return AuraSequenceRail<int>(
+      key: ValueKey((id, MediaQuery.textScalerOf(context))),
+      variant: pinned ? AuraSequenceRailVariant.pinned : AuraSequenceRailVariant.inline,
+      items: items,
+      selectedId: selected,
+      onSelected: item['locked'] == true ? (_) {} : (index) => _update(() => _values[id] = index),
       semanticLabel: item['label'],
       actions: item['tool'] == ''
           ? null

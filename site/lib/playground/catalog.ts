@@ -820,7 +820,7 @@ export const components: Record<string, Component> = {
     name: 'Sequence rail',
     icon: 'm6 8-4 4 4 4m12-8 4 4-4 4M9 12h6',
     props: [
-      label('As of', 'Accessible name'),
+      label('Periods', 'Accessible name'),
       ...pageData,
       ...dateWindow,
       link('caption', 'Caption', 'field', 'Choose a field'),
@@ -828,12 +828,12 @@ export const components: Record<string, Component> = {
       toggle('locked', 'Keep initial selection', false),
       field('tool', 'Action label', '', true),
       route('toolTarget', 'Open screen'),
-      field('today', 'First caption', 'Today'),
-      field('firstValue', 'First value', '', true),
-      field('end', 'Second caption', 'Year end'),
-      field('secondValue', 'Second value', '', true),
-      field('custom', 'Third caption', 'Custom'),
-      field('prompt', 'Date prompt', 'Choose date'),
+      field('today', 'First caption', '', true),
+      field('firstValue', 'First value', ''),
+      field('end', 'Second caption', '', true),
+      field('secondValue', 'Second value', ''),
+      field('custom', 'Third caption', '', true),
+      field('prompt', 'Third value', '', true),
     ],
   },
   'action-row': {
@@ -1227,10 +1227,10 @@ export const components: Record<string, Component> = {
     name: 'Segmented control',
     icon: 'M8 6h8a6 6 0 1 1 0 12H8A6 6 0 1 1 8 6ZM12 6v12',
     props: [
-      label('Duration', 'Accessible name'),
+      label('View', 'Accessible name'),
       toggle('locked', 'Keep initial selection', false),
-      field('first', 'First segment', 'Full day'),
-      field('second', 'Second segment', 'Half day'),
+      field('first', 'First segment', 'First'),
+      field('second', 'Second segment', 'Second'),
       field('third', 'Third segment', '', true),
       choice('value', 'Initial selection', 'first', { first: 'First', second: 'Second', third: 'Third' }),
     ],
@@ -1375,6 +1375,8 @@ export function layer(
 export const composable = (item: Layer) =>
   ['card', 'layout', 'panel', 'event-list', 'action-stack', 'quick-links'].includes(item.type);
 export const pinned = (item: Layer) => !!components[item.type]!.fixed || !!item.fixed;
+// Empty-state messages describe the absence of rows, never the layer itself.
+export const layerName = (item: Layer) => item.type === 'timeline' ? caption(item) : item.label || caption(item);
 export function caption(item: Layer) {
   if (
     ['split', 'list-pane', 'detail-pane'].includes(item.type) ||

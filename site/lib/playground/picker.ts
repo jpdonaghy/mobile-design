@@ -15,8 +15,15 @@ export function componentPicker(
   let unavailable: { text: string; reason: string; type: string }[] = [];
   let available: { button: HTMLButtonElement; text: string }[] = [];
   const normalize = (s: string) => s.toLowerCase().replace(/[-_]/g, ' ');
+  let restoreOrder: (() => void) | undefined;
+  function resetOrder() {
+    restoreOrder?.();
+    restoreOrder = undefined;
+  }
   function filter() {
-    const words = normalize(input.value).trim().split(/\s+/);
+    resetOrder();
+    const query = normalize(input.value).trim();
+    const words = query.split(/\s+/);
     results = [];
     let total = 0;
     for (const { button, text } of available) {
@@ -24,6 +31,22 @@ export function componentPicker(
       if (button.hidden) continue;
       total++;
       if (!button.disabled) results.push(button);
+    }
+    // Put the literal component name first both visually and for Enter.
+    // Keep the original nodes, categories and tab order when search clears.
+    const exact = results.find((b) => b.dataset.add && normalize(components[b.dataset.add]!.name) === query);
+    if (exact && exact !== results[0]) {
+      const group = exact.parentElement!;
+      const next = exact.nextSibling;
+      const after = group.nextSibling;
+      group.insertBefore(exact, group.querySelector('button'));
+      list.insertBefore(group, results[0]!.parentElement!);
+      restoreOrder = () => {
+        group.insertBefore(exact, next);
+        list.insertBefore(group, after);
+      };
+      results = [...list.querySelectorAll<HTMLButtonElement>('button:not([hidden]):enabled')]
+        .filter((b) => results.includes(b));
     }
     empty.hidden = total > 0;
     if (!total) {
@@ -57,6 +80,7 @@ export function componentPicker(
   input.addEventListener('keydown', keys, { signal });
   list.addEventListener('keydown', keys, { signal });
   return (open: boolean) => {
+    resetOrder();
     input.parentElement!.hidden = !open;
     input.value = '';
     if (!open) {
