@@ -163,6 +163,10 @@ const where = [
   link('where', 'Only rows where', 'field', 'All rows'),
   field('matches', 'Matches (separate values with |)', '', true),
 ];
+const secondCondition = additions(
+  link('andWhere', 'And where', 'field', 'No second condition'),
+  field('andMatches', 'Also matches (use |)', '', true),
+);
 const viewFields = [
   link('groupBy', 'Group by', 'field', 'No groups'),
   link('sortBy', 'Sort by', 'field', 'Table order'),
@@ -177,6 +181,7 @@ export const components: Record<string, Component> = {
       label('Records', 'Name'),
       source,
       ...where,
+      ...secondCondition,
       link('relation', 'Match this field', 'field', 'No parent filter'),
       link('parentKey', 'To screen field', 'parent-field', 'Choose a field'),
       toggle('singleMatch', 'Expect one match per value', false),
@@ -289,6 +294,7 @@ export const components: Record<string, Component> = {
         all: 'All matching rows',
       }),
       ...where,
+      ...secondCondition,
       choice('effect', 'Change', 'set', {
         set: 'Set value',
         exclusive: 'Choose one',
@@ -304,11 +310,13 @@ export const components: Record<string, Component> = {
       link('countTable', 'Check row count in', 'table', 'No requirement'),
       link('minRows', 'Minimum count from', 'number', 'At least one row'),
       toggle('checkOverlap', 'Block overlapping intervals', false),
+      ...additions(link('overlapGroup', 'Only within the same', 'field', 'All records')),
       link('dayField', 'Day', 'field', 'Choose a day'),
       link('startField', 'Start', 'number', 'Choose a number'),
       link('endField', 'End', 'number', 'Choose a number'),
       link('statusField', 'Check rows where', 'field', 'Choose a field'),
       field('reserved', 'Occupied values (use |)', 'Busy'),
+      ...additions(field('overlapLabel', 'Show status as when blocked', '', true)),
       choice('pair', 'Related row', 'none', {
         none: 'None',
         choose: 'Choose from list',
@@ -1097,6 +1105,7 @@ export const components: Record<string, Component> = {
       link('termColumn', 'Term field', 'field', 'Use term'),
       link('column', 'Value field', 'field', 'Use text or answer'),
       field('value', 'Value', 'Detail', true),
+      ...additions(toggle('wrapValue', 'Wrap value', false)),
       choice('bind', 'Read from', 'literal', {
         literal: 'Text',
         from: 'Start date',
@@ -1117,6 +1126,15 @@ export const components: Record<string, Component> = {
       label('New form', 'Title'),
       field('toast', 'On submission', 'Changes applied'),
       link('source', 'Create or update rows in', 'table', 'Keep as answers'),
+      ...additions(
+        link('titleColumn', 'Title from selection', 'field', 'Use title'),
+        link('subtitleColumn', 'Subtitle from selection', 'field', 'Use step name'),
+      ),
+      ...additions(choice('writeMode', 'Save as', 'auto', {
+        auto: 'Edit selection or add a row',
+        edit: 'Edit selected row only',
+        create: 'Always add a row',
+      })),
     ],
   },
   steps: {

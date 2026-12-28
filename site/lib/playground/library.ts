@@ -12,7 +12,10 @@ import {
 import { layer, type Layer } from './catalog.ts';
 import { type Design } from './model.ts';
 
-type Feature = { id: string; name: string; designs: { id: string; name: string; invalid?: boolean }[] };
+type Feature = {
+  id: string; name: string; inDesign?: boolean; purpose?: string; summary?: string;
+  designs: { id: string; name: string; invalid?: boolean }[];
+};
 type Index = { features: Feature[]; branch?: string; writable: boolean };
 type File = { feature: string; id: string; revision: string | null; document: Document; branch?: string };
 type Content = { design: Design; parts: Layer[]; scenarios: Scenario[] };
@@ -48,6 +51,9 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   const get = <T extends HTMLElement = HTMLButtonElement>(s: string) => root.querySelector<T>(s)!;
   const dialog = get<HTMLDialogElement>('[data-library-dialog]');
   const feature = get<HTMLSelectElement>('[data-feature-picker]');
+  const createForm = get<HTMLFormElement>('[data-feature-form]');
+  const newFeature = get('[data-new-feature]');
+  const info = get<HTMLElement>('[data-feature-info]');
   const name = get<HTMLInputElement>('[data-design-name]');
   const list = get<HTMLElement>('[data-design-list]');
   const status = get<HTMLElement>('[data-file-note]');
@@ -148,6 +154,10 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   }
   function draw() {
     const folder = index?.features.find((f) => f.id === feature.value);
+    newFeature.hidden = !index?.writable;
+    info.hidden = !folder?.inDesign;
+    info.querySelector('strong')!.textContent = folder?.purpose ?? '';
+    info.querySelector('p')!.textContent = folder?.summary ?? '';
     const same = active?.feature === feature.value;
     list.replaceChildren();
     for (const d of folder?.designs ?? []) {
@@ -173,14 +183,58 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
         : 'Read-only build · Save from a local checkout',
     );
   }
+  function chooseFeature(folder: Feature) {
+    return new Option(folder.name + (folder.inDesign ? ' · In design' : ''), folder.id);
+  }
+  function creatingFeature(on: boolean) {
+    createForm.hidden = !on;
+    get('[data-design-browser]').hidden = get('[data-design-footer]').hidden = on;
+    get('#pg-files-title').textContent = on ? 'New feature' : 'Feature designs';
+    if (on) {
+      createForm.reset();
+      message('In design · ' + index?.branch);
+      createForm.querySelector('input')!.focus();
+    }
+  }
+  newFeature.onclick = () => {
+    if (!busy && index?.writable) creatingFeature(true);
+  };
+  get('[data-cancel-feature]').onclick = () => {
+    if (busy) return;
+    creatingFeature(false);
+    draw();
+    newFeature.focus();
+  };
+  createForm.onsubmit = (event) => {
+    event.preventDefault();
+    if (busy || !index?.writable || !leave()) return;
+    const fields = new FormData(createForm);
+    const label = String(fields.get('feature')).trim();
+    const id = slug(label);
+    if (!validSlug(id)) return message('Start the feature name with a letter.', true);
+    const collection = index;
+    void run(async () => {
+      message('Creating feature…');
+      const folder = await request<Feature>('features/' + id + '/new', {
+        branch: collection.branch, name: label, purpose: fields.get('purpose'), summary: fields.get('summary'),
+      });
+      if (signal.aborted) return;
+      collection.features.push(folder);
+      feature.add(chooseFeature(folder));
+      feature.value = folder.id;
+      creatingFeature(false);
+      create(true);
+    });
+  };
   async function show(initial = false) {
+    creatingFeature(false);
     const direct = initial && params.get('design');
     name.value = active?.document.name ?? get<HTMLSelectElement>('[data-study]').selectedOptions[0]!.text;
     if (!direct) dialog.showModal();
     message('Opening collection…');
     index = await request<Index>('index');
     if (signal.aborted) return;
-    feature.replaceChildren(...index.features.map((f) => new Option(f.name, f.id)));
+    feature.replaceChildren(...index.features.map(chooseFeature));
     const target = active?.feature ?? (initial ? params.get('feature') : null) ?? editor.study();
     if (index.features.some((f) => f.id === target)) feature.value = target;
     draw();

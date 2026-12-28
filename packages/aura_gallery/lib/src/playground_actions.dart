@@ -2,7 +2,12 @@ part of 'playground.dart';
 
 // Occupied intervals are half-open, so consecutive shifts can touch.
 bool _overlaps(_Data n, _Data target, List<_Data> rows) {
-  if (n['statusField'] == '' || n['startField'] == n['endField']) return true;
+  if (n['statusField'] == '' || n['startField'] == n['endField'] || _optional(n['reserved']) == null) {
+    return true;
+  }
+  final group = _optional(n['overlapGroup']);
+  final key = group == null ? null : _cell(target, group);
+  if (key != null && key.trim().isEmpty) return true;
   final start = _number(target, n['startField']);
   final end = _number(target, n['endField']);
   final day = _cell(target, n['dayField']);
@@ -13,13 +18,34 @@ bool _overlaps(_Data n, _Data target, List<_Data> rows) {
         !_matches(_cell(other, n['statusField']), n['reserved'])) {
       return false;
     }
+    if (group != null) {
+      final otherKey = _cell(other, group);
+      if (otherKey.trim().isEmpty) return true;
+      if (otherKey != key) return false;
+    }
     final from = _number(other, n['startField']);
     final to = _number(other, n['endField']);
-    return from != null && to != null && from < end && start < to;
+    return from == null || to == null || from >= to || (from < end && start < to);
   });
 }
 
 extension _RecordActions on _CanvasState {
+  // Keep filters and writes on the stored status. A readout can show a
+  // temporary conflict using the very same rule that disables the action.
+  String _readout(_Data? row, String column) {
+    if (row != null) {
+      for (final rule in _availability) {
+        if (rule['source'] == row['tableId'] &&
+            rule['statusField'] == column &&
+            _included(rule, row) &&
+            _overlaps(rule, row, _rows(rule['source']))) {
+          return rule['overlapLabel'];
+        }
+      }
+    }
+    return _cell(row, column);
+  }
+
   void _result(BuildContext context, String message, [bool Function()? undo]) {
     _records.toast?.dismiss();
     if (message.isEmpty) return;
@@ -192,7 +218,7 @@ extension _RecordActions on _CanvasState {
         title: n['confirm'],
         message: paired,
         confirmLabel: n['label'],
-        cancelLabel: 'Cancel',
+        cancelLabel: 'Go back',
       );
       if (!context.mounted || !live() || yes != true) return;
     }

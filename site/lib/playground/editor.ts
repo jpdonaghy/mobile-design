@@ -1,3 +1,4 @@
+import { showJourney } from './journey-panel.ts';
 import {
   caption,
   layerName,
@@ -550,8 +551,8 @@ function edit(root: HTMLElement) {
     const help = places.querySelector('p')!;
     help.hidden = !next.hidden;
     help.textContent = slots.some((s) => s.id === 'content' && s.existing)
-      ? 'Choose Content to add more. Edit existing layers on the canvas or try the screen in Preview.'
-      : 'Choose a number here or on the canvas. Start with a top bar and content. The rest is optional.';
+      ? 'Select a list and use Build a flow to open details. Choose Content to add more.'
+      : 'Choose a number here or on the canvas. For lists and forms, use Build a flow in the inspector.';
     return targets;
   }
 
@@ -940,11 +941,17 @@ function edit(root: HTMLElement) {
       ? table.name + ' · ' + table.rows.length + (table.rows.length === 1 ? ' row' : ' rows')
       : 'Manage tables';
     get('[data-do=edit-table] em').textContent = table ? 'Edit' : 'Open';
+    const page = pageOf(entry);
+    action('journey').hidden = !!focus || split || !['board', 'full-page'].includes(page.type);
+    get('[data-do=journey] em').textContent = collection?.source && !collection.target && collection.interaction === 'none'
+      ? 'Open details' : page.source ? 'Forms & actions' : 'Lists & forms';
     const dataSetup = setupFor(history.current, entry);
     action('set-up-table').hidden = !dataSetup;
     if (dataSetup) {
       get('[data-do=set-up-table] span').textContent = 'Set up ' + dataSetup.toLowerCase();
-      get('[data-do=set-up-table] small').textContent = item.type === 'timeline'
+      get('[data-do=set-up-table] small').textContent = item.type === 'collection'
+        ? 'Enter records for a searchable list. Use Build a flow to add details.'
+        : item.type === 'timeline'
         ? 'Add a table with Date, Title and Subtitle. Entries on the same date share a day.'
         : 'Add a table with Caption, From and Through. A timeline can follow the selected dates.';
     }
@@ -971,6 +978,8 @@ function edit(root: HTMLElement) {
     const form = get(`[data-form="${item.type}"]`);
     for (const prop of form.querySelectorAll<HTMLElement>('[data-prop]')) {
       const key = prop.dataset.prop!;
+      // Show new controls on older files without writing a default on open.
+      const setting = item[key] ?? block.props.find((p) => p.key === key)?.initial ?? '';
       prop.hidden =
         (key === 'record' && domain.sampleRecord?.page === item.id) ||
         (key === 'underStatus' && item.children?.some((n) => n.type === 'top-nav') === true) ||
@@ -979,10 +988,14 @@ function edit(root: HTMLElement) {
         (key === 'filterTarget' && !item.filter) ||
         (key === 'toolTarget' && !item.tool) ||
         (key === 'matches' && !item.where) ||
+        (key === 'andMatches' && !item.andWhere) ||
         (key === 'whenListsEmpty' &&
           !item.whenListsEmpty && !parent?.children?.some((n) => n.type === 'collection')) ||
         (key === 'descending' && !item.sortBy) ||
         (item.type === 'modal' && key === 'source' && !!item.adapter) ||
+        (key === 'writeMode' && (!item.source || !!item.adapter)) ||
+        (item.type === 'modal' && ['titleColumn', 'subtitleColumn'].includes(key) &&
+          (!item.source || !!item.adapter || item.writeMode === 'create')) ||
         (item.type === 'question' && key === 'writeField' && !pageOf(entry).source) ||
         (item.type === 'collection' &&
           ((key === 'choiceCount' && item.interaction !== 'selected') ||
@@ -1024,7 +1037,7 @@ function edit(root: HTMLElement) {
               !item.countTable &&
               !item.checkOverlap &&
               item.pair === 'none') ||
-            (['dayField', 'startField', 'endField', 'statusField', 'reserved'].includes(key) &&
+            (['dayField', 'startField', 'endField', 'statusField', 'reserved', 'overlapGroup', 'overlapLabel'].includes(key) &&
               !item.checkOverlap) ||
             (key.startsWith('pair') &&
               (item.effect !== 'set' ||
@@ -1156,7 +1169,7 @@ function edit(root: HTMLElement) {
       if (link && !prop.hidden) linkSelect(link, entry, key);
       const choice = prop.querySelector<HTMLSelectElement>('select[data-choice]');
       if (choice) {
-        choice.value = String(item[key]);
+        choice.value = String(setting);
         if (item.type === 'text' && key === 'format') {
           const field = table?.fields.find((f) => f.id === item.column);
           for (const option of choice.options)
@@ -1173,14 +1186,14 @@ function edit(root: HTMLElement) {
           input.disabled = !item.pin && !!parent?.children?.some((n) => n !== item && n.type === item.type && n.pin);
           prop.title = input.disabled ? 'Only one rail can be pinned to a screen.' : '';
         }
-        if (input.type === 'checkbox') input.checked = !!item[key];
-        else if (input !== document.activeElement) input.value = String(item[key]);
+        if (input.type === 'checkbox') input.checked = !!setting;
+        else if (input !== document.activeElement) input.value = String(setting);
         if (input.type === 'range') {
-          const progress = (Number(item[key]) - Number(input.min)) / (Number(input.max) - Number(input.min));
+          const progress = (Number(setting) - Number(input.min)) / (Number(input.max) - Number(input.min));
           input.style.setProperty('--progress', progress * 100 + '%');
         }
         const output = prop.querySelector('output');
-        if (output) output.textContent = String(item[key]);
+        if (output) output.textContent = String(setting);
       }
       for (const option of prop.querySelectorAll<HTMLButtonElement>('[data-value]')) {
         option.hidden = option.dataset.value === 'third' && !item.third;
@@ -1188,7 +1201,7 @@ function edit(root: HTMLElement) {
           key === 'direction' &&
           option.dataset.value === 'row' &&
           item.children!.some((n) => !accepts({ ...entry, item: { ...item, direction: 'row' } }, n));
-        setPressed(option, item[key] === option.dataset.value);
+        setPressed(option, setting === option.dataset.value);
       }
     }
     action('edit-table').hidden = !hasData && !form.querySelector('[data-prop]:not([hidden]) [data-bind=table]');
@@ -1281,7 +1294,10 @@ function edit(root: HTMLElement) {
     action('compact').closest<HTMLElement>('.pg-options')!.hidden = activeSplit || ref;
     action('undo').disabled = !history.past.length;
     action('redo').disabled = !history.future.length;
-    action('blank').dataset.hint = 'Clear both device layouts and shared tables. Undo restores them.';
+    action('blank').textContent = study === 'time-off' ? 'Clear Time Off' : files.active ? 'Clear design' : 'Start empty';
+    action('blank').dataset.hint = study === 'time-off'
+      ? 'Keep the Time Off frames. For a new feature, open Feature designs.'
+      : 'Clear both device layouts and shared tables. Undo restores them.';
     const emptyLayout = orient(withDuo(blank(study), study, [], false), split);
     action('blank').disabled =
       !history.current.tables.length &&
@@ -1437,6 +1453,12 @@ function edit(root: HTMLElement) {
       case 'checks':
         if (pendingCheck) render();
         return review.show();
+      case 'journey':
+        return showJourney(get<HTMLDialogElement>('[data-journey]'), history.current, newId,
+          (next) => commit(next.layers, next.selected),
+          ({ design, table }) => openTables(table.id, {
+            table: table.id, row: 0, field: table.fields[0]!.id,
+          }, design));
       case 'set-up-table': {
         const draft = tableDraft(history.current, newId);
         if (draft) openTables(draft.table.id, {

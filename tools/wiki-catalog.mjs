@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { specHeader } from './spec-header.mjs';
-import { galleryDesigns } from './design-store.mjs';
+import { designStore, galleryDesigns } from './design-store.mjs';
 import { designs } from '../features/index.ts';
 
 export function buildCatalog(root = process.cwd()) {
@@ -38,9 +38,10 @@ export function buildCatalog(root = process.cwd()) {
   }
   table('## Features');
   const library = galleryDesigns(designs, root);
-  for (const file of files('features').filter(f => /^features\/[^/]+\/feature\.json$/.test(f))) {
-    const id = file.split('/')[1];
-    row(file, {...JSON.parse(read(file)), id});
+  for (const { id, inDesign } of designStore(root).index()) {
+    const file = 'features/' + id + (inDesign ? '/workspace.json' : '/feature.json');
+    const metadata = JSON.parse(read(file));
+    row(file, {...metadata, id, summary: inDesign ? 'In design. ' + metadata.summary : metadata.summary});
     for (const design of library.filter(d => d.feature === id)) {
       row('features/' + id + '/' + design.id + (design.editable ? '/design.json' : '/screens.ts'), {...design, id: id + '/' + design.id});
     }

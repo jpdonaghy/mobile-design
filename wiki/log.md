@@ -233,3 +233,15 @@ Recorded the [written brief and independent red-team runs](studies/shift-handove
 ## [2026-12-28] ingest | Guided design in Playground
 
 Documented [the guided path from an empty canvas](reference/gallery.md#guided-design), table setup and Compose links. Recorded the [Team visits and Training days reviews](decisions/playground-workspaces.md#guided-design-review) and the resulting fixes to the shared editor, rail and [screen layout](../specs/components/00-primitives/screen.md).
+
+## [2026-12-28] query | Playground readiness after Compose
+
+Recorded the [feature design assessment](guides/features.md#assess-feature-design-readiness), the registration constraint and the scope of the empty-canvas exercises. Corrected [Checks guidance](reference/gallery.md#check-a-playground-design) to reflect the review of both authored layouts.
+
+## [2026-12-28] ingest | Feature workspaces and guided flows
+
+Recorded the [workspace decision](decisions/playground-workspaces.md#features-before-the-first-live-screen), the [Equipment reservations brief and independent reviews](studies/equipment-reservations.md) and two editor-authored designs in the [catalog](catalog.md#features). Updated the [feature guide](guides/features.md#explore-a-flow-before-implementation) and [Playground reference](reference/gallery.md#build-a-flow) for creating a feature before its first scene, building a flow, checking scoped intervals, editing the selected record and reviewing requests.
+
+## [2026-12-28] ingest | Repeating an accessible search
+
+Extended the [Search Field contract](../specs/components/02-inputs-and-forms/search-field.md#accessibility) after the [Equipment reservations review](studies/equipment-reservations.md#results). Clearing an active web search now restores its editing connection. The [widget test](../packages/aura/test/search_field_test.dart) exercises typing immediately after clearing. The [iPad browser regression](../tools/playground.test.mjs) checks the next search against the displayed conflict status.

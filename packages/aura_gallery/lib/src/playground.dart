@@ -110,6 +110,7 @@ class _CanvasState extends State<_Canvas> {
   var _newest = GlobalKey();
   ({String timeline, int row, GlobalKey key})? _submitted;
   _Data _doc = {};
+  List<_Data> _availability = [];
   bool _open = false, _ends = false, _announce = false;
   bool get _missed => _visit.missed;
   set _missed(bool value) => _visit.missed = value;
@@ -235,6 +236,15 @@ class _CanvasState extends State<_Canvas> {
     if (_layers.isEmpty) return;
     _studioFrame(old);
     final nodes = _walk(_layers).toList();
+    _availability = [
+      if (_preview)
+        for (final n in nodes)
+          if (n['type'] == 'record-action' &&
+              n['scope'] == 'row' &&
+              n['checkOverlap'] == true &&
+              _optional(n['overlapLabel']) != null)
+            n,
+    ];
     final ids = {for (final n in nodes) n['id']};
     _keys.removeWhere((id, _) => !ids.contains(id));
     final reset = !_preview || !wasPreview || old['focus'] != _doc['focus'] || old['run'] != _doc['run'];

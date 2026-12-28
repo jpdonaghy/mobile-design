@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -62,6 +64,7 @@ class AuraSearchField extends StatefulWidget {
 }
 
 class _AuraSearchFieldState extends State<AuraSearchField> {
+  int _editingSession = 0;
   final FocusNode _focus = FocusNode(debugLabel: 'AuraSearchField');
 
   @override
@@ -94,7 +97,17 @@ class _AuraSearchFieldState extends State<AuraSearchField> {
   void _clear() {
     widget.controller.clear();
     widget.onChanged?.call('');
-    _focus.requestFocus();
+    if (kIsWeb && SemanticsBinding.instance.semanticsEnabled) {
+      // A browser can move focus to the clear button without moving the
+      // Flutter focus node. Restore the editing connection after the button
+      // has left the semantics tree, even if focus appeared to stay here.
+      setState(() => _editingSession++);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    } else {
+      _focus.requestFocus();
+    }
   }
 
   @override
@@ -117,7 +130,9 @@ class _AuraSearchFieldState extends State<AuraSearchField> {
     final List<BoxShadow> shadow = floating && !dark ? aura.shadows.navResting : const <BoxShadow>[];
     // Glass only where the floating field has a page declared behind it (search-field.md, Glass).
     final bool glass = floating && AuraGlass.of(context) == AuraGlassForm.full;
-    final Color restEdge = floating && dark && !glass ? colors.hairlines.lineStrong : colors.brand.primary.withValues(alpha: 0);
+    final Color restEdge = floating && dark && !glass
+        ? colors.hairlines.lineStrong
+        : colors.brand.primary.withValues(alpha: 0);
     final Color edge = focused ? colors.brand.primary : restEdge;
 
     final TextStyle text = aura.typography.body(color: colors.ink.primary);
@@ -143,6 +158,7 @@ class _AuraSearchFieldState extends State<AuraSearchField> {
             ),
           ),
         Semantics(
+          key: ValueKey<int>(_editingSession),
           container: true,
           enabled: true,
           label: widget.semanticLabel,
@@ -195,26 +211,29 @@ class _AuraSearchFieldState extends State<AuraSearchField> {
               ),
             ),
             Expanded(child: field),
+            // Clearing an active search must keep the text input connection.
             if (!empty)
-              AuraPart(
-                id: 'clear-button',
-                // The gallery holds the field focused, not the clear button inside it.
-                child: AuraShownState(
-                  child: SizedBox.square(
-                    dimension: _slot,
-                    child: AuraPressable(
-                      onTap: _clear,
-                      treatment: AuraPressTreatment.tint,
-                      borderRadius: BorderRadius.circular(aura.radii.pill),
-                      semanticLabel: widget.clearSemanticLabel,
-                      child: SizedBox.square(
-                        dimension: _slot,
-                        child: Center(
-                          child: ExcludeSemantics(
-                            child: AuraIcon(
-                              name: AuraIconName.close,
-                              size: _glyph,
-                              color: colors.ink.secondary,
+              TextFieldTapRegion(
+                child: AuraPart(
+                  id: 'clear-button',
+                  // The gallery holds the field focused, not the clear button inside it.
+                  child: AuraShownState(
+                    child: SizedBox.square(
+                      dimension: _slot,
+                      child: AuraPressable(
+                        onTap: _clear,
+                        treatment: AuraPressTreatment.tint,
+                        borderRadius: BorderRadius.circular(aura.radii.pill),
+                        semanticLabel: widget.clearSemanticLabel,
+                        child: SizedBox.square(
+                          dimension: _slot,
+                          child: Center(
+                            child: ExcludeSemantics(
+                              child: AuraIcon(
+                                name: AuraIconName.close,
+                                size: _glyph,
+                                color: colors.ink.secondary,
+                              ),
                             ),
                           ),
                         ),

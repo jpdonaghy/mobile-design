@@ -224,7 +224,11 @@ extension _Layout on _CanvasState {
         ? item['id'] as String
         : "${item['id']}/${record['index']}";
     final label = item['label'] as String;
-    final text = item['column'] == null || item['column'] == '' ? label : _cell(record, item['column']);
+    final text = item['column'] == null || item['column'] == ''
+        ? label
+        : const ['badge', 'text', 'definition-row'].contains(item['type'])
+        ? _readout(record, item['column'])
+        : _cell(record, item['column']);
     switch (item['type']) {
       case 'collection':
         return _collection(context, item, record);
@@ -362,6 +366,7 @@ extension _Layout on _CanvasState {
         );
       case 'definition-row':
         final definition = AuraDefinitionRow(
+          wrapValue: item['wrapValue'] == true,
           term: _displayLabel(item, item['termColumn'] == '' ? label : _cell(record, item['termColumn'])),
           value: item['column'] != ''
               ? text
@@ -529,7 +534,7 @@ extension _Layout on _CanvasState {
       case 'sequence-rail':
         return _rail(context, item, id);
       case 'action-row':
-        return _action(item);
+        return _action(item, record);
       case 'range-picker':
         const names = {-12: '−1 year', -6: '−6 months', 6: '+6 months', 12: '+1 year'};
         return AuraRangePicker(
@@ -631,7 +636,7 @@ extension _Layout on _CanvasState {
                   ? _update(_popPage)
                   : item['navigation'] == 'close'
                   ? _closePage(_form, record)
-                  : _go(item['target'], row: record, source: _node(_sheetId ?? _baseId)?['source'])
+                  : _go(item['target'], row: record, source: record?['tableId'])
             : () => _act(item['action'], item);
         if (item['variant'] == 'row') {
           return AuraListRow(
