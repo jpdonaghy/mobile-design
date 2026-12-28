@@ -209,6 +209,11 @@ export function showJourney(
       add(body, 'p', help[kind]);
       const initial = { list: table.name, detail: 'Details', edit: 'Edit', create: 'Add record', change: '', approval: 'Request approval' };
       text(body, 'label', kind === 'list' ? 'List name' : kind === 'detail' ? 'Screen name' : 'Button label', initial[kind]);
+      if (current.roles?.length && !['list', 'detail'].includes(kind)) {
+        const roles = [{ id: '', name: 'All preview roles' }, ...current.roles];
+        pick(body, 'availableTo', kind === 'approval' ? 'Who can request' : 'Available to', roles);
+        if (kind === 'approval') pick(body, 'reviewer', 'Who can review', roles);
+      }
       if (kind === 'change' || kind === 'approval') transition(body, table, kind === 'approval');
       if (inputs) {
         fieldList(body, table, true, false);

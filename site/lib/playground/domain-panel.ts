@@ -16,6 +16,7 @@ import {
 import { entries, type Design, type Entry } from './model.ts';
 import { offered, preparePoint, recordStep, visitAt, type ReviewPoint, type ReviewStep } from './points.ts';
 import { sampleInspector } from './screen-sample.ts';
+import { captureRecords, type CapturedVisit, type VisitData } from './record-review.ts';
 
 const providers = import.meta.glob<{ domain: Domain }>('../../../features/*/domain.ts');
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text: string) => {
@@ -48,6 +49,7 @@ export function domainPanel(
     sim: Simulation | undefined,
     context: Context = {};
   const people = get('[data-participants]');
+  const rolePicker = get<HTMLSelectElement>('[data-role-picker]');
   const settings = get('[data-domain-settings]');
   const defaults = get<HTMLButtonElement>('[data-default-conditions]');
   const overview = get('[data-condition-summary]');
@@ -62,6 +64,7 @@ export function domainPanel(
   let cannotCapture = '';
   let playing: ReviewPoint | undefined;
   let startIndex: number | null = null;
+  let reviewVisit: VisitData | undefined;
   let fresh: { page: string; person: string; answers: Context; visit: number } | undefined;
   let generation = 0,
     boardRevision = 0,
@@ -84,6 +87,7 @@ export function domainPanel(
     steps = [];
     playing = undefined;
     startIndex = null;
+    reviewVisit = undefined;
     fresh = undefined;
     cannotCapture = '';
     notice = '';
@@ -101,26 +105,43 @@ export function domainPanel(
   function restart() {
     invalidate();
     if (domain?.open) person = domain.participants[0]!.id;
+    else person = document.roles?.[0]?.id ?? '';
     editor.refresh();
+  }
+  let roster: readonly { id: string; name: string }[] | undefined;
+  function switchPerson(id: string) {
+    if (!preview || id === person) return;
+    person = id;
+    notice = '';
+    cache = undefined;
+    editor.refresh();
+  }
+  rolePicker.onchange = () => switchPerson(rolePicker.value);
+  function listPeople(participants: NonNullable<typeof roster>) {
+    if (roster === participants) return;
+    roster = participants;
+    get('[data-people]').hidden = participants.length < 2;
+    const usePicker = !domain && (participants.length > 3 || participants.some((p) => p.name.length * participants.length > 24));
+    people.hidden = usePicker;
+    rolePicker.hidden = !usePicker;
+    if (usePicker) {
+      rolePicker.replaceChildren(...participants.map((p) => new Option(p.name, p.id)));
+      people.replaceChildren();
+      return;
+    }
+    people.replaceChildren(
+      ...participants.map(({ id, name }) => {
+        const button = el('button', name);
+        button.dataset.person = id;
+        button.onclick = () => switchPerson(id);
+        return button;
+      }),
+    );
   }
   function setup() {
     options.replaceChildren();
     person = domain!.participants[0]!.id;
-    get('[data-people]').hidden = domain!.participants.length < 2;
-    people.replaceChildren(
-      ...domain!.participants.map(({ id, name }) => {
-        const button = el('button', name);
-        button.dataset.person = id;
-        button.onclick = () => {
-          if (!preview || id === person) return;
-          person = id;
-          notice = '';
-          cache = undefined;
-          editor.refresh();
-        };
-        return button;
-      }),
-    );
+    listPeople(domain!.participants);
     const groups = new Map<string, HTMLElement>();
     for (const { key, label, values, group = 'Settings' } of domain!.options) {
       let section = groups.get(group);
@@ -474,9 +495,22 @@ export function domainPanel(
     preview = mode === 'preview';
     trigger.hidden = !domain;
     summary.hidden = true;
+    get('[data-sim-details]').hidden = !domain;
+    get('[data-availability]').parentElement!.hidden = !domain;
+    get('[data-restart-sim]').textContent = domain ? 'Restart request' : 'Restart preview';
     if (!domain) {
       sample = samples.display(design, current.parents[0] ?? current.item, undefined, mode === 'design');
-      person = '';
+      if (!design.roles?.some((role) => role.id === person)) person = design.roles?.[0]?.id ?? '';
+      if (preview && design.roles?.length) {
+        listPeople(design.roles);
+        if (!rolePicker.hidden) rolePicker.value = person;
+        for (const button of people.querySelectorAll('button'))
+          button.ariaPressed = String(button.dataset.person === person);
+        summary.hidden = false;
+        get('[data-sim-events]').hidden = true;
+        get('[data-restart-sim]').hidden = false;
+        get('[data-sim-status]').textContent = 'Roles share records. Each keeps its own screen and drafts.';
+      }
       return view;
     }
     const edited =
@@ -615,6 +649,22 @@ export function domainPanel(
     const page = document.layers.find((n) => n.id === route?.page);
     if (!preview || !route || !page) throw Error('Open a screen in Preview first.');
     const live = domain && hasOperations;
+    if (!live) {
+      let captured: CapturedVisit | undefined;
+      const receive = (event: Event) => {
+        captured = JSON.parse((event as CustomEvent<string>).detail);
+      };
+      canvas.addEventListener('aura:current-point', receive);
+      try {
+        canvas.dispatchEvent(new Event('aura:request-point'));
+      } finally {
+        canvas.removeEventListener('aura:current-point', receive);
+      }
+      if (captured?.error) throw Error(captured.error);
+      if (!captured || captured.run !== generation || captured.actor !== person || captured.page !== page.id)
+        throw Error('Wait for the current screen to finish opening.');
+      return { ...captureRecords(document, captured), actions: [], steps: [] };
+    }
     if (live && (!sim || pageId !== page.id)) throw Error('Wait for this screen to finish opening.');
     return {
       start: visitAt(document, page, route.index, live ? person : undefined, live ? domain : undefined, sim),
@@ -636,6 +686,7 @@ export function domainPanel(
     run = prepared.run;
     playing = point;
     startIndex = prepared.index;
+    reviewVisit = prepared.review;
     steps = structuredClone(point.steps);
     routes.set(person, { page: prepared.page.id, index: startIndex });
   }
@@ -662,7 +713,7 @@ export function domainPanel(
     review,
     get session() {
       if (sample) return { sampled: true, initials: sample.initials };
-      if (!preview || (!(hasOperations && domain) && !currentKey.includes('/'))) return {};
+      if (!preview || (!(hasOperations && domain) && !document.roles && !currentKey.includes('/'))) return {};
       const entry =
         fresh?.person === person
           ? fresh
@@ -673,6 +724,8 @@ export function domainPanel(
         run: generation,
         boardRevision,
         participant: person,
+        ...(!domain && document.roles ? { page: 0 } : {}),
+        ...(reviewVisit ? { review: reviewVisit } : {}),
         ...(sim?.entity && preview ? { entity: sim.entity, entityPage: pageId } : {}),
         ...(dismiss ? { dismissVisit: true } : {}),
         ...(fresh && fresh.person === person ? { initialAnswers: fresh.answers, visit: fresh.visit } : {}),

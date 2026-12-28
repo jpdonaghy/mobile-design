@@ -5,6 +5,7 @@ export type Value = string | number | boolean;
 // available when an author removes the binding again.
 export const fixedRailFields = ['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'];
 export type Binding =
+  | 'role'
   | 'current-field'
   | 'queue'
   | 'form-field'
@@ -95,6 +96,7 @@ const calendar = 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5';
 const circle = 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z';
 const tone = choice('tone', 'Tone', 'brand', { brand: 'Brand', positive: 'Positive', warning: 'Warning' });
 const additions = (...properties: Property[]) => properties.map((p) => ({ ...p, legacyDefault: true }));
+const access = additions(link('availableTo', 'Available to', 'role', 'All preview roles'));
 const showWith = { ...link('showWith', 'Show when populated', 'field', 'Always'), legacyDefault: true };
 const layout = [
   choice('direction', 'Direction', 'column', { column: 'Column', row: 'Row' }),
@@ -300,6 +302,7 @@ export const components: Record<string, Component> = {
     icon: box + 'M8 12l3 3 5-6',
     props: [
       label('Apply'),
+      ...access,
       source,
       choice('scope', 'Act on', 'row', {
         row: 'Current row',
@@ -1138,6 +1141,7 @@ export const components: Record<string, Component> = {
     fixed: true,
     props: [
       label('New form', 'Title'),
+      ...access,
       field('toast', 'On submission', 'Changes applied'),
       link('source', 'Create or update rows in', 'table', 'Keep as answers'),
       ...currentConditions,
@@ -1338,6 +1342,7 @@ export const components: Record<string, Component> = {
     icon: 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7ZM9 12h6',
     props: [
       label('Continue'),
+      ...access,
       choice('action', 'On press', 'next', {
         next: 'Next',
         back: 'Back',

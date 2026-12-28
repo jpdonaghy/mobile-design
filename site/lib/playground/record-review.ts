@@ -1,0 +1,168 @@
+// A plain design has no service to rerun. Keep the committed changes that
+// produced the example, tied to the records and rules the author reviewed.
+// They seed a fresh Preview, never the tables in Design.
+import type { Layer } from './catalog.ts';
+import { cellIssue, entries, type Design, type Field } from './model.ts';
+import type { Visit } from './points.ts';
+import { revision } from './provenance.ts';
+import { projectStates } from './states.ts';
+
+type Filter = {
+  list: string;
+  filter?: string;
+  refinement?: string;
+  search?: string;
+  day?: string;
+  reverse?: true;
+  recovered?: true;
+};
+export type VisitData = {
+  changes: { table: string; row: string; cells?: Record<string, string> }[];
+  attempts: { action: string; row?: string; retry?: true }[];
+  filters: Filter[];
+  trail: { page: string; row?: string }[];
+};
+export type RecordReview = VisitData & { data: string; rules: string };
+export type CapturedVisit = VisitData & {
+  run: number; actor: string; page: string; row?: string; error?: string;
+};
+
+function check(value: unknown, message: string): asserts value {
+  if (!value) throw Error(message);
+}
+export const newRowKey = (row: unknown) => typeof row === 'string' && /^preview:(0|[1-9]\d{0,7})$/.test(row);
+
+// Compare rule bindings, not the styling or the wording of a button.
+// Use IDs for named states, even when referenced by a compound condition.
+const ruleKeys = new Set([
+  'id', 'type', 'source', 'interaction', 'target', 'navigation', 'action', 'scope', 'availableTo',
+  'where', 'matches', 'andWhere', 'andMatches', 'property', 'setValue', 'otherValue',
+  'effect', 'response', 'reviewQueue', 'pair', 'pairField', 'pairValue', 'pairWrite',
+  'pairName', 'pairSet', 'limitField', 'ceiling', 'countTable', 'minRows', 'checkOverlap',
+  'statusField', 'reserved', 'dayField', 'startField', 'endField', 'overlapGroup',
+  'parentKey', 'parentSource', 'parentProperty', 'parentValue', 'relation', 'singleMatch',
+  'writeMode', 'writeField', 'kind', 'required', 'showIf', 'equals', 'facet', 'refineBy',
+  'firstGroup', 'segmented', 'searchable', 'scenario', 'copyTo', 'clearField', 'behavior',
+]);
+function revisions(design: Design, visit: VisitData, start: Visit) {
+  const { layers, tables } = structuredClone({ layers: design.layers, tables: design.tables });
+  projectStates({ layers, tables, selected: '' }, [], true);
+  const byId = new Map(entries(layers).map((e) => [e.item.id, e.item]));
+  const sources = new Set(visit.changes.map((c) => c.table));
+  const remember = (layer?: Layer) => {
+    if (layer?.source) sources.add(String(layer.source));
+  };
+  const pages = new Set([start.page, ...visit.trail.map((frame) => frame.page)]);
+  for (const id of pages) remember(byId.get(id));
+  for (const f of visit.filters) remember(byId.get(f.list));
+  for (const a of visit.attempts) remember(byId.get(a.action));
+  // Sort by identity so moving a row or column cannot move the handoff.
+  const data = tables.filter((t) => sources.has(t.id)).map((t) => {
+    const fields = t.fields.map((f) => [f.id, f.type, f.defaultValue, f.timeRange, f.states?.map((s) => s.id)]).sort();
+    const rows = t.rows.map((r, i) => [t.rowIds?.[i], Object.entries(r).sort()]).sort();
+    return [t.id, fields, rows];
+  }).sort();
+  const rules = entries(layers).flatMap(({ item, parents }) => {
+    if (!['record-action', 'collection', 'filters', 'modal', 'question', 'button', 'sheet-actions'].includes(item.type)) return [];
+    const path = [...parents, item];
+    if (!pages.has(path[0]!.id) && !path.some((p) => sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
+    const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key)).sort();
+    return [[item.id, parents.map((p) => p.id), rule]];
+  }).sort();
+  return { data: revision(data), rules: revision(rules) };
+}
+
+function convert(design: Design, input: VisitData, store: boolean): VisitData {
+  const { changes, attempts, filters, trail } = input;
+  const visit = structuredClone({ changes, attempts, filters, trail });
+  const tables = new Map(design.tables.map((t) => [t.id, t]));
+  const nodes = new Map(entries(design.layers).map((e) => [e.item.id, e.item]));
+  function value(field: Field | undefined, text: string) {
+    check(field, 'A saved field is missing. Check Data.');
+    if (!text) return text;
+    if (field.states) {
+      const state = field.states.find((s) => (store ? s.name : '@state:' + s.id) === text);
+      check(state, 'A saved state of ' + field.name + ' is missing. Check Data → States.');
+      return store ? '@state:' + state.id : state.name;
+    }
+    check(!cellIssue(field, text), 'Review the saved value of ' + field.name + '.');
+    return text;
+  }
+  for (const c of visit.changes) {
+    const table = tables.get(c.table);
+    check(table, 'A saved table is missing. Check Data.');
+    if (c.cells) for (const [key, raw] of Object.entries(c.cells))
+      c.cells[key] = value(table.fields.find((f) => f.id === key), raw);
+  }
+  for (const f of visit.filters) {
+    const list = nodes.get(f.list);
+    check(list?.type === 'collection', 'A saved list is missing.');
+    const controls = list.children?.find((n) => n.type === 'filters');
+    const fields = tables.get(String(list.source))?.fields;
+    if (f.filter) f.filter = value(fields?.find((c) => c.id === controls?.facet), f.filter);
+    if (f.refinement) f.refinement = value(fields?.find((c) => c.id === controls?.refineBy), f.refinement);
+  }
+  return visit;
+}
+
+export function captureRecords(design: Design, input: CapturedVisit) {
+  const page = design.layers.find((p) => p.id === input.page);
+  check(page, 'Open a screen in Preview first.');
+  const start: Visit = { page: page.id };
+  if (design.roles?.length) start.person = input.actor;
+  if (page.type === 'sheet' && page.under) start.under = String(page.under);
+  if (page.source) {
+    check(input.row, 'Open a record before adding this point.');
+    start.record = { table: String(page.source), row: input.row };
+  }
+  const visit = convert(design, input, true);
+  if (!visit.changes.length && !visit.attempts.length && !visit.filters.length && !visit.trail.length)
+    return { start };
+  const records = { ...visit, ...revisions(design, visit, start) };
+  return { start, records };
+}
+
+export function prepareRecords(design: Design, start: Visit, records: RecordReview) {
+  const visit = convert(design, records, false);
+  const nodes = new Map(entries(design.layers).map((e) => [e.item.id, e]));
+  const rows = new Map(design.tables.map((t) => [t.id, [...(t.rowIds ?? [])]]));
+  for (const change of visit.changes) {
+    const ids = rows.get(change.table)!;
+    if (newRowKey(change.row)) {
+      check(change.cells && !ids.includes(change.row), 'Check the new record in this review point.');
+      ids.push(change.row);
+    } else {
+      const i = ids.indexOf(change.row);
+      check(i >= 0, 'An edited record is missing. Check Data.');
+      if (!change.cells) ids[i] = ''; // preserve the immutable Preview index
+    }
+  }
+  function position(table: unknown, row: string) {
+    const index = rows.get(String(table))?.indexOf(row) ?? -1;
+    check(index >= 0, 'A reviewed record is missing. Check Data.');
+    return index;
+  }
+  for (const frame of visit.trail) {
+    const page = design.layers.find((p) => p.id === frame.page);
+    check(page && ['board', 'full-page'].includes(page.type), 'A screen in the return path is missing.');
+    if (frame.row) position(page.source, frame.row);
+  }
+  for (const attempt of visit.attempts) {
+    const entry = nodes.get(attempt.action);
+    const action = entry?.item;
+    check(action?.type === 'record-action' && ['fail', 'offline'].includes(String(action.response)) &&
+      (action.scope === 'row') === !!attempt.row, 'The failed action changed. Replace this point from Preview.');
+    if (attempt.row) position(action.source, attempt.row);
+    if (attempt.retry) {
+      check(entry!.parents[0]?.id === start.page && (!action.availableTo || action.availableTo === start.person),
+        'Open the screen with the failed action before capturing Retry.');
+      if (attempt.row && !entry!.parents.some((p) => p.type === 'collection'))
+        check(attempt.row === start.record?.row, 'Open the record with the failed action before capturing Retry.');
+    }
+  }
+  const index = start.record ? position(start.record.table, start.record.row) : null;
+  const stamps = revisions(design, records, start);
+  check(stamps.data === records.data, 'The reviewed data changed. Verify the records and replace this point from Preview.');
+  check(stamps.rules === records.rules, 'The reviewed workflow changed. Check the rules and replace this point from Preview.');
+  return { visit, index };
+}

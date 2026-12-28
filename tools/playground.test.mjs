@@ -5086,7 +5086,7 @@ test('Equipment reservations keeps sheet edits on the chosen offer and discards 
 });
 
 test('Equipment reservations scopes conflicts, retries once, approves a pending row and starts fresh', async (t) => {
-  const { stage, press, button, mode } = await openEquipment(t, 'workshop-desk', 'Workshop desk');
+  const { page, stage, press, button, mode } = await openEquipment(t, 'workshop-desk', 'Workshop desk');
   await press(/N1 North · 09/);
   await press('Reserve projector');
   await button('Retry').waitFor();
@@ -5106,12 +5106,16 @@ test('Equipment reservations scopes conflicts, retries once, approves a pending 
   await press('Request camera');
   await press('Close');
   assert.match(await stage.ariaSnapshot(), /C1 North · 14.*Unavailable/);
+  assert.equal(await button('Coordinator review').count(), 0);
+  await page.getByRole('button', { name: 'Coordinator', exact: true }).click();
   await press('Coordinator review');
   await press('Approve');
   await stage.getByRole('alertdialog').waitFor();
   await press('Approve');
   assert.match(await stage.ariaSnapshot(), /No requests waiting/);
   await press('Close');
+  await page.getByRole('button', { name: 'Employee', exact: true }).click();
+  await button(/C1 North · 13/).waitFor();
   assert.match(await stage.ariaSnapshot(), /C1 North · 13.*Confirmed/);
   await mode('design');
   await mode('preview');
@@ -5182,6 +5186,7 @@ test('Named states keep withdrawal, approval and conflicts connected after a ren
   assert.match(await stage.ariaSnapshot(), /Withdraw request/);
   await press('Close');
   assert.match(await stage.ariaSnapshot(), /13:00.*Awaiting review[\s\S]*14:00.*Unavailable/);
+  await page.getByRole('button', { name: 'Coordinator', exact: true }).click();
   await press('Coordinator review');
   await press('Approve');
   await press('Approve');
@@ -5356,4 +5361,154 @@ test('Equipment display, search and availability follow the same edited interval
   await page.keyboard.type('09:00–10:00');
   await button(/S1 South/).waitFor({ state: 'hidden' });
   assert.match(await stage.ariaSnapshot(), /N1 North · 09:00–10:00.*Confirmed/);
+});
+
+async function openReviewLink(t, feature, design, name) {
+  const { page } = await playground(t);
+  const url = new URL(page.url());
+  const file = await page.request.get(new URL('library/' + feature + '/' + design + '.json', url).href);
+  const point = (await file.json()).document.points.find((p) => p.name === name);
+  url.searchParams.set('feature', feature);
+  url.searchParams.set('design', design);
+  url.searchParams.set('point', point.id);
+  await page.goto(url.href);
+  await page.locator('[data-replay-point]').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Enable accessibility' }).press('Enter');
+  const stage = page.getByRole('group', { name: 'Playground', exact: true });
+  const button = (name) => stage.getByRole('button', { name, exact: typeof name === 'string' });
+  async function press(name) {
+    await button(name).click();
+    await page.waitForTimeout(360);
+  }
+  async function choose(name) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.waitForTimeout(420);
+  }
+  return { page, stage, press, button, choose, replay: () => choose('Replay · ' + name) };
+}
+
+test('A shared review link opens the right role and a live, repeatable decision in a static build', async (t) => {
+  const { page, stage, press, button, choose, replay } =
+    await openReviewLink(t, 'equipment-reservations', 'workshop-desk', 'Camera awaiting approval');
+  await button('Approve').waitFor();
+  const actor = page.locator('[data-participants] button[aria-pressed=true]');
+  assert.equal(await actor.innerText(), 'Coordinator');
+  assert.match(await stage.ariaSnapshot(), /C1 North · 13:00/);
+  await choose('Employee');
+  await button(/C1 North · 13/).waitFor();
+  assert.match(await stage.ariaSnapshot(), /C1 North · 13.*Pending/);
+  assert.equal(await button('Coordinator review').count(), 0);
+  await press(/C1 North · 13/);
+  await button('Withdraw request').waitFor();
+  await choose('Coordinator');
+  await press('Approve');
+  await press('Approve');
+  await choose('Employee');
+  await button('Cancel reservation').waitFor();
+  assert.match(await stage.ariaSnapshot(), /Confirmed/);
+  assert.equal(await button('Withdraw request').count(), 0);
+  await replay();
+  assert.equal(await actor.innerText(), 'Coordinator');
+  await press('Decline');
+  await press('Decline');
+  await choose('Employee');
+  await button(/C1 North · 13/).waitFor();
+  assert.match(await stage.ariaSnapshot(), /C1 North · 13.*Declined/);
+  assert.match(await stage.ariaSnapshot(), /14:00.*Available/);
+  await choose('Restart preview');
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Pending|Declined|Confirmed/);
+  assert.equal(new URL(page.url()).searchParams.has('point'), false);
+  assert.equal(await page.locator('[data-file-title][data-dirty]').count(), 0);
+});
+
+test('A shared retry link fails once, succeeds on Retry and replays the failure on a new device', async (t) => {
+  const { page, stage, press, button, replay } =
+    await openReviewLink(t, 'equipment-reservations', 'workshop-desk', 'Projector update failed');
+  await button('Retry').waitFor();
+  assert.match(await stage.ariaSnapshot(), /Status, Available.*Update failed/);
+  await press('Retry');
+  await button('Cancel reservation').waitFor();
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /N1 North · 10.*Unavailable/);
+  await page.locator('[data-resize=ipad]').click();
+  await replay();
+  await button('Retry').waitFor();
+  assert.match(await stage.ariaSnapshot(), /N1 North · 10.*Available/);
+  await press('Retry');
+  await button('Cancel reservation').waitFor();
+});
+
+test('A shared repairs link replays the resolution with one note, its parent and back navigation', async (t) => {
+  const { page, stage, press, button, replay } =
+    await openReviewLink(t, 'facilities-repairs', 'repair-desk', 'Repair resolved');
+  await button('Reopen repair').waitFor();
+  assert.match(await stage.ariaSnapshot(), /Resolved[\s\S]*Arun[\s\S]*new washer/);
+  await press('Reopen repair');
+  await press('Close');
+  await press(/Broken light/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /washer/);
+  await replay();
+  await button('Reopen repair').waitFor();
+  assert.equal((await stage.ariaSnapshot()).match(/new washer/g)?.length, 1);
+  await page.locator('[data-mode-set=design]').click();
+  await page.locator('[data-page="0"]:visible').click();
+  await page.locator('[data-mode-set=preview]').click();
+  await press(/Leaking tap/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /new washer|Reopen repair/);
+});
+
+test('Guided roles from blank share a decision without sharing the other role’s screen', async (t) => {
+  const { page, action, mode, screen, doc } = await playground(t);
+  await page.locator('[data-open-library]').click();
+  await page.locator('[data-guided-design]').click();
+  const flow = page.getByRole('dialog', { name: 'Build a flow' });
+  const guide = async (label) => {
+    await action('journey').click();
+    await flow.getByRole('combobox', { name: 'I want to' }).selectOption({ label });
+  };
+  const apply = () => flow.getByRole('button', { name: 'Apply', exact: true }).click();
+  await guide('Show a list');
+  await flow.getByRole('button', { name: 'Set up in Data' }).click();
+  const data = page.locator('[data-tables-dialog]');
+  await data.getByRole('textbox', { name: 'Name · Row 1' }).fill('Orientation');
+  await data.getByRole('textbox', { name: 'Status · Row 1' }).fill('Open');
+  await data.getByRole('button', { name: 'Preview roles' }).click();
+  const roles = page.getByRole('dialog', { name: 'Preview roles' });
+  await roles.getByRole('textbox', { name: 'Role · Requester' }).fill('Visitor');
+  await roles.getByRole('textbox', { name: 'Role · Reviewer' }).fill('Host');
+  await roles.getByRole('button', { name: 'Use roles' }).click();
+  await data.locator('[data-apply]').click();
+  await guide('Open details');
+  await apply();
+  await guide('Request approval');
+  await flow.getByRole('combobox', { name: 'Who can request' }).selectOption({ label: 'Visitor' });
+  await flow.getByRole('combobox', { name: 'Who can review' }).selectOption({ label: 'Host' });
+  await flow.getByRole('textbox', { name: /Only when/ }).fill('Open');
+  await apply();
+  const built = await doc();
+  const send = built.layers[1].children.at(-1);
+  const link = built.layers[0].children.at(-1);
+  assert.ok(send.availableTo && link.availableTo && send.availableTo !== link.availableTo);
+  assert.ok(built.layers[2].children[0].children.slice(-2).every((n) => n.availableTo === link.availableTo));
+  await screen(0);
+  await mode('preview');
+  await page.getByRole('button', { name: 'Enable accessibility' }).press('Enter');
+  const stage = page.getByRole('group', { name: 'Playground', exact: true });
+  const press = async (name) => {
+    await stage.getByRole('button', { name, exact: typeof name === 'string' }).click();
+    await page.waitForTimeout(380);
+  };
+  const view = (name) => page.getByRole('button', { name, exact: true }).click();
+  await press(/Orientation/);
+  await press('Request approval');
+  await view('Host');
+  await press('Review requests');
+  await press('Approve');
+  await press('Approve');
+  await view('Visitor');
+  await stage.getByRole('button', { name: 'Close', exact: true }).waitFor();
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Request approval/);
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /Approved/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Review requests/);
 });

@@ -103,6 +103,7 @@ class PlaygroundData {
   final _changes = <(String, int), PlaygroundRow>{};
   final _removed = <(String, int)>{};
   int _revision = 0;
+  int _nextRow = 0;
 
   // Rows keep an immutable index for the life of Preview. Deleting a record
   // never transfers a pending action, selection or open form to its neighbour.
@@ -117,6 +118,7 @@ class PlaygroundData {
       for (final field in fields)
         if (field['defaultValue'] case final String value) field['id'] as String: value,
       ...values,
+      '@row': 'preview:${_nextRow++}',
     });
   }
 
@@ -212,10 +214,67 @@ class PlaygroundData {
   PlaygroundRow? _newest;
   void reset() {
     _revision++;
+    _nextRow = 0;
     _removed.clear();
     _newest = null;
     _sent.clear();
     _changes.clear();
+  }
+
+  // Export only the net committed writes. An undone edit, a removed new
+  // record and the old contents of a deleted record never enter the file.
+  List<PlaygroundRow> reviewChanges(PlaygroundRow document) {
+    final result = <PlaygroundRow>[];
+    for (final table in (document['tables'] as List).cast<PlaygroundRow>()) {
+      final id = table['id'] as String;
+      final rows = (table['rows'] as List).cast<PlaygroundRow>();
+      final ids = table['rowIds'] as List? ?? const [];
+      final added = _sent[id] ?? const <PlaygroundRow>[];
+      for (var i = 0; i < rows.length + added.length; i++) {
+        final key = (id, i);
+        final fresh = i >= rows.length;
+        final removed = _removed.contains(key);
+        if (fresh && removed) continue;
+        final change = _changes[key];
+        if (!fresh && !removed && change == null) continue;
+        final source = fresh ? added[i - rows.length] : rows[i];
+        final cells = <String, dynamic>{
+          if (fresh) ...source,
+          for (final item in (change ?? const <String, dynamic>{}).entries)
+            if (fresh || source[item.key] != item.value) item.key: item.value,
+        }..remove('@row');
+        if (!fresh && !removed && cells.isEmpty) continue;
+        result.add({
+          'table': id,
+          'row': fresh ? source['@row'] : (i < ids.length ? ids[i] : null),
+          if (!removed) 'cells': cells,
+        });
+      }
+    }
+    return result;
+  }
+
+  // The host validates the entire point against this design before a new
+  // run. Load its edits into the same overlay used by ordinary Preview.
+  void restoreChanges(PlaygroundRow document, List<PlaygroundRow> changes) {
+    for (final change in changes) {
+      final table = change['table'] as String;
+      final row = change['row'] as String;
+      final cells = change['cells'] as PlaygroundRow?;
+      if (row.startsWith('preview:')) {
+        final serial = int.parse(row.substring('preview:'.length));
+        if (_nextRow <= serial) _nextRow = serial + 1;
+        (_sent[table] ??= []).add({...cells!, '@row': row});
+      } else {
+        final index = (_table(document, table)!['rowIds'] as List).indexOf(row);
+        final key = (table, index);
+        if (cells == null) {
+          _removed.add(key);
+        } else {
+          _changes[key] = {...cells};
+        }
+      }
+    }
   }
 
   List<PlaygroundRow> rows(PlaygroundRow document, dynamic source) {
@@ -232,9 +291,9 @@ class PlaygroundData {
             ...?_changes[(source as String, i)],
             'tableId': source,
             'index': i,
-            // Authored rows retain their document IDs after reordering. New
-            // rows use the immutable Preview index in a separate namespace.
-            '@row': i < ids.length ? ids[i] : 'preview:$i',
+            // A restored insertion retains its identity even if earlier
+            // insertions were removed or authored rows were reordered.
+            '@row': i < ids.length ? ids[i] : row['@row'] ?? 'sample:$i',
             'newest': identical(row, _newest),
           },
     ];

@@ -39,6 +39,36 @@ void main() {
   List<PlaygroundRow> jobs() => data.rows(document, 'jobs');
   List<PlaygroundRow> updates() => data.rows(document, 'updates');
   setUp(data.reset);
+  test('a handoff keeps committed changes and stable links, including a new parent after a removal', () {
+    data.insert(document, 'jobs', {'area': 'Discarded'});
+    data.change('jobs', {jobs().last['index'] as int: null});
+    data.insert(document, 'jobs', {'area': 'West'});
+    final parent = jobs().last;
+    expect(data.insertRelated(document, form, parent, {'message': 'Fixed'}), isNull);
+    final undo = data.change('jobs', {
+      0: {'area': 'East'},
+    });
+    expect(undo(), isTrue);
+    data.change('jobs', {1: null});
+    final changes = data.reviewChanges(document);
+    expect(changes.length, 3);
+    expect(changes.first, {'table': 'jobs', 'row': 'second'});
+    expect(changes.toString(), isNot(contains('Discarded')));
+    expect(changes.toString(), isNot(contains('East')));
+    data.reset();
+    expect(jobs().length, 2);
+    data.restoreChanges(document, changes);
+    expect(jobs().map((r) => r['stage']), ['New', 'Done']);
+    expect(jobs().last['@row'], parent['@row']);
+    expect(updates().single['parent'], parent['@row']);
+    expect(data.reviewChanges(document), changes);
+    data.insert(document, 'jobs', {'area': 'West'});
+    expect(jobs().last['@row'], isNot(parent['@row']));
+    data.reset();
+    data.restoreChanges(document, changes);
+    expect(updates().length, 1);
+    expect(data.reviewChanges(document), changes);
+  });
   test('a single save attaches the child and changes only its selected parent', () {
     final second = jobs().last;
     expect(data.insertRelated(document, form, second, {'message': 'Done here'}), isNull);

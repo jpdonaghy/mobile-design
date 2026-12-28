@@ -2,6 +2,7 @@
 // identifiers, simulation conditions and submitted answers belong in a file.
 import type { Layer } from './catalog.ts';
 import type { Finding } from './checks.ts';
+import { prepareRecords, type RecordReview } from './record-review.ts';
 import { entries, orient, type Design, type Table } from './model.ts';
 import {
   collectionFor,
@@ -33,6 +34,7 @@ export type ReviewPoint = {
   hint?: string;
   start: Visit;
   conditions?: Context;
+  records?: RecordReview;
   steps: ReviewStep[];
   actions: ReviewAction[];
 };
@@ -157,10 +159,11 @@ export function preparePoint(design: Design, domain: Domain | undefined, point: 
   const { start } = point;
   const conditions = point.conditions && domain && reviewConditions(domain, point.conditions);
   if (point.conditions) {
+    check(!point.records, 'A service handoff cannot also supply local records.');
     check(conditions, 'Review conditions have changed. Replace this point from Preview.');
   } else
     check(
-      !start.person && !point.steps.length && !point.actions.length,
+      !point.steps.length && !point.actions.length && (!start.person || !!phone.roles),
       'The review conditions are missing.',
     );
   if (!conditions)
@@ -168,7 +171,10 @@ export function preparePoint(design: Design, domain: Domain | undefined, point: 
       !entries(phone.layers).some((e) => e.item.operation),
       'Capture this handoff with its review conditions.',
     );
+  if (!conditions && phone.roles)
+    check(phone.roles.some((r) => r.id === start.person), 'Choose a preview role and replace this point.');
   const run = conditions && domain ? previewRun(domain, conditions) : undefined;
+  const prepared = point.records && prepareRecords(phone, start, point.records);
   function resolve(v: Visit) {
     const page = phone.layers.find((p) => p.id === v.page);
     check(page, 'The screen “' + v.page + '” is missing.');
@@ -179,6 +185,7 @@ export function preparePoint(design: Design, domain: Domain | undefined, point: 
     );
     check((page.source || undefined) === v.record?.table, 'The screen’s data source has changed.');
     if (!v.record) return { page, index: null };
+    if (prepared) return { page, index: prepared.index };
     const table = phone.tables.find((t) => t.id === v.record!.table);
     const group = table && domain?.open && collectionFor(table.fields, domain.sources);
     if (group || v.record.collection) {
@@ -261,7 +268,7 @@ export function preparePoint(design: Design, domain: Domain | undefined, point: 
     );
     check(actions.length === point.actions.length, 'The available actions changed. Review this point again.');
     actions.forEach((action, i) => checkAction(action, point.actions[i]!));
-    return { run, page, index };
+    return { run, page, index, review: prepared?.visit };
   } catch (error) {
     run?.close();
     throw error;

@@ -319,6 +319,10 @@ export function checkDesign(design: Design): Finding[] {
         report(key, 'Choose one new state.');
     }
     if (['button', 'modal'].includes(n.type)) {
+      const target = pages.get(String(n.target));
+      if (n.type === 'button' && n.navigation === 'open' && n.availableTo && target?.availableTo &&
+          n.availableTo !== target.availableTo)
+        report('availableTo', 'Choose the same preview role on this button and its form.');
       if (n.where && !values(n.matches).length) report('matches', 'Specify which records allow this action.');
       if (n.andWhere && !values(n.andMatches).length) report('andMatches', 'Complete the second condition.');
     }
@@ -565,6 +569,17 @@ export function checkDesign(design: Design): Finding[] {
           .filter((action) => action.type === 'record-action' && action.effect === 'set' &&
             action.scope === 'row' && action.property === n.property && accepts(action));
         const outcomes = new Set(decisions.map((action) => text(action.setValue)).filter(Boolean));
+        if (design.roles?.length) {
+          const review = all.find((e) => e.item === queue)?.parents[0];
+          const links = all.map((e) => e.item).filter((item) => item.type === 'button' &&
+            item.navigation === 'open' && item.target === review?.id);
+          const reachable = design.roles.some((role) => {
+            const visible = (item: Layer) => !item.availableTo || item.availableTo === role.id;
+            return (!links.length || links.some(visible)) &&
+              new Set(decisions.filter(visible).map((d) => d.setValue)).size >= 2;
+          });
+          if (!reachable) report('reviewQueue', 'Give a reviewer access to the queue and both decisions.');
+        }
         if (n.effect !== 'set' || n.scope !== 'row' || !waiting || !accepts(queue))
           report('reviewQueue', 'The request must enter the approval queue. Check the new value and both filters.');
         else if (outcomes.has(waiting) || outcomes.size < 2)

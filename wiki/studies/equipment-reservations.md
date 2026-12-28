@@ -40,10 +40,19 @@ The teams moved coordinator review into view, distinguished blocked and confirme
 ## Replay the exercise
 
 1. Open [Workshop desk](http://localhost:4321/sub/path/playground/index.html?feature=equipment-reservations&design=workshop-desk) and select **Preview**. Search for an absent item, clear, then open N1 at 09:00. Reserve it. The first update fails without changing the offer. Retry, close and search for “unavailable”. Only N1 at 10:00 should match. Clear the search. N1 at 11:00 and S1 at 09:00 are still available.
-2. Cancel the reservation. Request C1 at 13:00, confirm 14:00 is blocked, withdraw and request again. Open **Coordinator review** and decline. Request 14:00 and approve it. The employee sees the decision on the same records.
+2. Cancel the reservation. Request C1 at 13:00, confirm 14:00 is blocked, withdraw and request again. Switch **Viewing as** to **Coordinator**, open **Coordinator review** and decline. Switch to **Employee** to request 14:00, then return to **Coordinator** to approve it. The employee sees the decision on the same records.
 3. Open [Workshop planner](http://localhost:4321/sub/path/playground/index.html?feature=equipment-reservations&design=workshop-planner). Edit the South offer through **Workshop note**. Save, reopen, start another edit and close it. Verify the original note and compare the North offer. Return to Design and start a fresh Preview. The original six offers should be back.
 
 The [document tests](../../tools/playground-documents.test.mjs) cover creation, separate copies, promotion and generated layers. The [browser tests](../../tools/playground.test.mjs) use the saved designs and a new blank canvas. Run the [local checks](../guides/verification.md) after changing the editor or renderer.
+
+## Review a handoff
+
+The saved Workshop desk now has two [Preview roles](../reference/gallery.md#preview-roles). The employee can edit offers and the coordinator can decide requests. Open these links in a fresh tab against the same checkout or static build.
+
+- [Camera awaiting approval](http://localhost:4321/sub/path/playground/index.html?feature=equipment-reservations&design=workshop-desk&point=22c03c5a-b49f-4517-9f75-a46cd42989d2) opens the coordinator’s queue. Switch to Employee, inspect the pending offer, then return to Coordinator to approve. The open employee detail should now show Confirmed. Replay and decline to release the adjacent slot.
+- [Projector update failed](http://localhost:4321/sub/path/playground/index.html?feature=equipment-reservations&design=workshop-desk&point=1551ac2c-d144-4fa6-8195-bb0de872a86e) opens the employee’s 09:00 offer with Retry. Retry once, check the conflict and replay on iPad.
+
+Both points were captured in the editor. [Chrome tests](../../tools/playground.test.mjs) follow the saved links. The [document checks](../../tools/playground-handoff.test.mjs) cover reordering, renames, stale records and changed rules.
 
 ## Scope
 

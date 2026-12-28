@@ -985,6 +985,7 @@ function edit(root: HTMLElement) {
       // Show new controls on older files without writing a default on open.
       const setting = item[key] ?? block.props.find((p) => p.key === key)?.initial ?? '';
       prop.hidden =
+        (key === 'availableTo' && (!history.current.roles?.length || (item.type === 'button' && inForm))) ||
         (['button', 'modal'].includes(item.type) && ['where', 'andWhere'].includes(key) &&
           !item[key] && (!bindingTable(entry, 'current-field', history.current, key) ||
             (key === 'andWhere' && !item.where))) ||
@@ -1324,6 +1325,7 @@ function edit(root: HTMLElement) {
       JSON.stringify(history.current.layers) === JSON.stringify(original.layers) &&
       JSON.stringify(history.current.alternate?.layers) === JSON.stringify(original.alternate?.layers) &&
       JSON.stringify(history.current.tables) === JSON.stringify(original.tables) &&
+      JSON.stringify(history.current.roles) === JSON.stringify(original.roles) &&
       JSON.stringify(history.current.points ?? []) === JSON.stringify(original.points ?? []);
     action('back').hidden = !focus;
     action('return').hidden = !ref;
@@ -1442,6 +1444,7 @@ function edit(root: HTMLElement) {
       !!files.active,
       !!proposal,
       saved,
+      !domain.domain && study !== 'time-off' && !split,
     );
   }
   function perform(name: string) {
