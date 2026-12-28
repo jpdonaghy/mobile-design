@@ -22,6 +22,7 @@ part 'playground_activity.dart';
 part 'playground_controls.dart';
 part 'playground_forms.dart';
 part 'playground_records.dart';
+part 'playground_review.dart';
 part 'playground_actions.dart';
 part 'playground_layout.dart';
 part 'playground_screens.dart';
@@ -174,6 +175,7 @@ class _CanvasState extends State<_Canvas> {
   void initState() {
     super.initState();
     widget.host.addEventListener('aura:probe', _probe);
+    widget.host.addEventListener('aura:request-point', _requestPoint);
     widget.host.setAttribute('data-samples', jsonEncode(PlaygroundData.samples));
     _read();
     _observer = web.MutationObserver(_changed.toJS)
@@ -214,6 +216,13 @@ class _CanvasState extends State<_Canvas> {
     }
     widget.host.dispatchEvent(
       web.CustomEvent('aura:hit', web.CustomEventInit(detail: jsonEncode(result).toJS)),
+    );
+  }).toJS;
+
+  late final JSFunction _requestPoint = ((web.Event _) {
+    if (!mounted || !_preview || !_custom) return;
+    widget.host.dispatchEvent(
+      web.CustomEvent('aura:current-point', web.CustomEventInit(detail: jsonEncode(_reviewVisit()).toJS)),
     );
   }).toJS;
 
@@ -276,6 +285,7 @@ class _CanvasState extends State<_Canvas> {
     _keys.removeWhere((id, _) => !ids.contains(id));
     final reset = !_preview || !wasPreview || old['focus'] != _doc['focus'] || old['run'] != _doc['run'];
     final switching = !reset && old['participant'] != _doc['participant'];
+    final review = reset && _preview ? _doc['review'] as _Data? : null;
     if (reset) {
       _visit.draftEntities.clear();
       _lastRoute = null;
@@ -285,8 +295,11 @@ class _CanvasState extends State<_Canvas> {
       _visits.clear();
       _records.reset();
       _model.reset();
+      if (review != null) {
+        _model.restoreChanges(_doc, (review['changes'] as List).cast<_Data>());
+      }
     } else if (switching) {
-      _records.cancelAction();
+      _records.cancelAction(keepFailure: true);
       _records.toast?.dismiss();
       _visits[old['participant']] = _visit;
       final prior = _visits.remove(_doc['participant']);
@@ -334,6 +347,7 @@ class _CanvasState extends State<_Canvas> {
         _sheetId = _raised ? page['id'] : null;
         _baseId = _raised ? page['under'] : page['id'];
         _history.clear();
+        if (review != null) _restoreVisit(review);
         if (page['type'] == 'modal') _startForm(page, at: _step);
         if (!_preview && page['type'] == 'board') _activity.inspect(page, _record(page), _selected);
         if (_raised && _children(page).any((n) => n['behavior'] == 'confirm')) _decision.confirmed = false;
@@ -464,6 +478,7 @@ class _CanvasState extends State<_Canvas> {
   @override
   void dispose() {
     widget.host.removeEventListener('aura:probe', _probe);
+    widget.host.removeEventListener('aura:request-point', _requestPoint);
     _visit.dispose();
     for (final prior in _visits.values) {
       prior.dispose();

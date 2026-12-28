@@ -36,6 +36,12 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
   const { page, list, origin, tables, tasks, source } = contextFor(design);
   if (!tasks.includes(task)) throw Error('Select the screen or collection again.');
   const value = (key: string) => String(data.get(key) ?? '').trim();
+  const access = (key = 'availableTo'): Record<string, string> => {
+    const role = value(key);
+    if (!role) return {};
+    if (!design.roles?.some((r) => r.id === role)) throw Error('Choose an available preview role.');
+    return { availableTo: role };
+  };
   const required = (key: string) => {
     if (!value(key)) throw Error('Fill in the required fields.');
     return value(key);
@@ -97,7 +103,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
   } else if (task === 'edit' || task === 'create') {
     if (!fields.length) throw Error('Choose at least one field to enter.');
     const form = screen(recordForm(id()));
-    Object.assign(form, { label, source: table.id, writeMode: task, toast: required('toast') });
+    Object.assign(form, { label, source: table.id, writeMode: task, toast: required('toast'), ...access() });
     if (task === 'create' && (newChild || data.has('related'))) {
       if (!source || source === table) throw Error('Choose a separate table for the related records.');
       const parentKey = newChild ? rowIdentity.id : required('parentKey');
@@ -166,6 +172,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
     if (data.has('overlap')) requireStates(field, required('reserved'));
     const action = layer('record-action', id(), {
       label, source: table.id, property, where: property, matches, setValue,
+      ...access(),
       andWhere: value('andWhere') ? column('andWhere') : '',
       andMatches: value('andWhere') ? required('andMatches') : '',
       toast: required('toast'), response: value('response') || 'instant',
@@ -195,6 +202,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
       const decision = (name: string, result: string, variant: string) =>
         layer('record-action', id(), {
           label: name, source: table.id, property, where: property, matches: setValue, setValue: result,
+          ...access('reviewer'),
           andWhere: String(action.andWhere), andMatches: String(action.andMatches), variant,
           confirm: name + '?', toast: result, undoable: false,
         });
@@ -206,7 +214,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
         }, [...rows(column('title')), decision('Approve', yes, 'primary'), decision('Decline', no, 'ghost')]),
       ]));
       action.reviewQueue = inbox.children![0]!.id;
-      append(origin.parents[0]!, layer('button', id(), { label: queue, target: inbox.id }));
+      append(origin.parents[0]!, layer('button', id(), { label: queue, target: inbox.id, ...access('reviewer') }));
     }
   }
   return design;

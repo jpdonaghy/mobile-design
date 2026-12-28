@@ -77,8 +77,12 @@ export function pointPanel(
   }
   function describe(point: ReviewPoint) {
     const page = orient(read(), false).layers.find((p) => p.id === point.start.page);
-    const actor = domain.domain?.participants.find((p) => p.id === point.start.person);
-    return [actor?.name, page?.label, point.conditions?.mode === 'today' ? 'Buildable today' : '']
+    const actor = (domain.domain?.participants ?? read().roles)?.find((p) => p.id === point.start.person);
+    const changes = point.records?.changes.length ?? 0;
+    return [actor?.name, page?.label, point.conditions?.mode === 'today' ? 'Buildable today' : '',
+      changes ? changes + (changes === 1 ? ' changed record' : ' changed records') : '',
+      point.records?.attempts.some((a) => a.retry) ? 'Retry available' : '',
+      point.records?.filters.length ? 'List filters' : '']
       .filter(Boolean)
       .join(' · ');
   }
@@ -110,7 +114,7 @@ export function pointPanel(
       error ||
         (points().length
           ? 'Choose a point to start a fresh preview.'
-          : 'Keep a starting screen for the next review.'),
+          : 'Save a starting point for someone else to try.'),
       !!error,
     );
     problem = '';
@@ -118,11 +122,15 @@ export function pointPanel(
       try {
         if (!preview || isSplit(read())) throw Error('Open a responsive screen in Preview to capture it.');
         const candidate = draft('preview', 'Preview');
-        get('[data-point-detail]').textContent =
-          describe(candidate) +
-          (candidate.conditions
-            ? ' · Includes conditions and submitted answers.'
-            : ' · Starts from the authored data.');
+        const records = candidate.records;
+        const included = [
+          candidate.conditions && 'conditions and submitted answers',
+          records?.changes.length && 'submitted values',
+          records?.filters.some((f) => f.search) && 'search text',
+        ].filter(Boolean);
+        get('[data-point-detail]').textContent = describe(candidate) +
+          (included.length ? '. This saves ' + included.join(' and ') + ' in the design. Use fictional data.'
+            : records ? '. Unsubmitted answers are excluded.' : ' · Starts from the authored data.');
       } catch (e) {
         problem = e instanceof Error ? e.message : 'Open a screen in Preview first.';
         get('[data-point-detail]').textContent = problem;
@@ -136,7 +144,8 @@ export function pointPanel(
       const open = button('', () => start(p.id));
       open.dataset.playPoint = p.id;
       open.disabled = !!error;
-      open.append(el('strong', p.name), el('small', error || p.hint || describe(p)));
+      open.append(el('strong', p.name), el('small', error || describe(p)));
+      if (!error && p.hint) open.append(el('small', p.hint));
       row.toggleAttribute('data-error', !!error);
       row.toggleAttribute('data-current', p.id === domain.playing);
       row.append(open);
@@ -267,6 +276,7 @@ export function pointPanel(
       if (
         previous?.layers === d.layers &&
         previous.tables === d.tables &&
+        previous.roles === d.roles &&
         previous.points === d.points &&
         prior === domain.findings
       )

@@ -427,6 +427,7 @@ const design = initial();
         <div data-people hidden>
           <span>Viewing as</span>
           <aura-segments data-participants class="pg-choice pg-availability" role="group" aria-label="Viewing as"></aura-segments>
+          <select data-role-picker aria-label="Viewing as" hidden></select>
         </div>
         <p data-sim-status role="status"></p>
         <div data-sim-events hidden role="group" aria-label="Simulate a decision"></div>
@@ -611,7 +612,9 @@ const design = initial();
       </form>
     </dialog>
     <dialog class="pg-tables" data-tables-dialog aria-labelledby="pg-data-title">
-      <header><h2 id="pg-data-title"><Fragment set:html={icon(art.data)}/>Data</h2><span data-uses></span></header>
+      <header><h2 id="pg-data-title"><Fragment set:html={icon(art.data)}/>Data</h2><span data-uses></span>
+        <button data-edit-roles hidden>Preview roles</button>
+      </header>
       <div class="pg-desk"><nav data-tables aria-label="Tables"></nav><section data-grid></section></div>
       <footer><span role="status" data-message></span><button data-cancel>Cancel</button><button data-apply>Apply changes</button></footer>
     </dialog>

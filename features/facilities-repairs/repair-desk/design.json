@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "name": "Repair desk",
   "layouts": {
     "phone": [
@@ -1104,5 +1104,50 @@
     }
   ],
   "parts": [],
-  "scenarios": []
+  "scenarios": [],
+  "points": [
+    {
+      "id": "5b65b947-3e4a-463d-a0ad-244a4c4f45ea",
+      "name": "Repair resolved",
+      "start": {
+        "page": "added-c2f5a33b-b5f0-47b5-8084-8141ec7a155a",
+        "record": {
+          "table": "added-9ffa08e4-1be9-4784-b6ed-511514de0bf7",
+          "row": "a8a4ed37-2067-40a8-9a63-b83b4d4dc96c"
+        }
+      },
+      "records": {
+        "changes": [
+          {
+            "table": "added-9ffa08e4-1be9-4784-b6ed-511514de0bf7",
+            "row": "a8a4ed37-2067-40a8-9a63-b83b4d4dc96c",
+            "cells": {
+              "added-59a4d1e0-6b6a-4427-b277-bdfa52cf3c06": "Arun",
+              "added-f58a471a-51ea-4d82-bff9-bb66194c2170": "@state:added-4ac6e884-760e-457d-8019-78bf4375543d"
+            }
+          },
+          {
+            "table": "added-ec722c46-b8a4-418c-a64b-e2eb15ce43e7",
+            "row": "preview:0",
+            "cells": {
+              "added-808b9128-2233-4c90-8f23-9c51a4229d02": "Fitted a new washer. Checked for leaks with the tap running.",
+              "added-1fa78ade-bceb-4ef9-b764-dc1b5666f19b": "a8a4ed37-2067-40a8-9a63-b83b4d4dc96c"
+            }
+          }
+        ],
+        "attempts": [],
+        "filters": [],
+        "trail": [
+          {
+            "page": "main"
+          }
+        ],
+        "data": "579d08c8",
+        "rules": "5ddb5b5c"
+      },
+      "actions": [],
+      "steps": [],
+      "hint": "Check the repair history. Reopen the ticket, then check that Broken light in the same room has its own notes."
+    }
+  ]
 }

@@ -22,9 +22,10 @@ class _RecordState {
   Timer? pending;
   AuraToastHandle? toast;
   int session = 0;
-  void cancelAction() {
+  void cancelAction({bool keepFailure = false}) {
     pending?.cancel();
-    busy = failed = null;
+    busy = null;
+    if (!keepFailure) failed = null;
   }
 
   void reset() {

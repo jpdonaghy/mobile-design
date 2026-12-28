@@ -101,6 +101,7 @@
 .pg .pg-tables select[data-column-source] {display:block;color:var(--accent);font-size:12px;padding-block:6px;}
 .pg .pg-tables th:has([data-column-source]) {min-width:165px;}
 .pg [data-people] {margin-top:18px;}
+.pg [data-role-picker] {width:100%;min-width:0;text-overflow:ellipsis;}
 .pg [data-people] > span {display:block;font-size:12px;font-weight:500;color:var(--muted);margin:0 0 6px 2px;}
 .pg [data-screen-search] {background:var(--wash);border:1px solid var(--line);border-radius:13px;padding:9px 12px;margin:0 1px 7px;color:var(--soft);font:inherit;font-size:13px;min-width:0;}
 .pg [data-screen-search]::placeholder {color:var(--muted);}

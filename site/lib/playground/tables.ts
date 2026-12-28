@@ -1,6 +1,6 @@
 import { type Domain, availableSources, mapSource } from './provenance.ts';
 import { components, type Layer } from './catalog.ts';
-import { editStates } from './states-panel.ts';
+import { editRoles, editStates } from './states-panel.ts';
 import { stateSuggestions } from './states.ts';
 import { editTimeRange, rangeIssue, rangeText, timeBound } from './time-ranges.ts';
 import { protectsRule, type Cell } from './checks.ts';
@@ -74,9 +74,21 @@ export function editTables(
   persistent = false,
   creating = false,
   saved: Layer[] = [],
+  allowRoles = false,
 ) {
   const draft = structuredClone(design);
   const parts = structuredClone(saved);
+  const roles = dialog.querySelector<HTMLButtonElement>('[data-edit-roles]')!;
+  roles.hidden = !allowRoles;
+  const showRoles = () => {
+    roles.textContent = 'Preview roles' + (draft.roles?.length ? ' · ' + draft.roles.length : '');
+  };
+  showRoles();
+  roles.onclick = () => {
+    const panel = document.querySelector<HTMLDialogElement>('[data-workflow-states]')!;
+    panel.addEventListener('close', showRoles, { once: true });
+    editRoles(panel, draft, id, parts);
+  };
   const tables = draft.tables;
   const rowIds = new Map(tables.flatMap((t) => t.rows.map((row, i) => [row, t.rowIds?.[i]] as const)));
   // Edit a record link by its readable row label. Keep the ID across moves
@@ -551,9 +563,10 @@ export function editTables(
         item.record = index < 0 ? '' : String(index + 1);
       }
       const original = layouts(design).find((d) => d.layers[0]?.id === layout.layers[0]?.id);
-      reconcile({ ...layout, tables }, original && { ...original, tables: design.tables });
+      reconcile({ ...layout, tables, roles: draft.roles }, original && { ...original, tables: design.tables, roles: design.roles });
     }
-    if (creating || JSON.stringify(tables) !== JSON.stringify(design.tables)) apply(next);
+    if (creating || JSON.stringify(tables) !== JSON.stringify(design.tables) ||
+      JSON.stringify(next.roles) !== JSON.stringify(design.roles)) apply(next);
     dialog.close();
   };
   dialog.querySelector<HTMLButtonElement>('[data-cancel]')!.onclick = () => dialog.close();

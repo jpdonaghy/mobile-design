@@ -77,7 +77,7 @@ Keep the evidence separate. [Editor checks](../reference/gallery.md#check-a-play
 
 #### Test a change and a handoff
 
-The initial follow-up review used three exercises in Chrome. The [Facilities repairs study](../studies/facilities-repairs.md) and [Equipment revisions](../studies/equipment-reservations.md#revise-the-flow) show the subsequent fixes for the first two exercises. Ordinary review points still reopen the authored data. In [Workshop desk](../../features/equipment-reservations/workshop-desk/design.json), retry, conflict handling and coordinator decisions worked in one session. The observations below describe the editor before those fixes. Use a disposable copy for the edits.
+The initial follow-up review used three exercises in Chrome. The [Facilities repairs study](../studies/facilities-repairs.md), [Equipment revisions](../studies/equipment-reservations.md#revise-the-flow) and [review points](../reference/gallery.md#review-points) show the subsequent fixes for all three exercises. In [Workshop desk](../../features/equipment-reservations/workshop-desk/design.json), retry, conflict handling and coordinator decisions worked in one session. The observations below describe the editor before those fixes. Use a disposable copy for the edits.
 
 **Build a repairs desk from an empty Guided design**
 
@@ -92,6 +92,6 @@ The initial follow-up review used three exercises in Chrome. The [Facilities rep
 
 **Hand off a decision or a failure**
 
-In the original design, request C1 at 13:00, open **Coordinator review** and add a point. Playing it reopened an empty queue. A point taken after the first failed N1 reservation reopened the correct offer with **Reserve projector** instead of **Retry**. The test simulated a writable library in memory. [Capture](../../site/lib/playground/domain-panel.ts) starts ordinary designs from their authored records. [Sam’s swap invitation](../reference/gallery.md#review-points) also replays Schedule operations and restores Sam as the participant.
+In the original exercise, we requested C1 at 13:00, opened **Coordinator review** and added a point. Playing it reopened an empty queue. A point taken after the first failed N1 reservation reopened the correct offer with **Reserve projector** instead of **Retry**. The test simulated a writable library in memory. At the time, [review points](../reference/gallery.md#review-points) reopened ordinary designs with their original records. [Sam’s swap invitation](../reference/gallery.md#review-points) could already replay Schedule operations and restore Sam as the participant.
 
-Repeat the [reservation exercise](../studies/equipment-reservations.md#replay-the-exercise) after a change. Verify who can act, which records change and what the next person sees when opening the review link from a fresh session.
+Now use the [saved handoffs](../studies/equipment-reservations.md#review-a-handoff) to try both points in a fresh tab. Repeat the [reservation exercise](../studies/equipment-reservations.md#replay-the-exercise) after a change. Verify who can act, which records change and what the next person sees when opening the review link from a fresh session.

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "name": "Workshop desk",
   "layouts": {
     "phone": [
@@ -47,7 +47,8 @@
             "leading": "none",
             "icon": "none",
             "state": "enabled",
-            "full": true
+            "full": true,
+            "availableTo": "added-2e6c01ab-4350-4461-b868-cae86e6b7a19"
           },
           {
             "id": "added-20650879-eee8-4de5-a663-a161a5a58696",
@@ -295,7 +296,8 @@
             "variant": "primary",
             "closeAfter": false,
             "overlapLabel": "Unavailable",
-            "reviewQueue": "added-9e531e6c-80da-4be4-aaeb-970a7ed26610"
+            "reviewQueue": "added-9e531e6c-80da-4be4-aaeb-970a7ed26610",
+            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
           },
           {
             "id": "added-2e604eee-e27d-4a31-98fc-efb6feb0fc4d",
@@ -336,7 +338,8 @@
             "undoable": false,
             "variant": "primary",
             "closeAfter": false,
-            "overlapLabel": "Unavailable"
+            "overlapLabel": "Unavailable",
+            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
           },
           {
             "id": "added-5549cf7c-4ef6-4b44-b3e5-fb352bf0566d",
@@ -376,7 +379,8 @@
             "toast": "Reservation cancelled",
             "undoable": false,
             "variant": "destructive",
-            "closeAfter": false
+            "closeAfter": false,
+            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
           },
           {
             "id": "added-8e4fd575-323b-4d36-88a7-d0a4b85a538f",
@@ -416,7 +420,8 @@
             "toast": "Request withdrawn",
             "undoable": false,
             "variant": "destructive",
-            "closeAfter": false
+            "closeAfter": false,
+            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
           },
           {
             "id": "added-997bf794-ee76-495f-b9e3-51e4b3c99b32",
@@ -442,7 +447,8 @@
             "leading": "none",
             "icon": "none",
             "state": "enabled",
-            "full": true
+            "full": true,
+            "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
           }
         ]
       },
@@ -611,7 +617,8 @@
                 "toast": "Confirmed",
                 "undoable": false,
                 "variant": "primary",
-                "closeAfter": false
+                "closeAfter": false,
+                "availableTo": "added-2e6c01ab-4350-4461-b868-cae86e6b7a19"
               },
               {
                 "id": "added-854af007-c5b3-4077-af80-31941fa5a216",
@@ -651,7 +658,8 @@
                 "toast": "Declined",
                 "undoable": false,
                 "variant": "ghost",
-                "closeAfter": false
+                "closeAfter": false,
+                "availableTo": "added-2e6c01ab-4350-4461-b868-cae86e6b7a19"
               }
             ]
           }
@@ -744,7 +752,8 @@
         ],
         "writeMode": "edit",
         "titleColumn": "added-e9a8088c-e6e8-423a-9bd3-39394453a89e",
-        "subtitleColumn": "added-5911a438-38ff-4f58-aba2-471a20b4fad3"
+        "subtitleColumn": "added-5911a438-38ff-4f58-aba2-471a20b4fad3",
+        "availableTo": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf"
       }
     ],
     "split": [
@@ -917,5 +926,81 @@
     }
   ],
   "parts": [],
-  "scenarios": []
+  "scenarios": [],
+  "roles": [
+    {
+      "id": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf",
+      "name": "Employee"
+    },
+    {
+      "id": "added-2e6c01ab-4350-4461-b868-cae86e6b7a19",
+      "name": "Coordinator"
+    }
+  ],
+  "points": [
+    {
+      "id": "22c03c5a-b49f-4517-9f75-a46cd42989d2",
+      "name": "Camera awaiting approval",
+      "start": {
+        "page": "added-ca6609a5-6112-494d-8bb7-b93969aeeb28",
+        "person": "added-2e6c01ab-4350-4461-b868-cae86e6b7a19"
+      },
+      "records": {
+        "changes": [
+          {
+            "table": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
+            "row": "9b87a0db-4639-4ccc-9002-49fba1ca8ecc",
+            "cells": {
+              "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54"
+            }
+          }
+        ],
+        "attempts": [],
+        "filters": [],
+        "trail": [
+          {
+            "page": "main"
+          }
+        ],
+        "data": "3d739b3d",
+        "rules": "8fb0cc3b"
+      },
+      "actions": [],
+      "steps": [],
+      "hint": "Review the 13:00 request. Approve or decline it, then switch to Employee and compare both camera slots."
+    },
+    {
+      "id": "1551ac2c-d144-4fa6-8195-bb0de872a86e",
+      "name": "Projector update failed",
+      "start": {
+        "page": "added-ed4e960b-5ecf-410f-9da2-cb8390c05c00",
+        "person": "added-aa296c8f-069a-467b-9006-27a3bb8b1edf",
+        "record": {
+          "table": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
+          "row": "4258ac42-1118-47bb-b873-eb3972a70ce6"
+        }
+      },
+      "records": {
+        "changes": [],
+        "attempts": [
+          {
+            "action": "added-2e604eee-e27d-4a31-98fc-efb6feb0fc4d",
+            "row": "4258ac42-1118-47bb-b873-eb3972a70ce6",
+            "retry": true
+          }
+        ],
+        "filters": [],
+        "trail": [
+          {
+            "page": "main"
+          }
+        ],
+        "data": "3d739b3d",
+        "rules": "8fb0cc3b"
+      },
+      "actions": [],
+      "steps": [],
+      "hint": "Retry the 09:00 reservation, then close it. Check that 10:00 is blocked and 11:00 stays available."
+    }
+  ]
 }

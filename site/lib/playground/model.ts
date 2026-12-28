@@ -52,7 +52,8 @@ export function cellIssue(field: Field, raw = '', money = false) {
   return '';
 }
 export type Layout = { layers: Layer[]; selected: string };
-export type Design = Layout & { tables: Table[]; alternate?: Layout; points?: ReviewPoint[] };
+export type PreviewRole = { id: string; name: string };
+export type Design = Layout & { tables: Table[]; alternate?: Layout; points?: ReviewPoint[]; roles?: PreviewRole[] };
 export const isSplit = (d: Layout) => d.layers[0]?.type === 'split';
 export const layouts = (d: Design) => (d.alternate ? [d, d.alternate] : [d]);
 // Both layouts share the same table identities and one undo history.
@@ -323,7 +324,7 @@ export function sourceOf(e: Entry, tables: Table[]) {
 
 // Resolve the same source for the inspector, data lineage and validation.
 export function bindingTable(e: Entry, kind: string, design: Design, key: string) {
-  if (kind === 'queue') return;
+  if (kind === 'queue' || kind === 'role') return;
   if (e.item.type === 'modal' && (key === 'parentKey' || key === 'parentProperty' ||
       (e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))))
     return design.tables.find((t) => t.id === e.item.parentSource);
@@ -383,6 +384,7 @@ export function inputFields(t: Table | undefined, item: Layer, localRepeat: bool
     : t.fields;
 }
 export function bindingOptions(e: Entry, kind: string, design: Design, key = '') {
+  if (kind === 'role') return design.roles ?? [];
   if (kind === 'queue')
     return entries(design.layers).filter(({ item }) => item.type === 'collection' &&
       item.source === e.item.source && !e.parents.includes(item))

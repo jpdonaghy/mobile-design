@@ -116,7 +116,7 @@ for (const example of ['maintenance-log', 'repair-desk']) {
   test(example + ' preserves the default and guards on saved edits and related forms', () => {
     const file = load('facilities-repairs/' + example);
     const { design, parts, scenarios } = deserialize(file);
-    assert.equal(file.version, 3);
+    assert.equal(file.version, example === 'repair-desk' ? 4 : 3);
     assert.deepEqual(serialize(file.name, design, parts, scenarios), file);
     const status = design.tables[0].fields.find((f) => f.states);
     assert.equal(status.defaultValue, 'Open');

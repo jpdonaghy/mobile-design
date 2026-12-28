@@ -96,6 +96,7 @@ extension _RecordActions on _CanvasState {
   // A guarded form can be reached through more than one route. Check the
   // selected record at entry and read it again before each write.
   bool _allows(_Data item, _Data? row) {
+    if (!_availableToViewer(item)) return false;
     for (final pair in [('where', 'matches'), ('andWhere', 'andMatches')]) {
       final field = _optional(item[pair.$1]);
       if (field == null) continue;
@@ -103,6 +104,9 @@ extension _RecordActions on _CanvasState {
     }
     return row == null || _included(item, row);
   }
+
+  bool _availableToViewer(_Data item) =>
+      !_preview || _optional(item['availableTo']) == null || item['availableTo'] == _doc['participant'];
 
   bool _canOpenForm(_Data form, _Data? row) {
     final source = _optional(form['parentSource']) ?? form['source'];
@@ -123,6 +127,7 @@ extension _RecordActions on _CanvasState {
   // Show the same subset in Design and Preview. A selected hidden layer
   // can still be inspected from the tree without showing every alternative.
   bool _showAction(_Data n, _Data? row) {
+    if (!_availableToViewer(n)) return false;
     if (n['type'] == 'button' && _preview) {
       if (!_allows(n, row)) return false;
       final target = n['navigation'] == 'open' ? _node(n['target']) : null;
@@ -134,6 +139,7 @@ extension _RecordActions on _CanvasState {
   }
 
   Widget _recordAction(BuildContext context, _Data n, _Data? row) {
+    if (!_availableToViewer(n)) return const SizedBox.shrink();
     final source = n['source'] as String;
     // A repeated button already has its row. Only materialize the full table
     // for operations that actually inspect sibling records.
@@ -230,10 +236,11 @@ extension _RecordActions on _CanvasState {
     List<_Data> targets,
     List<_Data> candidates,
   ) async {
-    if (_records.busy != null) return;
+    if (_records.busy != null || !_availableToViewer(n)) return;
     final session = _records.session;
     final page = _baseId;
-    bool live() => mounted && session == _records.session && _preview && page == _baseId;
+    final visit = _visit;
+    bool live() => mounted && visit == _visit && session == _records.session && _preview && page == _baseId;
     _Data? related;
     if (candidates.isNotEmpty && n['pair'] == 'linked') related = candidates.single;
     if (candidates.isNotEmpty && n['pair'] == 'choose') {

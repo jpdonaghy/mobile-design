@@ -269,3 +269,7 @@ Recorded [three red team exercises](guides/features.md#test-a-change-and-a-hando
 ## [2026-12-28] ingest | Facilities repairs and dependable workflow edits
 
 Two teams built [Facilities repairs](studies/facilities-repairs.md) in the editor. Updated [Build a flow](reference/gallery.md#build-a-flow) and the [feature guide](guides/features.md#test-a-change-and-a-handoff) for named states, conditional access, linked records, atomic parent updates and date and time entry. The [Equipment revisions](studies/equipment-reservations.md#revise-the-flow) exercise shared time ranges and the approval queue after a rename. The [in-place overlay setting](../specs/foundations/overlays.md#auraoverlayinplace-shown-open-for-galleries) keeps focus in the editor when a designer selects a full-screen modal.
+
+## [2026-12-28] ingest | Reproducible Playground handoffs
+
+[Preview roles](reference/gallery.md#preview-roles) share committed changes and keep separate visits. [Review points](reference/gallery.md#review-points) now preserve the [camera decision and projector retry](studies/equipment-reservations.md#review-a-handoff) and the [repair resolution](studies/facilities-repairs.md#replay-the-exercise). Version 4 stores checked examples separately from authored data. The [feature guide](guides/features.md#test-a-change-and-a-handoff) preserves the original failure cases.
