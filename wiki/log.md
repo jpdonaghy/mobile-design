@@ -245,3 +245,7 @@ Recorded the [workspace decision](decisions/playground-workspaces.md#features-be
 ## [2026-12-28] ingest | Repeating an accessible search
 
 Extended the [Search Field contract](../specs/components/02-inputs-and-forms/search-field.md#accessibility) after the [Equipment reservations review](studies/equipment-reservations.md#results). Clearing an active web search now restores its editing connection. The [widget test](../packages/aura/test/search_field_test.dart) exercises typing immediately after clearing. The [iPad browser regression](../tools/playground.test.mjs) checks the next search against the displayed conflict status.
+
+## [2026-12-28] ingest | Gallery navigation and type
+
+Documented [browsing and review](reference/site.md#find-a-page), [gallery type roles](reference/fonts.md), the [shared foundation frame](guides/foundations.md), independent [pagers](chrome/contract.md) and [keyboard review](guides/quality.md). Updated the Board and Lab instructions to match the live catalog.

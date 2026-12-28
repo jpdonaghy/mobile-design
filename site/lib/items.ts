@@ -10,8 +10,9 @@ import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/ran
 import { galleryDesigns } from '../../tools/design-store.mjs';
 import { designs } from '../../features/index.ts';
 import { featureHref, features } from './features.ts';
+import { design, lab, review, studies } from './navigation.ts';
 import { href } from './paths.ts';
-import { document, familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
+import { displayName, document, familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
 
 /** A card the shape of the thing, only where its name or the start of its summary makes the shape plain. */
 function sizeOf(s: Spec): TileSize {
@@ -82,7 +83,7 @@ function topics(spec: Spec) {
 }
 
 const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
-  name: s.kind === 'foundation' ? (s.id === 'glass-material' ? 'Glass material' : s.name) : title(s.id),
+  name: displayName(s),
   href: specHref(s.id),
   group: groupOf(s),
   summary: s.summary,
@@ -91,31 +92,13 @@ const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
   tags: tagsOf(s),
 }));
 
-// The gallery's own pages. Decide only once its page exists.
-const pages = import.meta.glob(['../pages/*/index.astro', '../pages/playground/*/index.astro'], { query: '?raw', import: 'default' });
-const has = (route: string): boolean => `../pages/${route}/index.astro` in pages;
-
-const gallery: [name: string, route: string, summary: string][] = [
-  ['Playground', 'playground', 'Compose screens and connect data.'],
-  ['Tutorials', 'playground/build-schedule', 'Build Schedule in Playground for iPhone and Duo.'],
-  ['Board', 'board', 'What is built, and what is next.'],
-  ['Gallery quality', 'quality', 'Review artwork, anatomy, usage, accessibility and performance.'],
-  ['Decide', 'decide', 'The choices waiting on the owner.'],
-  ['Room', 'room', 'A component’s room.'],
-  ['Parts', 'parts', 'The room’s parts, one by one.'],
-  ['Lab', 'lab', 'The glass, in variations.'],
-  ['Field', 'field', 'The search field.'],
-  ['Logo', 'logo', 'The logo, in studies.'],
-];
-
-const galleryItems: SearchItem[] = gallery
-  .filter(([, route]) => has(route))
-  .map(([name, route, summary]) => ({
+const galleryItems: SearchItem[] = [...design, ...review, lab, ...studies]
+  .map(({ name, route, summary }) => ({
     name,
     href: href(route),
     group: 'Gallery',
     summary,
-    terms: `${name} ${summary} gallery`.toLowerCase(),
+    terms: `${name} ${summary} gallery ${route.startsWith('lab/') ? 'lab study' : ''}`.toLowerCase(),
     size: '1x1',
     tags: ['gallery'],
   }));

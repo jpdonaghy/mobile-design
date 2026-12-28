@@ -9,7 +9,6 @@
   overflow-wrap:anywhere;
 }
 .type-digits {font-variant-numeric:lining-nums tabular-nums}
-.exhibit[data-exhibit=typography] .ex-intro h1 {font-size:clamp(48px,5.44vw,106px)}
 .type-jump {margin-right:26px}
 .type-proof {container-type:inline-size}
 .type-proof__top {
@@ -68,8 +67,8 @@
   max-width:2000px;
   margin:auto;
 }
-.type-chapter h2 {font-size:clamp(36px,3.6vw,64px);letter-spacing:-.045em;line-height:1.06;margin:25px 0 20px}
-.type-chapter p {font-size:clamp(17px,1.38vw,22px);line-height:1.45;max-width:34ch;color:#d2dbec;margin:0;text-wrap:pretty}
+.type-chapter h2 {font:var(--gallery-chapter);letter-spacing:var(--gallery-title-tracking);margin:25px 0 20px;text-wrap:balance}
+.type-chapter p {font:var(--gallery-lead);max-width:34ch;color:var(--chrome-ink-2);margin:0;text-wrap:pretty}
 .type-scale {align-items:start;scroll-margin-block-start:20px}
 .type-side {position:sticky;top:calc(var(--chrome-masthead-h) + 5vh);max-width:420px}
 .type-entry {position:relative;margin:32px 0;max-width:100%}
@@ -91,11 +90,11 @@
 .type-copy-line,.type-switch,.type-adjust {display:flex;justify-content:space-between;align-items:center;gap:12px}
 .type-details {padding:24px 0 0}
 .type-details code {color:var(--ex-tone);font:500 18px/1.5 var(--chrome-font-mono);overflow-wrap:anywhere}
-.type-copy-line button {padding:6px 0;border:none;border-bottom:1px solid var(--ex-line);background:none;font-size:14px}
+.type-copy-line button {padding:6px 0;border:none;border-bottom:1px solid var(--ex-line);background:none;font:var(--gallery-control)}
 .type-copy-line button:hover {color:var(--ex-tone)}
-.type-details p {font-size:16px;min-height:3em;margin-top:12px}
+.type-details p {font:var(--gallery-body);min-height:3em;margin-top:12px}
 .type-details dl {display:grid;grid-template-columns:1fr 1fr;gap:20px 12px;margin:25px 0 0}
-.type-details dt {font-size:14px;color:var(--ex-muted)}
+.type-details dt {font:var(--gallery-note);color:var(--ex-muted)}
 .type-details dd {margin:4px 0 0;font:500 15px/1.4 var(--chrome-font-mono)}
 .type-list {min-width:0}
 .type-switch {margin:0 0 22px;padding-right:18px}
@@ -113,7 +112,7 @@
   border-top:1px solid var(--ex-line);
   background:transparent;
 }
-.type-line__label {font-size:14px;color:var(--ex-muted)}
+.type-line__label {font:var(--gallery-note);color:var(--ex-muted)}
 .type-line__num {text-align:end}
 .type-line:hover {background:#d9f1ff09}
 .type-line[aria-pressed=true] {

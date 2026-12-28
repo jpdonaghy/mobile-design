@@ -10,54 +10,24 @@ import '../../../chrome/styles/glass.css';
 import '../../../chrome/styles/chrome.css';
 import '../../styles/decide.css';
 import { href } from '../../lib/paths.ts';
-import { day, openCount, type Decision, type RenderProps } from '../../decide/types.ts';
-import { DOT_DECISION } from '../../lib/dot-pick.ts';
+import { day, openCount, type RenderProps } from '../../decide/types.ts';
+import { queue, dots, dotOrder, open, settled } from '../../lib/decisions.ts';
+import ReviewHeader from '../../components/ReviewHeader.astro';
 
 // Aura's own values, for the renders. Generated, so it may not be there yet; the renders
 // carry their literals as fallbacks.
 import.meta.glob('../../styles/aura-tokens.css', { eager: true });
 
+// Each option has a render. A separate reference may appear beside the options.
 type Render = (props: RenderProps) => unknown;
 type Reference = (props: Record<string, never>) => unknown;
-
-const files = import.meta.glob<{ default: { decisions?: Decision[] } }>('../../../specs/decisions.json', { eager: true });
-const all = Object.values(files)[0]?.default.decisions ?? [];
-
-// One render per decision, site/decide/<id>.astro, given one option. A decision may also
-// have <id>.reference.astro: something to compare the options with, that is not one of them.
 const found = import.meta.glob<{ default: Render & Reference }>('../../decide/*.astro', { eager: true });
 const part = (name: string) => found[`../../decide/${name}.astro`]?.default;
-
-const drawable = all.filter((d) => (d.status === 'open' || d.status === 'decided') && (d.options?.length ?? 0) > 0);
-// One decision is composed, not chosen from renders: the dots' colours. It has a card of its
-// own kind, first on the page, for as long as it is in the record.
-const dots = drawable.find((d) => d.id === DOT_DECISION);
-const shaped = drawable.filter((d) => d !== dots);
-const batchOf = (d: Decision): number => d.batch ?? 0;
-const pickOf = (d: Decision): string | null =>
-  d.status === 'decided' && d.options?.some((o) => o.id === d.pick) ? (d.pick ?? null) : null;
-
-// A batch is drawn while anything in it is open, and the newest batch always is, so what was
-// just picked stays where it was picked.
-const live = new Set([...shaped.filter((d) => d.status === 'open').map(batchOf), Math.max(0, ...shaped.map(batchOf))]);
-const cards = shaped
-  .filter((d) => live.has(batchOf(d)) && part(d.id))
-  .sort((a, b) => batchOf(a) - batchOf(b))
-  .map((d) => ({
-    d,
-    options: d.options ?? [],
-    number: String(shaped.filter((e) => batchOf(e) === batchOf(d)).indexOf(d) + 1).padStart(2, '0'),
-    pick: pickOf(d),
-    order: all.indexOf(d),
-    Render: part(d.id) as Render,
-    Reference: part(`${d.id}.reference`) as Reference | undefined,
-  }));
-const open = cards.filter((c) => !c.pick).length + (dots?.status === 'open' ? 1 : 0);
-const settled = all.flatMap((d, order) => {
-  const pick = pickOf(d);
-  const option = d.options?.find((o) => o.id === pick);
-  return option && d.decided ? [{ id: d.id, order, topic: d.topic ?? d.id, label: option.label, decided: d.decided }] : [];
-});
+const cards = queue.map(card => ({
+  ...card,
+  Render: part(card.d.id) as Render,
+  Reference: part(`${card.d.id}.reference`) as Reference | undefined,
+}));
 
 const dev = import.meta.env.DEV;
 ---
@@ -83,13 +53,13 @@ const dev = import.meta.env.DEV;
     })();
   </script>
 
-  <div class="decide" data-decide data-endpoint={dev ? href('__aura/decide') : undefined}>
-    <header class="decide-head">
-      <Kicker>Decide</Kicker>
-      <h1 class="decide-count" data-decide-count><span>{openCount(open)}</span></h1>
-    </header>
+  <div class="review-page decide" data-decide data-endpoint={dev ? href('__aura/decide') : undefined}>
+    <ReviewHeader page="decide">
+      <strong class="decide-count" data-decide-count><span>{openCount(open)}</span></strong>
+      <a href="#decide-settled" data-history hidden={!settled.length}>View history</a>
+    </ReviewHeader>
 
-    {dots && <DotColoursCard decision={dots} order={all.indexOf(dots)} dev={dev} />}
+    {dots && <DotColoursCard decision={dots} order={dotOrder} dev={dev} />}
 
     {
       cards.map(({ d, options, number, pick, order, Render, Reference }) => (
@@ -262,6 +232,7 @@ const dev = import.meta.env.DEV;
       list.insertBefore(row, after ?? null);
     }
     section.hidden = !list.querySelector('li:not([data-leaving])');
+    root.querySelector<HTMLElement>('[data-history]')!.hidden = section.hidden;
   }
 
   /** The date on a card's line in the record, if it has one. */

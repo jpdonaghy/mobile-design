@@ -25,7 +25,7 @@ For example, changing a body paragraph in [Motion](../../specs/foundations/motio
 
 ## Show a practice rule
 
-Add this optional block to the YAML front matter. The [shared exhibit](../../site/components/Foundation.astro) renders the rule and links to the named components. It replaces the default practice rule and example list for that lesson. A standalone custom page such as Color controls its own content.
+Add this optional block to the YAML front matter. The [shared exhibit](../../site/components/Foundation.astro) renders the rule and links to the named components. It replaces the default practice rule and example list for that lesson. A custom exhibit can supply the `specimen` slot or replace the hero while keeping the reference links and next Foundation. [Color](../../site/pages/foundations/color/index.astro) uses the `hero` slot. Its [wheel](../../site/components/ColorFan.astro) includes the [shared introduction](../../site/components/FoundationIntro.astro).
 
 ```yaml
 practice:

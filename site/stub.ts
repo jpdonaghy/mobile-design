@@ -5,6 +5,7 @@
  */
 
 import { ACTS } from './lib/acts.ts';
+import { syncPager } from './lib/pager.ts';
 import { reveal, still } from './lib/choreography.ts';
 import { refreshAdapt, startAdapt } from '../chrome/scripts/adapt.ts';
 
@@ -110,9 +111,11 @@ function loadActs(): void {
   act = Math.max(0, Math.min(acts.length - 1, act));
 }
 
+// An independent carousel, such as Color rules, owns its own movement.
+const pagePager = '.gc-pager:not([data-local-pager])';
 function showAct(animate = false): void {
-  const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-step]')];
-  if (!steps.length) return;
+  const pager = document.querySelector(pagePager);
+  if (!pager) return;
   const now = acts[act] ?? acts[0];
   if (!now) return;
   root.dataset.demoAct = String(act);
@@ -122,8 +125,7 @@ function showAct(animate = false): void {
   for (const el of document.querySelectorAll<HTMLElement>('[data-follows-act]')) el.dataset.variant = name;
   for (const el of document.querySelectorAll<HTMLElement>('[data-act-only]')) el.hidden = el.dataset.actOnly !== name;
   document.dispatchEvent(new CustomEvent('room:act', { detail: { index: act, id: name, total: acts.length } }));
-  for (const el of document.querySelectorAll('[data-act-no]')) el.textContent = String(act + 1).padStart(2, '0');
-  for (const el of document.querySelectorAll<HTMLElement>('[data-act-progress]')) el.style.setProperty('--p', String((act + 1) / acts.length));
+  syncPager(pager, act, acts.length);
   for (const el of document.querySelectorAll('[data-act-label], [data-demo-act-label]')) el.textContent = now.label;
   for (const el of document.querySelectorAll('[data-act-context]')) el.textContent = now.context;
   for (const el of document.querySelectorAll('[data-act-caption]')) el.textContent = now.caption;
@@ -132,13 +134,6 @@ function showAct(animate = false): void {
     for (const line of document.querySelectorAll('.room-phone__card :is(.gc-tile__label, .gc-tile__note)')) reveal(line);
   }
   for (const el of document.querySelectorAll<HTMLElement>('[data-demo-specs]')) el.hidden = el.dataset.demoSpecs !== String(act);
-  for (const step of steps) {
-    const to = act + Number(step.dataset.step);
-    const off = to < 0 || to >= acts.length;
-    // A button that is switched off under the keyboard hands its focus to the other one.
-    if (off && step === document.activeElement) step.parentElement?.querySelector<HTMLButtonElement>(`[data-step="${-Number(step.dataset.step)}"]`)?.focus();
-    step.disabled = off;
-  }
 }
 
 function step(by: number): void {
@@ -260,7 +255,7 @@ document.addEventListener('click', (event) => {
     setDemo(key, value);
     return;
   }
-  const stepper = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-step]') : null;
+  const stepper = event.target instanceof Element ? event.target.closest<HTMLElement>(`${pagePager} [data-step]`) : null;
   if (stepper) {
     step(Number(stepper.dataset.step));
     return;
@@ -284,7 +279,7 @@ document.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
   const on = event.target instanceof Element ? event.target : null;
   if (on?.closest('input, textarea, select, [contenteditable], dialog')) return;
-  if (!document.querySelector('[data-step]')) return;
+  if (!document.querySelector(pagePager)) return;
   const forward = (event.key === 'ArrowRight') !== (getComputedStyle(root).direction === 'rtl');
   step(forward ? 1 : -1);
 });

@@ -13,16 +13,17 @@
 
 /* Exactly one field. During a crossing it is inert and laid out over the
    destination, then becomes either a real modal or a closed dialog. */
-.gc-masthead [data-search-return] {
+.gc-masthead :is([data-search-return], .ana-back) {
   position: absolute;
   inset-inline-start: var(--chrome-masthead-inset);
   cursor: pointer;
 }
-.gc-masthead:has([data-search-return]:not([hidden])) > .gc-wordmark {
-  margin-inline-start: calc(var(--chrome-control-h) + var(--chrome-space-2));
-  max-width: calc(100% - var(--chrome-control-h) - var(--chrome-space-2));
+.gc-masthead:has([data-search-return]:not([hidden]), .ana-back) > .gc-wordmark {
+  --return-offset: calc(var(--chrome-control-h) + var(--chrome-space-2));
+  margin-inline-start: var(--return-offset);
+  max-width: calc(100% - var(--return-offset));
 }
-[dir="rtl"] [data-search-return] svg { scale: -1 1; }
+[dir="rtl"] :is([data-search-return], .ana-back) svg { scale: -1 1; }
 [data-field-veil], [data-field-flight] { display: none; }
 [data-field-transit] {
   overflow: clip;
@@ -75,8 +76,3 @@
 .ana-print,.ana-mark { position:absolute; font-size:15px; visibility:hidden; border-radius:14px; }
 .ana-print img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 .ana-flight canvas { position:absolute; }
-.gc-masthead .ana-back { position:absolute; inset-inline-start:var(--chrome-masthead-inset); cursor:pointer; }
-.gc-masthead:has(.ana-back) > .gc-wordmark {
-  margin-inline-start:calc(var(--chrome-control-h) + var(--chrome-space-2));
-  max-width:calc(100% - var(--chrome-control-h) - var(--chrome-space-2));
-}

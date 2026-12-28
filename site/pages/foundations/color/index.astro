@@ -1,12 +1,9 @@
 ---
-import Demo from '../../../layouts/Demo.astro';
+import Foundation from '../../../components/Foundation.astro';
 import ColorFan from '../../../components/ColorFan.astro';
 import ColorRules from '../../../components/ColorRules.astro';
 import BentoGrid from '../../../../chrome/components/BentoGrid.astro';
 import BentoTile from '../../../../chrome/components/BentoTile.astro';
-import Colophon from '../../../../chrome/components/Colophon.astro';
-import { href } from '../../../lib/paths.ts';
-import { specDocHref, spec as specOf } from '../../../lib/specs.ts';
 import tokens from '../../../../tokens/aura.tokens.json';
 import { BRIGHTNESSES, groups, parseColour, primitives, ratio, tail, type ColorToken } from './_color.ts';
 import '../../../styles/aura-tokens.css';
@@ -64,12 +61,10 @@ const inkOn = (hex: string): 'primary' | 'onInverse' => {
 };
 const RAMP = (RAMPS.find((r) => r.id === 'coolNeutral')?.steps ?? []).map((s) => ({ ...s, ink: inkOn(s.value) }));
 
-const summary = specOf('color')?.summary ?? '';
-const docHref = specDocHref('color') ?? href();
 ---
 
-<Demo title="Color" word="field" hue="cool-neutral">
-  <ColorFan />
+<Foundation id="color" hue="cool-neutral">
+  <ColorFan slot="hero" />
 
   <section class="demo-below color-below" aria-label="More of color">
     <BentoGrid label="More of color">
@@ -259,14 +254,7 @@ const docHref = specDocHref('color') ?? href();
   </section>
   <ColorRules />
 
-  <section class="foundation-section color-foot">
-    <Colophon>
-      {summary}
-      <a slot="end" href={docHref}>The written spec</a>
-    </Colophon>
-  </section>
-
   <script>
     import '../../../lib/color.ts';
   </script>
-</Demo>
+</Foundation>

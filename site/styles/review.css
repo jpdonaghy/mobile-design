@@ -1,0 +1,80 @@
+/* Shared reading width and local navigation for the three review pages. */
+.review-page {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: min(1180px, 88%);
+  margin-inline: auto;
+  padding-block: calc(var(--chrome-masthead-h) + var(--chrome-space-6)) var(--chrome-space-9);
+}
+.review-head {
+  display: grid;
+  justify-items: start;
+  gap: var(--chrome-space-5);
+  margin-block-end: var(--chrome-space-7);
+}
+.review-page aura-segments {
+  --segment-ink: var(--glass-ink);
+  --segment-fill: color-mix(in srgb, var(--glass-ink) 14%, transparent);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+}
+.review-page aura-segments > :is(a,button) {
+  display: block;
+  padding: var(--chrome-space-2) clamp(8px, 2vw, 16px);
+  border-radius: inherit;
+  color: var(--glass-ink-quiet);
+  text-align: center;
+  text-decoration: none;
+  font: var(--gallery-control);
+}
+.review-page aura-segments > :is(a[href],button:enabled):hover {
+  background: color-mix(in srgb, var(--glass-ink) 7%, transparent);
+  color: var(--glass-ink);
+  text-decoration: none;
+}
+.review-heading,
+.review-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--chrome-space-4) var(--chrome-space-6);
+}
+.review-heading {
+  inline-size: 100%;
+  justify-content: space-between;
+}
+.review-heading h1 {
+  margin: 0;
+  font: var(--gallery-title);
+  letter-spacing: var(--gallery-title-tracking);
+  overflow-wrap: anywhere;
+}
+.review-totals {
+  gap: var(--chrome-space-2) clamp(12px, 2vw, 24px);
+  font: var(--gallery-note);
+  font-variant-numeric: tabular-nums;
+  color: var(--chrome-ink-2);
+}
+.review-totals > :is(span,a):not([hidden]) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--chrome-space-2);
+}
+.review-totals strong {
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
+  color: var(--chrome-ink);
+}
+.review-totals a {
+  color: var(--chrome-accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.review-totals a:hover { text-decoration: underline; }
+@media (max-width: 40em) {
+  .review-heading { flex-direction: column; }
+}
+@media (max-width: 65em) {
+  .review-page { inline-size: calc(100% - 2 * var(--chrome-space-4)); }
+  .review-head { margin-block-end: var(--chrome-space-6); }
+}

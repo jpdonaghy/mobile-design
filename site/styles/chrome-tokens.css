@@ -35,3 +35,24 @@
   --shown-line: var(--aura-if-theme-light, var(--aura-ramp-cool-neutral-200)) var(--aura-if-theme-dark, var(--aura-ramp-cool-neutral-700));
   --shown-alert: var(--aura-if-theme-light, var(--aura-ramp-red-500)) var(--aura-if-theme-dark, var(--aura-ramp-red-300));
 }
+
+/* The gallery uses Aura's reading scale with the host's chrome face. Page and
+   chapter titles grow into the available space. A narrow column can constrain
+   font-size after applying the role without changing its weight or leading. */
+:root {
+  --gallery-title-size: clamp(2.5rem, 6vw, 6.5rem);
+  --gallery-title: var(--aura-type-display-weight) var(--gallery-title-size) / 1 var(--chrome-font);
+  --gallery-title-tracking: -0.045em;
+  --gallery-chapter: var(--aura-type-headline-weight) clamp(2rem, 4.5vw, 5rem) / 1.06 var(--chrome-font);
+  --gallery-section: var(--aura-type-headline-small-weight) var(--aura-type-headline-small-size) / var(--aura-type-headline-small-line) var(--chrome-font);
+  --gallery-section-tracking: var(--aura-type-headline-small-tracking);
+  --gallery-subheading: var(--aura-type-title-weight) var(--aura-type-title-size) / var(--aura-type-title-line) var(--chrome-font);
+  --gallery-lead: var(--aura-type-body-weight) var(--aura-type-title-size) / var(--aura-type-headline-small-line) var(--chrome-font);
+  --gallery-body: var(--aura-type-body-weight) var(--aura-type-body-size) / var(--aura-type-body-line) var(--chrome-font);
+  --gallery-label: var(--aura-type-label-weight) var(--aura-type-label-size) / var(--aura-type-label-line) var(--chrome-font);
+  --gallery-note: var(--aura-type-body-small-weight) var(--aura-type-body-small-size) / var(--aura-type-body-small-line) var(--chrome-font);
+  --gallery-control: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--chrome-font);
+  --gallery-kicker: var(--aura-type-kicker-weight) var(--aura-type-kicker-size) / var(--aura-type-kicker-line) var(--chrome-font);
+  --gallery-meta: var(--aura-type-metadata-weight) var(--aura-type-metadata-size) / var(--aura-type-metadata-line) var(--chrome-font);
+  --gallery-mono: var(--aura-type-metadata-weight) var(--aura-type-metadata-size) / var(--aura-type-metadata-line) var(--chrome-font-mono);
+}

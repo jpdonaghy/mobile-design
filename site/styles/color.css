@@ -73,7 +73,7 @@
 
 .color-four__title {
   color: var(--aura-ink-primary);
-  font: 600 clamp(13px, 6.4cqi, 17px) / 1.25 var(--chrome-font);
+  font: 700 clamp(13px, 6.4cqi, 17px) / 1.25 var(--chrome-font);
 }
 
 .color-four__quiet {
@@ -97,12 +97,12 @@
   border-radius: var(--aura-radius-pill);
   background: var(--aura-brand-primary);
   color: var(--aura-brand-ink);
-  font: 600 clamp(11px, 5.2cqi, 14px) / 1 var(--chrome-font);
+  font: 700 clamp(11px, 5.2cqi, 14px) / 1 var(--chrome-font);
 }
 
 .color-four__link {
   color: var(--aura-wayfinding-link);
-  font: 600 clamp(11px, 5.2cqi, 14px) / 1 var(--chrome-font);
+  font: 700 clamp(11px, 5.2cqi, 14px) / 1 var(--chrome-font);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -166,7 +166,7 @@
   align-items: center;
   gap: 4px;
   color: var(--aura-positive-color);
-  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: 700 var(--chrome-text-sm) / 1 var(--chrome-font);
 }
 
 .color-contrast__mark[data-pass='false'] {
@@ -268,7 +268,7 @@
 
 .color-status__word {
   grid-row: 3;
-  font: 600 var(--chrome-text-md) / 1 var(--chrome-font);
+  font: 700 var(--chrome-text-md) / 1 var(--chrome-font);
   text-box: trim-both cap alphabetic;
 }
 
@@ -440,7 +440,7 @@
   border-radius: var(--aura-radius-pill);
   background: var(--aura-brand-primary);
   color: var(--aura-brand-ink);
-  font: 600 var(--chrome-text-md) / 1 var(--chrome-font);
+  font: 700 var(--chrome-text-md) / 1 var(--chrome-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out);
@@ -517,9 +517,10 @@
   }
 }
 
+.foundation-section > h2 {margin:0; font:var(--gallery-section);letter-spacing:var(--gallery-section-tracking)}
 .color-pairs {display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:22px;}
 .color-pair {display:grid;gap:8px;min-width:0}
 .color-pair__states {display:grid;overflow:hidden;border-radius:20px;border:1px solid #b4dafe38;margin-bottom:10px}
-.color-pair__states span {padding:34px 20px;text-align:center;font-size:19px;font-weight:600}
-.color-pair strong {font-size:18px}
-.color-pair code {font:500 13px/1.5 var(--chrome-font-mono);color:var(--chrome-ink-2)}
+.color-pair__states span {padding:34px 20px;text-align:center;font:var(--gallery-subheading)}
+.color-pair strong {font:var(--gallery-label)}
+.color-pair code {font:var(--gallery-mono);color:var(--chrome-ink-2)}

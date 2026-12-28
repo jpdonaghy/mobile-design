@@ -48,6 +48,7 @@ function mount() {
   if (!root) return;
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const list = get('[data-list]');
+  const queue = get('.q-queue');
   const map = get('[data-map]');
   const detail = get('.q-detail');
   const input = get<HTMLInputElement>('input');
@@ -89,7 +90,11 @@ function mount() {
     const changed = detail.dataset.page && detail.dataset.page !== row?.id;
     selected = row?.id ?? '';
     remember();
-    for (const item of list.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item.dataset.id === selected));
+    for (const item of list.querySelectorAll('button')) {
+      const active = item.dataset.id === selected;
+      item.setAttribute('aria-pressed', String(active));
+      item.tabIndex = active ? 0 : -1;
+    }
     for (const strip of map.querySelectorAll<HTMLElement>('.q-strip')) {
       strip.querySelector('.current')?.classList.remove('current');
       if (row) strip.children[scope.indexOf(row)]?.classList.add('current');
@@ -97,7 +102,10 @@ function mount() {
     detail.hidden = !row;
     if (!row) return;
     detail.dataset.page = row.id;
-    if (changed) reveal(detail);
+    if (changed) {
+      detail.scrollTop = 0;
+      reveal(detail);
+    }
     get('[data-group]').textContent = (row.kind === 'component' ? 'Component · ' : '') + row.group;
     get('[data-title]').textContent = row.name;
     get<HTMLAnchorElement>('[data-open]').href = row.href;
@@ -157,7 +165,7 @@ function mount() {
       if (total) count.append(make('b', String(clear)), ' / ' + total);
       else count.textContent = '—';
       const spoken = make('span', total ? ' clear, ' + flaggedCount + ' to review. Filter pages' : ' Not applicable');
-      spoken.className = 'q-spoken';
+      spoken.className = 'demo-unseen';
       button.append(make('strong', labels[key]), strip, count, spoken);
       return button;
     }));
@@ -179,11 +187,15 @@ function mount() {
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
     for (const line of map.querySelectorAll('button')) line.setAttribute('aria-pressed', String(line.dataset.check === check));
     reset.hidden = !check;
-    if (check) reset.textContent = labels[check] + ' ×';
+    if (check) {
+      reset.textContent = labels[check] + ' ×';
+      reset.setAttribute('aria-label', 'Remove ' + labels[check] + ' filter');
+    }
     get('[data-count]').textContent = visible.length + (visible.length === 1 ? ' page' : ' pages');
     get('.q-empty').hidden = !!visible.length;
     get('.q-split').hidden = !visible.length;
     if (!visible.length) get('.q-empty h2').textContent = mode === 'review' ? 'No pages to review in this selection.' : mode === 'pending' ? 'No pending checks in this selection.' : 'No pages match these filters.';
+    const focused = list.contains(document.activeElement);
     list.replaceChildren(...visible.map(row => {
       const b = make('button');
       b.dataset.id = row.id;
@@ -194,12 +206,21 @@ function mount() {
       const summary = entries.length ? entries.map(key => labels[key]).join(' · ') : status[state];
       const name = make('strong', row.name);
       const spoken = make('span', entries.length ? ', ' + status[state] + ', ' : ', ');
-      spoken.className = 'q-spoken';
+      spoken.className = 'demo-unseen';
       name.append(spoken);
       b.append(name, make('span', summary));
       return b;
     }));
     show(visible.find(row => row.id === selected) ?? visible[0]);
+    const current = list.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+    if (focused) current?.focus({ preventScroll: true });
+    // Restore the selection inside a compact queue without scrolling the whole page on load.
+    if (current && queue.scrollHeight > queue.clientHeight) {
+      const top = current.getBoundingClientRect().top - queue.getBoundingClientRect().top;
+      if (top < 0 || top + current.offsetHeight > queue.clientHeight) {
+        queue.scrollTop += top - (queue.clientHeight - current.offsetHeight) / 2;
+      }
+    }
   }
 
   function rebuild() {
@@ -208,6 +229,11 @@ function mount() {
     get('[data-review]').textContent = String(scope.filter(row => checks.some(key => flagged(row[key].state))).length);
     drawMap();
     update();
+  }
+
+  // Keep the selected page and the first lines of its evidence together on narrow screens.
+  function showEvidence() {
+    get('.q-focus').scrollIntoView({ block: 'nearest' });
   }
 
   map.addEventListener('click', event => {
@@ -222,6 +248,7 @@ function mount() {
       check = page[key].state === 'na' ? undefined : key;
       mode = flagged(page[key].state) ? 'review' : page[key].state === 'pending' ? 'pending' : 'all';
       update();
+      showEvidence();
       return;
     }
     check = key === check ? undefined : key;
@@ -230,7 +257,25 @@ function mount() {
   }, { signal });
   list.addEventListener('click', event => {
     const button = (event.target as Element).closest('button');
-    if (button) show(visible.find(row => row.id === button.dataset.id));
+    if (!button) return;
+    show(visible.find(row => row.id === button.dataset.id));
+    showEvidence();
+  }, { signal });
+  list.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !(event.target instanceof HTMLButtonElement)) return;
+    const current = visible.findIndex(row => row.id === selected);
+    let next: number;
+    switch (event.key) {
+      case 'ArrowDown': next = Math.min(visible.length - 1, current + 1); break;
+      case 'ArrowUp': next = Math.max(0, current - 1); break;
+      case 'Home': next = 0; break;
+      case 'End': next = visible.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    show(visible[next]);
+    list.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();
+    if (queue.scrollHeight > queue.clientHeight) showEvidence();
   }, { signal });
   for (const tab of tabs) tab.addEventListener('click', () => { mode = tab.dataset.mode!; update(); }, { signal });
   kind.addEventListener('change', rebuild, { signal });
@@ -241,7 +286,12 @@ function mount() {
   }, { signal });
   const info = get<HTMLDetailsElement>('.q-info');
   document.addEventListener('click', event => { if (!info.contains(event.target as Node)) info.open = false; }, { signal });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && info.open) { info.open = false; info.querySelector('summary')!.focus(); } }, { signal });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !info.open || document.querySelector('dialog[open], :popover-open')) return;
+    event.preventDefault();
+    info.open = false;
+    info.querySelector('summary')!.focus();
+  }, { signal, capture: true });
   const changes = new MutationObserver(print);
   changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-presentation'] });
 

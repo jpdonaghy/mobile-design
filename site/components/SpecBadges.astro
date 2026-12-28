@@ -1,0 +1,13 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { statusLabels, type Status } from '../lib/status.ts';
+import '../styles/chip.css';
+
+interface Props extends HTMLAttributes<'span'> {
+  status?: Status;
+  glass?: boolean;
+}
+const { status, glass, class: className, ...attrs } = Astro.props;
+---
+{status && <span class:list={['bd-chip', className]} data-status={status} {...attrs}>{statusLabels[status]}</span>}
+{glass && <span class:list={['bd-chip bd-chip--glass glass glass--capsule', className]}>Glass</span>}

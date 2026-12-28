@@ -65,6 +65,9 @@ and `scripts/field.ts` take the place of `SearchPalette.astro` and `scripts/sear
   it in a window narrower than 68em. They share one piece of glass, cut to their circles
   (`clip-path: shape()`), and wear no lens: a blurred backdrop for each was a tenth of the
   open field's cost on the graphics card. Where the shape cannot be cut, each keeps its own.
+  The gallery shows names below the buttons on narrow screens. Its masthead can pass
+  an initial group to [openField](../../chrome/scripts/field.ts) before the first layout.
+  Opening search normally starts with all groups available.
 - All four arrow keys are used inside the open field, as the brief allows inside search.
 
 **In the room's parts.**
@@ -293,7 +296,10 @@ become the search box, `data-leaving` on a card on its way out, `data-state` on 
 `data-act-no` on the count and `data-act-progress` with an inline `--p` on the rule, and
 binds none of them. It reads `--p` and `disabled`, and writes nothing. When the gallery
 disables the button that has the keyboard's focus, at either end, send the focus to the
-other one, or it is lost to the page; `site/stub.ts` does. ← and → are left to the carousel.
+other one, or it is lost to the page. The gallery uses [syncPager](../../site/lib/pager.ts)
+to keep the current number, progress and focus together. A pager marked
+`data-local-pager` belongs to its own exhibit. The page carousel skips it.
+On Color, step the rules forward and check that the wheel stays on the same group.
 
 **The stage's words.** `data-act-label`, `data-act-context` and `data-act-caption` are the
 gallery's and the kit has no part in them. `Kicker` is there for a short line that names

@@ -3,6 +3,9 @@
 // Each cell overrides glass variables inline; `?bg=busy|white|black|room` picks the backdrop.
 import Demo from '../../layouts/Demo.astro';
 
+import { studies } from '../../lib/navigation.ts';
+import { href } from '../../lib/paths.ts';
+
 interface Cell {
   name: string;
   vars: string;
@@ -24,6 +27,10 @@ const cells: Cell[] = [
 
 <Demo title="Lab">
   <section class="demo-lab">
+    <h1 class="demo-unseen">Lab</h1>
+    <nav class="study-links" aria-label="Studies">
+      {studies.map(({ route, name }) => <a class="glass glass--capsule" href={href(route)}>{name}</a>)}
+    </nav>
     <div class="demo-lab__grid">
       {
         cells.map((cell) => (
@@ -61,3 +68,18 @@ const cells: Cell[] = [
     if (scheme) document.querySelector('.demo-lab__grid').dataset.glassScheme = scheme;
   })();
 </script>
+
+<style>
+  .study-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--chrome-space-2);
+    margin-block: var(--chrome-space-2) var(--chrome-space-6);
+  }
+  .study-links a {
+    padding: var(--chrome-space-2) var(--chrome-space-4);
+    font: var(--gallery-control);
+    text-decoration: none;
+  }
+  .study-links a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+</style>

@@ -1,5 +1,6 @@
 ---
 import { spacing } from '../../../tokens/aura.tokens.json';
+import { title } from '../../lib/specs.ts';
 interface Props { id: string }
 const composition = Astro.props.id === 'composition-and-containment';
 const rows = [['Shift reminders','15 minutes before'],['Schedule changes','As they happen'],['Time off','When approved']];
@@ -7,7 +8,7 @@ const { ladder, density, constants } = spacing;
 ---
 <div class="ex-measure" data-metrics={JSON.stringify({ ladder, density })} data-compose-study={composition || undefined}>
   <aura-segments class="ex-choices" role="group" aria-label="Density">
-    {Object.keys(density.gapList).map(k => <button aria-pressed={k==='comfortable'} data-density-choice={k}>{k}</button>)}
+    {Object.keys(density.gapList).map(k => <button aria-pressed={k==='comfortable'} data-density-choice={k}>{title(k)}</button>)}
   </aura-segments>
   <div class="ex-drawing" style={`--track:${constants.switchTrackWidth}px;--track-h:${constants.switchTrackHeight}px;--thumb:${constants.switchThumb}px;--inset:${constants.switchInset}px`}>
     <div class="ex-blueprint">

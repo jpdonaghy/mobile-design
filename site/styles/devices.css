@@ -25,8 +25,6 @@
     background:radial-gradient(ellipse closest-side,#121524bf 25%,transparent);
   }
 }
-[data-devices] .ft__title { font-size: clamp(50px, 5.75vw, 110px); }
-[data-devices] .ft__lead { font-size: clamp(17px, 1.5vw, 24px); text-wrap: balance; }
 [data-devices] .ft__part { background: color-mix(in srgb, var(--chrome-ink) 8%, #131626aa); }
 [data-devices] .ft__part:hover { background: #383f55; }
 .devices {
@@ -34,7 +32,7 @@
   display: grid;
   gap: 24px;
   color: var(--chrome-ink);
-  font: 500 14px/1.2 var(--chrome-font);
+  font: var(--gallery-control);
 }
 .devices [hidden] { display: none !important; }
 .device-tools, .device-picker, .device-footer, .device-views, .devices button {
@@ -61,7 +59,6 @@
   padding: 0 17px;
   height: 35px;
   color: #cdd1dd;
-  font-weight: 550;
 }
 .devices aura-segments button:hover { color: white; }
 .devices aura-segments button:not([aria-pressed=true]):hover { background: #d8eaff16; }
@@ -117,7 +114,7 @@
 }
 .device-footer { gap: 12px; min-height: 35px; flex-wrap: wrap; }
 .device-views { gap: 3px; flex-wrap: wrap; background: #1b2033db; }
-.device-note { font-size: 14px; color: #cdd3de; text-shadow: 0 1px 4px #111526; }
+.device-note { font: var(--gallery-note); color: #cdd3de; text-shadow: 0 1px 4px #111526; }
 .device-note:empty { display: none; }
 [data-geometry=cover] .phone-shell { border-left: 3px solid #6c7d96; }
 [data-geometry=duo] .phone-return::before, [data-family=ipad] .phone-return::before { display: none; }
@@ -145,7 +142,7 @@
 @media (width < 1000px) {
   [data-devices] .ft { grid-template-columns: minmax(0,1fr); padding: calc(var(--chrome-masthead-h) + 24px) 5vw 40px; gap: 28px; }
   [data-devices] .ft__head { display: contents; }
-  [data-devices] .ft__title { font-size: clamp(40px, 7vw, 64px); text-align: center; }
+  [data-devices] .ft__title { text-align: center; }
   [data-devices] .ft__lead { margin: -11px auto 0; text-align:center; max-inline-size: 100%; }
   [data-devices] .ft__made { grid-column:1; order:1; justify-items:center; }
   [data-devices] .ft__parts { justify-content:center; }
@@ -155,17 +152,15 @@
   [data-profile=iphone] .device-canvas { height: min(70svh, 175vw); }
 }
 @media (width < 600px) {
-  .devices { gap: 20px; font-size: 12px; grid-template-columns:minmax(0,1fr); }
+  .devices { gap: 20px; grid-template-columns:minmax(0,1fr); }
   .device-tools { gap: 7px; }
   .devices .device-canvas { max-width: 100%; }
-  .devices .device-picker button, .devices .device-views button { padding: 0 10px; gap: 6px; }
+  .devices .device-picker button, .devices .device-views button { padding: 0 8px; gap: 4px; }
   .device-tools svg { width:16px; height:16px; }
   .devices .device-pose { padding:0; width:43px; min-width:43px; }
   .device-pose span { position: absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
-  .device-note { font-size: 13px; }
 }
 @media (width < 380px) {
-  .devices .device-picker button { padding: 0 8px; }
   .device-picker svg { display:none; }
 }
 

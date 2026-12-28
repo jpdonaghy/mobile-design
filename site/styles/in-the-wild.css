@@ -26,15 +26,14 @@
 }
 .wild-index p {
   margin: 0;
-  font: 550 clamp(14px, 1.15vw, 18px)/1.4 var(--chrome-font);
+  font: var(--gallery-kicker);
   color: var(--chrome-ink-2);
 }
 .wild-index p span { margin-inline: .32em; color: var(--beam); }
 .wild-index h2 {
   margin: 12px 0 clamp(22px, 4svh, 48px);
-  font-size: clamp(38px, 5.6vw, 96px);
-  letter-spacing: -.055em;
-  line-height: 1;
+  font: var(--gallery-chapter);
+  letter-spacing: var(--gallery-title-tracking);
 }
 .wild-list {
   display: grid;
@@ -53,17 +52,14 @@
   min-height: clamp(58px, 8.65svh, 88px);
   padding: 0 36px 0 6px;
   border-radius: 15px;
-  font: 590 clamp(17px, 1.38vw, 22px)/1.15 var(--chrome-font);
-  letter-spacing: -.025em;
+  font: var(--gallery-subheading);
   text-decoration: none;
   color: var(--chrome-ink);
 }
 .wild-list small {
   display: block;
-  font-size: .78em;
-  letter-spacing: -.01em;
+  font: var(--gallery-note);
   margin-top: 4px;
-  font-weight: 450;
   color: var(--chrome-ink-2);
 }
 .wild-art {
@@ -110,7 +106,6 @@
 .wild-screen [data-aura-view] { position: absolute; inset: 0; }
 @media (width < 780px) {
   .wild { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: 4vw; }
-  .wild-list a { grid-template-columns: 1fr 16px; padding-inline: 12px 24px; }
+  .wild-list a { grid-template-columns: minmax(0, 1fr) 16px; padding-inline: 12px; font: var(--gallery-label); overflow-wrap: anywhere; }
   .wild-art { display: none; }
-  .wild-index h2 { font-size: clamp(27px, 6vw, 44px); }
 }

@@ -1,0 +1,19 @@
+---
+import { href } from '../lib/paths.ts';
+import { review } from '../lib/navigation.ts';
+import '../styles/review.css';
+
+interface Props { page: 'board' | 'quality' | 'decide' }
+const { page } = Astro.props;
+---
+<header class="review-head">
+  <aura-segments role="navigation" aria-label="Review" class="review-nav glass glass--capsule">
+    {review.map(({ route, name }) => (
+      <a href={route === page ? undefined : href(route)} aria-current={route === page ? 'page' : undefined}>{name}</a>
+    ))}
+  </aura-segments>
+  <div class="review-heading">
+    <h1>{review.find(item => item.route === page)!.name}</h1>
+    <div class="review-totals" aria-live="polite"><slot /></div>
+  </div>
+</header>

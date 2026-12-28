@@ -139,6 +139,8 @@ function setup(): void {
     for (const swatch of swatches) {
       const place = places.indexOf(swatch.dataset.dcSwatch ?? '');
       swatch.setAttribute('aria-pressed', String(place >= 0));
+      const label = swatch.dataset.full ?? '';
+      swatch.setAttribute('aria-label', place >= 0 ? `${label}, place ${place + 1}` : label);
       swatch.toggleAttribute('data-spare', next < 0 && place < 0);
       const n = swatch.querySelector('.dc-swatch__n');
       if (n) n.textContent = place >= 0 ? String(place + 1) : '';

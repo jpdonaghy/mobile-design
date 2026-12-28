@@ -86,9 +86,22 @@ test('Chrome filters, inspects, navigates and discards stale measurements', asyn
     runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa'] },
   })).violations.map(v => [v.id, v.nodes[0].target]));
   assert.deepEqual(findings, []);
-  await page.locator('.q-back').click();
+  await page.setViewportSize({ width: 320, height: 760 });
+  const queue = page.locator('[data-list] button');
+  await queue.first().press('End');
+  assert.equal(await queue.last().getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await queue.nth(1).getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('[data-open]:focus').count(), 1);
+  assert.equal(await page.locator('[data-title]').innerText(), rows[1].name);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  const review = page.getByRole('navigation', { name: 'Review', exact: true });
+  await review.getByRole('link', { name: 'Board' }).click();
   await page.waitForURL('**/board/index.html');
-  await page.locator('a[href$="/quality/index.html"]').first().click();
+  await review.getByRole('link', { name: 'Gallery quality' }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForSelector('[data-check]');
   await page.route('**/quality/report.json', route => route.fulfill({ json: { ...report, version: 'old' } }));
   await page.reload();
@@ -104,4 +117,36 @@ test('Chrome filters, inspects, navigates and discards stale measurements', asyn
   assert.match(await page.locator('[data-wiki]').innerText(), /gallery:sync/);
   assert.match(await page.locator('.q-message').first().innerText(), /gallery:refresh/);
   assert.deepEqual(errors, []);
+});
+
+test('the review pages share the decision count and keep complete chip labels and status filters', async t => {
+  const server = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  t.after(() => server.stop());
+  const { page, instance } = await open({ w: 320, h: 760, dpr: 1, media: 'reduced-motion' });
+  t.after(() => instance.close());
+  const base = 'http://127.0.0.1:' + server.port + source.base + '/';
+  await page.goto(base + 'board/index.html');
+  const chips = page.locator('.bd-chips a');
+  const expected = rows.filter(row => row.kind !== 'feature').map(row => row.href).sort();
+  assert.deepEqual(await chips.evaluateAll(links => links.map(link => link.pathname).sort()), expected);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.ok(await page.locator('.bd-chip__name').evaluateAll(names => names.every(name => name.scrollWidth <= name.clientWidth)));
+  }
+  for (const filter of await page.locator('[data-filter]').all()) {
+    const status = await filter.getAttribute('data-filter');
+    const matching = status ? page.locator(`.bd-chips a[data-status="${status}"]`) : chips;
+    assert.equal(Number(await filter.locator('span').textContent()), await matching.count());
+    if (await filter.isDisabled()) continue;
+    await filter.click();
+    assert.equal(await page.locator('.bd-chips a:visible').count(), await matching.count());
+  }
+  const selected = await page.locator('[data-filter][aria-pressed=true]').getAttribute('data-filter');
+  await page.reload();
+  await page.locator(`[data-filter="${selected}"][aria-pressed=true]`).waitFor();
+  const count = Number(await page.locator('.review-totals a strong').textContent());
+  await page.locator('.review-totals a').click();
+  await page.waitForURL('**/decide/index.html');
+  assert.equal(await page.locator('[data-decision][data-state=open]').count(), count);
 });

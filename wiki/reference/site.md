@@ -24,6 +24,38 @@ imports it from many files. It is not the design system.
 
 The site is always dark. Light and dark apply only to the components drawn on it.
 
+## Find a page
+
+Open the page name in the masthead. Home returns to the main search page.
+Foundations, Components and Features open the same search field with the matching
+filter selected. Select that filter again to see everything. The menu marks the
+current page or its parent section, including on a written spec. Arrow keys move
+between choices. Home and End go to the first and last. Escape closes the menu.
+
+[Gallery navigation](../../site/lib/navigation.ts) supplies the names and routes
+for the Lab index, Design and Review. Add a study there to list it in both Lab and
+search. Use [the host URL helpers](../../site/lib/paths.ts) for links, including
+links to the home page. [Catalog entries](../../site/lib/items.ts) come from specs,
+features and designs. The [masthead menu](../../site/components/GalleryMenu.astro)
+uses the same search groups. The [shared choice](../../site/components/PickerChoice.astro)
+shows a preview and the current selection in both masthead menus.
+
+For example, open Components, search for Button, then open its spec. Components
+should still be marked in the menu. Check a narrow phone as well as a desktop.
+On phones, section links sit in a second row so Search and Back remain reachable.
+The [desktop and phone checks](../../tools/gallery-desktop.test.mjs) exercise this
+navigation after a build. Use the [gallery type roles](fonts.md) for new pages.
+
+## Review pages
+
+[Board](../../site/pages/board/index.astro), [Decide](../../site/pages/decide/index.astro)
+and [Gallery quality](../guides/quality.md) share a [review header](../../site/components/ReviewHeader.astro).
+Board groups foundations and components by build order. Its filters count the current
+specs. Select **In review** and reload to check that the address keeps `?status=review`.
+[Status labels](../../site/lib/status.ts) are shared with the specimens and written
+references. Board and Decide use the [same decision list](../../site/lib/decisions.ts)
+for the open count. A local `now.json` no longer supplies Board content.
+
 ## A component page
 
 A page is made from the spec, the specimen list and three optional kinds of file.
@@ -174,7 +206,7 @@ These go in the address. The first block is read by an inline script in
 | `?act=<n>` | starts on that variant | `layouts/Demo.astro` |
 | `?density` `?radius` `?card` `?material` `?motion` | the system's axes | `layouts/Demo.astro` |
 | `?text=<scale>` | text size | `layouts/Demo.astro` |
-| `?face=open` | the open typeface | `layouts/Demo.astro` |
+| `?face=open` | the open typeface on specimens | `layouts/Demo.astro` |
 | `?dots=canvas` | use the still canvas renderer | `lib/afterlight/backdrop.ts` |
 | `?release=off` | keep Signature in place | `lib/afterlight/backdrop.ts` |
 | `?reveal=off` | cards stand where they are | `styles/rise.css` |
@@ -217,12 +249,12 @@ These are the owner's studies. They stay unless he says otherwise.
 | `lab/when/` | ways to draw the usage cards. One was picked and is in use |
 | `lab/exploded/` | the exploded view on the button, the switch and the date picker |
 
-Only `lab/` is in search. The others are reached by their address.
+Open Lab in the masthead or search for a study by name. The Lab index also links to
+Room, Parts, Search field study and Logo. The exploded study links its three examples.
+The old Compose address redirects to Playground.
 
 ## Dev plumbing
 
-- `now.json` lists what is in flight, for the Board page. It is local, git-ignored and
-  written by hand. Without it the list is empty.
 - `tools/dev-endpoints.mjs` is loaded by `astro.config.mjs`. Under `npm run dev` it
   takes two posts: `__aura/decide` writes a pick to `specs/decisions.json`, and
   `__aura/review` writes a note or a certification to `reviews/<id>.md` and the spec.

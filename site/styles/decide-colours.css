@@ -129,7 +129,7 @@
   padding: 0;
   background: none;
   color: var(--chrome-ink-2);
-  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
   cursor: pointer;
   transition:
     background-color var(--decide-dur) var(--decide-ease),
@@ -187,7 +187,7 @@
 .dc-slot__name {
   min-block-size: 2.4em;
   color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-xs) / 1.2 var(--chrome-font);
+  font: var(--gallery-meta);
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -198,7 +198,7 @@
   grid-template-columns: 1fr auto 1fr;
   margin: 0;
   color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font);
+  font: var(--gallery-meta);
 }
 
 .dc-order__ends > :last-child {
@@ -238,7 +238,7 @@
 
 .dc-ramps__step {
   color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-xs) / 1 var(--chrome-font);
+  font: var(--gallery-meta);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -381,7 +381,7 @@
   padding: var(--chrome-space-2);
   background: none;
   color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
   cursor: pointer;
 }
 

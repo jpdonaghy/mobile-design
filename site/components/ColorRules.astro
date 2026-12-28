@@ -6,6 +6,7 @@
  * The row scrolls by swipe, wheel, drag, keys and the two buttons under it (lib/color-rules.ts).
  */
 import Kicker from '../../chrome/components/Kicker.astro';
+import Pager from '../../chrome/components/Pager.astro';
 import tokens from '../../tokens/aura.tokens.json';
 import { groups, over, parseColour, ratio, ratioText, valueText, type ColorToken } from '../pages/foundations/color/_color.ts';
 import '../../chrome/styles/glass.css';
@@ -225,18 +226,8 @@ const rules = [
       }
     </ol>
 
-    <div class="gc-pager color-rules__pager" role="group" aria-label="Rules">
-      <button class="gc-pager__step glass glass--capsule" type="button" aria-label="Previous rule" disabled data-rules-step="-1">
-        <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9.75 3.5 5.25 8l4.5 4.5"></path></svg>
-      </button>
-      <p class="gc-pager__count">
-        <span class="gc-pager__no" data-rules-no>01</span><span class="gc-pager__of" aria-hidden="true"> / </span><span class="gc-pager__total">{two(rules.length)}</span>
-      </p>
-      <span class="gc-pager__progress" style={`--p:${1 / rules.length}`} data-rules-progress></span>
-      <button class="gc-pager__step glass glass--capsule" type="button" aria-label="Next rule" data-rules-step="1">
-        <svg class="gc-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6.25 3.5 4.5 4.5-4.5 4.5"></path></svg>
-      </button>
-    </div>
+    <Pager class="color-rules__pager" data-local-pager total={rules.length}
+      label="Rules" labelPrev="Previous rule" labelNext="Next rule" />
   </div>
 </section>
 
