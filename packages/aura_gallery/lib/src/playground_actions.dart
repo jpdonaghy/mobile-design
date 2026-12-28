@@ -8,8 +8,8 @@ bool _overlaps(_Data n, _Data target, List<_Data> rows) {
   final group = _optional(n['overlapGroup']);
   final key = group == null ? null : _cell(target, group);
   if (key != null && key.trim().isEmpty) return true;
-  final start = _number(target, n['startField']);
-  final end = _number(target, n['endField']);
+  final start = _hour(target, n['startField']);
+  final end = _hour(target, n['endField']);
   final day = _cell(target, n['dayField']);
   if (day.isEmpty || start == null || end == null || start >= end) return true;
   return rows.any((other) {
@@ -23,8 +23,8 @@ bool _overlaps(_Data n, _Data target, List<_Data> rows) {
       if (otherKey.trim().isEmpty) return true;
       if (otherKey != key) return false;
     }
-    final from = _number(other, n['startField']);
-    final to = _number(other, n['endField']);
+    final from = _hour(other, n['startField']);
+    final to = _hour(other, n['endField']);
     return from == null || to == null || from >= to || (from < end && start < to);
   });
 }
@@ -34,6 +34,14 @@ extension _RecordActions on _CanvasState {
   // temporary conflict using the very same rule that disables the action.
   String _readout(_Data? row, String column) {
     if (row != null) {
+      // Internal record keys are for joins only, never content or search.
+      if (_recordLinks.contains((row['tableId'], column))) return '';
+      final range = _timeRanges[(row['tableId'], column)];
+      if (range != null) return _rangeReadout(row, range, _cell(row, column));
+      if (_dateColumns.contains((row['tableId'], column))) {
+        final date = _dateValue(_cell(row, column));
+        if (date != null) return Persona.dated(date);
+      }
       for (final rule in _availability) {
         if (rule['source'] == row['tableId'] &&
             rule['statusField'] == column &&
@@ -75,6 +83,7 @@ extension _RecordActions on _CanvasState {
       tone: AuraConfirmDialogTone.destructive,
     );
     if (!context.mounted || session != _records.session || yes != true || _baseId != form['id']) return;
+    if (!_formAllowed(form)) return;
     final undo = _model.change(form['source'], {row['index']: null});
     _update(() {
       _forms.finish(form);
@@ -84,9 +93,41 @@ extension _RecordActions on _CanvasState {
     _result(context, 'Record removed', undo);
   }
 
+  // A guarded form can be reached through more than one route. Check the
+  // selected record at entry and read it again before each write.
+  bool _allows(_Data item, _Data? row) {
+    for (final pair in [('where', 'matches'), ('andWhere', 'andMatches')]) {
+      final field = _optional(item[pair.$1]);
+      if (field == null) continue;
+      if (row == null || _optional(item[pair.$2]) == null || _cell(row, field).isEmpty) return false;
+    }
+    return row == null || _included(item, row);
+  }
+
+  bool _canOpenForm(_Data form, _Data? row) {
+    final source = _optional(form['parentSource']) ?? form['source'];
+    if (_optional(form['parentSource']) != null && row?['tableId'] != source) return false;
+    return _allows(form, row?['tableId'] == source ? row : null);
+  }
+
+  bool _formAllowed(_Data form) =>
+      _canOpenForm(form, _optional(form['parentSource']) == null ? _record(form) : _formParent(form));
+
+  bool _validState(dynamic table, dynamic field, dynamic value) {
+    final choices = _states[(table, field)];
+    if (choices == null || choices.contains(value)) return true;
+    _notice('Choose a state defined in Data before saving.');
+    return false;
+  }
+
   // Show the same subset in Design and Preview. A selected hidden layer
   // can still be inspected from the tree without showing every alternative.
   bool _showAction(_Data n, _Data? row) {
+    if (n['type'] == 'button' && _preview) {
+      if (!_allows(n, row)) return false;
+      final target = n['navigation'] == 'open' ? _node(n['target']) : null;
+      return target == null || target['type'] != 'modal' || _canOpenForm(target, row);
+    }
     if (n['type'] != 'record-action' || n['scope'] != 'row') return true;
     if (!_preview && (_selected == n['id'] || row == null)) return true;
     return row != null && row['tableId'] == n['source'] && _included(n, row);
@@ -232,6 +273,15 @@ extension _RecordActions on _CanvasState {
         }
         final table = n['source'] as String;
         final effect = n['effect'];
+        if (effect == 'set' || effect == 'exclusive') {
+          if (!_validState(table, n['property'], n['setValue'])) return;
+          if (effect == 'exclusive' && !_validState(table, n['property'], n['otherValue'])) return;
+          if (relatedIndex != null &&
+              n['pairSet'] != '' &&
+              !_validState(table, n['pairField'], n['pairSet'])) {
+            return;
+          }
+        }
         bool Function()? undo;
         if (effect != 'notice') {
           undo = _model.change(table, {

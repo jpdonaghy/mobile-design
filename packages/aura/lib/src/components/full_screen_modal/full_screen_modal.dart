@@ -178,6 +178,7 @@ class _AuraFullScreenModalState extends State<AuraFullScreenModal> {
       onClose();
       return;
     }
+    if (AuraOverlayInPlace.maybeOf(context) != null) return;
     final ModalRoute<Object?>? route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return;
     Navigator.of(context).pop();
@@ -192,7 +193,8 @@ class _AuraFullScreenModalState extends State<AuraFullScreenModal> {
     final EdgeInsets safe = MediaQuery.paddingOf(context);
     final Widget? footer = widget.footer;
     // Focus starts on Close when the page opens as a route; drawn in place it takes none.
-    final bool opened = ModalRoute.of(context) != null;
+    final bool inPlace = AuraOverlayInPlace.maybeOf(context) != null;
+    final bool opened = !inPlace && ModalRoute.of(context) != null;
 
     // A line on the head's bottom edge, edge to edge, painted inside it so the head keeps its
     // height. It stays whether or not the body is scrolled.
@@ -264,6 +266,11 @@ class _AuraFullScreenModalState extends State<AuraFullScreenModal> {
       ),
     );
 
+    // A host can have its own Navigator. Drawing a page in that host must
+    // leave its route, back handling and accessibility focus with the host.
+    if (inPlace) {
+      return Semantics(container: true, explicitChildNodes: true, label: widget.title, child: page);
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // The status bar's icons follow the theme: light on dark, dark on light.
       value: aura.brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,

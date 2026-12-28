@@ -45,7 +45,7 @@ class _RecordState {
 String _money(num amount) => '\$${amount.toStringAsFixed(2)}';
 bool _matches(String value, String choices) => choices.split('|').any((s) => s.trim() == value);
 bool _included(_Data n, _Data row) =>
-    (n['where'] == '' || _matches(_cell(row, n['where']), n['matches'])) &&
+    (_optional(n['where']) == null || _matches(_cell(row, n['where']), n['matches'] ?? '')) &&
     (_optional(n['andWhere']) == null || _matches(_cell(row, n['andWhere']), n['andMatches'] ?? ''));
 
 extension _Collections on _CanvasState {
@@ -87,6 +87,10 @@ extension _Collections on _CanvasState {
     );
   }
 
+  // Named choices retain the designer's order, including empty groups.
+  Iterable<String> _namedStates(_Data list, dynamic field) =>
+      _states[(list['source'], field)] ?? const <String>{};
+
   // A segmented facet describes the scopes a search can use, including
   // scopes that currently have zero results.
   _Scope _scope(_Data? controls, _Query q, _Data list) {
@@ -96,6 +100,7 @@ extension _Collections on _CanvasState {
     final rows = _rows(list['source']);
     final field = controls!['facet'];
     final groups = {
+      ..._namedStates(list, field),
       for (final r in rows)
         if (_cell(r, field).isNotEmpty) _cell(r, field),
     }.toList();
@@ -121,6 +126,7 @@ extension _Collections on _CanvasState {
     final segmented = n['segmented'] == true && facet != '';
     final id = n['id'];
     final values = {
+      ..._namedStates(collection, facet),
       for (final r in rows)
         if (_cell(r, facet).isNotEmpty) _cell(r, facet),
       if (q.filter.isNotEmpty) q.filter,
@@ -233,7 +239,10 @@ extension _Collections on _CanvasState {
       if (scope.option.isNotEmpty && _cell(r, filters?['refineBy']) != scope.option) return false;
       if (text.isEmpty) return true;
       return fields.any(
-        (f) => (search == '' || search == f['id']) && _readout(r, f['id']).toLowerCase().contains(text),
+        (f) =>
+            (search == '' || search == f['id']) &&
+            (_readout(r, f['id']).toLowerCase().contains(text) ||
+                (f['type'] == 'date' && _cell(r, f['id']).contains(text))),
       );
     }).toList();
     if (group != '' || by != '' || q.reverse) {
@@ -265,7 +274,7 @@ extension _Collections on _CanvasState {
 
   List<String> _names(_Data list, Iterable<int> indices) {
     final rows = {for (final r in _rows(list['source'])) r['index']: r};
-    return [for (final index in indices) _cell(rows[index], list['nameColumn'])];
+    return [for (final index in indices) _readout(rows[index], list['nameColumn'] ?? '')];
   }
 
   String _shortNames(List<String> names) {
@@ -327,6 +336,16 @@ extension _Collections on _CanvasState {
                 _cell(parent, n['parentKey']) == _cell(r, n['relation']))),
   );
 
+  bool _includesDetail(_Data list, _Data board) {
+    final pick = _picks[_baseId];
+    final query = _records.queries[list['id']];
+    if (pick == null || query == null || pick['tableId'] != list['source']) return true;
+    final filters = _children(list).where((n) => n['type'] == 'filters').firstOrNull;
+    final rows = _matchingRows(list, _record(board)).toList();
+    final visible = _project(list, filters, query, rows, _scope(filters, query, list));
+    return visible.any((r) => r['index'] == pick['index']);
+  }
+
   // Remove optional content before its parent lays out the gaps. A blank
   // list with a filter, a diagnostic, or a recovery action still has UI.
   bool _hasContent(_Data n, _Data? parent, {List<_Data>? siblings}) {
@@ -339,7 +358,7 @@ extension _Collections on _CanvasState {
         siblings.any((c) => c['type'] == 'collection' && _forms.visible(c) && _hasContent(c, parent))) {
       return false;
     }
-    if (_optional(n['showWith']) != null && _cell(parent, n['showWith']).trim().isEmpty) {
+    if (_optional(n['showWith']) != null && _readout(parent, n['showWith']).isEmpty) {
       // Keep empty conditional layers in the tree. Selecting any part of
       // the branch reveals it for editing without changing its sample row.
       return !_preview && (parent == null || _walk([n]).any((node) => node['id'] == _selected));
@@ -351,7 +370,7 @@ extension _Collections on _CanvasState {
         parent != null &&
         _optional(n['column']) != null &&
         _optional(n['fallback']) == null &&
-        _cell(parent, n['column']).isEmpty) {
+        _readout(parent, n['column']).isEmpty) {
       return !_preview && _selected == n['id'];
     }
     // An optional group can be the only child of another group. Keep
@@ -511,7 +530,7 @@ extension _Collections on _CanvasState {
       };
       final content = _arrange(context, template, current, contained: true);
       if (!multiple && !open) return content;
-      final name = _optional(_cell(record, n['nameColumn']));
+      final name = _optional(_readout(record, n['nameColumn'] ?? ''));
       final spoken = name == null
           ? 'Row ${index + 1}'
           : _showsRowName(template, current, n['nameColumn'])

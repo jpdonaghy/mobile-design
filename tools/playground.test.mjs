@@ -4906,7 +4906,7 @@ test('Compose links open an empty Playground with an optional registered Origina
 });
 
 test('guided flows connect a list, details, forms and approval from blank with a single undo per edit', async (t) => {
-  const { page, doc, action, mode, frame, screen } = await playground(t);
+  const { page, doc, action, mode, frame, screen, row } = await playground(t);
   await page.locator('[data-open-library]').click();
   await page.locator('[data-guided-design]').click();
   const builder = page.getByRole('dialog', { name: 'Build a flow' });
@@ -4965,6 +4965,20 @@ test('guided flows connect a list, details, forms and approval from blank with a
   const all = await doc();
   assert.equal(all.layers[0].children.at(-1).target, all.layers[4].id);
   assert.deepEqual(checkDesign(all), []);
+  // Save the queue as a reusable layout, then put the screen back.
+  await screen(2);
+  const queue = all.layers[2].children[0].id;
+  await row(queue).click();
+  await action('library').click();
+  await page.locator('[data-add="layout"]').click();
+  const layout = (await doc()).selected;
+  await row(queue).dragTo(row(layout));
+  assert.equal(find(await doc(), queue).parents.at(-1).id, layout);
+  await row(layout).click();
+  await action('save').click();
+  await action('undo').click();
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, all.layers);
   await screen(0);
   await mode('preview');
   await page.getByRole('button', { name: 'Enable accessibility' }).press('Enter');
@@ -4973,12 +4987,55 @@ test('guided flows connect a list, details, forms and approval from blank with a
   assert.match(await stage.ariaSnapshot(), /Orientation/);
   await mode('design');
   assert.deepEqual((await doc()).tables, result.tables);
+
+  // Continue on the same empty-canvas exercise. A generated relationship
+  // must commit its new table, key, form and collection in one edit.
+  await screen(1);
+  await frame();
+  assert.ok(await page.locator('[data-page="1"]:visible').evaluate((el) => el.matches(':focus')));
+  await action('edit-table').click();
+  await tables.getByRole('button', { name: 'States', exact: true }).click();
+  const states = page.locator('[data-workflow-states]');
+  const pending = states.getByRole('textbox', { name: 'State · Pending' });
+  assert.match(await pending.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby')).textContent), /Saved copy/);
+  await pending.fill('Waiting');
+  await states.getByRole('button', { name: 'Use states' }).click();
+  await tables.locator('[data-apply]').click();
+  const renamed = await doc();
+  assert.equal(renamed.layers[2].children[0].matches, 'Waiting');
+  await guide('Create a record');
+  const pick = (name, label) => builder.getByRole('combobox', { name, exact: true }).selectOption({ label });
+  await pick('Table', 'New related table…');
+  await fill('Table name', 'Notes');
+  await fill('Field name', 'Reason');
+  await fill('Button label', 'Cancel visit');
+  await pick('Only allow when', 'Status');
+  await pick('Also update parent field', 'Status');
+  await builder.getByRole('combobox', { name: /Matches/ }).fill('Open');
+  await builder.getByRole('combobox', { name: 'New parent value' }).fill('Declined');
+  await apply();
+  const linked = await doc();
+  assert.equal(linked.tables.length, 2);
+  assert.equal(linked.layers.at(-1).parentKey, '@row');
+  assert.equal(linked.layers.at(-1).parentValue, 'Declined');
+  assert.equal(linked.layers.at(-1).matches, 'Open');
+  assert.deepEqual(checkDesign(linked), []);
+  await action('undo').click();
+  assert.deepEqual((await doc()).layers, renamed.layers);
+  assert.deepEqual((await doc()).tables, renamed.tables);
+  await action('redo').click();
+  assert.deepEqual((await doc()).tables, linked.tables);
+  await screen(0);
+  await action('library').click();
+  await page.locator('[data-saved-index="0"]').click();
+  const copied = await doc();
+  assert.equal(find(copied, copied.selected).item.children[0].matches, 'Waiting');
 });
 
-async function openEquipment(t, id, title) {
+async function openSavedFlow(t, feature, id, title) {
   const { page, mode } = await playground(t);
   const url = new URL(page.url());
-  url.searchParams.set('feature', 'equipment-reservations');
+  url.searchParams.set('feature', feature);
   url.searchParams.set('design', id);
   await page.goto(url.href);
   await page.getByRole('button', { name: title, exact: true }).waitFor({ timeout: 15000 });
@@ -4992,6 +5049,8 @@ async function openEquipment(t, id, title) {
   };
   return { page, stage, press, button, mode };
 }
+
+const openEquipment = (t, id, title) => openSavedFlow(t, 'equipment-reservations', id, title);
 
 test('Equipment reservations keeps sheet edits on the chosen offer and discards cancelled input', async (t) => {
   const { page, stage, press, button } = await openEquipment(t, 'workshop-planner', 'Workshop planner');
@@ -5091,4 +5150,210 @@ test('Equipment reservations clears hidden iPad details and searches the display
   assert.equal(await button(/North|South/).count(), 1);
   await press(/C1 North · 14/);
   assert.ok(await button('Request camera').isDisabled());
+});
+
+test('Named states keep withdrawal, approval and conflicts connected after a rename', async (t) => {
+  const { page, stage, mode, press } = await openEquipment(t, 'workshop-desk', 'Workshop desk');
+  await mode('design');
+  await page.locator('[data-page="1"]:visible').click();
+  await page.locator('[data-select]:visible').filter({ hasText: 'Request camera' }).click();
+  await revealSetting(page, 'setValue');
+  const result = page.locator('[data-form=record-action] [data-prop=setValue] input');
+  const checks = page.getByRole('button', { name: /Design checks/ });
+  await result.fill('Submitted');
+  await result.press('Tab');
+  assert.doesNotMatch(await checks.getAttribute('aria-label'), /, 0 issues/);
+  await result.fill('Pending');
+  await result.press('Tab');
+  await page.locator('[data-do=edit-table]').click();
+  const data = page.locator('[data-tables-dialog]');
+  await data.getByRole('button', { name: 'States', exact: true }).click();
+  const states = page.getByRole('dialog', { name: 'States', exact: true });
+  assert.match(await states.ariaSnapshot(), /Withdraw request/);
+  await states.getByRole('textbox', { name: 'State · Pending' }).fill('Awaiting review');
+  await states.getByRole('button', { name: 'Use states' }).click();
+  await data.locator('[data-apply]').click();
+  assert.equal(await result.inputValue(), 'Awaiting review');
+  assert.match(await checks.getAttribute('aria-label'), /, 0 issues/);
+  await page.locator('[data-page="0"]:visible').click();
+  await mode('preview');
+  await press(/C1 North · 13/);
+  await press('Request camera');
+  assert.match(await stage.ariaSnapshot(), /Withdraw request/);
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /13:00.*Awaiting review[\s\S]*14:00.*Unavailable/);
+  await press('Coordinator review');
+  await press('Approve');
+  await press('Approve');
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /13:00.*Confirmed/);
+});
+
+test('Facilities repairs keeps related notes with the ticket through cancellation, resolution and reopening', async (t) => {
+  const { page, stage, press } = await openSavedFlow(t, 'facilities-repairs', 'repair-desk', 'Repair desk');
+  const enter = async (name, text) => {
+    await stage.getByRole('textbox', { name, exact: true }).click();
+    await page.waitForTimeout(300);
+    await page.keyboard.type(text, { delay: 15 });
+    await page.waitForTimeout(240);
+  };
+  await press(/Leaking tap/);
+  await press('Assign repair');
+  await stage.getByRole('radio', { name: 'Arun' }).click();
+  await press('Save');
+  await press('Start work');
+  assert.match(await stage.ariaSnapshot(), /Working[\s\S]*Arun/);
+  await press('Resolve repair');
+  await press('Resolve repair');
+  assert.match(await stage.ariaSnapshot(), /Required/i);
+  await enter('Resolution note', 'Not yet');
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /Working/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Not yet/);
+  await press('Resolve repair');
+  await enter('Resolution note', 'Fitted washer');
+  await press('Resolve repair');
+  const closed = await stage.ariaSnapshot();
+  assert.match(closed, /Resolved[\s\S]*Fitted washer/);
+  assert.doesNotMatch(closed, /Assign repair|Add note|Resolve repair|Not yet/);
+  await press('Reopen repair');
+  assert.match(await stage.ariaSnapshot(), /Open[\s\S]*Fitted washer/);
+  await press('Close');
+  await press(/Broken light/);
+  assert.match(await stage.ariaSnapshot(), /replacement bulb/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Fitted washer/);
+  await press('Close');
+  await press('Report a problem');
+  await enter('Problem', 'Faulty switch');
+  await enter('Room', 'Hall 2');
+  await enter('Description', 'Switch stuck');
+  await press(/Requested by/);
+  await press(/December 22/);
+  await press(/Use Dec 22/);
+  await press('Save');
+  await press(/Faulty switch/);
+  await press('Add note');
+  await enter('Note', 'Check circuit');
+  await press('Save');
+  assert.match(await stage.ariaSnapshot(), /Open[\s\S]*Unassigned[\s\S]*Check circuit/);
+  await press('Close');
+  await press(/Leaking tap/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Check circuit/);
+});
+
+test('Facilities repairs clears a filtered iPad detail after a write and retains the empty state filter', async (t) => {
+  const { page, stage, press, button } = await openSavedFlow(t, 'facilities-repairs', 'repair-desk', 'Repair desk');
+  await page.locator('[data-resize=ipad]').click();
+  await press('Open');
+  await press(/Leaking tap/);
+  await press('Start work');
+  await button('Assign repair').waitFor({ state: 'hidden' });
+  assert.match(await stage.ariaSnapshot(), /No matches[\s\S]*Select a record/);
+  assert.ok(await button('Open').isVisible());
+  await press('Working');
+  assert.match(await stage.ariaSnapshot(), /Leaking tap[\s\S]*Broken light/);
+});
+
+test('guided date and time fields update the same local range in a list, form and detail', async (t) => {
+  const { page, mode, action, screen, doc, frame } = await playground(t);
+  await page.locator('[data-open-library]').click();
+  await page.locator('[data-guided-design]').click();
+  const builder = page.getByRole('dialog', { name: 'Build a flow' });
+  const build = async (label) => {
+    await action('journey').click();
+    await builder.getByRole('combobox', { name: 'I want to' }).selectOption({ label });
+  };
+  const apply = () => builder.getByRole('button', { name: 'Apply', exact: true }).click();
+  await build('Show a list');
+  await builder.getByRole('button', { name: 'Set up in Data' }).click();
+  const grid = page.locator('[data-tables-dialog]');
+  const cell = (name) => grid.getByRole('textbox', { name: name + ' · Row 1', exact: true });
+  await cell('Name').fill('Hall 2');
+  await cell('Detail').fill('Leak');
+  for (const [field, kind, value] of [
+    ['Due', 'date', '2027-01-02'],
+    ['Start', 'time', '08:30'],
+    ['End', 'time', '10:45'],
+  ]) {
+    await grid.getByRole('button', { name: 'Add field', exact: true }).click();
+    await grid.locator('[data-field-name]').last().fill(field);
+    await grid.getByRole('combobox', { name: /^Field \d+ type$/ }).last().selectOption(kind);
+    await cell(field).fill(value);
+  }
+  await grid.getByRole('button', { name: 'Time ranges' }).click();
+  const range = page.getByRole('dialog', { name: 'Time ranges' });
+  for (const [name, label] of [['Display field', 'Name'], ['Start', 'Start'], ['End', 'End']])
+    await range.getByRole('combobox', { name, exact: true }).selectOption({ label });
+  assert.match(await range.getByRole('status').textContent(), /Hall 2 · 08:30–10:45/);
+  await range.getByRole('button', { name: 'Apply' }).click();
+  await cell('Start').fill('12:00');
+  assert.ok(await grid.locator('[data-apply]').isDisabled());
+  await cell('Start').fill('08:30');
+  await grid.locator('[data-apply]').click();
+  await build('Open details');
+  await apply();
+  await build('Edit a record');
+  for (const name of ['Due', 'Start', 'End', 'Require answers'])
+    await builder.getByRole('checkbox', { name, exact: true }).check();
+  await apply();
+  assert.deepEqual(checkDesign(await doc()), []);
+  await screen(0);
+  await mode('preview');
+  await page.getByRole('button', { name: 'Enable accessibility' }).press('Enter');
+  const stage = page.getByRole('group', { name: 'Playground', exact: true });
+  const press = async (name) => {
+    await stage.getByRole('button', { name, exact: typeof name === 'string' }).click();
+    await page.waitForTimeout(400);
+  };
+  const nudge = async (name, key) => {
+    await stage.getByRole('textbox', { name }).click();
+    await page.keyboard.press(key);
+    await page.waitForTimeout(200);
+  };
+  await press(/Hall 2 · 08:30–10:45/);
+  await press('Edit');
+  await nudge('Start Hour', 'ArrowUp');
+  await nudge('End Minute', 'ArrowDown');
+  await press(/Due Jan 2, 2027/);
+  // A pushed calendar lives on a separate route from its field. It must
+  // inherit the same live text-size switch without discarding the draft.
+  const calendar = await frame();
+  await page.locator('[data-scale="1.5"]').click();
+  assert.ok(!(await frame()).equals(calendar), 'the open calendar should reflow at 150%');
+  await stage.getByRole('button', { name: /December 16, 2026/ }).press('Enter');
+  await press('Use Dec 16');
+  await page.locator('[data-scale="1"]').click();
+  await press('Save');
+  assert.match(await stage.ariaSnapshot(), /Hall 2 · 09:30–10:44[\s\S]*Due, Dec 16, 2026/);
+  await press('Edit');
+  await nudge('End Hour', 'ArrowDown');
+  await nudge('End Hour', 'ArrowDown');
+  await press('Save');
+  assert.match(await stage.ariaSnapshot(), /Choose a start and a later end/);
+  await press('Close');
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /Hall 2 · 09:30–10:44/);
+});
+
+test('Equipment display, search and availability follow the same edited interval', async (t) => {
+  const { page, mode, stage, press, button } = await openEquipment(t, 'workshop-desk', 'Workshop desk');
+  await mode('design');
+  await page.locator('[data-do=edit-table]').click();
+  const grid = page.locator('[data-tables-dialog]');
+  await grid.getByRole('textbox', { name: 'End · Row 1', exact: true }).fill('10');
+  await grid.locator('[data-apply]').click();
+  await mode('preview');
+  await press(/N1 North · 09:00–10:00/);
+  assert.match(await stage.ariaSnapshot(), /Pickup, North · 09:00–10:00/);
+  await press('Reserve projector');
+  await button('Retry').waitFor();
+  await press('Retry');
+  await button('Cancel reservation').waitFor();
+  await press('Close');
+  assert.match(await stage.ariaSnapshot(), /N1 North · 10:00–12:00.*Available/);
+  await stage.getByRole('textbox', { name: 'Search by item or site' }).click();
+  await page.waitForTimeout(350);
+  await page.keyboard.type('09:00–10:00');
+  await button(/S1 South/).waitFor({ state: 'hidden' });
+  assert.match(await stage.ariaSnapshot(), /N1 North · 09:00–10:00.*Confirmed/);
 });

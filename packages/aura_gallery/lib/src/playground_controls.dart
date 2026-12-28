@@ -112,7 +112,10 @@ extension _Flow on _CanvasState {
   Widget _modal(BuildContext context) {
     final page = _form;
     final record = _picks[page['id']];
-    final title = _optional(_cell(record, page['titleColumn'])) ?? page['label'];
+    // A create form can name its parent without using it to seed the new
+    // row or sending the parent to controls bound to the child table.
+    final heading = _optional(page['parentSource']) == null ? record : _formParent(page);
+    final title = _optional(_readout(heading, page['titleColumn'] ?? '')) ?? page['label'];
     final indicator = _children(page).first;
     final steps = _steps;
     final current = steps[_step];
@@ -193,7 +196,8 @@ extension _Flow on _CanvasState {
       key: ValueKey(page['id']),
       title: title,
       subtitle:
-          _optional(_cell(record, page['subtitleColumn'])) ?? (steps.length == 1 ? null : current['label']),
+          _optional(_readout(heading, page['subtitleColumn'] ?? '')) ??
+          (steps.length == 1 ? null : current['label']),
       closeSemanticLabel: 'Close',
       onClose: () => _preview ? _act('close') : _select(_layers.first['id']),
       body: [
@@ -338,10 +342,14 @@ extension _Flow on _CanvasState {
     final min = after ?? _after(Persona.today, 1);
     final until = after == null ? null : _after(after, 13);
     final max = until != null && until.isBefore(_lastDay) ? until : _lastDay;
-    return AuraDatePicker(
-      mode: AuraDatePickerMode.single,
+    return _singleDate(
+      label: label,
       enabled: !disabled,
-      value: value == null ? AuraDatePickerValue.empty : AuraDatePickerValue(start: value),
+      value: value,
+      prompt: input['prompt'],
+      months: _months,
+      min: min,
+      max: max,
       onChanged: (picked) {
         final date = picked.start;
         if (date == null) return;
@@ -358,41 +366,69 @@ extension _Flow on _CanvasState {
           }
         });
       },
-      months: _months,
-      weekdayLabels: const ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
-      dayLabel: Persona.day,
-      dayAccessibilityLabel: _spoken,
-      copyBuilder: _copy,
-      clearLabel: 'Clear',
-      rangeCrossesBlackoutPrefix: 'Your dates cross',
-      unavailableSemanticLabel: 'Unavailable',
-      blackoutSemanticLabel: 'Blocked',
-      selectedSemanticLabel: 'Selected',
-      rangeStartSemanticLabel: 'Start date',
-      rangeEndSemanticLabel: 'End date',
-      rangeSpanSemanticLabel: 'In range',
-      todaySemanticLabel: 'Today',
-      minDate: min,
-      maxDate: max,
-      displayText: value == null ? null : Persona.day(value),
-      placeholderText: input['prompt'],
-      sheetTitle: label,
-      today: Persona.today,
     );
   }
 }
+
+// Calendar chrome and accessibility are shared by the leave flow and
+// ordinary record fields. Only leave applies the dependent date window.
+Widget _singleDate({
+  required String label,
+  required bool enabled,
+  required DateTime? value,
+  required String prompt,
+  required List<AuraDatePickerMonth> months,
+  required ValueChanged<AuraDatePickerValue> onChanged,
+  DateTime? min,
+  DateTime? max,
+  bool optional = false,
+  bool includeYear = false,
+}) => AuraDatePicker(
+  mode: AuraDatePickerMode.single,
+  enabled: enabled,
+  value: value == null ? AuraDatePickerValue.empty : AuraDatePickerValue(start: value),
+  onChanged: onChanged,
+  months: months,
+  weekdayLabels: const ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+  dayLabel: Persona.day,
+  dayAccessibilityLabel: _spoken,
+  copyBuilder: (mode, selection) => optional && selection.start == null
+      ? const AuraDatePickerCopy(footerLabel: 'Use no date', complete: true)
+      : _copy(mode, selection),
+  clearLabel: 'Clear',
+  rangeCrossesBlackoutPrefix: 'Your dates cross',
+  unavailableSemanticLabel: 'Unavailable',
+  blackoutSemanticLabel: 'Blocked',
+  selectedSemanticLabel: 'Selected',
+  rangeStartSemanticLabel: 'Start date',
+  rangeEndSemanticLabel: 'End date',
+  rangeSpanSemanticLabel: 'In range',
+  todaySemanticLabel: 'Today',
+  minDate: min,
+  maxDate: max,
+  displayText: value == null
+      ? null
+      : includeYear
+      ? Persona.dated(value)
+      : Persona.day(value),
+  placeholderText: prompt,
+  sheetTitle: label,
+  today: Persona.today,
+);
 
 DateTime _after(DateTime date, int days) => DateTime(date.year, date.month, date.day + days);
 
 const Locale _en = Locale('en', 'US');
 
-final List<AuraDatePickerMonth> _months = <AuraDatePickerMonth>[
-  for (int i = 0; i < 6; i++)
+List<AuraDatePickerMonth> _monthWindow(DateTime anchor, int first, int last) => [
+  for (int i = first; i <= last; i++)
     AuraDatePickerMonth(
-      month: DateTime(Persona.today.year, Persona.today.month + i),
-      label: Persona.month(DateTime(Persona.today.year, Persona.today.month + i)),
+      month: DateTime(anchor.year, anchor.month + i),
+      label: Persona.month(DateTime(anchor.year, anchor.month + i)),
     ),
 ];
+final _months = _monthWindow(Persona.today, 0, 5);
+final _recordMonths = _monthWindow(Persona.today, -12, 12);
 
 /// The last day of the calendar's last month.
 final DateTime _lastDay = DateTime(Persona.today.year, Persona.today.month + 6, 0);

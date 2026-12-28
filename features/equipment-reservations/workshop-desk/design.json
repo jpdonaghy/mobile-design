@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "name": "Workshop desk",
   "layouts": {
     "phone": [
@@ -262,12 +262,12 @@
             "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
             "scope": "row",
             "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "matches": "Available|Declined",
+            "matches": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d|@state:added-d88aefe5-b3cc-416f-bb38-32f4434108fb",
             "andWhere": "added-293357b1-4a48-4613-a1a6-92580e5a417a",
             "andMatches": "Approval",
             "effect": "set",
             "property": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "setValue": "Pending",
+            "setValue": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54",
             "otherValue": "",
             "messageField": "",
             "limitField": "",
@@ -280,7 +280,7 @@
             "startField": "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91",
             "endField": "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432",
             "statusField": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "reserved": "Pending|Confirmed",
+            "reserved": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54|@state:added-e473856b-69ab-40a4-bf5c-bf64ad85febb",
             "pair": "none",
             "pairField": "",
             "pairValue": "",
@@ -294,7 +294,8 @@
             "undoable": false,
             "variant": "primary",
             "closeAfter": false,
-            "overlapLabel": "Unavailable"
+            "overlapLabel": "Unavailable",
+            "reviewQueue": "added-9e531e6c-80da-4be4-aaeb-970a7ed26610"
           },
           {
             "id": "added-2e604eee-e27d-4a31-98fc-efb6feb0fc4d",
@@ -303,12 +304,12 @@
             "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
             "scope": "row",
             "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "matches": "Available",
+            "matches": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "andWhere": "added-293357b1-4a48-4613-a1a6-92580e5a417a",
             "andMatches": "Instant",
             "effect": "set",
             "property": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "setValue": "Confirmed",
+            "setValue": "@state:added-e473856b-69ab-40a4-bf5c-bf64ad85febb",
             "otherValue": "",
             "messageField": "",
             "limitField": "",
@@ -321,7 +322,7 @@
             "startField": "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91",
             "endField": "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432",
             "statusField": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "reserved": "Pending|Confirmed",
+            "reserved": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54|@state:added-e473856b-69ab-40a4-bf5c-bf64ad85febb",
             "pair": "none",
             "pairField": "",
             "pairValue": "",
@@ -344,12 +345,12 @@
             "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
             "scope": "row",
             "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "matches": "Confirmed",
+            "matches": "@state:added-e473856b-69ab-40a4-bf5c-bf64ad85febb",
             "andWhere": "",
             "andMatches": "",
             "effect": "set",
             "property": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "setValue": "Available",
+            "setValue": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "otherValue": "",
             "messageField": "",
             "limitField": "",
@@ -384,12 +385,12 @@
             "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
             "scope": "row",
             "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "matches": "Pending",
+            "matches": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54",
             "andWhere": "",
             "andMatches": "",
             "effect": "set",
             "property": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "setValue": "Available",
+            "setValue": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "otherValue": "",
             "messageField": "",
             "limitField": "",
@@ -469,7 +470,7 @@
             "label": "Review requests",
             "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
             "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-            "matches": "Pending",
+            "matches": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54",
             "andWhere": "added-293357b1-4a48-4613-a1a6-92580e5a417a",
             "andMatches": "Approval",
             "relation": "",
@@ -579,12 +580,12 @@
                 "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
                 "scope": "row",
                 "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-                "matches": "Pending",
+                "matches": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54",
                 "andWhere": "added-293357b1-4a48-4613-a1a6-92580e5a417a",
                 "andMatches": "Approval",
                 "effect": "set",
                 "property": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-                "setValue": "Confirmed",
+                "setValue": "@state:added-e473856b-69ab-40a4-bf5c-bf64ad85febb",
                 "otherValue": "",
                 "messageField": "",
                 "limitField": "",
@@ -619,12 +620,12 @@
                 "source": "added-a333407f-c3cc-45b3-85a2-f3702a5e21f0",
                 "scope": "row",
                 "where": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-                "matches": "Pending",
+                "matches": "@state:added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54",
                 "andWhere": "added-293357b1-4a48-4613-a1a6-92580e5a417a",
                 "andMatches": "Approval",
                 "effect": "set",
                 "property": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
-                "setValue": "Declined",
+                "setValue": "@state:added-d88aefe5-b3cc-416f-bb38-32f4434108fb",
                 "otherValue": "",
                 "messageField": "",
                 "limitField": "",
@@ -772,12 +773,34 @@
         {
           "id": "added-5911a438-38ff-4f58-aba2-471a20b4fad3",
           "name": "Pickup",
-          "type": "text"
+          "type": "text",
+          "timeRange": {
+            "start": "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91",
+            "end": "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432"
+          }
         },
         {
           "id": "added-977452bc-4de7-4191-89ec-029e3921d0f7",
           "name": "Status",
-          "type": "text"
+          "type": "text",
+          "states": [
+            {
+              "id": "added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
+              "name": "Available"
+            },
+            {
+              "id": "added-d88aefe5-b3cc-416f-bb38-32f4434108fb",
+              "name": "Declined"
+            },
+            {
+              "id": "added-02dc0b36-b8c9-4e58-9976-a768d5e4ce54",
+              "name": "Pending"
+            },
+            {
+              "id": "added-e473856b-69ab-40a4-bf5c-bf64ad85febb",
+              "name": "Confirmed"
+            }
+          ]
         },
         {
           "id": "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a",
@@ -815,8 +838,8 @@
           "id": "4258ac42-1118-47bb-b873-eb3972a70ce6",
           "cells": {
             "added-e9a8088c-e6e8-423a-9bd3-39394453a89e": "Projector · N1",
-            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North · 09:00–11:00",
-            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "Available",
+            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North",
+            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a": "N1",
             "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91": "9",
             "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432": "11",
@@ -829,8 +852,8 @@
           "id": "594b6346-4d80-496a-a22b-5c3203d524f7",
           "cells": {
             "added-e9a8088c-e6e8-423a-9bd3-39394453a89e": "Projector · N1",
-            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North · 10:00–12:00",
-            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "Available",
+            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North",
+            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a": "N1",
             "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91": "10",
             "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432": "12",
@@ -842,8 +865,8 @@
           "id": "e4ce1380-b29c-426c-befd-b7b2dcdbafaa",
           "cells": {
             "added-e9a8088c-e6e8-423a-9bd3-39394453a89e": "Projector · N1",
-            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North · 11:00–13:00",
-            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "Available",
+            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North",
+            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a": "N1",
             "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91": "11",
             "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432": "13",
@@ -855,8 +878,8 @@
           "id": "e6f6a6fe-780c-4ec5-839c-c50f4d4b17ab",
           "cells": {
             "added-e9a8088c-e6e8-423a-9bd3-39394453a89e": "Projector · S1",
-            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "South · 09:00–11:00",
-            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "Available",
+            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "South",
+            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a": "S1",
             "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91": "9",
             "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432": "11",
@@ -868,8 +891,8 @@
           "id": "9b87a0db-4639-4ccc-9002-49fba1ca8ecc",
           "cells": {
             "added-e9a8088c-e6e8-423a-9bd3-39394453a89e": "Camera kit · C1",
-            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North · 13:00–15:00",
-            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "Available",
+            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North",
+            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a": "C1",
             "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91": "13",
             "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432": "15",
@@ -881,8 +904,8 @@
           "id": "b5873597-7d98-4c6a-ba8b-907d55830cb8",
           "cells": {
             "added-e9a8088c-e6e8-423a-9bd3-39394453a89e": "Camera kit · C1",
-            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North · 14:00–16:00",
-            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "Available",
+            "added-5911a438-38ff-4f58-aba2-471a20b4fad3": "North",
+            "added-977452bc-4de7-4191-89ec-029e3921d0f7": "@state:added-c285cda7-911e-43d7-a0f6-b06b429fd29d",
             "added-f92908a0-8f7c-4ec5-aa5d-44b7960b5a2a": "C1",
             "added-30cfb35e-42ea-4e6f-9cb3-72f01dea4c91": "14",
             "added-fcd8a72c-6da1-43a7-b6c9-d90fd7214432": "16",

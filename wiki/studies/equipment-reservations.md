@@ -47,4 +47,12 @@ The [document tests](../../tools/playground-documents.test.mjs) cover creation, 
 
 ## Scope
 
-These are fictional, fixed offers in one Preview session. The coordinator and employee share the table. The exercise tests the interaction and branching, including a simulated failure. It does not establish authenticated ownership, permission enforcement, concurrent booking safety or durable service behavior. The designers authored display text alongside numeric times. If a time changes, check both. No live scene or domain provider is registered for this study.
+These are fictional, fixed offers in one Preview session. The coordinator and employee share the table. The exercise tests the interaction and branching, including a simulated failure. It does not establish authenticated ownership, permission enforcement, concurrent booking safety or durable service behavior. No live scene or domain provider is registered for this study.
+
+Use the [change and handoff checks](../guides/features.md#test-a-change-and-a-handoff) to repeat the later review of waiting values, pickup times and a pending camera request.
+
+## Revise the flow
+
+The original study duplicated numeric times in display text. During [Facilities repairs](facilities-repairs.md), both designers’ saved solutions were updated in the editor to use [Time ranges](../reference/gallery.md#build-a-flow). On a disposable copy of Workshop desk, shorten the first offer by changing End from 11 to 10. The list, detail and search should agree on 09:00–10:00. Reserve it, retry and check that 10:00 remains available.
+
+Workshop desk also uses named states. Rename Pending to Awaiting review in **Data → States**. Request the camera at 13:00. Verify withdrawal is offered, the 14:00 slot is blocked and the coordinator can approve. In a separate experiment, change only **Request camera → New value** to Submitted. [Checks](../../site/lib/playground/checks.ts) should flag the unknown state, approval queue and occupied values. Undo the edit.

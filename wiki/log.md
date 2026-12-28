@@ -261,3 +261,11 @@ Traced the local warning to a bench and an editable design sharing one catalog I
 ## [2026-12-28] ingest | Playground inspector and design measurements
 
 Separated the [bench, editor and document baselines](guides/quality.md#check-which-page-a-design-opens) and added a [repeatable interaction check](guides/quality.md#measure-playground-interaction). The [Inspector](reference/gallery.md#playground-study) builds controls for the selected component type and shares state choices with State studio. Keyboard review also covered slider names, bench callouts and scrolling in stills.
+
+## [2026-12-28] query | Feature design readiness after Equipment reservations
+
+Recorded [three red team exercises](guides/features.md#test-a-change-and-a-handoff) and linked them from [Equipment reservations](studies/equipment-reservations.md#scope). They cover editing a resolved ticket, changing a status or interval and replaying a pending decision.
+
+## [2026-12-28] ingest | Facilities repairs and dependable workflow edits
+
+Two teams built [Facilities repairs](studies/facilities-repairs.md) in the editor. Updated [Build a flow](reference/gallery.md#build-a-flow) and the [feature guide](guides/features.md#test-a-change-and-a-handoff) for named states, conditional access, linked records, atomic parent updates and date and time entry. The [Equipment revisions](studies/equipment-reservations.md#revise-the-flow) exercise shared time ranges and the approval queue after a rename. The [in-place overlay setting](../specs/foundations/overlays.md#auraoverlayinplace-shown-open-for-galleries) keeps focus in the editor when a designer selects a full-screen modal.

@@ -133,6 +133,9 @@ export function revision(definition: unknown) {
   return (value >>> 0).toString(16).padStart(8, '0');
 }
 export function availableSources(domain: Domain, field?: Field) {
+  // Instant facts are dates or decimal hours. Local HH:mm and composed
+  // displays have no matching provider contract.
+  if (field?.type === 'time' || field?.timeRange) return [];
   return Object.keys(domain.sources).filter((id) => {
     const grain = domain.sources[id]!.grain;
     if (field?.type === 'number') return ['quantity', 'instant'].includes(grain);

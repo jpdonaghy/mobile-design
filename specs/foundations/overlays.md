@@ -40,9 +40,11 @@ An inherited setting for hosts that must show an anchored overlay without openin
 
 | Field | Default | Governs |
 |---|---|---|
-| `open` | true | Whether each overlay below starts open |
+| `open` | true | Whether each anchored overlay below starts open |
 
 After the start it behaves as it does in an app: the trigger opens and closes it with the same motion, choosing a row closes it, Escape closes it. In place there is no outside tap and no one-at-a-time rule. It is read once, when the component first builds. Apps never use it.
+
+A [full-screen modal](../components/09-overlays/full-screen-modal.md) drawn under this setting keeps its header, body and footer. The host retains its route, Back handling and keyboard focus even if it has its own navigator. Close can call the supplied callback and never pops the host.
 
 ## Scrim and barrier tokens
 

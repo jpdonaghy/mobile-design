@@ -687,7 +687,11 @@
         {
           "id": "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd",
           "name": "Details",
-          "type": "text"
+          "type": "text",
+          "timeRange": {
+            "start": "added-18736f6f-557d-43de-a589-68c18c9734c6",
+            "end": "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d"
+          }
         },
         {
           "id": "added-319a02ea-5393-44e1-bc96-4e405e2c762f",
@@ -706,7 +710,7 @@
             "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d": "11",
             "added-26212d19-c5a4-4894-88b0-0dbaa9abf284": "Instant",
             "added-f4d54668-b2a0-40a0-8484-528d542d7c3c": "Check time",
-            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · N1 · 09:00–11:00",
+            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · N1",
             "added-319a02ea-5393-44e1-bc96-4e405e2c762f": "2027-01-18"
           }
         },
@@ -720,7 +724,7 @@
             "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d": "12",
             "added-26212d19-c5a4-4894-88b0-0dbaa9abf284": "Instant",
             "added-f4d54668-b2a0-40a0-8484-528d542d7c3c": "Check time",
-            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · N1 · 10:00–12:00",
+            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · N1",
             "added-319a02ea-5393-44e1-bc96-4e405e2c762f": "2027-01-18"
           }
         },
@@ -734,7 +738,7 @@
             "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d": "13",
             "added-26212d19-c5a4-4894-88b0-0dbaa9abf284": "Instant",
             "added-f4d54668-b2a0-40a0-8484-528d542d7c3c": "Check time",
-            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · N1 · 11:00–13:00",
+            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · N1",
             "added-319a02ea-5393-44e1-bc96-4e405e2c762f": "2027-01-18"
           }
         },
@@ -748,7 +752,7 @@
             "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d": "11",
             "added-26212d19-c5a4-4894-88b0-0dbaa9abf284": "Instant",
             "added-f4d54668-b2a0-40a0-8484-528d542d7c3c": "Check time",
-            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "South · S1 · 09:00–11:00",
+            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "South · S1",
             "added-319a02ea-5393-44e1-bc96-4e405e2c762f": "2027-01-18"
           }
         },
@@ -762,7 +766,7 @@
             "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d": "15",
             "added-26212d19-c5a4-4894-88b0-0dbaa9abf284": "Approval",
             "added-f4d54668-b2a0-40a0-8484-528d542d7c3c": "Check time",
-            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · C1 · 13:00–15:00",
+            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · C1",
             "added-319a02ea-5393-44e1-bc96-4e405e2c762f": "2027-01-18"
           }
         },
@@ -776,7 +780,7 @@
             "added-a170e782-8a6e-43b5-b21d-c4dccb535a5d": "16",
             "added-26212d19-c5a4-4894-88b0-0dbaa9abf284": "Approval",
             "added-f4d54668-b2a0-40a0-8484-528d542d7c3c": "Check time",
-            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · C1 · 14:00–16:00",
+            "added-d6a77856-1f1c-4260-8705-b6cc6fb920fd": "North · C1",
             "added-319a02ea-5393-44e1-bc96-4e405e2c762f": "2027-01-18"
           }
         }

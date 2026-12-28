@@ -175,6 +175,7 @@ function section(p: Property) {
       'unitCost',
       'amountField',
       'relation',
+      'parentValue',
       'sortBy',
       'groupBy',
       'repeat',

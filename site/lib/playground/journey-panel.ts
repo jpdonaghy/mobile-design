@@ -1,6 +1,8 @@
 import { contextFor, proposal, type Task } from './journey.ts';
-import type { Design, Table } from './model.ts';
+import { entries, rowIdentity, type Design, type Table } from './model.ts';
+import type { Layer } from './catalog.ts';
 import { listDraft } from './table-setup.ts';
+import { stateSuggestions } from './states.ts';
 
 const names: Record<Task, string> = {
   list: 'Show a list', detail: 'Open details', create: 'Create a record',
@@ -42,10 +44,9 @@ function fieldList(parent: HTMLElement, table: Table, form: boolean, all: boolea
   const group = add(parent, 'fieldset');
   add(group, 'legend', form ? 'Fields to enter' : 'Fields to show below the title');
   for (const f of table.fields) {
-    if (form && f.type === 'date') continue;
     check(group, 'fields', f.name, all, f.id);
   }
-  if (form && !group.querySelector('input')) add(group, 'p', 'Add a text or number field in Data first.');
+  if (form && !group.querySelector('input')) add(group, 'p', 'Add an editable field in Data first.');
 }
 function interval(parent: HTMLElement, table: Table) {
   const enabled = check(parent, 'overlap', 'Block overlapping intervals');
@@ -53,28 +54,76 @@ function interval(parent: HTMLElement, table: Table) {
   box.disabled = box.hidden = true;
   enabled.onchange = () => { box.disabled = box.hidden = !enabled.checked; };
   add(box, 'legend', 'Availability');
-  const numbers = table.fields.filter((f) => f.type === 'number');
-  add(box, 'p', 'Use two number fields for the same day. Times can touch. Separate occupied values with |.');
-  if (numbers.length < 2) add(box, 'p', 'Add start and end numbers in Data first.');
+  const bounds = table.fields.filter((f) => f.type === 'number' || f.type === 'time');
+  add(box, 'p', 'Use times or decimal hours for the same day. Times can touch. Separate occupied values with |.');
+  if (bounds.length < 2) add(box, 'p', 'Add start and end fields in Data first.');
   pick(box, 'dayField', 'Day', table.fields, table.fields.find((f) => f.type === 'date')?.id);
   pick(box, 'overlapGroup', 'Only within the same', [{ id: '', name: 'All records' }, ...table.fields]);
-  pick(box, 'startField', 'Start', numbers);
-  pick(box, 'endField', 'End', numbers, numbers[1]?.id);
+  pick(box, 'startField', 'Start', bounds);
+  pick(box, 'endField', 'End', bounds, bounds[1]?.id);
   text(box, 'reserved', 'Occupied values');
   text(box, 'overlapLabel', 'Show status as when blocked (optional)', 'Unavailable', false);
   add(box, 'p', 'This label replaces the displayed status in Preview. The saved value stays the same.');
   text(box, 'blocked', 'When unavailable', 'This time is taken. Choose another time.');
 }
+function formConditions(parent: HTMLElement, table: Table) {
+  const group = add(parent, 'fieldset');
+  add(group, 'legend', 'Access to this form');
+  add(group, 'p', 'Hide the button and prevent saving unless the selected record matches.');
+  const field = pick(group, 'allowField', 'Only allow when', [{ id: '', name: 'Always' }, ...table.fields]);
+  const matches = text(group, 'allowMatches', 'Matches (use | for alternatives)');
+  const sync = () => {
+    matches.disabled = matches.parentElement!.hidden = !field.value;
+    stateSuggestions(matches, table.fields.find((f) => f.id === field.value));
+  };
+  field.onchange = sync;
+  sync();
+}
+function relatedOptions(body: HTMLElement, source: Table, page: Layer, child?: Table) {
+  const match = child && entries([page]).find(({ item }) =>
+    item.type === 'collection' && item.source === child.id && item.relation && item.parentKey)?.item;
+  const enabled = child && check(body, 'related', 'Link to current record in ' + source.name, !!match);
+  const box = add(body, 'fieldset');
+  add(box, 'legend', 'Parent record · ' + source.name);
+  add(box, 'p', 'The form fills in the link automatically. Record ID keeps records with the same name separate.');
+  const keys = (table: Table) => table.fields.filter((f) => !f.states && !f.timeRange);
+  const relation = child && pick(box, 'relation', 'Save parent key in',
+    [{ id: '', name: 'Choose a field' }, ...keys(child)], String(match?.relation ?? ''));
+  if (child) pick(box, 'parentKey', 'Parent key', [rowIdentity, ...keys(source)], String(match?.parentKey ?? ''));
+  const fields = source.fields.filter((f) => f.type === 'text' && !f.timeRange);
+  const property = pick(box, 'parentProperty', 'Also update parent field', [
+    { id: '', name: 'Leave parent unchanged' }, ...fields,
+  ]);
+  const value = text(box, 'parentValue', 'New parent value');
+  const sync = () => {
+    box.disabled = box.hidden = !!enabled && !enabled.checked;
+    for (const input of body.querySelectorAll<HTMLInputElement>('[name=fields]')) {
+      input.disabled = input.parentElement!.hidden = !box.disabled && input.value === relation?.value;
+    }
+    value.disabled = value.parentElement!.hidden = !property.value;
+    if (property.value && !box.disabled) body.querySelector<HTMLInputElement>('[name=required]')!.checked = true;
+    stateSuggestions(value, fields.find((f) => f.id === property.value));
+  };
+  formConditions(box, source);
+  if (enabled) enabled.onchange = sync;
+  if (relation) relation.onchange = sync;
+  property.onchange = sync;
+  sync();
+}
 function transition(parent: HTMLElement, table: Table, approval: boolean) {
   const fields = table.fields;
   const status = fields.filter((f) => f.type === 'text');
   if (!status.length) add(parent, 'p', 'Add a text field in Data for the current state first.');
-  pick(parent, 'property', 'Field to update', status, status.find((f) => /^status$/i.test(f.name))?.id);
+  const property = pick(parent, 'property', 'Field to update', status, status.find((f) => f.states)?.id ??
+    status.find((f) => /^status$/i.test(f.name))?.id);
   text(parent, 'matches', 'Only when it matches (use | for alternatives)');
   const second = pick(parent, 'andWhere', 'And where', [{ id: '', name: 'No second condition' }, ...fields]);
   const extra = text(parent, 'andMatches', 'Also matches (use | for alternatives)');
   extra.disabled = extra.parentElement!.hidden = true;
-  second.onchange = () => { extra.disabled = extra.parentElement!.hidden = !second.value; };
+  second.onchange = () => {
+    extra.disabled = extra.parentElement!.hidden = !second.value;
+    stateSuggestions(extra, fields.find((f) => f.id === second.value));
+  };
   text(parent, 'setValue', approval ? 'Waiting value' : 'New value', approval ? 'Pending' : '');
   text(parent, 'confirm', 'Confirmation question (optional)', '', false);
   text(parent, 'toast', 'Success message', approval ? 'Request sent' : 'Updated');
@@ -90,6 +139,15 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
     text(parent, 'approve', 'Value after approval', 'Approved');
     text(parent, 'decline', 'Value after refusal', 'Declined');
   }
+  const sync = () => {
+    const field = fields.find((f) => f.id === property.value);
+    for (const key of ['matches', 'setValue', 'approve', 'decline', 'reserved']) {
+      const control = parent.querySelector<HTMLInputElement>('input[name="' + key + '"]');
+      if (control) stateSuggestions(control, field);
+    }
+  };
+  property.onchange = sync;
+  sync();
 }
 
 export function showJourney(
@@ -113,8 +171,9 @@ export function showJourney(
     const kind = task.value as Task;
     const choose = kind === 'list' || kind === 'create';
     const inputs = kind === 'create' || kind === 'edit';
-    const picker = choose ? pick(options, 'table', 'Table', kind === 'list'
-      ? [...tables, { id: '', name: 'New table…' }] : tables, String(list?.source || '')) : null;
+    const choices = kind === 'list' ? [...tables, { id: '', name: 'New table…' }]
+      : source ? [...tables, { id: '@related', name: 'New related table…' }] : tables;
+    const picker = choose ? pick(options, 'table', 'Table', choices, String(list?.source || '')) : null;
     const body = add(options, 'div');
     function update() {
       status.textContent = '';
@@ -122,6 +181,19 @@ export function showJourney(
       const table = picker ? tables.find((t) => t.id === picker.value)
         : kind === 'detail' ? tables.find((t) => t.id === list?.source) : source;
       submit.textContent = table ? 'Apply' : 'Set up in Data';
+      if (kind === 'create' && source && picker?.value === '@related') {
+        submit.textContent = 'Apply';
+        add(body, 'p', 'Add a list and a form for this record. You can add more fields in Data.');
+        text(body, 'tableName', 'Table name');
+        text(body, 'fieldName', 'Field name');
+        text(body, 'empty', 'Empty message', 'No records yet.', false);
+        text(body, 'label', 'Button label', 'Add record');
+        check(body, 'required', 'Require answers', true);
+        check(body, 'multiline', 'Allow multiple lines of text', true);
+        relatedOptions(body, source, page);
+        text(body, 'toast', 'Success message', 'Saved');
+        return;
+      }
       if (!table) {
         add(body, 'p', 'Start a searchable list. Rename Name, Detail and Status, add fields and enter your records in Data. Apply there, then choose Build a flow on the list to open details.');
         return;
@@ -142,6 +214,8 @@ export function showJourney(
         fieldList(body, table, true, false);
         check(body, 'required', 'Require answers');
         check(body, 'multiline', 'Allow multiple lines of text');
+        if (kind === 'edit') formConditions(body, table);
+        if (kind === 'create' && source && source !== table) relatedOptions(body, source, page, table);
         text(body, 'toast', 'Success message', 'Saved');
       } else if (kind !== 'change') {
         const title = pick(body, 'title', 'Title field', table.fields, String(list?.nameColumn || origin?.item.nameColumn || ''));

@@ -68,7 +68,7 @@ Part ids, back to front: `page`, `header`, `title`, `subtitle`, `status-badge`, 
 - Over this modal only a picker sheet for one of its fields and the discard dialog may open.
 - Body blocks are placed as page children with no gap; use full-bleed blocks for edge-to-edge content.
 - Primary action lives in the footer (a pinned page footer), not in the header.
-- Keyboard focus starts on Close when the page is opened as a route. Drawn in place, nothing takes focus.
+- Keyboard focus starts on Close when the page is opened as a route. A host drawing the page under [AuraOverlayInPlace](../../foundations/overlays.md#auraoverlayinplace-shown-open-for-galleries) keeps focus and its own route. The page is a named group there and Close only calls the supplied callback.
 - Esc triggers the same close path as the X.
 
 ## Motion

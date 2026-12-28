@@ -1,4 +1,5 @@
 import { showJourney } from './journey-panel.ts';
+import { stateBindings, stateSuggestions, updateSavedStates } from './states.ts';
 import {
   caption,
   layerName,
@@ -58,6 +59,7 @@ import {
   type Entry,
   bindingOptions,
   bindingTable,
+  recordLinks,
   sourceOf,
   reconcile,
   isSlot,
@@ -734,7 +736,10 @@ function edit(root: HTMLElement) {
     const suggestion = recommend(entry, key, choices, history.current);
     const field = table?.fields.find((f) => f.id === (suggestion?.id ?? entry.item[key]));
     const examples: string[] = [];
-    if (field && table) {
+    const linked = field && table && recordLinks(tree(), table).get(field.id);
+    if (linked) {
+      examples.push('Record link', history.current.tables.find((t) => t.id === linked)?.name ?? 'Missing table');
+    } else if (field && table) {
       const shown = domain.sampleTables?.find((t) => t.id === table.id) ?? table;
       for (const row of shown.rows) {
         const value = row[field.id]?.trim();
@@ -974,11 +979,15 @@ function edit(root: HTMLElement) {
       item.repeat &&
       item.direction === 'row' &&
       (!item.children?.length || (item.children.length === 1 && item.children[0]!.type === 'shape'));
+    const stateFields = stateBindings(entry, history.current);
     for (const prop of form.querySelectorAll<HTMLElement>('[data-prop]')) {
       const key = prop.dataset.prop!;
       // Show new controls on older files without writing a default on open.
       const setting = item[key] ?? block.props.find((p) => p.key === key)?.initial ?? '';
       prop.hidden =
+        (['button', 'modal'].includes(item.type) && ['where', 'andWhere'].includes(key) &&
+          !item[key] && (!bindingTable(entry, 'current-field', history.current, key) ||
+            (key === 'andWhere' && !item.where))) ||
         (key === 'record' && domain.sampleRecord?.page === item.id) ||
         (key === 'underStatus' && item.children?.some((n) => n.type === 'top-nav') === true) ||
         (key === 'reusable' && !linkable(item)) ||
@@ -992,8 +1001,12 @@ function edit(root: HTMLElement) {
         (key === 'descending' && !item.sortBy) ||
         (item.type === 'modal' && key === 'source' && !!item.adapter) ||
         (key === 'writeMode' && (!item.source || !!item.adapter)) ||
+        (item.type === 'modal' && (
+          (key === 'parentSource' && !item.parentSource && (!item.source || !!item.adapter || item.writeMode !== 'create')) ||
+          (['relation', 'parentKey', 'parentProperty'].includes(key) && !item.parentSource) ||
+          (key === 'parentValue' && !item.parentProperty))) ||
         (item.type === 'modal' && ['titleColumn', 'subtitleColumn'].includes(key) &&
-          (!item.source || !!item.adapter || item.writeMode === 'create')) ||
+          (!item.source || !!item.adapter || (item.writeMode === 'create' && !item.parentSource))) ||
         (item.type === 'question' && key === 'writeField' && !pageOf(entry).source) ||
         (item.type === 'collection' &&
           ((key === 'choiceCount' && item.interaction !== 'selected') ||
@@ -1027,6 +1040,8 @@ function edit(root: HTMLElement) {
           ((['setValue', 'property'].includes(key) && !['set', 'exclusive'].includes(String(item.effect))) ||
             (key === 'otherValue' && item.effect !== 'exclusive') ||
             (key === 'messageField' && item.effect !== 'notice') ||
+            (key === 'reviewQueue' && !item.reviewQueue && (item.effect !== 'set' || item.scope !== 'row' ||
+              !bindingOptions(entry, 'queue', history.current).length)) ||
             (key === 'undoable' && item.effect === 'notice') ||
             (key === 'minRows' && !item.countTable) ||
             (key === 'ceiling' && !item.limitField) ||
@@ -1056,7 +1071,7 @@ function edit(root: HTMLElement) {
             (['minimum', 'maximum', 'format'].includes(key) && item.kind !== 'number') ||
             (['source', 'option'].includes(key) && item.kind !== 'select') ||
             (key === 'options' && !['choices', 'attachment'].includes(String(item.kind))) ||
-            (key === 'prompt' && item.kind === 'choices'))) ||
+            (key === 'prompt' && (item.kind === 'choices' || item.kind === 'time')))) ||
         (item.type === 'transition' &&
           ((key === 'delay' && item.timing !== 'after') ||
             (key === 'moment' && item.timing !== 'planned'))) ||
@@ -1179,6 +1194,7 @@ function edit(root: HTMLElement) {
       }
       const input = prop.querySelector('input');
       if (input) {
+        if (input.type === 'text') stateSuggestions(input, stateFields.get(key));
         if (key === 'pin' && item.type === 'sequence-rail') {
           input.disabled = !item.pin && !!parent?.children?.some((n) => n !== item && n.type === item.type && n.pin);
           prop.title = input.disabled ? 'Only one rail can be pinned to a screen.' : '';
@@ -1254,7 +1270,6 @@ function edit(root: HTMLElement) {
       ...domain.session,
       step: !launchModal && page.type === 'modal' ? step : 0,
       preview,
-      scale,
       compact,
       focus: launchModal ? '' : focus,
       state,
@@ -1262,6 +1277,8 @@ function edit(root: HTMLElement) {
       focusTable: !launchModal && focus ? (find(focus).parents.find((n) => n.repeat)?.repeat ?? '') : '',
     });
     if (!activeSplit && canvas.dataset.playground !== wire) canvas.dataset.playground = wire;
+    if (ref) delete canvas.dataset.textScale;
+    else if (canvas.dataset.textScale !== String(scale)) canvas.dataset.textScale = String(scale);
     const reference = pageControls(launchModal ? launchPage : pageIndex);
     const scene = ref ? reference : 'playground';
     if (!activeSplit && canvas.dataset.scene !== scene) {
@@ -1325,7 +1342,9 @@ function edit(root: HTMLElement) {
   }
 
   function commit(layers: Layer[], id: string, group?: string) {
-    const draft = { ...history.current, layers, selected: id };
+    commitDesign({ ...history.current, layers, selected: id }, group);
+  }
+  function commitDesign(draft: Design, group?: string) {
     const apply = () => {
       history.change(reconcile(draft, history.current), group);
       adding = '';
@@ -1362,6 +1381,9 @@ function edit(root: HTMLElement) {
     else node[key] = value;
     if (node.type === 'argument' && key === 'column' && value) node.answer = '';
     if (node.type === 'argument' && key === 'answer' && value) node.column = '';
+    if (node.type === 'modal' && key === 'parentSource' && !value)
+      Object.assign(node, { parentKey: '', relation: '', parentProperty: '', parentValue: '' });
+    if (node.type === 'modal' && key === 'parentProperty' && !value) node.parentValue = '';
     if (key === 'timing') {
       if (value !== 'after') node.delay = '';
       if (value !== 'planned') node.moment = '';
@@ -1387,7 +1409,9 @@ function edit(root: HTMLElement) {
     if (next) commit(next.layers, next.selected);
   }
   function travel(redo: boolean) {
+    const before = history.current;
     history.step(redo);
+    updateSavedStates(saved, before, history.current);
     if (isSplit(history.current) !== split) return changeDevice(!split);
     adding = '';
     render();
@@ -1408,6 +1432,7 @@ function edit(root: HTMLElement) {
       table,
       newId,
       (next) => {
+        updateSavedStates(saved, history.current, next);
         history.change(next);
         adding = '';
         render();
@@ -1416,6 +1441,7 @@ function edit(root: HTMLElement) {
       domain.domain,
       !!files.active,
       !!proposal,
+      saved,
     );
   }
   function perform(name: string) {
@@ -1453,7 +1479,7 @@ function edit(root: HTMLElement) {
         return review.show();
       case 'journey':
         return showJourney(get<HTMLDialogElement>('[data-journey]'), history.current, newId,
-          (next) => commit(next.layers, next.selected),
+          (next) => commitDesign(next),
           ({ design, table }) => openTables(table.id, {
             table: table.id, row: 0, field: table.fields[0]!.id,
           }, design));
@@ -1541,6 +1567,7 @@ function edit(root: HTMLElement) {
         return travel(name === 'redo');
       case 'blank':
       case 'reset':
+        if (name === 'reset') updateSavedStates(saved, history.current, original);
         history.change(
           name === 'blank' ? orient(withDuo(blank(study), study, [], false), split) : { ...original },
         );

@@ -382,7 +382,7 @@ extension _Layout on _CanvasState {
             ? TrimBottom(by: s.s3, child: definition)
             : definition;
       case 'text':
-        final start = _number(record, item['column']), end = _number(record, item['until']);
+        final start = _hour(record, item['column']), end = _hour(record, item['until']);
         final missing = switch (item['format']) {
           'plain' => item['column'] != '' && text.trim().isEmpty,
           'span' || 'duration' => start == null || end == null,
@@ -621,6 +621,7 @@ extension _Layout on _CanvasState {
       case 'alert':
         return AuraInlineAlert(message: text, tone: AuraBannerTone.values.byName(item['tone'] as String));
       case 'button':
+        if (_preview && !_showAction(item, record)) return const SizedBox.shrink();
         final buttonState = _state(item).isEmpty ? item['state'] : _state(item);
         final VoidCallback? onPress =
             buttonState == 'disabled' ||

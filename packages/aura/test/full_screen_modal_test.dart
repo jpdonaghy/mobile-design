@@ -428,6 +428,33 @@ void main() {
       expect(tester.getRect(_close).contains(focus!.rect.center), isTrue);
     });
 
+    testWidgets('a modal drawn in a host route leaves focus and navigation with the host', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await _openHost(tester, (_) => AuraOverlayInPlace(child: _request()));
+      expect(
+        find.byWidgetPredicate((Widget w) => w is Semantics && w.properties.role == SemanticsRole.dialog),
+        findsNothing,
+      );
+      final SemanticsData group = tester
+          .getSemantics(
+            find.byWidgetPredicate(
+              (Widget w) =>
+                  w is Semantics && w.properties.label == 'Request time off' && w.explicitChildNodes,
+            ),
+          )
+          .getSemanticsData();
+      expect(group.flagsCollection.scopesRoute, isFalse);
+      expect(group.flagsCollection.namesRoute, isFalse);
+      final FocusNode? focus = FocusManager.instance.primaryFocus;
+      if (focus != null) expect(tester.getRect(_close).contains(focus.rect.center), isFalse);
+      await tester.tap(_close);
+      await tester.pumpAndSettle();
+      expect(find.byType(AuraFullScreenModal), findsOneWidget);
+      semantics.dispose();
+    });
+
     testWidgets('a dialog that scopes and names its route by the title', (WidgetTester tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
       await _openHost(tester, (_) => _request());

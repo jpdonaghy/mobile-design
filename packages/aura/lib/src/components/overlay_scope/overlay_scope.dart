@@ -47,10 +47,10 @@ class AuraOverlayScope extends InheritedWidget {
       old.useRootNavigator != useRootNavigator || old.useRootOverlay != useRootOverlay;
 }
 
-/// Draws the anchored overlays below it in place, where they stand, instead of in an overlay
+/// Draws overlays below it in place, where they stand, instead of in an overlay
 /// (specs/foundations/overlays.md, AuraOverlayInPlace). A menu is laid out with its trigger in
 /// one box that keeps its size whether the menu is open or not, so a gallery or a test can show
-/// several at once. Apps never use it.
+/// several at once. A full-screen modal leaves the host's route and focus alone. Apps never use it.
 ///
 /// [open] is how each one starts. After that it behaves as it does in an app: its trigger opens
 /// and closes it with the same motion, choosing a row closes it, Escape closes it. In place there
@@ -58,7 +58,7 @@ class AuraOverlayScope extends InheritedWidget {
 class AuraOverlayInPlace extends InheritedWidget {
   const AuraOverlayInPlace({super.key, this.open = true, required super.child});
 
-  /// Whether each overlay below starts open.
+  /// Whether each anchored overlay below starts open.
   final bool open;
 
   /// The nearest hold, or null in an app. Read once, when an overlay component first builds.

@@ -34,6 +34,10 @@ extension _Screens on _CanvasState {
     if (!_preview) return;
     final next = _node(target);
     if (next == null) return;
+    if (next['type'] == 'modal' && !_canOpenForm(next, row)) {
+      _notice('This form is unavailable for the current record.');
+      return;
+    }
     _update(() {
       _records.cancelAction();
       if (_doc['run'] != null) _records.toast?.dismiss();
@@ -171,6 +175,27 @@ extension _Screens on _CanvasState {
               .firstOrNull
         : null;
     final detail = _node(beside?['target']);
+    // A write or an edit can remove the open row from a filtered master
+    // just as a search can. Never leave its actions on an empty result.
+    final lost =
+        _preview &&
+        !_raised &&
+        beside != null &&
+        master != null &&
+        page != master &&
+        !_includesDetail(beside, master);
+    if (lost) {
+      final visit = _visit;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            _visit == visit &&
+            _baseId == page?['id'] &&
+            !_raised &&
+            !_includesDetail(beside, master)) {
+          _update(_popPage);
+        }
+      });
+    }
     final base = page == null
         ? const SizedBox.expand()
         : detail != null && master != null
@@ -179,7 +204,7 @@ extension _Screens on _CanvasState {
               Expanded(flex: 5, child: _board(context, master)),
               Expanded(
                 flex: 6,
-                child: page == master
+                child: page == master || lost
                     ? Center(
                         child: Text(
                           'Select a record',
@@ -368,7 +393,7 @@ extension _Screens on _CanvasState {
       if (!_preview) {
         if (n['whenChosen'] == (refused ? 'ready' : 'refused')) return false;
       }
-      return _showButton(page, n, record);
+      return _showButton(page, n, record) && (n['type'] != 'button' || _showAction(n, record));
     }).toList();
     final dates = _window(page, record);
     final footer = children.where((i) => i['type'] == 'action-row' && i['variant'] == 'footer').firstOrNull;
@@ -405,11 +430,11 @@ extension _Screens on _CanvasState {
       return item['type'] == 'section-header' ? child : _measure(child);
     }
 
-    final start = _number(record, page['subStart']);
-    final end = _number(record, page['subEnd']);
+    final start = _hour(record, page['subStart']);
+    final end = _hour(record, page['subEnd']);
     final sub = _optional(page['subtitleColumn']) == null
         ? _optional(page['sub'])
-        : _optional(_cell(record, page['subtitleColumn']));
+        : _optional(_readout(record, page['subtitleColumn']));
     final pair =
         actions.length == 2 && actions.first['placement'] == 'footer' && actions.first['full'] == false;
     return AuraFullScreenModal(
@@ -417,7 +442,7 @@ extension _Screens on _CanvasState {
       // Reveal the first message while the visit retains its actual inputs.
       key: ValueKey((page['id'], refused)),
       title: dates == null
-          ? _optional(_cell(record, page['titleColumn'])) ?? page['title']
+          ? _optional(_readout(record, page['titleColumn'] ?? '')) ?? page['title']
           : _rangeLabel(dates),
       subtitle: _headerTimes(start != null && end != null ? [?sub, _interval(start, end)].join(' · ') : sub),
       badgeLabel: _optional(
@@ -465,10 +490,10 @@ extension _Screens on _CanvasState {
     final date = DateTime.tryParse(_cell(record, item['column']));
     final subtitle = _optional(item['subtitleColumn']) == null
         ? _optional(item['sub'])
-        : _optional(_cell(record, item['subtitleColumn']));
+        : _optional(_readout(record, item['subtitleColumn']));
     return AuraSheetHeader(
       title: date == null
-          ? _optional(_cell(record, item['titleColumn'])) ?? item['label']
+          ? _optional(_readout(record, item['titleColumn'] ?? '')) ?? item['label']
           : Persona.title(date),
       subtitle: _headerTimes(subtitle),
       badgeLabel: _optional(_readout(record, item['badgeColumn'] ?? '')) ?? _optional(item['badge']),
