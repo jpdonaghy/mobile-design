@@ -129,7 +129,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
                     <span class="bn-phone__where" data-where={seat} />
                   </div>
                 </div>
-                <div class="bn-calls" data-calls={seat} aria-label={`What lets each numbered part of ${first(seat)}’s screen show`} />
+                <div class="bn-calls" data-calls={seat} role="group" aria-label={`What lets each numbered part of ${first(seat)}’s screen show`} />
               </li>
             ))
           }

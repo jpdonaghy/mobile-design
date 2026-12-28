@@ -1,6 +1,9 @@
 // Only component and layout controls live here. A feature is a document built
 // from these parts. No entry in the palette represents a feature-specific view.
 export type Value = string | number | boolean;
+// A bound rail gets its labels from rows. Keep the authored fixed choices
+// available when an author removes the binding again.
+export const fixedRailFields = ['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'];
 export type Binding =
   | 'form-field'
   | 'parent-field'

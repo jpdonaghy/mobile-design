@@ -65,6 +65,8 @@ Use [Playground](../reference/gallery.md#rebuild-schedule-or-timecard) to assemb
 
 Use the [feature design bench](../reference/feature-designs.md) for requirements, permissions, state transitions and missing data. Follow [Swap and cover](../../features/schedule/requests/screens.ts), register the design in [the design index](../../features/index.ts) and wire the [bench page](../../site/pages/features/schedule/requests/index.astro). Run `npm run designs` and `node tools/designs.mjs --check`. Keep external source names and private material out of the repository.
 
+If a bench gains an editable version, [check which page Gallery quality measures](quality.md#check-which-page-a-design-opens) before interpreting a size warning.
+
 ### Assess feature design readiness
 
 At the 2026-12-28 review after Compose, the [catalog](../catalog.md#features) listed four registered features. All three saved Playground designs and the only [domain provider](../../features/schedule/domain.ts) belonged to Schedule. A [live feature definition](../../site/lib/authoring.ts) still requires at least one screen. The subsequent [Equipment reservations exercise](../studies/equipment-reservations.md) introduced design workspaces that can precede that screen.

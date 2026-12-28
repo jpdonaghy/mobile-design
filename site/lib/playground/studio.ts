@@ -1,3 +1,4 @@
+import type { Guides } from './inspector-panels.ts';
 import { scenarioDestinations, type Scenario } from './document.ts';
 import { components, type Layer } from './catalog.ts';
 import { entries, type Design, type Entry } from './model.ts';
@@ -90,16 +91,13 @@ export function supportsState(item: Layer, value: string) {
   return true;
 }
 
-function options(root: HTMLElement, item: Layer) {
+function options(guides: Guides, item: Layer) {
   if (item.type === 'split') return { empty: 'No records' };
   if (item.type === 'collection')
     return components.collection!.props.find((p) => p.key === 'scenario')!.choices!;
   const result: Record<string, string> = {};
-  for (const o of root.querySelectorAll<HTMLOptionElement>(
-    '[data-guide="' + item.type + '"] [data-state-preview] option',
-  )) {
-    if (!o.value || !supportsState(item, o.value)) continue;
-    result[o.value] = o.text;
+  for (const { id, label } of guides[item.type]!.states) {
+    if (supportsState(item, id)) result[id] = label;
   }
   if (item.type === 'field-shell') {
     result.disabled = 'Disabled';
@@ -122,6 +120,7 @@ export function stateStudio(
     capture(): Scenario['conditions'];
     restore(conditions: Record<string, string>): boolean;
   },
+  guides: Guides,
 ) {
   const tray = root.querySelector<HTMLElement>('[data-studio]')!;
   const get = <T extends HTMLElement = HTMLElement>(s: string) => tray.querySelector<T>(s)!;
@@ -153,7 +152,7 @@ export function stateStudio(
         if (item.type !== 'nav-pill') continue;
         const select = selectors.get(item.id);
         if (!select) continue;
-        const choices = options(root, item);
+        const choices = options(guides, item);
         select.replaceChildren(...stateOptions(choices));
         if (snapshot.states[item.id] === 'pressed' && !choices.pressed) {
           snapshot = initial();
@@ -300,7 +299,7 @@ export function stateStudio(
     const controls = items.flatMap((entry) => {
       const { item } = entry;
       if (split && item !== page) return [];
-      const choices = options(root, item);
+      const choices = options(guides, item);
       return Object.keys(choices).length
         ? [{ item, choices, group: groupFor(entry), title: controlName(item) }]
         : [];

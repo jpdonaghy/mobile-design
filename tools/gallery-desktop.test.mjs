@@ -130,6 +130,33 @@ test('gallery sections open a filtered field and keep the route and results on a
   assert.deepEqual(errors,[]);
 });
 
+test('Schedule review exposes named callouts and keyboard scrolling on overflowing stills', async t => {
+  const { page, root, errors } = await session(t);
+  await page.goto(root + 'features/schedule/requests/index.html');
+  await page.locator('.bn-still [data-scroll][tabindex="0"]').first().waitFor();
+  assert.ok(await page.locator('[data-calls]').evaluateAll(nodes =>
+    nodes.length > 0 && nodes.every(node => node.role === 'group' && node.ariaLabel)));
+  const scrollers = page.locator('.bn-still [data-scroll]');
+  assert.ok(await scrollers.evaluateAll(nodes => nodes.every(node => {
+    const wire = node.closest('.wire');
+    const covered = wire.querySelector('.wire__dialog') ||
+      (node.dataset.scroll !== 'sheet' && wire.querySelector('.wire__sheet'));
+    if (covered) return node.closest('[inert]') && !node.hasAttribute('tabindex');
+    return node.scrollHeight > node.clientHeight
+      ? node.tabIndex === 0 && node.ariaLabel
+      : !node.hasAttribute('tabindex');
+  })));
+  const target = scrollers.and(page.locator('[tabindex="0"]')).first();
+  await target.scrollIntoViewIfNeeded();
+  const atStart = await target.evaluate(el => el.scrollTop === 0);
+  await target.press(atStart ? 'End' : 'Home');
+  await page.waitForFunction(start => {
+    const el = document.activeElement;
+    return el.matches('[data-scroll]') && (start ? el.scrollTop > 0 : el.scrollTop === 0);
+  }, atStart);
+  assert.deepEqual(errors, []);
+});
+
 test('the gallery menu tracks parent sections and Lab studies through client navigation', async t => {
   const {page,root,errors} = await session(t);
   await page.emulateMedia({reducedMotion:'reduce'});

@@ -5,7 +5,8 @@ import { gzipSync } from 'node:zlib';
 import { build, preview } from 'astro';
 import { designRoute } from '../site/lib/print-id.ts';
 import { open } from './shot.mjs';
-import { readReport, regressions, sourceVersion } from './quality-state.mjs';
+import { compareCosts, costKey, readReport, reusableMeasurement, sourceVersion } from './quality-state.mjs';
+import { staticScripts } from './quality-scripts.mjs';
 
 const dev = process.argv.includes('--dev');
 const outDir = dev ? './.quality/preview' : './dist';
@@ -16,7 +17,7 @@ const { version, rows, base, flutter } = JSON.parse(readFileSync(output + 'sourc
 const previous = readReport();
 const baselinePath = '.quality/baseline.json';
 const reset = process.argv.includes('--baseline');
-const baseline = reset ? {} : readReport(baselinePath);
+const baseline = reset ? {} : readReport(baselinePath, { recover: false });
 const write = (file, data) => {
   const temp = file + '.' + process.pid + '.tmp';
   writeFileSync(temp, JSON.stringify(data) + '\n');
@@ -59,25 +60,31 @@ async function scan() {
   if (flutter !== 'current') throw Error('Flutter preview is ' + flutter + '. Run npm run gallery:refresh before checking the built gallery.');
   if (start !== version || sourceVersion() !== version) return changed();
   mkdirSync('.quality', { recursive: true });
-  const results = {};
+  const report = { version, results: {}, benches: {} };
+  const pages = rows.flatMap(row => [
+    { id: row.id, href: row.href, group: 'results' },
+    ...(row.bench ? [{ id: row.id, href: row.bench, group: 'benches' }] : []),
+  ]);
   const pending = [];
+  let scripts;
   const shared = createHash('sha256').update(axe).update(readFileSync(import.meta.filename))
     .update(readFileSync(outDir + '/flutter/main.dart.js')).digest('hex');
-  for (const row of rows) {
+  for (const row of pages) {
     if (!row.href.startsWith(base + '/')) throw Error('Outside the gallery base: ' + row.href);
     const html = readFileSync(outDir + row.href.split('?')[0].slice(base.length), 'utf8');
     const design = designRoute(row.href);
     const file = design ? readFileSync(outDir + '/playground/library/' + design + '.json') : '';
+    if (design) scripts ??= staticScripts(html, base, path => readFileSync(outDir + path, 'utf8'));
     // Every page embeds the global search catalog. A new search entry changes transfer
     // size everywhere but doesn't change the rendered content under audit.
-    const key = createHash('sha256').update(shared).update(file)
+    const key = createHash('sha256').update(shared).update(row.href).update(file).update(design ? scripts.key : '')
       .update(html.replace(/<script [^>]*data-search-items[^>]*>[\s\S]*?<\/script>/, '')).digest('hex').slice(0, 20);
-    const old = previous.results?.[row.id];
-    const bytes = gzipSync(html).length + (file ? gzipSync(file).length : 0);
-    if (old?.costs && old.key === key && !reset) {
-      results[row.id] = old;
-      old.costs.bytes = bytes;
-    } else pending.push({ row, html, key, bytes });
+    const old = previous[row.group]?.[row.id];
+    const bytes = gzipSync(html).length;
+    const sizes = design ? { bytes, designBytes: gzipSync(file).length } : { bytes };
+    if (!reset && reusableMeasurement(old, key)) {
+      report[row.group][row.id] = { ...old, costs: { ...old.costs, ...sizes } };
+    } else pending.push({ row, html, key, sizes });
   }
   const measured = pending.length;
   if (pending.length) {
@@ -88,15 +95,14 @@ async function scan() {
       const origin = 'http://127.0.0.1:' + server.port;
       async function worker(page) {
         while (pending.length) {
-          const { row, html, key, bytes } = pending.shift();
+          const { row, html, key, sizes } = pending.shift();
           try {
             const result = await measure(page, origin, row, html);
-            result.costs.bytes = bytes;
-            results[row.id] = { key, ...result };
+            report[row.group][row.id] = { key, ...result, costs: { ...result.costs, ...sizes } };
           }
           catch (error) {
-            results[row.id] = { error: true };
-            console.error(row.id + ' · ' + error.message.split('\n')[0]);
+            report[row.group][row.id] = { error: true };
+            console.error(row.href + ' · ' + error.message.split('\n')[0]);
           }
         }
       }
@@ -107,22 +113,28 @@ async function scan() {
     }
   }
   if (sourceVersion() !== version) return changed();
-  const failures = rows.filter(row => results[row.id].error);
+  const readings = [...Object.values(report.results), ...Object.values(report.benches)];
+  const failures = readings.filter(result => result.error);
   if (reset && failures.length) throw Error('Incomplete scan. Kept the existing baseline.');
-  for (const row of rows) {
-    const result = results[row.id];
+  for (const row of pages) {
+    const result = report[row.group][row.id];
     if (!result.costs) continue;
-    baseline[row.id] ??= result.costs;
-    result.changes = regressions(result.costs, baseline[row.id]);
+    const { designBytes, ...pageCosts } = result.costs;
+    if (designBytes !== undefined && !report.editor) {
+      const costs = { ...pageCosts, scriptBytes: scripts.bytes };
+      report.editor = { costs, changes: compareCosts(baseline, 'playground:editor', costs) };
+    }
+    result.changes = compareCosts(baseline, costKey(row), designBytes === undefined ? pageCosts : { designBytes });
   }
-  const checked = measured ? new Date().toISOString() : previous.checked;
-  const report = { version, checked, results };
+  report.checked = measured ? new Date().toISOString() : previous.checked;
   write(baselinePath, baseline);
   write('.quality/latest.json', report);
   write(output + 'report.json', report);
-  console.log('Quality · ' + (rows.length - failures.length) + '/' + rows.length + ' pages measured · ' + measured + ' rescanned · ' +
-    Object.values(results).filter(r => r.violations?.length).length + ' with accessibility findings · ' +
-    Object.values(results).filter(r => r.changes?.length).length + ' cost increases');
+  const editorIncrease = report.editor?.changes.length ? 1 : 0;
+  if (editorIncrease) console.log('Shared Playground editor · ' + report.editor.changes.join(' · '));
+  console.log('Quality · ' + (pages.length - failures.length) + '/' + pages.length + ' pages measured · ' + measured + ' rescanned · ' +
+    readings.filter(r => r.violations?.length).length + ' with accessibility findings · ' +
+    (readings.filter(r => r.changes?.length).length + editorIncrease) + ' cost increases');
   if (failures.length) process.exitCode = 1;
 }
 

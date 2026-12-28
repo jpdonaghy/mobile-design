@@ -16,7 +16,7 @@ import { recommend } from '../site/lib/playground/workspace.ts';
 import { placement } from '../site/lib/playground/canvas.ts';
 import { example, withDuo } from '../site/lib/playground/examples.ts';
 import { payExample } from '../site/lib/playground/pay.ts';
-import { components, layer } from '../site/lib/playground/catalog.ts';
+import { components, fixedRailFields, layer } from '../site/lib/playground/catalog.ts';
 import {
   accepts,
   bindingOptions,
@@ -88,7 +88,11 @@ async function revealSetting(page, key) {
 }
 
 async function playground(t) {
-  const server = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  const server = await preview({
+    outDir: process.env.PLAYGROUND_BUILD ?? './dist',
+    server: { host: '127.0.0.1', port: 0 },
+    logLevel: 'silent',
+  });
   t.after(() => server.stop());
   const { page, instance } = await open({ w: 1440, h: 900, dpr: 1, media: 'reduced-motion' });
   const errors = [];
@@ -132,6 +136,52 @@ async function playground(t) {
   const screen = (index) => page.locator('[data-page="' + index + '"]:visible').click();
   return { page, phone, doc, click, frame, mode, row, action, screen };
 }
+
+test('only the selected inspector mounts, while studio, keyboard edits and guide disclosures survive', async (t) => {
+  const { page, row, action, doc } = await playground(t);
+  const inspector = page.locator('[data-inspector]');
+  const active = async (type) => {
+    assert.deepEqual(
+      await inspector.locator('[data-form],[data-guide]').evaluateAll((els) =>
+        els.map((el) => el.dataset.form ?? el.dataset.guide),
+      ),
+      [type, type],
+    );
+  };
+  await active('layout');
+  // The timeline hasn't had a form or a guide mounted yet.
+  await action('studio').click();
+  const states = page.locator('[data-inspect=requests]');
+  assert.ok((await states.locator('option').allTextContents()).includes('Empty'));
+  await action('studio-close').click();
+  await row('history').press('Enter');
+  await active('range-picker');
+  const guide = inspector.locator('[data-guide] details');
+  await guide.locator('summary').press('Enter');
+  const slider = inspector.getByRole('slider', { name: 'Months before', exact: true });
+  const before = Number(await slider.inputValue());
+  await slider.press('ArrowRight');
+  assert.equal(await slider.inputValue(), String(before + 3));
+  assert.ok(await slider.evaluate((el) => el.matches(':focus')));
+  const text = inspector.locator('[data-prop=label] input');
+  await text.fill('This week');
+  await text.press('ArrowLeft');
+  await text.press('X');
+  assert.equal(await text.inputValue(), 'This weeXk');
+  assert.ok(await text.evaluate((el) => el.matches(':focus')));
+  await row('requests').press('Enter');
+  await active('timeline');
+  assert.equal(await guide.evaluate((el) => el.open), false);
+  await row('history').press('Enter');
+  await active('range-picker');
+  assert.ok(await guide.evaluate((el) => el.open));
+  assert.equal(await text.inputValue(), 'This weeXk');
+  assert.equal(find(await doc(), 'history').item.from, before + 3);
+  await action('undo').click();
+  assert.equal(await text.inputValue(), 'Today');
+  await action('redo').click();
+  assert.equal(await text.inputValue(), 'This weeXk');
+});
 
 test('Start opens the request from Design and Original while the row face stays editable', async (t) => {
   const { page, phone, doc, click, frame, mode, action, screen } = await playground(t);
@@ -433,7 +483,12 @@ async function assemble({ doc, row, action, page, screen }) {
     layerIds.set(target.id, id);
     await row(id).click();
     const current = find(await doc(), id).item;
-    for (const [key, value] of Object.entries(target)) {
+    // Older documents can contain both fixed captions and a table binding.
+    // Enter the fixed choices while they are still visible, then bind the rail.
+    const settings = Object.entries(target);
+    if (target.type === 'sequence-rail' && target.source)
+      settings.sort(([a], [b]) => Number(fixedRailFields.includes(b)) - Number(fixedRailFields.includes(a)));
+    for (const [key, value] of settings) {
       if (key === 'id' || key === 'children' || current[key] === value) continue;
       if (key === 'reviewed') continue; // Connected sources supply their reviewed revision.
       if (key === 'operation') {
@@ -510,7 +565,10 @@ async function assemble({ doc, row, action, page, screen }) {
   const rebuilt = await allScreens();
   const content = (layers) => JSON.parse(JSON.stringify(layers, (k, v) => (k === 'id' ? undefined : v)));
   for (const { item } of entries(recipe)) {
-    for (const { key, binding } of components[item.type].props) {
+    for (const { key, binding, initial, legacyDefault } of components[item.type].props) {
+      // A new layer explicitly stores defaults that older files may omit.
+      // Require those exact defaults on the rebuilt layer as well.
+      if (legacyDefault && !Object.hasOwn(item, key)) item[key] = initial;
       if (binding && item[key]) item[key] = resolve(binding, item[key], item.id, key);
     }
   }

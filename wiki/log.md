@@ -253,3 +253,11 @@ Documented [browsing and review](reference/site.md#find-a-page), [gallery type r
 ## [2026-12-28] decision | Cool light actions and selection
 
 Updated the [spec example](reference/specs.md) to match the [Cool light palette](../specs/foundations/color.md#brand). Actions, selection and active states use neutral 900. Primary text and keyboard focus stay at neutral 950.
+
+## [2026-12-28] query | Schedule Requests page size
+
+Traced the local warning to a bench and an editable design sharing one catalog ID. Added a [comparison procedure](guides/quality.md#check-which-page-a-design-opens) and linked it from the [feature guide](guides/features.md#explore-a-flow-before-implementation). The shared Playground HTML accounted for 50.7 KiB and the Requests document for 1.4 KiB compressed.
+
+## [2026-12-28] ingest | Playground inspector and design measurements
+
+Separated the [bench, editor and document baselines](guides/quality.md#check-which-page-a-design-opens) and added a [repeatable interaction check](guides/quality.md#measure-playground-interaction). The [Inspector](reference/gallery.md#playground-study) builds controls for the selected component type and shares state choices with State studio. Keyboard review also covered slider names, bench callouts and scrolling in stills.

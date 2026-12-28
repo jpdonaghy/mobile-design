@@ -70,6 +70,7 @@
 .q-strip [data-state="issue"]::before { height: 24px; }
 .q-strip i.current::before, .q-strip i:hover::before { outline: 1px solid var(--chrome-ink); outline-offset: 1px; opacity: 1; }
 .quality .q-message { margin-top: 16px; font: var(--gallery-note); color: var(--chrome-ink-2); }
+.quality [data-editor-warning] { color: var(--q-color); }
 .q-work { margin-top: 30px; }
 .q-controls { gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
 .quality .q-reset { border-radius: var(--chrome-radius-pill); padding: 8px 16px; font: var(--gallery-control); color: var(--chrome-accent); background: var(--chrome-accent-soft); }
@@ -105,6 +106,7 @@
 .q-finding { display: grid; grid-template-columns: 102px 1fr auto; gap: 14px; padding: 15px 0; border-top: 1px solid var(--q-line); font: var(--gallery-note); }
 .q-finding strong { font-weight: 500; }
 .q-finding div { color: var(--chrome-ink-2); overflow-wrap: anywhere; }
+.q-finding [data-costs] { white-space: pre-line; }
 .q-finding > span { color: var(--q-color); min-width: 47px; text-align: right; font: var(--gallery-note); }
 .q-finding[data-state=na] > span { color: var(--q-muted); }
 .q-finding details { margin-top: 9px; }
