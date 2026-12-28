@@ -10,9 +10,8 @@
 //   node tools/designs.mjs --check   one line; exit 1 when anything is wrong
 import { isDeepStrictEqual } from 'node:util';
 import { designStore } from './design-store.mjs';
-import { deserialize, serialize, scenarioFindings } from '../site/lib/playground/document.ts';
-import { domainFor, sourceFindings } from '../site/lib/playground/provenance.ts';
-import { pointFindings } from '../site/lib/playground/points.ts';
+import { deserialize, serialize } from '../site/lib/playground/document.ts';
+import { designFindings } from '../site/lib/playground/findings.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -41,7 +40,7 @@ for (const feature of store.index()) {
       const { design, parts, scenarios } = deserialize(document);
       if (!isDeepStrictEqual(serialize(document.name, design, parts, scenarios), document))
         problems.push(at + ': content changes during a round trip');
-      const findings = [...sourceFindings(design, domain ?? { operations: {}, sources: {} }), ...scenarioFindings(design, scenarios), ...pointFindings(design, domain ? domainFor(domain, design) : undefined)];
+      const findings = designFindings(design, scenarios, domain ?? undefined);
       for (const f of findings) lines.push(at + ' · ' + f.path + ' · ' + f.message);
       documents++;
     } catch (e) { problems.push(at + ': ' + e.message); }

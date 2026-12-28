@@ -347,7 +347,18 @@ Closing the tray, selecting a layer or entering Preview restores the authored va
 
 #### Persistence and sharing
 
-Open **Feature designs** with the folder above Layers. Choose **New feature** on a local branch to create an [In design workspace](../decisions/playground-workspaces.md#features-before-the-first-live-screen) with a name, purpose and description. Creating it saves the workspace immediately and opens an empty guided design. Save the design separately. For an existing feature, open a design, start with **Blank design** or [Guided design](#guided-design), or save the current example under a new name. A name change leaves the link intact. **Save a copy** gives a design and its fictional records a separate file. Choose **Examples** to return to your practice work.
+Open **Feature designs** with the folder above Layers. Check where you are saving. The [local workspace](../start.md#run-the-local-playground-workspace) keeps working designs in PostgreSQL. The regular development Gallery edits examples in the checkout. A static Gallery plays the examples included in its build.
+
+**Design in the local workspace**
+
+1. Choose **New feature**. Enter a name, purpose and written brief. Choose [Guided design](#guided-design), **Blank design** or a copy of the current design. Creating the feature saves the brief immediately. Open the folder to read the brief again.
+2. Finish or cancel any open dialog and press Cmd/Ctrl+S. Name the design and choose **Save** on the first save. For a copy in a new feature use **Save as new**. A blue dot marks unsaved work. Wait for **Saved to workspace** before closing. Saves are explicit and unsent edits have no recovery copy yet.
+3. Reopen the design from **Local workspace** or use its link on this machine with the same service and database. The link includes `workspace=local`. Renaming a design keeps its link. A link to a [review point](#review-points) uses the same workspace. There is no publication or sync to another computer.
+4. If a reply is lost, retry the unchanged save. If another tab saved first, use **Save a copy** with a new name to keep your edits before reopening the other version. To start from a Gallery example, open it under **Gallery · Read only** and choose **Copy to workspace** or select an existing local feature. The copy keeps its source revision and has independent records.
+
+**Maintain examples in a checkout**
+
+On a local branch with `npm run dev`, choose **New feature** to create an [In design workspace](../decisions/playground-workspaces.md#features-before-the-first-live-screen) with a name, purpose and description. Creating it saves the workspace immediately and opens an empty guided design. Save the design separately. For an existing feature, open a design, start with **Blank design** or **Guided design**, or save the current example under a new name. **Save a copy** gives a design and its fictional records a separate file. Choose **Examples** to return to your practice work.
 
 - **Save locally.** Use the local Gallery on a checked-out branch. Finish or cancel any open dialog, then press Cmd/Ctrl+S. A blue dot marks unsaved changes. To rename, edit the name in the folder and choose **Save**. If another tab saved first, keep your edits with a new name or reopen the current file.
 - **Review in Git.** Each design lives at `features/<feature>/<design>/design.json`. The [local writer](../../tools/design-store.mjs) checks the branch, file revision and 1 MiB size limit. It never stages, commits or pushes. Run `npm run wiki:sync` after adding or renaming a design, review the diff, and include the file and catalog update in the PR. Share the design link on the matching build or checkout. A static build can open and play its own designs. Local saves are disabled there.

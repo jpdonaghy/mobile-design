@@ -171,7 +171,11 @@ async function bodyOf(req) {
     if (bytes > limit + 4096) error('The design exceeds 1 MiB.', 413);
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    error('Invalid JSON. Please try again.');
+  }
 }
 
 export default function playgroundLibrary() {
@@ -179,45 +183,75 @@ export default function playgroundLibrary() {
   return {
     name: 'aura-playground-library',
     hooks: {
-      'astro:server:setup': ({ server }) => {
+      'astro:server:setup': async ({ server }) => {
+        // Never start the workspace during a Gallery build. A missing database
+        // must fail closed instead of falling back to writes in the checkout.
+        let workspace;
+        if (process.env.AURA_WORKSPACE === '1') {
+          // Load the Node service only in the local integration, outside Vite's site graph.
+          const { connectWorkspace } = await import(/* @vite-ignore */ new URL('./workspace-store.ts', import.meta.url).href);
+          workspace = await connectWorkspace({
+            port: Number(process.env.AURA_PG_PORT ?? 55432),
+            database: process.env.AURA_PG_DATABASE ?? 'aura',
+            username: process.env.AURA_PG_USER ?? 'aura',
+            password: process.env.AURA_PG_PASSWORD,
+          });
+          server.httpServer?.once('close', () => workspace.close());
+        }
         server.middlewares.use(async (req, res, next) => {
           const url = req.url.split('?')[0];
-          const match = url.match(
-            /^(?:\/sub\/path)?\/playground\/library\/(?:index|([a-z0-9-]+)\/([a-z0-9-]+))\.json$/,
-          );
-          const create = url.match(/^(?:\/sub\/path)?\/playground\/library\/features\/([a-z0-9-]+)\/new\.json$/);
-          if (!match && !create) return next();
-          const [, feature, id] = match ?? create;
+          const route = url.match(/^(?:\/sub\/path)?\/playground\/(library|workspace)\/(.+)\.json$/);
+          if (!route) return next();
+          const privateRoute = route[1] === 'workspace';
+          const path = route[2];
+          const match = path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)$/);
+          const create = path.match(/^features\/([a-z0-9-]+)\/new$/);
+          if (!match && !create && path !== 'index') return next();
+          const [, feature, id] = match ?? create ?? [];
           const send = (status, data) => {
             res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
             res.end(JSON.stringify(data));
           };
           try {
-            // Use Astro's live runner. The compatibility loader caches the
-            // first catalog even after a designer sees updated choices.
-            const schema = await server.environments.ssr.runner.import('/site/lib/playground/document.ts');
-            const store = designStore(process.cwd(), schema.validate);
-            const branch = store.branch();
             const local =
               ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
               /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host);
+            const ownOrigin = 'http://' + req.headers.host;
+            if (privateRoute) {
+              if (!workspace) return send(404, { error: 'Start the local workspace to open this design.' });
+              if (!local || req.headers['x-aura-design'] !== '1' ||
+                (req.headers.origin && req.headers.origin !== ownOrigin) ||
+                (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin'))
+                return send(403, { error: 'Open the workspace on this computer.' });
+            }
+            let target = workspace;
+            if (!privateRoute) {
+              // Use Astro's live runner so checkout validation sees catalog edits.
+              const schema = await server.environments.ssr.runner.import('/site/lib/playground/document.ts');
+              target = designStore(process.cwd(), schema.validate);
+            }
             if (req.method === 'GET') {
               if (create) return send(405, { error: 'Use the library to create a feature.' });
-              const result = feature ? store.read(feature, id) : { features: store.index() };
+              const result = feature ? await target.read(feature, id) : { features: await target.index() };
+              if (privateRoute) return send(200, { ...result, writable: true });
+              if (workspace) return send(200, { ...result, writable: false, workspace: local });
+              const branch = target.branch();
               return send(200, { ...result, branch, writable: !!branch && local });
             }
             if (
               !feature ||
               req.method !== 'PUT' ||
-              !local ||
-              req.headers.origin !== 'http://' + req.headers.host ||
+              !local || (workspace && !privateRoute) ||
+              req.headers.origin !== ownOrigin ||
               req.headers['content-type'] !== 'application/json' ||
               req.headers['x-aura-design'] !== '1'
             )
               return send(403, { error: 'Save from the local Gallery.' });
-            if (create) return send(201, store.createFeature(feature, await bodyOf(req)));
-            return send(200, store.save(feature, id, await bodyOf(req)));
+            if (create) return send(201, await target.createFeature(feature, await bodyOf(req)));
+            return send(200, await target.save(feature, id, await bodyOf(req)));
           } catch (e) {
+            if (privateRoute && !e.status)
+              return send(503, { error: 'Workspace unavailable. Your changes are still open. Try again.' });
             send(e.status ?? 400, { error: e.code ? 'Could not access the design file.' : e.message });
           }
         });

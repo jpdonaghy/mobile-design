@@ -7,8 +7,6 @@ import {
   composable,
   fixedRailFields,
   layer,
-  newForm,
-  recordForm,
   newStep,
   pinned,
   type Layer,
@@ -25,7 +23,8 @@ import { blank, example, withDuo, type Study } from './examples.ts';
 import { linkedSources, inputs, outsideSource } from './compositions.ts';
 import { editInputs } from './inputs.ts';
 import { componentPicker } from './picker.ts';
-import { bodyPart, screenGuide, screenIndex } from './screen-guide.ts';
+import { bodyPart, screenGuide } from './screen-guide.ts';
+import { addScreen as createScreen, changeProperty, insertLayer } from './operations.ts';
 import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
@@ -47,7 +46,6 @@ import {
   screenLimit,
   selectedScreen,
   bounds,
-  duplicate,
   entries,
   History,
   initial,
@@ -572,7 +570,7 @@ function edit(root: HTMLElement) {
       choose(slot.inline.id);
       return update('pin', true);
     }
-    insert(slot.part, page.id, screenIndex(page, slot.part));
+    insert(slot.part, page.id);
   }
 
   function renderTree(top: Layer, current: Entry) {
@@ -1251,7 +1249,7 @@ function edit(root: HTMLElement) {
     layoutSwitch.textContent = activeSplit ? 'Use responsive layout' : 'Edit split layout';
     if (mode !== 'design') studio.show(false);
     files.sync();
-    domain.scope(files.active?.feature ?? study, currentKey);
+    domain.scope(files.domain ?? study, currentKey);
     const view = studio.render(history.current, currentKey, page, step, activeSplit);
     if (mode === 'design' && !activeSplit && tree().length > screenLimit)
       view.document = canvasDesign(view.document, page);
@@ -1348,14 +1346,14 @@ function edit(root: HTMLElement) {
     commitDesign({ ...history.current, layers, selected: id }, group);
   }
   function commitDesign(draft: Design, group?: string) {
-    const apply = () => {
-      history.change(reconcile(draft, history.current), group);
+    const apply = (next: Design) => {
+      history.change(next, group);
       adding = '';
       render();
     };
     // A text edit cannot move a layer to a different table. Keep keystrokes
     // out of the connection review path.
-    if (group) return apply();
+    if (group) return apply(reconcile(draft, history.current));
     review.propose(history.current, draft, apply);
     if (get<HTMLDialogElement>('[data-review]').open) render();
   }
@@ -1378,34 +1376,27 @@ function edit(root: HTMLElement) {
       }
       return;
     }
-    const layers = structuredClone(history.current.layers);
-    const node = entries(layers).find((e) => e.item.id === item.id)!.item;
-    if (key === 'duo' && value === '@auto') delete node.duo;
-    else node[key] = value;
-    if (node.type === 'argument' && key === 'column' && value) node.answer = '';
-    if (node.type === 'argument' && key === 'answer' && value) node.column = '';
-    if (node.type === 'modal' && key === 'parentSource' && !value)
-      Object.assign(node, { parentKey: '', relation: '', parentProperty: '', parentValue: '' });
-    if (node.type === 'modal' && key === 'parentProperty' && !value) node.parentValue = '';
-    if (key === 'timing') {
-      if (value !== 'after') node.delay = '';
-      if (value !== 'planned') node.moment = '';
+    let draft: Design;
+    try {
+      draft = changeProperty(history.current, item.id, key, value);
+    } catch (error) {
+      status.textContent = (error as Error).message;
+      return;
     }
-    if (key === 'third' && !value && node.value === 'third') node.value = 'first';
-    commit(layers, item.id, group);
+    commitDesign(draft, group);
   }
   function insert(part: Layer, inside: string, at?: number) {
-    const parent = find(inside);
-    if (!parent || !canInsert(history.current, parent, part)) return;
-    const layers = structuredClone(history.current.layers);
-    const dest = entries(layers).find((e) => e.item.id === inside)!.item;
-    const copy = duplicate(part, newId);
-    const position = at ?? (dest.type === 'board' && guiding ? screenIndex(dest, copy) : bounds(dest).end);
-    dest.children!.splice(position, 0, copy);
+    let draft: Design;
+    try {
+      draft = insertLayer(history.current, inside, part, newId, at ?? (guiding ? 'guided' : undefined));
+    } catch (error) {
+      status.textContent = (error as Error).message;
+      return;
+    }
     folded.delete(inside);
-    commit(layers, copy.id);
-    rows.get(copy.id)?.querySelector<HTMLButtonElement>('button.pg-row')?.focus({ preventScroll: true });
-    status.textContent = caption(copy) + ' added';
+    commitDesign(draft);
+    rows.get(draft.selected)?.querySelector<HTMLButtonElement>('button.pg-row')?.focus({ preventScroll: true });
+    status.textContent = caption(part) + ' added';
   }
   function reposition(id: string, to: string, index: number) {
     const next = move(history.current, id, to, index);
@@ -1488,7 +1479,7 @@ function edit(root: HTMLElement) {
             table: table.id, row: 0, field: table.fields[0]!.id,
           }, design), !domain.domain && study !== 'time-off' && !split);
       case 'set-up-table': {
-        const draft = tableDraft(history.current, newId);
+        const draft = tableDraft(history.current, newId, item.id);
         if (draft) openTables(draft.table.id, {
           table: draft.table.id, row: 0, field: draft.table.fields[0]!.id,
         }, draft.design);
@@ -1716,20 +1707,11 @@ function edit(root: HTMLElement) {
       if (select === addScreen && select.value) {
         if ((select.value === 'split') !== split) return;
         navigator.clear();
-        const next =
-          select.value === 'record-form'
-            ? recordForm(newId())
-            : select.value === 'modal'
-              ? newForm(newId())
-              : layer(
-                  select.value,
-                  newId(),
-                  split ? { label: 'Split layout ' + (history.current.layers.length + 1) } : {},
-                );
+        const next = createScreen(history.current, select.value, newId());
         step = 0;
         select.value = '';
         focus = '';
-        return commit([...structuredClone(history.current.layers), next], next.id);
+        return commitDesign(next);
       }
       if (select === compare) return update('reference', select.value);
       if (select.hasAttribute('data-state-preview')) {

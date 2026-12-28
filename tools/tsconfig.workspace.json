@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["workspace-store.ts"],
+  "exclude": ["node_modules"]
+}

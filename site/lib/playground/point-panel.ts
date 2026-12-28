@@ -155,7 +155,9 @@ export function pointPanel(
             return note('Save this design before copying a link.', true);
           try {
             await navigator.clipboard.writeText(url(p.id).href);
-            note('Link copied. Open it on a build or checkout of this revision.');
+            note(files.active.store === 'workspace'
+              ? 'Local link copied. It opens the latest saved design in this workspace.'
+              : 'Link copied. Open it on a build or checkout of this revision.');
           } catch {
             const field = el('input');
             field.readOnly = true;

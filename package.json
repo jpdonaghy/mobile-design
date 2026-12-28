@@ -9,6 +9,9 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "workspace": "node tools/workspace/start.mjs",
+    "workspace:local": "node tools/workspace/start.mjs --local-db",
+    "workspace:test": "node tools/test-workspace.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",

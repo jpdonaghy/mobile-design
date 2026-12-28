@@ -31,6 +31,7 @@ const GATES = [
   { name: 'analyze-gallery', what: 'flutter analyze, the gallery app', run: [flutter, 'analyze'], in: 'packages/aura_gallery' },
   { name: 'tests', what: 'flutter test, package:aura (goldens and logic)', run: [flutter, 'test'], in: 'packages/aura' },
   { name: 'specimens', what: 'the specimen index is current; every specimen loads in a browser', run: ['node', 'tools/specimens.mjs', '--check'], slow: true },
+  { name: 'workspace', what: 'local workspace service types', run: ['npx', 'tsc', '-p', 'tools/tsconfig.workspace.json'] },
   { name: 'site', what: 'astro check', run: ['npx', 'astro', 'check'] },
   { name: 'chrome', what: "the chrome kit's script tests", run: ['npm', 'test', '--silent'] },
   { name: 'build', what: 'astro build', run: ['npx', 'astro', 'build'], slow: true },

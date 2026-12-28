@@ -2,11 +2,13 @@
   "name": "gallery-chrome-tools",
   "private": true,
   "type": "module",
-  "description": "Screenshot and measurement scripts for the kit. Kept apart so the kit's own package.json stays at astro, typescript and @astrojs/check.",
+  "description": "Local workspace, browser and measurement tools for the Aura gallery.",
   "dependencies": {
-    "playwright-core": "^1.58.0"
+    "playwright-core": "^1.58.0",
+    "postgres": "^3.4.12"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "axe-core": "^4.14.1"
   }
 }
