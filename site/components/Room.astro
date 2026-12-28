@@ -19,7 +19,7 @@ import Pager from '../../chrome/components/Pager.astro';
 import PhoneZoom from './PhoneZoom.astro';
 import '../../chrome/styles/glass.css';
 import '../../chrome/styles/chrome.css';
-import '../styles/chip.css';
+import SpecBadges from './SpecBadges.astro';
 import '../styles/room.css';
 import '../styles/reel.css';
 import { phoneOf, screenFor } from '../lib/screens.ts';
@@ -44,7 +44,6 @@ interface Props {
 }
 
 const { specimen, info, family, name, summary, status, glass = false } = Astro.props;
-const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
 const { variants, states } = info;
 const first = variants[0]!;
 const children = spec(specimen)?.deps.filter(id => spec(id)?.kind === 'component') ?? [];
@@ -89,8 +88,7 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
   <section id="stage" class="room-stage" data-demo-hero aria-labelledby="room-name">
     <div class="room-words" style={sizes}>
       <div class="room-words__head">
-        {status && <span class="bd-chip room-words__status" data-status={status} data-room-status>{said[status]}</span>}
-        {glass && <span class="bd-chip bd-chip--glass glass glass--capsule room-words__status">Glass</span>}
+        <SpecBadges status={status} glass={glass} class="room-words__status" data-room-status />
       </div>
       <h1 class="room-words__name" id="room-name">{name}</h1>
       {

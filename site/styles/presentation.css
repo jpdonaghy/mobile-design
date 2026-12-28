@@ -16,7 +16,7 @@
 .presentation-trigger svg[data-theme-mark] { grid-area: 1 / 1; }
 .presentation-trigger span {
   grid-area: 1 / 2;
-  font-weight: 600;
+  font-weight: var(--aura-type-label-weight);
 }
 :root[data-presentation='draft'] [data-theme-mark='afterlight'],
 :root:not([data-presentation='draft']) [data-theme-mark='draft'] {
@@ -49,9 +49,24 @@
 #gallery-menu {
   inset-inline: var(--chrome-masthead-inset) auto;
 }
+#gallery-menu :is(button, a) {
+  min-block-size: calc(var(--chrome-control-h) + var(--chrome-space-3));
+  padding-block: var(--chrome-space-1);
+}
+#gallery-menu img {
+  inline-size: 3.5rem;
+  block-size: 2.125rem;
+}
+#gallery-menu [role='group'] {
+  margin-block-start: var(--chrome-space-2);
+  border-block-start: var(--glass-hairline) solid var(--chrome-line);
+}
+#gallery-menu p {
+  margin-block: var(--chrome-space-2) var(--chrome-space-1);
+}
 .gc-masthead .gc-wordmark[popovertarget] { cursor: pointer; }
 .masthead-picker p {
-  font: 600 var(--chrome-text-sm)/1.35 var(--chrome-font);
+  font: var(--gallery-control);
   margin: var(--chrome-space-2) var(--chrome-space-3) var(--chrome-space-3);
   opacity: 0.75;
 }
@@ -68,13 +83,13 @@
   padding: var(--chrome-space-2) var(--chrome-space-3) var(--chrome-space-2) var(--chrome-space-2);
   cursor: pointer;
   color: inherit;
-  font: 600 var(--chrome-text-md)/1.3 var(--chrome-font);
+  font: var(--gallery-label);
 }
 .masthead-picker a { box-sizing: border-box; text-decoration: none; }
-.masthead-picker :is([aria-pressed='true'], [aria-current='page']) {
+.masthead-picker :is([aria-pressed='true'], [aria-current]) {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
-.masthead-picker :is([aria-pressed='false'], a:not([aria-current])) svg { opacity: 0; }
+.masthead-picker :is(button, a):not([aria-current], [aria-pressed='true']) svg { opacity: 0; }
 .masthead-picker:not(:popover-open) { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) {
@@ -256,7 +271,7 @@
     display: none;
   }
   .gc-field .gc-tile__label {
-    font-size: var(--chrome-text-sm);
+    font: var(--gallery-control);
   }
   .gc-field .gc-tile__text {
     min-block-size: calc(var(--chrome-text-sm) * 2);
@@ -275,5 +290,38 @@
 @media (max-height: 32em) {
   :root[data-presentation] {
     --chrome-field-rows: 1;
+  }
+}
+
+/* With the filters below the search box, give each icon a permanent label.
+   Keep the shared glass cut aligned with the widened button spacing. */
+@media (max-width: 68em) {
+  :root[data-presentation]:has(.gc-field__groups) {
+    --chrome-field-top: calc(var(--chrome-masthead-pad) + 2 * var(--chrome-search-h) + var(--chrome-space-9));
+  }
+  .gc-field .gc-field__groups {
+    --filter-step: min(6rem, 25vw);
+    gap: calc(var(--filter-step) - var(--chrome-search-h));
+  }
+  .gc-field .gc-field__groups-glass { --gc-group-step: var(--filter-step); }
+  .gc-field .gc-field__group-name {
+    opacity: 1;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    inset-block-start: calc(100% + var(--chrome-space-1));
+    font: var(--gallery-meta);
+    color: var(--chrome-ink-2);
+  }
+  .gc-field [aria-pressed=true] .gc-field__group-name { color: var(--chrome-accent); }
+}
+
+/* Start a phone with two whole cards. The track still pans horizontally,
+   and a short result list can grow to use the extra space. */
+@media (max-width: 30em) {
+  :root[data-presentation] {
+    --chrome-field-cell: min((100vw - 3 * var(--chrome-field-gap)) / 2,
+      (100dvh - var(--chrome-field-top) - var(--chrome-field-bottom) + var(--chrome-field-gap))
+      / var(--chrome-field-rows) - var(--chrome-field-gap));
   }
 }

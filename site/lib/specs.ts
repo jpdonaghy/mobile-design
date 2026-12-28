@@ -7,8 +7,9 @@ import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { href } from './paths.ts';
 import { validateSpec, type Practice } from './authoring.ts';
 import { lessonFor } from './foundation-lessons.ts';
+import type { Status } from './status.ts';
 
-export type Status = 'spec' | 'built' | 'review' | 'certified';
+export { statusLabels, type Status } from './status.ts';
 
 export interface Spec {
   id: string;
@@ -99,6 +100,10 @@ export const layers = [...new Set(components.map((s) => s.layer))].sort((a, b) =
 
 /** "fixed-percent-picker" as people read it. */
 export const title = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).replaceAll('-', ' ');
+
+/** Catalog names distinguish the Glass material foundation from the Glass component. */
+export const displayName = (s: Spec): string =>
+  s.kind === 'foundation' && s.id !== 'glass-material' ? s.name : title(s.id);
 
 export const spec = (id: string): Spec | undefined => all.get(id);
 

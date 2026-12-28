@@ -40,7 +40,7 @@
   margin: 0 0 calc(var(--ms-bar-h) + var(--chrome-space-7));
   padding: var(--chrome-space-2) var(--chrome-space-4);
   color: var(--glass-ink);
-  font: 500 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+  font: var(--gallery-control);
   text-align: center;
 }
 
@@ -73,7 +73,7 @@
   margin: 0;
   padding: var(--chrome-card-inset);
   color: var(--glass-ink);
-  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+  font: var(--gallery-body);
 }
 
 .ms-card:nth-child(even) {
@@ -82,8 +82,8 @@
 
 .ms-card__name {
   margin: 0;
-  font: 500 var(--chrome-text-xl) / 1.1 var(--chrome-font);
-  letter-spacing: -0.01em;
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
 }
 
 .ms-card__line {
@@ -96,7 +96,7 @@
   min-block-size: 1.4em;
   margin: 0;
   color: var(--glass-ink-faint);
-  font: 500 var(--chrome-text-sm) / 1.4 var(--chrome-font);
+  font: var(--gallery-control);
 }
 
 .ms-card__read span + span::before {
@@ -122,7 +122,7 @@
   align-items: center;
   gap: var(--ms-bar-gap);
   inline-size: fit-content;
-  max-inline-size: calc(100vw - 2 * var(--chrome-space-9));
+  max-inline-size: calc(100vw - 2 * var(--chrome-space-4));
   block-size: var(--ms-bar-h);
   margin: 0 auto;
   padding: var(--ms-bar-gap);
@@ -144,7 +144,7 @@
   border-radius: calc(var(--ms-cell) / 2);
   background: none;
   color: var(--glass-ink-faint);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -206,7 +206,7 @@
 }
 
 /* A narrow window keeps the icons and drops the words; each button is still named. */
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .ms-switch {
     justify-content: center;
     padding-inline: 0;
@@ -220,6 +220,18 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* On small phones keep the motion switches and palette switches in two
+   complete rows with the hint above both. */
+@media (max-width: 440px) {
+  .ms-bar {
+    display: grid;
+    grid-template-columns: repeat(4, var(--ms-cell));
+    block-size: auto;
+  }
+  .ms-bar__rule { display: none; }
+  .ms-hint { margin-block-end: calc(2 * var(--ms-bar-h) + var(--chrome-space-7)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

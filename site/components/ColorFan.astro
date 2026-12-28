@@ -15,6 +15,7 @@
  * carousel (stub.ts) turns the groups: it reads `data-room-acts` and moves the words.
  */
 import Pager from '../../chrome/components/Pager.astro';
+import FoundationIntro from './FoundationIntro.astro';
 import tokens from '../../tokens/aura.tokens.json';
 import { groups, hueOf, primitives, refs, spoken, tail, valueText, written, type ColorToken } from '../pages/foundations/color/_color.ts';
 import '../styles/color-fan.css';
@@ -180,11 +181,10 @@ const data = {
 
   <canvas class="color-hero__aura" aria-hidden="true" data-fan-aura></canvas>
 
-  <div class="color-hero__words">
-    <h1 class="color-hero__name">Color</h1>
+  <FoundationIntro id="color" class="color-hero__words" titleClass="color-hero__name">
     <p class="color-hero__label" data-act-label>{first.label}</p>
     <p class="color-hero__caption" data-act-caption>{first.caption}</p>
-  </div>
+  </FoundationIntro>
 
   <div class="color-hero__pager">
     <Pager total={pages.length} label="Groups" labelPrev="Previous group" labelNext="Next group" />

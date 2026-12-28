@@ -90,10 +90,9 @@
 .room-words__name {
   margin: 20px 0 0;
   overflow-wrap: anywhere;
+  font: var(--gallery-title);
   font-size: var(--room-name);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--gallery-title-tracking);
   text-wrap: balance;
   text-box: trim-both cap alphabetic;
 }
@@ -102,8 +101,8 @@
   max-inline-size: 34ch;
   margin-block-start: 24px;
   color: var(--chrome-ink-2);
-  font-size: 18px;
-  line-height: 1.4;
+  font: var(--gallery-lead);
+  text-wrap: pretty;
 }
 
 /* The pager is tucked under the page's words. The variant's name and line are in the phone. */
@@ -137,7 +136,7 @@
   justify-content: center;
   margin: 0;
   border: 0;
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -244,7 +243,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--aura-type-label-weight);
   text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -307,11 +306,12 @@
   /* One column: the phone first, narrower than the window, with its states under it, and the
      words after. */
   .room-phone {
-    /* Keep space for the name and any state controls above the dock. */
+    /* A second masthead row leaves less height for the preview. Reserve the
+       title, caption, states and dock first, even on a short phone. */
     --room-under: 0px;
     --reel-well-h: min(
       58svh,
-      max(220px, 100svh - var(--chrome-masthead-h) - 12px - var(--reel-words) - 36px - var(--room-under) - var(--room-dock-band)),
+      max(180px, 100svh - var(--chrome-masthead-h) - 12px - var(--reel-words) - clamp(36px, 9vw, 46px) - var(--room-under) - var(--room-dock-band)),
       (72vw - 2 * var(--reel-bezel)) / var(--reel-screen),
       var(--reel-screen-h)
     );
@@ -412,7 +412,7 @@
   appearance: none;
   border: none;
   cursor: pointer;
-  font: 550 14px/1 var(--chrome-font);
+  font: var(--gallery-control);
   color: var(--chrome-ink);
   display: inline-flex;
   gap: 8px;

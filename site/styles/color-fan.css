@@ -14,18 +14,20 @@
   /* The words' corner: how wide it is, and where it ends below. */
   --fan-words: 20rem;
   --fan-words-foot: 21.5rem;
+  /* On a short screen allow the page to scroll before the wheel becomes unreadable. */
+  --fan-height: max(100svh, 40rem);
   /* Room off the rim for the blades' names, set in dots. */
   --fan-names: 4rem;
   /* With its names, as wide as the page's grid, where the window is tall enough; never under
      the header, and never into the words' corner. */
   --fan-r: min(
     44vw - 0.7 * var(--fan-names),
-    100svh - var(--chrome-masthead-h) - 72px,
-    hypot(44vw - var(--fan-words), 100svh - var(--fan-words-foot)) - var(--fan-names)
+    var(--fan-height) - var(--chrome-masthead-h) - 72px,
+    hypot(44vw - var(--fan-words), var(--fan-height) - var(--fan-words-foot)) - var(--fan-names)
   );
   position: relative;
   box-sizing: border-box;
-  min-block-size: 100svh;
+  min-block-size: var(--fan-height);
   overflow: clip;
 }
 
@@ -43,29 +45,36 @@
   inset-inline-start: 6vw;
   display: grid;
   gap: 16px;
+  container-type: inline-size;
   inline-size: var(--fan-words);
   max-inline-size: 88vw;
 }
 
+.color-hero .color-hero__words .ex-spec {
+  justify-self: start;
+  margin-top: 0;
+}
+
+[data-exhibit='color'] .ex-reference {
+  margin-block-start: clamp(56px, 10vh, 128px);
+}
+
 .color-hero__name {
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: var(--gallery-title);
+  font-size: min(var(--gallery-title-size), 20cqi);
+  letter-spacing: var(--gallery-title-tracking);
 }
 
 .color-hero__label {
   margin: -6px 0 0;
-  font-size: clamp(40px, 4.6vw, 64px);
-  font-weight: 700;
-  line-height: 0.92;
-  letter-spacing: -0.045em;
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
 }
 
 .color-hero__caption {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.35;
+  font: var(--gallery-lead);
   color: var(--chrome-ink-2);
   text-wrap: balance;
 }
@@ -150,7 +159,7 @@
 .color-fan__label,
 .color-fan__tag {
   fill: var(--aura-ramp-white);
-  font: 600 calc(12.5px * var(--fan-u, 1.6)) / 1 var(--chrome-font);
+  font: 700 calc(12.5px * var(--fan-u, 1.6)) / 1 var(--chrome-font);
   letter-spacing: 0.01em;
   text-anchor: middle;
   dominant-baseline: central;
@@ -256,7 +265,7 @@
 }
 
 .color-fan__name[data-code] {
-  font: 600 clamp(11px, var(--fan-r) * 0.026, 19px) / 1.15 var(--chrome-font-mono);
+  font: 700 clamp(11px, var(--fan-r) * 0.026, 19px) / 1.15 var(--chrome-font-mono);
   letter-spacing: 0;
 }
 
@@ -278,7 +287,7 @@
 /* A narrow window: the words first, the pager under them, and the wheel as wide as the window. */
 @media (max-width: 52em) {
   .color-hero {
-    --fan-r: min(50vw - 6px, 100svh - var(--chrome-masthead-h) - 21rem);
+    --fan-r: calc(50vw - 6px);
     display: grid;
     align-content: start;
     gap: 24px;

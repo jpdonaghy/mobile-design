@@ -1,21 +1,16 @@
 ---
 import Demo from '../../layouts/Demo.astro';
-import { href } from '../../lib/paths';
+import ReviewHeader from '../../components/ReviewHeader.astro';
+import SpecLink from '../../components/SpecLink.astro';
 import '../../styles/quality.css';
 import '../../styles/gallery-select.css';
 ---
 <Demo title="Gallery quality" word="field" theme={false}>
-  <div class="quality" data-quality>
-    <header class="q-head">
-      <div>
-        <a class="q-back" href={href('board')}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 8H3m5-5L3 8l5 5" /></svg> Board</a>
-        <h1>Gallery quality</h1>
-      </div>
-      <div class="q-totals" aria-live="polite">
-        <span><strong data-total>–</strong> pages</span>
-        <span><strong data-review>–</strong> to review</span>
-      </div>
-    </header>
+  <div class="review-page quality" data-quality>
+    <ReviewHeader page="quality">
+      <span><strong data-total>–</strong> pages</span>
+      <span><strong data-review>–</strong> to review</span>
+    </ReviewHeader>
     <section class="q-map" aria-label="Coverage by check and page">
       <div class="q-toolbar">
         <div class="q-legend">
@@ -40,7 +35,7 @@ import '../../styles/gallery-select.css';
     <p class="q-message" data-wiki role="status" hidden>The wiki catalog is out of date. Run <code>npm run gallery:sync</code> to check references and refresh it.</p>
     <section class="q-work" aria-label="Page review">
       <div class="q-controls">
-        <aura-segments class="q-tabs" role="group" aria-label="Filter by status">
+        <aura-segments class="q-tabs glass glass--capsule" role="group" aria-label="Filter by status">
           <button data-mode="review">To review</button>
           <button data-mode="pending">Pending</button>
           <button data-mode="all">All pages</button>
@@ -62,14 +57,18 @@ import '../../styles/gallery-select.css';
       <div class="q-split">
         <div class="q-queue">
           <h2 aria-live="polite" data-count>Pages</h2>
-          <div data-list></div>
+          <div data-list role="group" aria-label="Pages" aria-describedby="page-keys"></div>
+          <p id="page-keys" class="demo-unseen">Use the up and down arrow keys to choose a page. Tab moves to its details.</p>
         </div>
         <aside class="q-detail" aria-label="Selected page" hidden>
           <div class="q-focus">
             <div>
               <span data-group></span>
-              <h2 data-title></h2>
-              <div class="q-links"><a data-open>Open page <span aria-hidden="true">↗</span></a><a data-doc>Read spec <span aria-hidden="true">↗</span></a></div>
+              <h2 data-title aria-live="polite"></h2>
+              <div class="q-links">
+                <a data-open>Open page <span aria-hidden="true">↗</span></a>
+                <SpecLink data-doc />
+              </div>
             </div>
             <img width="300" height="180" alt="" data-print />
           </div>

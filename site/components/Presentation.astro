@@ -1,5 +1,6 @@
 ---
-import { asset } from '../lib/paths.ts';
+import PickerChevron from './PickerChevron.astro';
+import PickerChoice from './PickerChoice.astro';
 
 const options = ['Afterlight', 'Draft'];
 ---
@@ -17,19 +18,12 @@ const options = ['Afterlight', 'Draft'];
     <path d="M9 7 4 17M11 7 16 17M4 10Q10 16 16 10M10 1.8V3" />
   </svg>
   {options.map(name => <span data-theme-mark={name.toLowerCase()} aria-hidden="true">{name}</span>)}
-  <svg class="masthead-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-    <path d="m2.5 4.5 3.5 3.4 3.5-3.4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <PickerChevron />
 </button>
 <div class="masthead-picker glass glass--panel" id="presentation-picker" role="group" aria-labelledby="presentation-title" popover="auto">
   <p id="presentation-title">Presentation theme</p>
   {options.map(name => (
-    <button type="button" data-presentation-choice={name.toLowerCase()} aria-pressed="false">
-      <img src={asset('art/'+name.toLowerCase()+'-color.webp')} alt="" width="76" height="48" loading="lazy" />
-      {name}
-      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="m2.5 8 3.6 3.6 7.5-7.5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </button>
+    <PickerChoice label={name} theme={name.toLowerCase()} print="color"
+      data-presentation-choice={name.toLowerCase()} aria-pressed="false" />
   ))}
 </div>

@@ -1,68 +1,53 @@
 ---
 import Demo from '../layouts/Demo.astro';
-import { spec, specDocHref, specHref, foundations, document, title } from '../lib/specs.ts';
+import FoundationIntro from './FoundationIntro.astro';
+import type { Hue } from '../lib/hues.ts';
+import { spec, specDocHref, specHref, foundations, document } from '../lib/specs.ts';
 import { lessonFor } from '../lib/foundation-lessons.ts';
 import Motion from './foundations/Motion.astro';
 import Icons from './foundations/Icons.astro';
 import Measure from './foundations/Measure.astro';
 import Materials from './foundations/Materials.astro';
 import Practice from './foundations/Practice.astro';
+import Guidance from './foundations/Guidance.astro';
 import '../styles/exhibits.css';
 
-interface Props { id: string; redlines?: boolean }
+interface Props { id: string; redlines?: boolean; hue?: Hue }
 const { id } = Astro.props;
 const self = spec(id)!;
 const lesson = lessonFor(id);
 const name = lesson?.title ?? self.name;
-const lead = lesson?.lead ?? self.summary;
-const { rule, examples = [] } = self.practice ?? {};
 const Exhibit = lesson?.exhibit && { Motion, Icons, Measure, Materials, Practice }[lesson.exhibit];
-const hasExhibit = !!Exhibit || Astro.slots.has('specimen');
+const hasExhibit = !!Exhibit || Astro.slots.has('specimen') || Astro.slots.has('hero');
 const source = specDocHref(id)!;
-const sections = document(id).headings.filter(h => !/appendix|reconciliation|porting notes/i.test(h.text));
+const sections = document(id).headings
+  .filter(h => !/appendix|reconciliation|porting notes/i.test(h.text))
+  .map(h => ({ href: source + '#' + h.slug, label: h.text.replace(/^\d+\. /, '') }));
+// Without a demonstration, move the practice rule or the section links into its place.
+const practiceBelow = hasExhibit ? self.practice : undefined;
+const sectionsBelow = hasExhibit || self.practice ? sections : [];
 const index = foundations.indexOf(self);
 const next = foundations[(index + 1) % foundations.length]!;
-const short = (key: string) => lessonFor(key)?.title ?? spec(key)?.name ?? title(key);
-const count = (n: number) => String(n).padStart(2, '0');
 ---
-<Demo title={name} word="field" redlines={Astro.props.redlines}>
+<Demo title={name} word="field" redlines={Astro.props.redlines} hue={Astro.props.hue}>
   <article class="exhibit" data-exhibit={id}>
-    <section class="ex-hero">
-      <header class="ex-intro">
-        <div class="ex-kicker"><span>Foundations</span><i></i>{count(index + 1)} / {count(foundations.length)}</div>
-        <h1>{name}</h1>
-        <p>{lead}</p>
-        <slot name="actions" />
-        <a class="ex-spec" href={source}>Full specification <span aria-hidden="true">↗</span></a>
-      </header>
-      <div class="ex-work">
-        <slot name="specimen">
-          {Exhibit ? <Exhibit id={id}/> : !rule && sections.length > 0 && (
-            <nav class="ex-sections" aria-label="Specification sections">{sections.map(s => <a href={source + '#' + s.slug}>{s.text} ↗</a>)}</nav>
-          )}
-          {!Exhibit && rule && <div id="practice" class="ex-practice">
-            <h2>In practice</h2>
-            <p>{rule}</p>
-            <div class="ex-links">{examples.map(key => <a href={specHref(key)!}>{title(key)} ↗</a>)}</div>
-          </div>}
-        </slot>
-      </div>
-    </section>
+    <slot name="hero">
+      <section class="ex-hero">
+        <FoundationIntro id={id}>
+          <slot name="actions" slot="actions" />
+        </FoundationIntro>
+        <div class="ex-work">
+          <slot name="specimen">
+            {Exhibit ? <Exhibit id={id}/> : <Guidance inline practice={self.practice} sections={self.practice ? [] : sections} />}
+          </slot>
+        </div>
+      </section>
+    </slot>
     <slot />
-    {(hasExhibit || (rule && sections.length > 0)) && <section class="ex-reference">
-      {hasExhibit && rule && <div id="practice">
-        <h2>In practice</h2>
-        <p>{rule}</p>
-        <div class="ex-links">{examples.map(key => <a href={specHref(key)!}>{title(key)} ↗</a>)}</div>
-      </div>}
-      {sections.length > 0 && <div>
-        <h2>Reference</h2>
-        <nav class="ex-sections" aria-label="Specification sections">
-          {sections.map(h => <a href={source + '#' + h.slug}>{h.text.replace(/^\d+\. /,'')} <span aria-hidden="true">↗</span></a>)}
-        </nav>
-      </div>}
+    {(practiceBelow || sectionsBelow.length > 0) && <section class="ex-reference">
+      <Guidance practice={practiceBelow} sections={sectionsBelow} />
     </section>}
-    <footer><a href={specHref(next.id)!}>Next foundation <b>{short(next.id)} →</b></a></footer>
+    <footer><a href={specHref(next.id)!}>Next foundation <b>{lessonFor(next.id)?.title ?? next.name} <span aria-hidden="true">→</span></b></a></footer>
   </article>
 </Demo>
 <script>import '../lib/exhibits.js';</script>

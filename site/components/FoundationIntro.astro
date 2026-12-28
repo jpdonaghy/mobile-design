@@ -1,0 +1,18 @@
+---
+import { lessonFor } from '../lib/foundation-lessons.ts';
+import { foundations, spec } from '../lib/specs.ts';
+import SpecLink from './SpecLink.astro';
+
+interface Props { id: string; class?: string; titleClass?: string }
+const { id, class: className = 'ex-intro', titleClass } = Astro.props;
+const self = spec(id)!;
+const lesson = lessonFor(id);
+const count = (n: number) => String(n).padStart(2, '0');
+---
+<header class={className}>
+  <div class="ex-kicker"><span>Foundations</span><i></i>{count(foundations.indexOf(self) + 1)} / {count(foundations.length)}</div>
+  <h1 class={titleClass}>{lesson?.title ?? self.name}</h1>
+  <slot><p>{lesson?.lead ?? self.summary}</p></slot>
+  <slot name="actions" />
+  <SpecLink class="ex-spec" specId={id} />
+</header>

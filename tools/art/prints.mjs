@@ -118,6 +118,32 @@ function emblem(id, technical, fallback = true) {
         ring(154, 119, 6) +
         ring(142, 89, 4)
       );
+    case 'gallery-backdrops':
+      return box(49, 32, 202, 116, 14) + ring(191, 67, 15, shade)
+        + fine('M50 122 103 68 165 130M138 102 158 83 218 147', 3, secondary)
+        + box(99, 119, 102, 18, 9, shade);
+    case 'gallery-glass':
+      return ring(120, 76, 47, shade) + box(120, 69, 100, 78, 20)
+        + fine('M84 75Q86 45 117 40M131 91Q132 80 143 80H158', 3, focus);
+    case 'gallery-exploded':
+      return seq(3, i => fine('M150 ' + (19 + i * 42) + 'l72 29 -72 29 -72 -29Z', 2.5, i === 1 ? focus : ink))
+        + fine('M78 57V81M78 99V123M222 57V81M222 99V123', 1.5, secondary);
+    case 'gallery-scenes':
+      return seq(3, i => box(48 + i * 71, i === 1 ? 28 : 39, 62, 114, 12, i === 1 ? shade : 'none')
+        + box(56 + i * 71, i === 1 ? 46 : 57, 46, 25, 4) + rows(57 + i * 71, i === 1 ? 87 : 98, 43, 2));
+    case 'gallery-when':
+      return box(53, 36, 194, 108, 16) + ring(96, 90, 23, shade)
+        + fine('M85 90 94 99 108 81', 3, focus) + rows(143, 73, 79, 3);
+    case 'gallery-motion':
+      return fine('M58 134C155 134 144 46 242 46', 3, secondary)
+        + seq(5, i => ring(63 + 43 * i, [133, 121, 90, 59, 46][i], 6 + 3 * i, i === 4 ? shade : 'none'));
+    case 'gallery-maple':
+      return path('M150 21 168 56 184 46 179 83 205 64 208 76 232 71 222 93 230 101 185 123 191 136 150 130 109 136 115 123 70 101 78 93 68 71 92 76 95 64 121 83 116 46 132 56Z', shade, ink, 2)
+        + fine('M150 53V161M112 94 150 117 188 94', 2, focus);
+    case 'gallery-blackhole':
+      return ring(150, 90, 45, shade)
+        + fine('M48 115C32 89 241 42 252 65S60 144 48 115Z', 2.5, secondary)
+        + fine('M48 115Q128 111 252 65M118 79A34 34 0 0 1 180 74', 3, focus);
     case 'gallery-field':
       return (
         box(40, 62, 220, 56, 28, shade) +

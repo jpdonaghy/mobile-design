@@ -1,0 +1,9 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { specDocHref } from '../lib/specs.ts';
+
+// Gallery quality sets the destination when a page is selected.
+interface Props extends HTMLAttributes<'a'> { specId?: string }
+const { specId, ...attrs } = Astro.props;
+---
+<a href={specId && specDocHref(specId)} {...attrs}>Full specification <span aria-hidden="true">↗</span></a>

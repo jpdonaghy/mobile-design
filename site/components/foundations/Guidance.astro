@@ -1,0 +1,24 @@
+---
+import type { Practice } from '../../lib/authoring.ts';
+import { specHref, title } from '../../lib/specs.ts';
+
+interface Props {
+  practice?: Practice;
+  sections: { href: string; label: string }[];
+  inline?: boolean;
+}
+const { practice, sections, inline } = Astro.props;
+---
+{practice && <div id="practice" class:list={{ 'ex-practice': inline }}>
+  <h2>In practice</h2>
+  <p>{practice.rule}</p>
+  {practice.examples?.length ? <div class="ex-links">
+    {practice.examples.map(id => <a href={specHref(id)!}>{title(id)} <span aria-hidden="true">↗</span></a>)}
+  </div> : null}
+</div>}
+{sections.length > 0 && <div>
+  {!inline && <h2>Reference</h2>}
+  <nav class="ex-sections" aria-label="Specification sections">
+    {sections.map(({ href, label }) => <a href={href}>{label} <span aria-hidden="true">↗</span></a>)}
+  </nav>
+</div>}

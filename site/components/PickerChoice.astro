@@ -1,0 +1,19 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { asset } from '../lib/paths.ts';
+
+type Props = { label: string; print: string; theme?: string } &
+  (Omit<HTMLAttributes<'a'>, 'type'> | HTMLAttributes<'button'>);
+const { label, print, theme, ...attrs } = Astro.props;
+const Tag = 'href' in attrs ? 'a' : 'button';
+---
+<Tag type={Tag === 'button' ? 'button' : undefined} {...attrs}>
+  {(theme ? [theme] : ['afterlight', 'draft']).map(style => (
+    <img data-art-name={theme ? undefined : style} src={asset('art/' + style + '-' + print + '.webp')}
+      alt="" width="76" height="48" loading="lazy" />
+  ))}
+  {label}
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <path d="m2.5 8 3.6 3.6 7.5-7.5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</Tag>

@@ -174,7 +174,7 @@
 
 .gc-wordmark__subtitle {
   font-size: var(--chrome-text-xs);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: var(--chrome-track-caps);
   text-transform: uppercase;
 }
@@ -864,7 +864,7 @@
 }
 
 .gc-tile__label {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .gc-tile__label mark {
@@ -910,7 +910,7 @@
 .gc-kicker {
   margin: 0;
   color: var(--chrome-ink-2);
-  font: 600 var(--chrome-text-sm) / 1.2 var(--chrome-font);
+  font: 700 var(--chrome-text-sm) / 1.2 var(--chrome-font);
 }
 
 .glass .gc-kicker {
@@ -951,7 +951,7 @@
   /* The same capsule as a tile's caption. */
   block-size: var(--chrome-card-label-h);
   padding-inline: var(--chrome-space-3);
-  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: 700 var(--chrome-text-sm) / 1 var(--chrome-font);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
@@ -1052,7 +1052,7 @@
 
 .gc-spec__value {
   position: relative;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .gc-spec--swatches .gc-spec__value {

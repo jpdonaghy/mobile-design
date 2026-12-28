@@ -15,8 +15,7 @@
   border-radius: var(--chrome-radius-pill);
   background: var(--chrome-surface);
   color: var(--chrome-ink-2);
-  font-size: var(--chrome-text-sm);
-  line-height: 16px;
+  font: var(--gallery-note);
   text-decoration: none;
   transition:
     background-color var(--chrome-dur-medium) var(--chrome-ease-out),
@@ -30,14 +29,12 @@
 
 .bd-chip__name {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .bd-chip__size {
-  color: var(--chrome-ink-3);
-  font-size: var(--chrome-text-xs);
+  color: var(--chrome-ink-2);
+  font: var(--gallery-meta);
 }
 
 /* A fill that stands off the page: the raised surface. The sunken one is the page's own ground
@@ -78,7 +75,11 @@
   color: var(--glass-ink);
 }
 
-/* A chip that is a link: the focus ring is the chrome's. */
+a.bd-chip:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 a.bd-chip:focus-visible {
   outline: var(--chrome-focus-w) solid var(--chrome-accent);
   outline-offset: var(--chrome-focus-gap);

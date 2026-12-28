@@ -1,16 +1,12 @@
 ---
-/**
- * A spec's document as a page: the head (what it is, what it is built from and used by),
- * the room's slot, the document itself and the file it came from. One page for the three
- * routes; the part that is absent is not drawn and moves nothing else.
- */
+/** Shared written reference for every component and Foundation. */
 import Demo from '../layouts/Demo.astro';
 import Colophon from '../../chrome/components/Colophon.astro';
 import '../../chrome/styles/glass.css';
-import '../styles/chip.css';
+import SpecBadges from './SpecBadges.astro';
 import '../styles/doc.css';
 import SpecRows from './SpecRows.astro';
-import { document, spec, specDocHref, specHref, title } from '../lib/specs.ts';
+import { displayName, document, spec, specHref } from '../lib/specs.ts';
 
 interface Props {
   id: string;
@@ -18,12 +14,10 @@ interface Props {
 
 const { id } = Astro.props;
 const self = spec(id)!;
-const display = self.kind === 'foundation' ? (id === 'glass-material' ? 'Glass material' : self.name) : title(id);
+const display = displayName(self);
 const { Content, headings } = document(id);
 
-const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
-// A spec with a gallery page of its own links back to it, by its name.
-const back = specHref(id) !== specDocHref(id) ? specHref(id) : null;
+const back = specHref(id);
 ---
 
 <Demo title={display}>
@@ -31,11 +25,11 @@ const back = specHref(id) !== specDocHref(id) ? specHref(id) : null;
     <h1 class="doc-title">{display}</h1>
     {self.summary && <p class="doc-lead">{self.summary}</p>}
     <p class="doc-meta">
-      <span class="bd-chip" data-status={self.status}>{said[self.status]}</span>
-      {self.kind !== 'foundation' && self.name.toLowerCase() !== title(id).toLowerCase() && <code class="doc-meta__class">{self.name}</code>}
+      <SpecBadges status={self.status} glass={self.glass} />
+      {self.kind !== 'foundation' && self.name.toLowerCase() !== display.toLowerCase() && <code class="doc-meta__class">{self.name}</code>}
       {self.size && <span>Size {self.size}</span>}
       {self.tier && <span>{self.tier}</span>}
-      {back && <a class="doc-meta__back" href={back}>← {display}</a>}
+      {back && <a class="doc-meta__back" href={back}><span aria-hidden="true">←</span> {display}</a>}
     </p>
     <SpecRows id={id} />
     {
@@ -53,8 +47,6 @@ const back = specHref(id) !== specDocHref(id) ? specHref(id) : null;
       )
     }
   </section>
-
-  {/* The room: the live stage and the review bar mount here once this component has a specimen. */}
 
   <article class="doc-body">
     <Content />

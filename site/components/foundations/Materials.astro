@@ -1,6 +1,7 @@
 ---
 import { radius, shadow, card } from '../../../tokens/aura.tokens.json';
 import { specimenOf } from '../../lib/specimens.ts';
+import { title } from '../../lib/specs.ts';
 interface Props { id: string }
 const {id} = Astro.props;
 const styles = Object.entries(card);
@@ -45,11 +46,11 @@ const layers = specimenOf('foundation-surfaces')!.variants;
 ) : (
   <div class="ex-surfaces" data-radii={JSON.stringify(radius.lg)}>
     <aura-segments class="ex-choices" aria-label="Corner style" role="group">
-      {Object.keys(radius.lg).map(k => <button data-corner={k} aria-pressed={k==='soft'}>{k}</button>)}
+      {Object.keys(radius.lg).map(k => <button data-corner={k} aria-pressed={k==='soft'}>{title(k)}</button>)}
     </aura-segments>
     <div class="ex-papers">
       {styles.map(([k,v],i) => <div class="ex-paper" style={`--depth:${shade(v.shadow)};--edge:${v.borderColor==='transparent'?'transparent':'#ccd3df'}`}>
-        <div><small>0{i+1}</small><strong>{k}</strong><span>{v.shadow.replace('level','Level ')}</span></div>
+        <div><small>0{i+1}</small><strong>{title(k)}</strong><span>{v.shadow.replace('level','Level ')}</span></div>
       </div>)}
     </div>
     <output class="ex-code">Large corner · {radius.lg.soft} px</output>

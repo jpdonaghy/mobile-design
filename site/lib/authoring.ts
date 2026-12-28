@@ -1,4 +1,6 @@
 // Shared by Astro and the repository checks. No filesystem or Vite dependencies here.
+import { statusLabels } from './status.ts';
+
 const isText = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
 const isId = (value: unknown): value is string => isText(value) && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value);
 const ids = (value: unknown) => Array.isArray(value) && value.every(isId);
@@ -9,7 +11,7 @@ export function validateSpec(path: string, data: Record<string, unknown>) {
   if (!isId(data.id)) fail('needs a lowercase hyphenated id');
   if (!['component', 'primitive', 'foundation'].includes(String(data.kind))) fail('needs kind component, primitive or foundation');
   if (!isText(data.name) || !isText(data.summary)) fail('needs a name and summary');
-  if (data.status !== undefined && !['spec', 'built', 'review', 'certified'].includes(String(data.status))) fail('has an unknown status');
+  if (data.status !== undefined && !Object.hasOwn(statusLabels, String(data.status))) fail('has an unknown status');
   if (data.deps !== undefined && !ids(data.deps)) fail('needs a list of component IDs in deps');
   const practice = data.practice as Practice | undefined;
   if (practice !== undefined && (data.kind !== 'foundation' || !isText(practice?.rule) ||

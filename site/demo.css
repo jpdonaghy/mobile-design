@@ -122,7 +122,7 @@ body {
   border-radius: 6px;
   background: #000000;
   color: #ffffff;
-  font: 500 11px/1.4 var(--chrome-font-mono);
+  font: var(--gallery-mono);
 }
 
 .demo-band > canvas,
@@ -191,7 +191,7 @@ body {
 }
 
 .demo-specimen__panel strong {
-  font: 600 var(--chrome-text-md) / 1.2 var(--chrome-font);
+  font: 700 var(--chrome-text-md) / 1.2 var(--chrome-font);
 }
 
 .demo-specimen__panel span {
@@ -321,16 +321,14 @@ body {
 
 .demo-stage__name {
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
 }
 
 .demo-stage__caption {
   margin: 0;
   max-width: 30ch;
-  font-size: 20px;
-  line-height: 1.35;
+  font: var(--gallery-lead);
   color: var(--chrome-ink-2);
 }
 
@@ -396,11 +394,10 @@ body {
   gap: 8px;
 }
 
-.demo-part__head p:not(.gc-kicker) {
+.demo-part__head p {
   margin: 0;
   max-width: 56ch;
-  font-size: 20px;
-  line-height: 1.35;
+  font: var(--gallery-lead);
 }
 
 .demo-pair {
@@ -421,9 +418,7 @@ body {
 .demo-pair figcaption {
   order: -1;
   color: var(--chrome-ink);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
+  font: var(--gallery-label);
 }
 
 .demo-leads--short {
@@ -499,11 +494,21 @@ body {
 
 .demo-lab__grid {
   display: grid;
-  grid-template-columns: repeat(var(--lab-cols, 4), 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 334px), 1fr));
   gap: 12px;
 }
 
+/* Card headings in studies are semantic h2s. Keep the kit's captions legible
+   at small widths and let longer scene names take another line. */
+.demo-main h2.gc-tile__label {
+  margin: 0;
+  font: var(--gallery-label);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .demo-lab__cell {
+  container-type: inline-size;
   position: relative;
   margin: 0;
   height: 250px;
@@ -545,18 +550,26 @@ body {
 .demo-lab__chip {
   position: absolute;
   top: 29px;
-  right: 96px;
+  right: 84px;
 }
 
 .demo-lab__cell figcaption {
   position: absolute;
   left: 8px;
+  max-inline-size: calc(100% - 32px);
   bottom: 8px;
   padding: 3px 8px;
   border-radius: 6px;
   background: #000000;
   color: #ffffff;
-  font: 500 11px/1.4 var(--chrome-font-mono);
+  font: var(--gallery-mono);
+}
+
+@container (width < 334px) {
+  .demo-lab__capsule { left: 12px; padding-inline: 8px; }
+  .demo-lab__round { right: 12px; }
+  .demo-lab__chip { right: 64px; }
+  .demo-lab__panel { left: 12px; right: 12px; }
 }
 
 /* The frame-rate gauge: bottom right, in the top layer, so it reads over search. */
@@ -569,7 +582,7 @@ body {
   border-radius: 8px;
   background: #17181c;
   color: #ffffff;
-  font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+  font: var(--gallery-mono);
   font-variant-numeric: tabular-nums;
   white-space: pre;
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
@@ -608,18 +621,17 @@ body {
   align-items: start;
 }
 
+.demo-part__head h2,
 .demo-logo__words h2 {
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
 }
 
 .demo-logo__words p {
   margin: 12px 0 0;
   max-width: 30ch;
-  font-size: 20px;
-  line-height: 1.35;
+  font: var(--gallery-lead);
   color: var(--chrome-ink-2);
 }
 
@@ -661,7 +673,7 @@ body {
   left: 16px;
   right: 16px;
   bottom: 12px;
-  font: 500 11px/1.4 var(--chrome-font-mono);
+  font: var(--gallery-mono);
   color: var(--chrome-ink-2);
 }
 
@@ -771,7 +783,7 @@ body {
 }
 
 .demo-logo__sizes small {
-  font: 500 11px/1 var(--chrome-font-mono);
+  font: var(--gallery-mono);
   color: var(--chrome-ink-2);
 }
 
@@ -824,8 +836,15 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* Half a phone's width has to hold the header's pill. */
   .demo-logo__cell {
     padding-inline: 8px;
   }
+}
+
+@media (max-width: 26em) {
+  .demo-logo__board { grid-template-columns: minmax(0, 1fr); }
+  .demo-logo__cell { grid-column: 1; }
+  .demo-logo__cell--hero { grid-row: auto; }
+  .demo-logo__four { grid-template-columns: max-content; }
+  .demo-logo__sizes { flex-wrap: wrap; justify-content: center; }
 }

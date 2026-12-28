@@ -22,7 +22,8 @@
 .gallery-hint span {
   display: block;
   width: max-content;
-  font: 560 var(--chrome-text-xs)/1.35 var(--chrome-font);
+  font: var(--gallery-meta);
+  font-weight: var(--aura-type-metadata-strong-weight);
   padding: 6px 12px;
   white-space: nowrap;
 }
@@ -46,7 +47,7 @@
   justify-items: center;
   gap: 12px;
   pointer-events: none;
-  font: 500 var(--chrome-text-sm)/1.4 var(--chrome-font);
+  font: var(--gallery-control);
   color: var(--chrome-ink);
 }
 /* Stage follows the specimen palette. Device and feature wells stay dark. */
@@ -109,11 +110,11 @@
       scale: var(--aura-press-scale);
       transition-duration: 0s;
     }
-    & :is(.wild-list a, .cp-spec) svg {
+    & :is(.wild-list a, .cp-spec) :is(svg, span[aria-hidden]) {
       transition: translate var(--aura-dur-base) var(--aura-ease-out), opacity var(--aura-dur-base) var(--aura-ease-out);
     }
-    & :is(.wild-list a, .cp-spec):is(:hover, :focus-visible) svg { translate: 2px -2px; }
-    & :is(.wild-list a, .cp-spec):active svg { translate: 0 0; transition-duration: 0s; }
+    & :is(.wild-list a, .cp-spec):is(:hover, :focus-visible) :is(svg, span[aria-hidden]) { translate: 2px -2px; }
+    & :is(.wild-list a, .cp-spec):active :is(svg, span[aria-hidden]) { translate: 0 0; transition-duration: 0s; }
 
     /* The popover keeps native dismissal, with the contents arriving just
        behind the shell. Interrupting the open reverses the same transition. */

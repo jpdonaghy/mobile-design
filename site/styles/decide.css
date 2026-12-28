@@ -13,29 +13,19 @@
   --decide-ease: var(--chrome-ease-emph);
   /* How far an option that was not picked recedes. */
   --decide-dim: 0.48;
-  --decide-gutter: var(--chrome-space-9);
 
   position: relative;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--chrome-space-9) * 1.5);
-  max-inline-size: calc(var(--chrome-space-9) * 21 + 2 * var(--decide-gutter));
-  margin-inline: auto;
-  padding: calc(var(--chrome-masthead-h) + var(--chrome-space-9)) var(--decide-gutter) calc(var(--chrome-space-9) * 2);
+  gap: var(--chrome-space-9);
 }
 
-@media (max-width: 40em) {
-  .decide {
-    --decide-gutter: var(--chrome-space-4);
-    gap: var(--chrome-space-9);
-    padding-block-start: calc(var(--chrome-masthead-h) + var(--chrome-space-7));
-  }
-}
+.decide .review-head { margin-block-end: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .decide {
-    --decide-dur: var(--chrome-dur-fast);
+    --decide-dur: 0s;
   }
 }
 
@@ -50,17 +40,9 @@
 
 /* ------------------------------------------------------------------- head */
 
-.decide-head {
+/* A new count fades in over the previous one. */
+.decide .decide-count {
   display: grid;
-  gap: var(--chrome-space-5);
-}
-
-/* The count. A new one fades in over the old where it stands. */
-.decide-count {
-  display: grid;
-  margin: 0;
-  font: 700 calc(var(--chrome-text-xl) * 2) / 1 var(--chrome-font);
-  letter-spacing: calc(var(--chrome-track-tight) * 3);
 }
 
 .decide-count > span {
@@ -76,12 +58,6 @@
 
 .decide-count > span[data-leaving] {
   opacity: 0;
-}
-
-@media (max-width: 40em) {
-  .decide-count {
-    font-size: calc(var(--chrome-text-xl) * 1.5);
-  }
 }
 
 /* ------------------------------------------------------------------- card */
@@ -101,8 +77,8 @@
 
 .decide-card__question {
   margin: 0;
-  font: 600 var(--chrome-text-xl) / 1.2 var(--chrome-font);
-  letter-spacing: var(--chrome-track-tight);
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
   text-wrap: balance;
 }
 
@@ -184,7 +160,7 @@
   margin: 0;
   border: 0;
   padding-inline: var(--chrome-space-4);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
   white-space: nowrap;
   user-select: none;
 }
@@ -250,7 +226,7 @@
   align-items: center;
   gap: var(--chrome-space-1);
   color: var(--chrome-ink);
-  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
 }
 
 .decide-mark .gc-icon {
@@ -259,7 +235,7 @@
 
 .decide-suggested {
   color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
 }
 
 .decide-unseen {
@@ -282,7 +258,7 @@
   grid-area: 1 / 1;
   max-inline-size: calc(var(--chrome-space-9) * 12);
   margin: 0;
-  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+  font: var(--gallery-body);
   transition: opacity var(--decide-dur) var(--decide-ease), visibility var(--decide-dur) var(--decide-ease);
 }
 
@@ -333,7 +309,7 @@
 .decide-settled__list {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
-  max-inline-size: calc(var(--chrome-space-9) * 10);
+  max-inline-size: 48rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -348,7 +324,7 @@
   align-items: baseline;
   padding-block: var(--chrome-space-4);
   border-block-start: var(--glass-hairline) solid var(--chrome-line);
-  font: 400 var(--chrome-text-md) / 1.4 var(--chrome-font);
+  font: var(--gallery-body);
   transition: opacity var(--decide-dur) var(--decide-ease);
 }
 
@@ -368,9 +344,23 @@
 }
 
 .decide-settled__pick {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .decide-settled__list time {
   justify-self: end;
+}
+
+#decide-settled {
+  scroll-margin-block-start: calc(var(--chrome-masthead-h) + var(--chrome-space-6));
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
+}
+
+@media (max-width: 40em) {
+  .decide { gap: var(--chrome-space-7); }
+  .decide-settled__list { grid-template-columns: minmax(0, 1fr) auto; }
+  .decide-settled__list > li { gap: var(--chrome-space-2); }
+  .decide-settled__pick { grid-column: 1 / -1; grid-row: 2; }
+  .decide-settled__list time { font: var(--gallery-note); }
 }

@@ -7,6 +7,7 @@
  * screen. Bound on astro:page-load, let go on astro:before-swap.
  */
 import { over, parseColour, ratio, ratioText } from '../pages/foundations/color/_color.ts';
+import { syncPager } from './pager.ts';
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,11 +44,10 @@ interface Press {
 
 function carousel(box: HTMLElement, signal: AbortSignal): void {
   const track = box.querySelector<HTMLElement>('[data-rules-track]');
-  if (!track) return;
+  const pager = box.querySelector('[data-local-pager]');
+  if (!track || !pager) return;
   const cards = [...track.querySelectorAll<HTMLElement>('[data-rules-card]')];
-  const steps = [...box.querySelectorAll<HTMLButtonElement>('[data-rules-step]')];
-  const no = box.querySelector<HTMLElement>('[data-rules-no]');
-  const line = box.querySelector<HTMLElement>('[data-rules-progress]');
+  const steps = [...pager.querySelectorAll<HTMLButtonElement>('[data-step]')];
   const last = cards.length - 1;
   if (last < 0) return;
 
@@ -74,19 +74,11 @@ function carousel(box: HTMLElement, signal: AbortSignal): void {
   /** The count, the line, the buttons and the card that has the keys, for where the row is now. */
   const paint = (): void => {
     const now = at();
-    line?.style.setProperty('--p', String((now + 1) / cards.length));
+    syncPager(pager, now, cards.length);
     const i = Math.round(now);
     if (i === shown) return;
     shown = i;
-    if (no) no.textContent = String(i + 1).padStart(2, '0');
     cards.forEach((card, n) => card.toggleAttribute('data-current', n === i));
-    for (const step of steps) {
-      const to = i + Number(step.dataset.rulesStep);
-      const off = to < 0 || to > last;
-      // A button switched off under the keyboard hands its focus to the other one.
-      if (off && step === document.activeElement) steps.find((s) => s !== step)?.focus();
-      step.disabled = off;
-    }
   };
 
   const settled = (): void => {
@@ -126,7 +118,7 @@ function carousel(box: HTMLElement, signal: AbortSignal): void {
   track.addEventListener('scrollend', settled, { signal });
 
   for (const step of steps) {
-    step.addEventListener('click', () => go(from() + Number(step.dataset.rulesStep)), { signal });
+    step.addEventListener('click', () => go(from() + Number(step.dataset.step)), { signal });
   }
 
   // The keys: one card at a time, or to either end. Taken here, so the page's own carousel

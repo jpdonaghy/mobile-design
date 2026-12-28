@@ -896,7 +896,7 @@ function materialize(f: Field): void {
   f.dialog.dispatchEvent(new CustomEvent('field:cards', { bubbles: true }));
 }
 
-export function openField(source?: HTMLElement | null, position?: FieldPosition): void {
+export function openField(source?: HTMLElement | null, position?: FieldPosition, initialGroup = ''): void {
   const f = field;
   if (!f || state !== 'closed') return;
   materialize(f);
@@ -920,7 +920,8 @@ export function openField(source?: HTMLElement | null, position?: FieldPosition)
 
   f.input.value = '';
   query = '';
-  setGroup(f, '');
+  // Narrow before the first layout so a browse action never flashes unrelated cards.
+  setGroup(f, f.groups.some(button => button.dataset.fieldGroup === initialGroup) ? initialGroup : '');
   clearTimeout(typing);
   typing = 0;
   f.dialog.showModal();

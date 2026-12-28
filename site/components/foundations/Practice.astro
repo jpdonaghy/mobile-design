@@ -1,5 +1,6 @@
 ---
 import { axes, affordance } from '../../../tokens/aura.tokens.json';
+import { title } from '../../lib/specs.ts';
 interface Props { id: string }
 const labels: Record<string,string> = {radius:'Corners', card:'Card style', palette:'Palette', material:'Material', density:'Density', brightness:'Brightness'};
 ---
@@ -8,7 +9,7 @@ const labels: Record<string,string> = {radius:'Corners', card:'Card style', pale
     <div class="ex-frame"><div data-aura-view data-scene="time-dashboard" data-mode="tile" data-scene-scroll data-screen="360x720 full"></div></div>
     <div class="ex-axes">
       {Object.entries(axes).map(([key, axis])=><div><span>{labels[key] ?? key}</span><aura-segments class="ex-choices" role="group" aria-label={labels[key] ?? key}>
-        {axis.values.map(value=><button data-demo-set={`${key === 'brightness' ? 'theme' : key}:${value}`}>{value}</button>)}
+        {axis.values.map(value=><button data-demo-set={`${key === 'brightness' ? 'theme' : key}:${value}`}>{title(value)}</button>)}
       </aura-segments></div>)}
     </div>
   </div>

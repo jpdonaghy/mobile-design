@@ -7,18 +7,19 @@
  */
 import Demo from '../layouts/Demo.astro';
 import '../../chrome/styles/glass.css';
-import '../styles/chip.css';
+import SpecBadges from './SpecBadges.astro';
 import '../styles/doc.css';
 import Dock from './Dock.astro';
 import Exploded from './Exploded.astro';
 import InTheWild from './InTheWild.astro';
 import Room from './Room.astro';
 import SpecRows from './SpecRows.astro';
+import SpecLink from './SpecLink.astro';
 import UseReel from './UseReel.astro';
 import { modelFor } from '../lib/exploded-models.ts';
 import { phoneOf } from '../lib/screens.ts';
 import { specimenOf } from '../lib/specimens.ts';
-import { familyOf, spec, specDocHref, title, useLists, usedBy, type Piece } from '../lib/specs.ts';
+import { familyOf, spec, title, useLists, usedBy, type Piece } from '../lib/specs.ts';
 import { hueOf } from '../lib/hues.ts';
 
 interface Props {
@@ -27,7 +28,6 @@ interface Props {
 
 const { id } = Astro.props;
 const self = spec(id)!;
-const said = { spec: 'Spec', built: 'Built', review: 'In review', certified: 'Certified' } as const;
 const info = specimenOf(id);
 const lists = useLists(id);
 const related = info && (self.deps.some(key => spec(key)) || usedBy(id).length > 0);
@@ -50,10 +50,7 @@ const line = (pieces: Piece[]) => pieces;
         <h1 class="doc-title">{title(id)}</h1>
         {self.summary && <p class="doc-lead">{self.summary}</p>}
         <p class="doc-meta">
-          <span class="bd-chip" data-status={self.status}>
-            {said[self.status]}
-          </span>
-          {self.glass && <span class="bd-chip bd-chip--glass glass glass--capsule">Glass</span>}
+          <SpecBadges status={self.status} glass={self.glass} />
         </p>
       </section>
     )
@@ -90,10 +87,7 @@ const line = (pieces: Piece[]) => pieces;
     <section class="cp-rows">
       {related && <h2>Related</h2>}
       <SpecRows id={id} preview={!!related} />
-      {info && <a class="cp-spec" href={specDocHref(id)}>
-        Full spec
-        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg>
-      </a>}
+      {info && <SpecLink class="cp-spec" specId={id} />}
     </section>
     {related && (
       <div class="cp-preview" aria-hidden="true">
@@ -105,7 +99,7 @@ const line = (pieces: Piece[]) => pieces;
     {
       !info && (
         <p class="cp-full">
-          <a href={specDocHref(id)}>Full spec</a>
+          <SpecLink specId={id} />
         </p>
       )
     }

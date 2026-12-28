@@ -16,6 +16,7 @@ import { holdLens, releaseLens } from '../../chrome/scripts/lens.ts';
 import { href } from './paths.ts';
 import { hideHint, resumeHints } from './hints.ts';
 import { still as calm } from './choreography.ts';
+import { statusLabels } from './status.ts';
 
 const html = document.documentElement;
 /** How long "Saved" stays before the bar folds back. */
@@ -303,7 +304,7 @@ function setup(): void {
       dock!.querySelector('[data-dock-certify]')?.remove();
       for (const chip of document.querySelectorAll<HTMLElement>('[data-room-status]')) {
         chip.dataset.status = 'certified';
-        chip.textContent = 'Certified';
+        chip.textContent = statusLabels.certified;
       }
       say('Saved', true);
       dock!.querySelector<HTMLElement>('[data-dock-note]')?.focus({ preventScroll: true });

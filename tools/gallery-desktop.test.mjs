@@ -17,7 +17,7 @@ test('the index covers design questions, component names and token identifiers',
     ['tap targets', 'interaction-and-accessibility'], ['padCard', 'spacing-and-layout'], ['northEast','iconography'],
   ]) assert.ok(rank(query, items).some(m => m.item.href.includes('/foundations/' + id + '/')), query);
   for (const item of items) {
-    const route = item.href.replace(/^\/sub\/path\//, '');
+    const route = new URL(item.href, 'http://localhost').pathname.replace(/^\/sub\/path\//, '');
     const page = await readFile('dist/' + route, 'utf8');
     if (item.tags.includes('foundation')) {
       const spec = route.replace(/index.html$/, 'spec/index.html');
@@ -64,7 +64,7 @@ test('the home title opens navigation without restarting the page or flashing a 
     await menu.locator('[aria-current=page]:focus').waitFor();
     assert.ok(await menu.evaluate(el=>el.getAnimations().some(a=>a.transitionProperty==='transform')));
     await page.keyboard.press('ArrowUp');
-    assert.equal(await menu.locator(':focus').innerText(),'Tutorials');
+    assert.equal(await menu.locator(':focus').innerText(),'Gallery quality');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await menu.waitFor({state:'hidden'});
@@ -84,6 +84,78 @@ test('the home title opens navigation without restarting the page or flashing a 
   assert.deepEqual(errors,[]);
 });
 
+test('gallery sections open a filtered field and keep the route and results on a narrow screen', async t => {
+  const {page,root,errors} = await session(t);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:568});
+  const title = page.locator('[popovertarget=gallery-menu]');
+  const menu = page.locator('#gallery-menu');
+  const input = page.locator('dialog[open] [data-field-input]:focus');
+  const current = menu.locator('[aria-current]:focus');
+  await page.goto(root+'index.html');
+  await page.waitForSelector('html[data-search-lead=in]');
+  for (const tag of ['foundation','feature','component']) {
+    await title.click();
+    await menu.locator('[data-browse="'+tag+'"]').click();
+    await input.waitFor();
+    assert.equal(await page.locator('[data-field-group][aria-pressed=true]').getAttribute('data-field-group'),tag);
+    assert.equal(await page.locator('[data-field-group] .gc-field__group-name').first().evaluate(el=>getComputedStyle(el).opacity),'1');
+    if (tag !== 'component') await page.keyboard.press('Escape');
+  }
+  const tiles = page.locator('[data-field-track] [data-tile]:visible');
+  // The track loops. Only measure cards that intersect the viewport.
+  const columns = await tiles.evaluateAll(cards=>cards.map(el=>el.getBoundingClientRect())
+    .filter(box=>box.right>0 && box.left<innerWidth).map(box=>[box.left,box.right]));
+  assert.equal(new Set(columns.map(([left])=>left)).size,2);
+  assert.ok(columns.every(([left,right])=>left>=0 && right<=320));
+  await input.fill('button');
+  await page.locator('[data-tile][aria-selected=true][href$="/button/index.html"]').waitFor();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(root+'components/button/index.html');
+  await page.locator('.gc-masthead[data-has-view] [data-search-return]:visible').waitFor();
+  assert.ok(await page.locator('.gc-masthead [data-search-trigger]').isVisible());
+  assert.ok(await title.locator('.gc-wordmark__title').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await title.click();
+  await current.waitFor();
+  assert.equal(await current.innerText(),'Components');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-search-return]').click();
+  await input.waitFor();
+  assert.equal(await input.inputValue(),'button');
+  assert.equal(await page.locator('[data-field-group][aria-pressed=true]').getAttribute('data-field-group'),'component');
+  await page.keyboard.press('Escape');
+  await page.locator('main [data-search-trigger]').click();
+  await input.waitFor();
+  assert.equal(await page.locator('[data-field-group][aria-pressed=true]').count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('the gallery menu tracks parent sections and Lab studies through client navigation', async t => {
+  const {page,root,errors} = await session(t);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const title = page.locator('[popovertarget=gallery-menu]');
+  const menu = page.locator('#gallery-menu');
+  await page.goto(root+'features/schedule/requests/index.html');
+  for (const width of [320,390,768,1280]) {
+    await page.setViewportSize({width,height:800});
+    assert.ok(await page.locator('.bn__lead').evaluate(el=>el.clientWidth>250 && document.documentElement.scrollWidth===innerWidth));
+  }
+  await title.click();
+  assert.equal(await menu.locator('[aria-current=location]').innerText(),'Features');
+  await menu.locator('[data-destination=lab]').click();
+  await page.waitForURL(root+'lab/index.html');
+  const studies = await page.locator('nav[aria-label=Studies] a').evaluateAll(links=>links.map(link=>link.pathname));
+  assert.ok(studies.length>0 && studies.every(path=>items.some(item=>item.href===path)));
+  await page.locator('nav[aria-label=Studies] a[href$="/lab/scenes/index.html"]').click();
+  await page.waitForURL(root+'lab/scenes/index.html');
+  await title.click();
+  await menu.locator('[aria-current=location]:focus').click();
+  await page.waitForURL(root+'lab/index.html');
+  await title.click();
+  assert.equal(await menu.locator('[aria-current=page]').innerText(),'Lab');
+  assert.deepEqual(errors,[]);
+});
+
 test('developer controls stay removed and the frame gauge only runs when requested', async t => {
   const {page,root,errors}=await session(t);
   await page.addInitScript(()=>{
@@ -97,7 +169,7 @@ test('developer controls stay removed and the frame gauge only runs when request
   await page.goto(root+'index.html?fps=1');
   await page.locator('.demo-fps:popover-open').getByText(/fps/).waitFor();
   await page.locator('[popovertarget=gallery-menu]').click();
-  await page.locator('#gallery-menu a').last().click();
+  await page.locator('#gallery-menu [data-destination="playground/build-schedule"]').click();
   await page.locator('.tutorial-start:visible').waitFor();
   assert.equal(await controls.count(),0);
   assert.deepEqual(errors,[]);
@@ -110,7 +182,7 @@ test('home opens Playground and the Schedule course without preloading lessons',
   const home=root+'index.html', editor=root+'playground/index.html', course=root+'playground/build-schedule/index.html';
   const title=page.locator('[popovertarget=gallery-menu]');
   const menu=page.locator('#gallery-menu');
-  const launch=menu.locator('a');
+  const launch=menu.locator('[data-destination=""],[data-destination="playground"],[data-destination="playground/build-schedule"]');
   for (const [width,style] of [[390,'draft'],[1440,'afterlight']]) {
     await page.setViewportSize({width,height:900});
     await page.goto(home+'?presentation='+style);
@@ -119,7 +191,7 @@ test('home opens Playground and the Schedule course without preloading lessons',
     await menu.locator('img:visible').first().waitFor();
     assert.deepEqual(await launch.evaluateAll(links=>links.map(link=>link.href)),[home,editor,course]);
     assert.deepEqual(await launch.allInnerTexts(),['Home','Playground','Tutorials']);
-    assert.equal(await menu.locator('img:visible').count(),3);
+    assert.equal(await menu.locator('img:visible').count(),10);
     assert.equal(await menu.locator('img:visible').last().getAttribute('data-art-name'),style);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
   }
@@ -919,5 +991,39 @@ test('component inspection uses rendered children, with live controls and keyboa
   await page.getByRole('button',{name:'Back to Date picker'}).click();
   await page.locator('[data-room-view=stage][data-variant=one-day][data-child-boxes]').waitFor();
   await page.locator('[data-pointing=button] .ana-focus').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('the Color foundation keeps both pagers independent and continues to the next exhibit', async t => {
+  const { page, root, errors } = await session(t);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(root + 'foundations/color/index.html?presentation=draft');
+  const wheel = page.getByRole('group', { name: 'Groups', exact: true });
+  const rules = page.getByRole('group', { name: 'Rules', exact: true });
+  await wheel.getByRole('button', { name: 'Next group' }).click();
+  assert.equal(await wheel.locator('[data-act-no]').textContent(), '02');
+  assert.equal(await rules.locator('[data-act-no]').textContent(), '01');
+  const next = rules.getByRole('button', { name: 'Next rule' });
+  await next.click();
+  await rules.getByText('02', { exact: true }).waitFor();
+  await page.keyboard.press('End');
+  await rules.locator('[aria-label="Previous rule"]:focus').waitFor();
+  assert.ok(await next.isDisabled());
+  await page.keyboard.press('Home');
+  await rules.locator('[aria-label="Next rule"]:focus').waitFor();
+  assert.equal(await rules.locator('[data-act-no]').textContent(), '01');
+  assert.equal(await wheel.locator('[data-act-no]').textContent(), '02');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+  await page.getByRole('link', { name: 'Full specification' }).click();
+  await page.waitForURL('**/foundations/color/spec/index.html');
+  await page.locator('.doc-meta__back').click();
+  await page.waitForURL('**/foundations/color/index.html');
+  const foundations = items.filter(item => item.tags.includes('foundation'));
+  const index = foundations.findIndex(item => item.href.endsWith('/foundations/color/index.html'));
+  const nextFoundation = foundations[(index + 1) % foundations.length];
+  await page.getByRole('link', { name: /Next foundation/ }).click();
+  await page.waitForURL(new URL(nextFoundation.href, root).href);
+  await page.locator('[data-exhibit][data-initialized]').waitFor();
   assert.deepEqual(errors, []);
 });

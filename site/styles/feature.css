@@ -20,10 +20,9 @@
 .ft__title {
   margin: 0;
   color: var(--chrome-ink);
-  font-size: clamp(52px, 6.4vw, 112px);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.045em;
+  font: var(--gallery-title);
+  letter-spacing: var(--gallery-title-tracking);
+  text-wrap: balance;
   text-box: trim-both cap alphabetic;
 }
 
@@ -31,7 +30,8 @@
   max-inline-size: 28ch;
   margin: 0;
   color: var(--chrome-ink-2);
-  font: 400 var(--chrome-text-lg) / 1.4 var(--chrome-font);
+  font: var(--gallery-lead);
+  text-wrap: balance;
 }
 
 /* ------------------------------------------------------------------ made of */
@@ -45,7 +45,7 @@
 .ft__made-head {
   margin: 0;
   color: var(--chrome-ink-3);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-kicker);
 }
 
 .ft__parts {
@@ -58,16 +58,24 @@
   list-style: none;
 }
 
+/* A design and its reference can share one list item. */
+.ft__parts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: inherit;
+}
+
 .ft__part {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  block-size: 30px;
+  min-block-size: 30px;
   padding: 0 12px;
   border-radius: var(--chrome-radius-pill);
   background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
   color: var(--chrome-ink-2);
-  font: 500 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
   text-decoration: none;
   transition:
     background-color var(--chrome-dur-fast) var(--chrome-ease-out),

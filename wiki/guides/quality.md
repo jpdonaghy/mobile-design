@@ -2,7 +2,7 @@
 
 # Review gallery quality
 
-Open **Gallery quality** from the Board or search. Each column represents one published catalog page. Select a check to narrow the list. Choose a page to inspect its evidence, open the relevant section or read its spec. The URL keeps the filters and selection.
+Open **Gallery quality** from Review in the [masthead](../reference/site.md#review-pages), from Board or through search. Each column represents one published catalog page. Select a check to narrow the list. Choose a page to inspect its evidence, open the relevant section or read its spec. The URL keeps the filters and selection. With focus in the page list, use the arrow keys to change pages or Home and End to jump to either end. Tab moves on to the details.
 
 Choose **All pages** to find pages with no findings. Search by name, family or file path. Expand **Source files** for the relevant repository paths. Click a path to select it for copying. For [Foundations](foundations.md), this includes the lesson and interaction when present. For [components](components.md), look for the widget, specimen, test and optional example mappings. For [features](features.md), look for the definition, device preview and scenes.
 

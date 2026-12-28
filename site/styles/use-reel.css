@@ -86,7 +86,7 @@
 /* The case, and the component to use instead: its name is the way to its room. */
 .use-reel__case a {
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--aura-type-label-small-weight);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 0.2em;

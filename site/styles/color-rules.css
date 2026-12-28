@@ -116,26 +116,22 @@
 .color-rules__no {
   padding-block-start: var(--chrome-card-inset);
   color: var(--glass-ink-quiet);
-  font: 600 var(--chrome-text-xs) / 1.2 var(--chrome-font);
-  letter-spacing: var(--chrome-track-caps);
+  font: var(--gallery-kicker);
 }
 
 /* The cards share their rows: where one rule takes two lines, every card keeps two, and the
    last lines of all of them stay level. */
 .color-rules__rule {
   padding-block-start: 14px;
-  font-size: clamp(22px, var(--color-rules-card) * 0.045, 28px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
   text-wrap: balance;
 }
 
 .color-rules__support {
   padding-block: 12px calc(var(--chrome-card-inset) - var(--chrome-card-gap));
   color: var(--glass-ink-quiet);
-  font-size: clamp(15px, var(--color-rules-card) * 0.028, 17px);
-  line-height: 1.4;
+  font: var(--gallery-body);
   text-wrap: pretty;
 }
 
@@ -267,7 +263,7 @@
   border-radius: var(--aura-radius-pill);
   background: var(--aura-brand-primary);
   color: var(--aura-brand-ink);
-  font: 600 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
+  font: 700 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
   white-space: nowrap;
 }
 
@@ -337,7 +333,7 @@
   border-radius: var(--aura-radius-md);
   background: var(--soft);
   color: var(--ink);
-  font: 600 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
+  font: 700 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
   white-space: nowrap;
 }
 
@@ -360,7 +356,7 @@
   border-radius: var(--aura-radius-pill);
   background: var(--fill);
   color: var(--ink);
-  font: 600 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
+  font: 700 clamp(11px, 2.6cqi, 16px) / 1 var(--chrome-font);
   white-space: nowrap;
 }
 
@@ -421,7 +417,7 @@
   border-radius: var(--aura-radius-pill);
   background: var(--soft);
   color: var(--ink);
-  font: 600 clamp(10.5px, 2.5cqi, 15px) / 1 var(--chrome-font);
+  font: 700 clamp(10.5px, 2.5cqi, 15px) / 1 var(--chrome-font);
   white-space: nowrap;
 }
 
@@ -623,7 +619,7 @@
 
 .color-rules__row-title {
   color: var(--aura-ink-primary);
-  font: 600 clamp(12px, 2.8cqi, 17px) / 1.25 var(--chrome-font);
+  font: 700 clamp(12px, 2.8cqi, 17px) / 1.25 var(--chrome-font);
 }
 
 .color-rules__row-quiet {

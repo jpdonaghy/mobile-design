@@ -60,7 +60,7 @@
   padding: var(--dock-gap);
   translate: -50% 0;
   color: var(--glass-ink);
-  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: var(--gallery-control);
 }
 
 /* Too many dials for the window: they scroll sideways, inside the glass. */
@@ -126,7 +126,7 @@
 .dock__letter {
   display: grid;
   place-items: center;
-  font: 600 calc(4px + 9px * var(--s, 1)) / 1 var(--chrome-font);
+  font: var(--aura-type-headline-weight) calc(4px + 9px * var(--s, 1)) / 1 var(--chrome-font);
 }
 
 .dock__letter > span {
@@ -359,7 +359,7 @@
   background: var(--dock-flat);
   box-shadow: inset 0 0 0 var(--glass-hairline) var(--dock-flat-edge);
   color: var(--glass-ink);
-  font: 400 var(--chrome-text-md) / 1 var(--chrome-font);
+  font: var(--gallery-body);
 }
 
 .dock__field::placeholder {

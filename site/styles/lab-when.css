@@ -23,8 +23,8 @@
 .lw__title {
   margin: 0;
   color: var(--chrome-ink);
-  font: 700 var(--chrome-text-xl) / 1.1 var(--chrome-font);
-  letter-spacing: var(--chrome-track-tight);
+  font: var(--gallery-title);
+  letter-spacing: var(--gallery-title-tracking);
 }
 
 .lw__option {
@@ -48,8 +48,8 @@
 
 .lw__name h2 {
   margin: 0;
-  font: 500 var(--chrome-text-lg) / 1.2 var(--chrome-font);
-  letter-spacing: var(--chrome-track-tight);
+  font: var(--gallery-section);
+  letter-spacing: var(--gallery-section-tracking);
 }
 
 .lw__set {
@@ -219,7 +219,7 @@ a:focus-visible .lw-go__arrow {
 
 .lwA .lw-go {
   color: var(--chrome-ink);
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -317,7 +317,7 @@ a:focus-visible .lw-go__arrow {
 }
 
 .lwB__lead {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lwB__rest {
@@ -447,11 +447,11 @@ a:focus-visible .lw-go__arrow {
 }
 
 .lwC__lead {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lwC a {
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 0.2em;
@@ -561,11 +561,11 @@ a:focus-visible .lw-go__arrow {
 }
 
 .lwD__lead {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lwD__rest b {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lwD__rest a {
@@ -610,7 +610,7 @@ a:focus-visible .lw-go__arrow {
   background: var(--chrome-surface-raised);
   box-shadow: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
   color: var(--chrome-ink);
-  font: 600 var(--chrome-text-sm) / 1 var(--chrome-font);
+  font: 700 var(--chrome-text-sm) / 1 var(--chrome-font);
   opacity: 0;
   visibility: hidden;
   transition:
