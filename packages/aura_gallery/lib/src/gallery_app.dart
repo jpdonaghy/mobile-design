@@ -217,6 +217,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
 
   /// The host's own `data-material`; null leaves the page's.
   String? _materialAttribute;
+  String? _textScaleAttribute;
   bool _told = false;
 
   /// Whether the hand has put the keyboard in this view: a press in it, or Tab coming in from
@@ -281,6 +282,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     'data-wash',
     'data-scene-scroll',
     'data-material',
+    'data-text-scale',
   ];
 
   @override
@@ -333,6 +335,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     if (!first || host.hasAttribute('data-wash')) _washAttribute = host.getAttribute('data-wash');
     _scrollAttribute = host.getAttribute('data-scene-scroll');
     _materialAttribute = host.getAttribute('data-material');
+    _textScaleAttribute = host.getAttribute('data-text-scale');
   }
 
   void _onHostMutations(JSArray<web.MutationRecord> records, web.MutationObserver observer) {
@@ -355,6 +358,7 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
         'data-anchor' => _anchorId,
         'data-wash' => _washAttribute,
         'data-material' => _materialAttribute,
+        'data-text-scale' => _textScaleAttribute,
         _ => _scrollAttribute,
       };
       if (now != was) changed = true;
@@ -720,11 +724,18 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
       );
     }
 
+    // The host's text scale belongs above the local navigator so menus,
+    // calendars and dialogs inherit the same setting as their opener.
+    final localScale = double.tryParse(_textScaleAttribute ?? '');
     return ViewHost(
       host: _host,
       child: MediaQuery(
         data: media.copyWith(
-          textScaler: TextScaler.linear(environment.textScale),
+          textScaler: TextScaler.linear(
+            localScale != null && localScale.isFinite && localScale > 0
+                ? localScale.clamp(0.5, 4.0)
+                : environment.textScale,
+          ),
           disableAnimations: environment.reducedMotion,
           platformBrightness: environment.brightness,
         ),

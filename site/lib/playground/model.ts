@@ -3,12 +3,14 @@ import { components, pinned, type Layer } from './catalog.ts';
 import { emptyPages, sampleTables, timeOff } from './time-off.ts';
 
 export type Field = {
+  timeRange?: { start: string; end: string };
+  states?: { id: string; name: string }[];
   defaultValue?: string;
   fact?: string;
   reviewed?: string;
   id: string;
   name: string;
-  type: 'text' | 'number' | 'date';
+  type: 'text' | 'number' | 'date' | 'time';
 };
 export type Table = {
   rowIds?: string[];
@@ -17,12 +19,23 @@ export type Table = {
   fields: Field[];
   rows: Record<string, string>[];
 };
+// Field IDs cannot contain @. This option reads the selected row's own
+// identity, even when two records have identical displayed values.
+export const rowIdentity = { id: '@row', name: 'Record ID (automatic)' };
+export function recordLinks(nodes: Entry[], table: Table) {
+  return new Map(nodes.filter(({ item }) =>
+    item.source === table.id && item.parentKey === rowIdentity.id && item.relation)
+    .map(({ item, parents }) => [item.relation, item.parentSource || parents[0]?.source]));
+}
 export function newRow(table: Table): Record<string, string> {
   return Object.fromEntries(table.fields.flatMap((f) => (f.defaultValue ? [[f.id, f.defaultValue]] : [])));
 }
 export function cellIssue(field: Field, raw = '', money = false) {
   const value = raw.trim();
   if (!value) return '';
+  if (field.type === 'time' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value))
+    return 'a 24-hour time in HH:mm format';
+  if (field.states && !field.states.some((state) => state.name === raw)) return 'a state listed in Data → States';
   if (field.type === 'number') {
     if (!Number.isFinite(Number(value))) return 'a number';
     // Beyond 2^46 a double cannot distinguish adjacent cents.
@@ -112,7 +125,7 @@ export function duplicate(item: Layer, id: () => string): Layer {
   const ids = new Map(children.map(({ item }) => [item.id, id()]));
   for (const { item } of children) {
     item.id = ids.get(item.id)!;
-    for (const key of ['range', 'rail', 'segments', 'nextState', 'showIf', 'answer', 'template', 'input']) {
+    for (const key of ['range', 'rail', 'segments', 'nextState', 'showIf', 'answer', 'template', 'input', 'reviewQueue']) {
       const old = item[key];
       if (typeof old === 'string' && ids.has(old)) item[key] = ids.get(old)!;
     }
@@ -310,6 +323,19 @@ export function sourceOf(e: Entry, tables: Table[]) {
 
 // Resolve the same source for the inspector, data lineage and validation.
 export function bindingTable(e: Entry, kind: string, design: Design, key: string) {
+  if (kind === 'queue') return;
+  if (e.item.type === 'modal' && (key === 'parentKey' || key === 'parentProperty' ||
+      (e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))))
+    return design.tables.find((t) => t.id === e.item.parentSource);
+  if (kind === 'current-field') {
+    if (e.item.type === 'modal') {
+      const source = e.item.parentSource || (e.item.writeMode !== 'create' && e.item.source);
+      return design.tables.find((t) => t.id === source);
+    }
+    if (e.parents[0]?.type === 'modal') return;
+    const scope = [...e.parents].reverse().find((p) => p.repeat || p.source);
+    return design.tables.find((t) => t.id === (scope?.repeat || scope?.source));
+  }
   if (
     [
       'answer',
@@ -352,10 +378,28 @@ export function linkable(item: Layer) {
 export function inputFields(t: Table | undefined, item: Layer, localRepeat: boolean, original?: string) {
   if (!t || localRepeat || (item.until && original !== t.id)) return [];
   return item.type === 'text' && item.format !== 'plain'
-    ? t.fields.filter((f) => f.type === 'number')
+    ? t.fields.filter((f) => f.type === 'number' ||
+        (f.type === 'time' && ['span', 'duration', 'clock'].includes(String(item.format))))
     : t.fields;
 }
 export function bindingOptions(e: Entry, kind: string, design: Design, key = '') {
+  if (kind === 'queue')
+    return entries(design.layers).filter(({ item }) => item.type === 'collection' &&
+      item.source === e.item.source && !e.parents.includes(item))
+      .map(({ item, parents }) => ({ id: item.id, name: parents[0]!.label + ' / ' + item.label }));
+  if (key === 'parentKey') {
+    const parent = bindingTable(e, kind, design, key);
+    if (!parent) return [];
+    return [rowIdentity, ...parent.fields.filter((f) => e.item.type !== 'modal' || (!f.states && !f.timeRange))];
+  }
+  if (key === 'parentProperty')
+    return bindingTable(e, kind, design, key)?.fields.filter((f) =>
+      f.type === 'text' && !f.timeRange && f.id !== e.item.parentKey) ?? [];
+  if (e.item.type === 'modal' && e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))
+    return bindingTable(e, kind, design, key)?.fields ?? [];
+  if (key === 'relation' && e.item.type === 'modal')
+    return sourceOf(e, design.tables)?.fields.filter((f) => !f.timeRange && !f.states) ?? [];
+  if (kind === 'current-field') return bindingTable(e, kind, design, key)?.fields ?? [];
   // Direct text and linked text inputs share the same formatter contract.
   if (e.item.type === 'text' && key === 'column') {
     const table = sourceOf(e, design.tables);
@@ -376,9 +420,9 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
         .filter((x) => x.item !== e.item && x.item.type === 'question')
         .map((x) => x.item.writeField),
     );
-    return fields.filter(
-      (f) => !used.has(f.id) && (e.item.kind === 'number' ? f.type === 'number' : f.type === 'text'),
-    );
+    if (page.parentSource) used.add(page.relation);
+    const type = ['number', 'date', 'time'].includes(String(e.item.kind)) ? e.item.kind : 'text';
+    return fields.filter((f) => !used.has(f.id) && f.type === type);
   }
   if (e.item.type === 'argument' && e.item.input && (kind === 'field' || kind === 'answer')) {
     const port = entries(design.layers).find((x) => x.item.id === e.item.input);
@@ -446,9 +490,12 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
       .map(({ item }, i) => ({ id: item.id, name: i + 1 + ' · ' + item.label }));
   if (kind === 'record') {
     const t = sourceOf(e, design.tables);
-    return (t?.rows ?? []).map((row, i) => ({
+    if (!t) return [];
+    const hidden = recordLinks(entries(design.layers), t);
+    const columns = t.fields.filter((f) => !hidden.has(f.id)).slice(0, 2);
+    return t.rows.map((row, i) => ({
       id: String(i + 1),
-      name: [String(i + 1), ...t!.fields.slice(0, 2).map((f) => row[f.id])].join(' · '),
+      name: [String(i + 1), ...columns.map((f) => row[f.id])].join(' · '),
     }));
   }
   if (kind === 'option-date')
@@ -469,6 +516,10 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
             e.parents.find((p) => ['step', 'screen', 'board', 'sheet', 'full-page'].includes(p.type)),
       )
       .map(({ item }, i) => ({ id: item.id, name: 'Range picker ' + (i + 1) + ' · ' + item.label }));
+  if (kind === 'number' &&
+      (['startField', 'endField', 'subStart', 'subEnd'].includes(key) ||
+        (key === 'until' && e.item.type === 'text')))
+    return sourceOf(e, design.tables)?.fields.filter((f) => f.type === 'number' || f.type === 'time') ?? [];
   const used = key.startsWith('write')
     ? Object.entries(e.item)
         .filter(([k]) => k !== key && k.startsWith('write'))

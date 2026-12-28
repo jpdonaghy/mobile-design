@@ -43,7 +43,7 @@ const notes: Record<string, string> = {
   rollup:'Count matching rows, or sum a number field. To multiply a rate by a quantity, choose a second table to count and the rate on each matching row.',
   'record-action':'Choose the same table as the row or selection. Set one value, choose one row, delete, or show a message. Changes and retries only affect Preview.',
   modal:'Choose a table and bind each field with Save answer to. For values supplied automatically on creation, set a new row default in Data. Use Next, Back or Submit in each step’s footer. Changes last for this preview.',
-  question:'Two options make a binary choice. Three to six make a choice group. For longer lists use a column from Data. Give a field a starting answer or leave it blank. Show when can follow an earlier answer.',
+  question:'Two options make a binary choice. Three to six make a choice group. For longer lists use a column from Data. Starting dates use YYYY-MM-DD and times use HH:mm. Show when can follow an earlier answer.',
   card:'Compose a card from layers. Set up inputs to reuse it with different values. Save a copy if you want to change the layout independently.',
   instance:'Choose an original card or layout. Connect inputs to change text, form answers or fields from the current row. The layout and any untouched values follow the original.',
   argument:'Choose an input. Use a field from this row, a form answer or custom text. For multiple edits, select the linked composition and choose Connect inputs.',
@@ -573,6 +573,42 @@ const design = initial();
         <button data-next-review aria-label="Next unresolved connection" hidden>Next<Fragment set:html={icon(art.down)}/></button>
         <button data-cancel-review>Cancel</button><button data-apply-review>Apply changes</button>
       </footer>
+    </dialog>
+    <dialog class="pg-review pg-journey" data-time-ranges aria-labelledby="pg-time-range-title">
+      <header>
+        <h2 id="pg-time-range-title">Time ranges</h2>
+        <button type="button" aria-label="Close time ranges"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <form autocomplete="off">
+        <div class="pg-journey-body">
+          <p>Append a range to a text field in lists and details. Keep just the description in the cell. Use the same start and end fields for overlap checks.</p>
+          <label>Display field<select name="display"></select></label>
+          <label>Start<select name="start"></select></label>
+          <label>End<select name="end"></select></label>
+          <p>Use 24-hour times or decimal hours, such as 9.5 for 09:30. Both times must fall on the same day.</p>
+        </div>
+        <footer>
+          <small role="status"></small>
+          <button type="button">Cancel</button>
+          <button type="submit">Apply</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog class="pg-review pg-journey" data-workflow-states aria-labelledby="pg-states-title">
+      <header><h2 id="pg-states-title">States</h2>
+        <button aria-label="Close states"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <form autocomplete="off">
+        <div class="pg-journey-body">
+          <label>State field<select></select></label>
+          <p>Use a name once across records, filters and actions. Renaming keeps their connections. Review any messages you wrote separately.</p>
+          <div data-state-names></div>
+          <button type="button" data-add-state>＋ Add state</button>
+        </div>
+        <footer><small role="status"></small>
+          <button type="button">Cancel</button><button type="submit">Use states</button>
+        </footer>
+      </form>
     </dialog>
     <dialog class="pg-tables" data-tables-dialog aria-labelledby="pg-data-title">
       <header><h2 id="pg-data-title"><Fragment set:html={icon(art.data)}/>Data</h2><span data-uses></span></header>

@@ -44,6 +44,7 @@ The [chrome overview](chrome/overview.md) covers the gallery's controls. The [co
 | [Devices](studies/devices.md) | Fold, rotation and layout mapping |
 | [Anatomy](studies/anatomy.md) | Inspecting the components in a feature scene |
 | [Equipment reservations](studies/equipment-reservations.md) | Create a feature before its first live screen, build two flows from a brief and hand one to a fresh reviewer |
+| [Facilities repairs](studies/facilities-repairs.md) | Start with a written brief and test dates, related notes, guarded forms and workflow revisions |
 | [Shift handover](studies/shift-handover.md) | Two red teams build a feature from the same brief on blank Playground canvases |
 
 ## Maintaining this wiki

@@ -1,0 +1,5 @@
+{
+  "name": "Facilities repairs",
+  "purpose": "Report a fault and track the repair through to resolution.",
+  "summary": "People in the building report a problem and choose a requested date. The facilities team assigns each ticket, records progress and reopens a repair if the fix fails."
+}

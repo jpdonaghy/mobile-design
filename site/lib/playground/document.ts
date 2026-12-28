@@ -2,8 +2,10 @@
 // Only the renderer needs one-based indexes and a currently selected tree.
 import type { ReviewAction, ReviewPoint, Visit } from './points.ts';
 import type { Finding } from './checks.ts';
+import { projectStates } from './states.ts';
 import { components, type Layer } from './catalog.ts';
 import { cellIssue, entries, orient, sourceOf, type Design, type Table } from './model.ts';
+import { rangeIssue } from './time-ranges.ts';
 
 export type Scenario = {
   conditions?: Record<string, string>;
@@ -16,7 +18,7 @@ export type Scenario = {
 };
 type StoredTable = Omit<Table, 'rows' | 'rowIds'> & { rows: { id: string; cells: Record<string, string> }[] };
 export type Document = {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   name: string;
   layouts: { phone: Layer[]; split: Layer[] };
   tables: StoredTable[];
@@ -86,12 +88,11 @@ function validateLayers(layers: Layer[], ids: Set<string>, depth = 0) {
 // Structural errors must never reach the renderer. Dangling connections, in
 // contrast, belong in Checks and can be saved while the author repairs them.
 export function validate(doc: Document) {
-  // Older editors would silently drop review points on Save. Only files
-  // that carry points need the new version.
+  // Older editors would drop review points or render state IDs as labels.
   requireValue(
     doc?.version === 1
       ? doc.points === undefined
-      : doc?.version === 2 && Array.isArray(doc.points) && doc.points.length,
+      : doc?.version === 3 || (doc?.version === 2 && Array.isArray(doc.points) && doc.points.length),
     'Unsupported design format. Open this file with a compatible Gallery.',
   );
   requireValue(
@@ -129,15 +130,35 @@ export function validate(doc: Document) {
     for (const f of t.fields) {
       unique(f.id, columns);
       requireValue(
-        typeof f.name === 'string' && ['text', 'number', 'date'].includes(f.type),
+        typeof f.name === 'string' && ['text', 'number', 'date', 'time'].includes(f.type),
         'Invalid column.',
       );
+      if (f.timeRange !== undefined)
+        requireValue(
+          object(f.timeRange) && identifier(f.timeRange.start) && identifier(f.timeRange.end) &&
+            !rangeIssue(t.fields, f),
+          'Invalid time range in ' + f.name + '.',
+        );
       if (f.fact !== undefined)
         requireValue(typeof f.fact === 'string' && /^[\w.-]+$/.test(f.fact), 'Invalid fact reference.');
       if (f.reviewed !== undefined) requireValue(typeof f.reviewed === 'string', 'Invalid source revision.');
+      if (f.states !== undefined) {
+        requireValue(doc.version === 3 && f.type === 'text' && !f.fact &&
+          Array.isArray(f.states) && f.states.length, 'Invalid states for ' + f.name + '.');
+        const keys = new Set<string>(), names = new Set<string>();
+        for (const state of f.states) {
+          requireValue(object(state) && typeof state.name === 'string' && state.name.trim() &&
+            state.name.trim() === state.name && !state.name.includes('|') && !state.name.startsWith('@state:') &&
+            !names.has(state.name.toLowerCase()), 'Invalid or repeated state name.');
+          unique(state.id, keys);
+          names.add(state.name.toLowerCase());
+        }
+      }
       if (f.defaultValue !== undefined)
         requireValue(
-          typeof f.defaultValue === 'string' && !cellIssue(f, f.defaultValue),
+          typeof f.defaultValue === 'string' && (f.states
+            ? f.states.some((s) => '@state:' + s.id === f.defaultValue)
+            : !cellIssue(f, f.defaultValue)),
           'Invalid new row default for ' + f.name + '.',
         );
     }
@@ -148,6 +169,9 @@ export function validate(doc: Document) {
           Object.entries(row.cells).every(([k, v]) => columns.has(k) && typeof v === 'string'),
         'Invalid row in ' + t.name,
       );
+      for (const field of t.fields) if (field.states && row.cells[field.id])
+        requireValue(field.states.some((s) => '@state:' + s.id === row.cells[field.id]),
+          'Missing state in ' + field.name + '.');
     }
   }
   for (const page of phone)
@@ -250,8 +274,9 @@ export function serialize(name: string, design: Design, saved: Layer[], scenario
     parts = structuredClone(saved);
   for (const table of tables) table.rowIds ??= table.rows.map((_, i) => 'row-' + (i + 1));
   for (const tree of [phone, split, parts]) records(tree, tables, true);
+  projectStates({ layers: phone, selected: '', alternate, tables }, parts, true);
   return {
-    version: design.points?.length ? 2 : 1,
+    version: tables.some((t) => t.fields.some((f) => f.states)) ? 3 : design.points?.length ? 2 : 1,
     name,
     layouts: { phone, split },
     tables: tables.map(({ rowIds, rows, ...t }) => ({
@@ -284,6 +309,7 @@ export function deserialize(input: Document) {
     alternate: { layers: split, selected: split[0]!.id },
     tables,
   };
+  projectStates(design, parts, false);
   return { design, parts, scenarios };
 }
 

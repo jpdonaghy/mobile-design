@@ -120,6 +120,57 @@ class PlaygroundData {
     });
   }
 
+  // The parent is a selection, never an answer. Recheck identity and the
+  // whole write before inserting anything. A blank or ambiguous key cannot
+  // safely attach a child to one record.
+  String? insertRelated(
+    PlaygroundRow document,
+    PlaygroundRow form,
+    PlaygroundRow? parent,
+    PlaygroundRow values,
+  ) {
+    final source = form['parentSource'];
+    final table = form['source'];
+    final relation = form['relation'];
+    final key = form['parentKey'];
+    final property = form['parentProperty'];
+    final value = (form['parentValue'] as String? ?? '').trim();
+    const invalid = 'Check the related fields in Design before saving.';
+    if (form['writeMode'] != 'create' ||
+        table == source ||
+        table is! String ||
+        source is! String ||
+        relation is! String ||
+        key is! String ||
+        values.containsKey(relation)) {
+      return invalid;
+    }
+    String? type(String id, dynamic field) => (_table(document, id)?['fields'] as List?)
+        ?.cast<PlaygroundRow>()
+        .where((f) => f['id'] == field)
+        .firstOrNull?['type'];
+    final kind = key == '@row' ? 'text' : type(source, key);
+    if (kind == null || type(table, relation) != kind) return invalid;
+    if (parent == null || parent['tableId'] != source) return 'Open this form from its parent record.';
+    final records = rows(document, source);
+    final current = records.where((r) => r['index'] == parent['index']).firstOrNull;
+    if (current == null || current['@row'] != parent['@row']) {
+      return 'The parent record is no longer available.';
+    }
+    final link = (current[key] as String? ?? '').trim();
+    if (link.isEmpty || records.where((r) => (r[key] as String? ?? '').trim() == link).length != 1) {
+      return 'Choose a unique parent field or use the record ID.';
+    }
+    final update = property is String && property.isNotEmpty;
+    if (update && (property == key || type(source, property) != 'text' || value.isEmpty)) return invalid;
+    if (update && !values.values.any((v) => v.toString().trim().isNotEmpty)) {
+      return 'Enter an answer before updating the parent record.';
+    }
+    insert(document, table, {...values, relation: link});
+    if (update) (_changes[(source, current['index'] as int)] ??= {})[property] = value;
+    return null;
+  }
+
   // One inverse per transaction. A later edit or a new preview invalidates
   // the toast so it cannot overwrite more recent work.
   bool Function() change(String table, Map<int, PlaygroundRow?> changes) {
@@ -172,6 +223,7 @@ class PlaygroundData {
     final table = _table(document, source);
     if (table == null) return const [];
     final rows = [...(table['rows'] as List).cast<PlaygroundRow>(), ...?_sent[source]];
+    final ids = table['rowIds'] as List? ?? const [];
     return [
       for (final (i, row) in rows.indexed)
         if (!_removed.contains((source, i)))
@@ -180,6 +232,9 @@ class PlaygroundData {
             ...?_changes[(source as String, i)],
             'tableId': source,
             'index': i,
+            // Authored rows retain their document IDs after reordering. New
+            // rows use the immutable Preview index in a separate namespace.
+            '@row': i < ids.length ? ids[i] : 'preview:$i',
             'newest': identical(row, _newest),
           },
     ];

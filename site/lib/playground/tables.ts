@@ -1,5 +1,8 @@
 import { type Domain, availableSources, mapSource } from './provenance.ts';
-import { components } from './catalog.ts';
+import { components, type Layer } from './catalog.ts';
+import { editStates } from './states-panel.ts';
+import { stateSuggestions } from './states.ts';
+import { editTimeRange, rangeIssue, rangeText, timeBound } from './time-ranges.ts';
 import { protectsRule, type Cell } from './checks.ts';
 import {
   bindingOptions,
@@ -9,6 +12,7 @@ import {
   layouts,
   newRow,
   reconcile,
+  rowIdentity,
   type Design,
   type Table,
   type Field,
@@ -43,11 +47,15 @@ function issue(tables: Table[], money: Set<Field>) {
     if (t.fields.some((f) => !f.name.trim()) || !unique(t.fields.map((f) => f.name)))
       return 'Give each field in ' + t.name + ' a unique name.';
     for (const f of t.fields) {
+      const range = rangeIssue(t.fields, f);
+      if (range) return t.name + ' · ' + f.name + ' · ' + range;
       const problem = cellIssue(f, f.defaultValue, money.has(f));
       if (problem) return t.name + ' · New row default needs ' + problem + ' in ' + f.name + '.';
       for (const [i, row] of t.rows.entries()) {
         const needed = cellIssue(f, row[f.id], money.has(f));
         if (needed) return t.name + ' · Row ' + (i + 1) + ' needs ' + needed + ' in ' + f.name + '.';
+        if (f.timeRange && rangeText(t.fields, f, row) === null)
+          return t.name + ' · Row ' + (i + 1) + ' needs a start and later end in whole minutes for ' + f.name + '.';
       }
     }
   }
@@ -65,9 +73,30 @@ export function editTables(
   domain?: Domain,
   persistent = false,
   creating = false,
+  saved: Layer[] = [],
 ) {
-  const tables = structuredClone(design.tables);
+  const draft = structuredClone(design);
+  const parts = structuredClone(saved);
+  const tables = draft.tables;
   const rowIds = new Map(tables.flatMap((t) => t.rows.map((row, i) => [row, t.rowIds?.[i]] as const)));
+  // Edit a record link by its readable row label. Keep the ID across moves
+  // in this draft and assign it once for newly inserted parent rows.
+  const parents = new Map<Field, Table>();
+  const links = new Set<Table>();
+  for (const { item, parents: path } of layouts(design).flatMap((layout) => entries(layout.layers))) {
+    if (item.parentKey !== rowIdentity.id || !item.relation) continue;
+    const parent = tables.find((t) => t.id === (item.parentSource || path[0]?.source));
+    const field = tables.find((t) => t.id === item.source)?.fields.find((f) => f.id === item.relation);
+    if (parent && field) {
+      parents.set(field, parent);
+      links.add(parent);
+    }
+  }
+  const identity = (row: Record<string, string>) => {
+    const key = rowIds.get(row) ?? crypto.randomUUID();
+    rowIds.set(row, key);
+    return key;
+  };
   // Hold the dialog steady while typing, adding rows and changing tables.
   dialog.style.setProperty('--rows', String(Math.max(0, ...tables.map((t) => t.rows.length))));
   let resize: ResizeObserver | undefined;
@@ -239,6 +268,28 @@ export function editTables(
     const addColumn = control('Add field', addField, '＋ Field');
     addColumn.className = plus.className = 'pg-table-add';
     tools.append(title, addColumn, plus);
+    const eligible = t.fields.filter((f) => f.type === 'text' && !f.fact && !f.timeRange && !parents.has(f));
+    if (eligible.length) {
+      const states = control('States', () => editStates(
+        document.querySelector<HTMLDialogElement>('[data-workflow-states]')!, draft, t, eligible, id, parts,
+        () => {
+          draw();
+          body.querySelector<HTMLButtonElement>('[data-define-states]')?.focus();
+        },
+      ));
+      states.dataset.defineStates = '';
+      tools.append(states);
+    }
+    const displays = t.fields.filter((f) => f.timeRange || (eligible.includes(f) && !f.states));
+    if (t.fields.some((f) => f.timeRange) || (t.fields.filter(timeBound).length >= 2 && displays.length)) {
+      const ranges = control('Time ranges', () =>
+        editTimeRange(document.querySelector<HTMLDialogElement>('[data-time-ranges]')!, t, displays, () => {
+          draw();
+          body.querySelector<HTMLButtonElement>('[data-ranges]')?.focus();
+        }));
+      ranges.dataset.ranges = '';
+      tools.append(ranges);
+    }
     // Cancel discards the proposed table together with its new layers.
     // Once applied, the table can be removed independently as usual.
     if (!creating || t.id !== selected) tools.append(remove);
@@ -250,7 +301,7 @@ export function editTables(
         element('h3', 'Define the fields'),
         element(
           'p',
-          'Choose text, number or date for each field. Then enter rows or paste cells from a spreadsheet.',
+          'Choose text, number, date or time for each field. Then enter rows or paste cells from a spreadsheet.',
         ),
         control('Add first field', addField, '＋ Add field'),
       );
@@ -264,11 +315,12 @@ export function editTables(
     info.dataset.impact = '';
     const explain = (f: Field) => {
       const links = references.filter((r) => r.table === t.id && r.field === f.id);
+      const names = t.fields.filter((other) => other.timeRange &&
+        [other.timeRange.start, other.timeRange.end].includes(f.id)).map((other) => other.name);
+      const usages = [...names.map((name) => name + ' · Time range'), ...links.map((r) => r.usage)];
       info.replaceChildren(
-        element('strong', f.fact ? f.name + ' · ' + f.fact : f.name),
-        document.createTextNode(
-          links.length ? ' → ' + links.map((r) => r.usage).join('   /   ') : ' · No bindings yet',
-        ),
+        element('strong', f.fact ? f.name + ' · ' + f.fact : f.timeRange ? f.name + ' · Time range' : f.name),
+        document.createTextNode(usages.length ? ' → ' + usages.join('   /   ') : ' · No bindings yet'),
       );
     };
     const grid = element('table');
@@ -283,6 +335,9 @@ export function editTables(
       const th = element('th');
       const measureWidth = (s: string) => measure?.measureText(s).width ?? s.length * 8;
       let width = Math.max(124, measureWidth(f.name) + 56, measureWidth(f.defaultValue ?? '') + 30);
+      if (f.timeRange) width = Math.max(width, measureWidth('Text + time range') + 48);
+      if (f.states) for (const state of f.states) width = Math.max(width, measureWidth(state.name) + 44);
+      if (parents.has(f)) width = Math.max(width, 216);
       for (const row of t.rows) {
         width = Math.max(width, measureWidth(row[f.id] ?? '') + 30);
         if (width >= 252) break;
@@ -303,8 +358,11 @@ export function editTables(
       name.onfocus = () => explain(f);
       const type = element('select');
       type.ariaLabel = 'Field ' + (i + 1) + ' type';
-      for (const k of ['text', 'number', 'date']) type.add(new Option(k[0]!.toUpperCase() + k.slice(1), k));
+      for (const k of ['text', 'number', 'date', 'time']) type.add(new Option(k[0]!.toUpperCase() + k.slice(1), k));
       type.value = f.type;
+      type.disabled = !!f.states || !!f.timeRange;
+      if (f.states) type.options[0]!.textContent = 'States';
+      if (f.timeRange) type.options[0]!.textContent = 'Text + time range';
       type.onfocus = () => explain(f);
       type.onchange = () => {
         f.type = type.value as Field['type'];
@@ -329,6 +387,7 @@ export function editTables(
         if (f.fact && !available.includes(f.fact)) source.add(new Option(f.fact + ' · review', f.fact));
         source.value = f.fact ?? '';
         source.dataset.columnSource = f.id;
+        source.disabled = !!f.states || !!f.timeRange;
         source.onfocus = () => explain(f);
         source.onchange = () => {
           mapSource(domain, f, source.value);
@@ -343,11 +402,16 @@ export function editTables(
         validate();
       });
       initial.placeholder = 'New row default';
+      if (parents.has(f)) {
+        initial.disabled = true;
+        initial.placeholder = 'From parent record';
+      }
       initial.dataset.defaultValue = f.id;
       initial.title = 'Used for new rows and for fields left out of a new record form. Existing rows stay the same.';
       initial.onfocus = () => (info.textContent = initial.title);
       if (f.type === 'number') initial.inputMode = 'decimal';
       th.append(initial);
+      stateSuggestions(initial, f);
       header.append(th);
     });
     header.append(element('th'));
@@ -356,6 +420,27 @@ export function editTables(
       const row = rows.insertRow();
       row.insertCell().textContent = String(i + 1);
       t.fields.forEach((f, j) => {
+        const parent = parents.get(f);
+        if (parent) {
+          const cell = element('select');
+          cell.ariaLabel = f.name + ' · Row ' + (i + 1);
+          cell.dataset.cell = i + '-' + j;
+          cell.add(new Option('Choose from ' + parent.name, ''));
+          parent.rows.forEach((record, k) => {
+            const label = parent.fields.filter((col) => !parents.has(col)).slice(0, 2)
+              .map((col) => record[col.id]).filter(Boolean).join(' · ');
+            cell.add(new Option((k + 1) + ' · ' + label, identity(record)));
+          });
+          cell.value = r[f.id] ?? '';
+          if (cell.selectedIndex < 0) cell.add(new Option('Missing record', r[f.id], false, true));
+          cell.onfocus = () => explain(f);
+          cell.onchange = () => {
+            r[f.id] = cell.value;
+            validate();
+          };
+          row.insertCell().append(cell);
+          return;
+        }
         const cell = input(f.name + ' · Row ' + (i + 1), r[f.id] ?? '', (v) => {
           r[f.id] = v;
           validate();
@@ -366,6 +451,7 @@ export function editTables(
         cell.onfocus = () => explain(f);
         if (f.type === 'number') cell.inputMode = 'decimal';
         if (f.type === 'date') cell.placeholder = 'YYYY-MM-DD';
+        if (f.type === 'time') cell.placeholder = 'HH:mm';
         cell.onpaste = (event) => {
           const raw = event.clipboardData?.getData('text/plain')?.replace(/\r?\n$/, '');
           if (!raw || !/[\t\n]/.test(raw)) return;
@@ -382,6 +468,7 @@ export function editTables(
           draw();
         };
         row.insertCell().append(cell);
+        stateSuggestions(cell, f);
       });
       const actions = row.insertCell();
       actions.className = 'pg-row-edit';
@@ -454,8 +541,8 @@ export function editTables(
   save.onclick = () => {
     if (conflict || issue(tables, money)) return;
     for (const t of tables)
-      if (persistent || t.rowIds) t.rowIds = t.rows.map((row) => rowIds.get(row) ?? crypto.randomUUID());
-    const next = { ...structuredClone(design), tables };
+      if (persistent || t.rowIds || links.has(t)) t.rowIds = t.rows.map(identity);
+    const next = draft;
     for (const layout of layouts(next)) {
       for (const { item } of entries(layout.layers)) {
         const current = selectedRows.get(item.id);
@@ -479,6 +566,6 @@ export function editTables(
     const target = body.querySelector<HTMLInputElement>('[data-cell="' + cell.row + '-' + column + '"]');
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center', inline: 'center' });
-    target?.select();
+    target?.select?.();
   }
 }

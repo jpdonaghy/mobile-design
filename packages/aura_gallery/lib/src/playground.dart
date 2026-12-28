@@ -111,6 +111,10 @@ class _CanvasState extends State<_Canvas> {
   ({String timeline, int row, GlobalKey key})? _submitted;
   _Data _doc = {};
   List<_Data> _availability = [];
+  Map<(String, String), _Data> _timeRanges = {};
+  Set<(String, String)> _dateColumns = {};
+  Set<(String, String)> _recordLinks = {};
+  Map<(String, String), Set<String>> _states = {};
   bool _open = false, _ends = false, _announce = false;
   bool get _missed => _visit.missed;
   set _missed(bool value) => _visit.missed = value;
@@ -235,7 +239,30 @@ class _CanvasState extends State<_Canvas> {
     _doc = incoming ?? jsonDecode(widget.host.getAttribute('data-playground') ?? '{}') as _Data;
     if (_layers.isEmpty) return;
     _studioFrame(old);
+    _states = {
+      for (final t in (_doc['tables'] as List? ?? []).cast<_Data>())
+        for (final field in (t['fields'] as List).cast<_Data>())
+          if (field['states'] case final List choices)
+            (t['id'] as String, field['id'] as String): {
+              for (final choice in choices) choice['name'] as String,
+            },
+    };
+    _timeRanges = {
+      for (final t in (_doc['tables'] as List? ?? []).cast<_Data>())
+        for (final field in (t['fields'] as List).cast<_Data>())
+          if (field['timeRange'] case final _Data range) (t['id'] as String, field['id'] as String): range,
+    };
+    _dateColumns = {
+      for (final t in (_doc['tables'] as List? ?? []).cast<_Data>())
+        for (final field in (t['fields'] as List).cast<_Data>())
+          if (field['type'] == 'date') (t['id'] as String, field['id'] as String),
+    };
     final nodes = _walk(_layers).toList();
+    _recordLinks = {
+      for (final n in nodes)
+        if (n['parentKey'] == '@row' && n['source'] is String && _optional(n['relation']) != null)
+          (n['source'] as String, n['relation'] as String),
+    };
     _availability = [
       if (_preview)
         for (final n in nodes)
@@ -491,70 +518,67 @@ class _CanvasState extends State<_Canvas> {
             fontFamilyFallback: base.fontFamilyFallback,
           )
         : base;
-    return AuraTheme(data: theme, child: _canvas(context));
+    final canvas = Builder(builder: _canvas);
+    return AuraTheme(
+      data: theme,
+      // Selecting a design surface should leave keyboard and screen reader
+      // focus with the editor. Only Preview opens live modal routes.
+      child: _preview ? canvas : AuraOverlayInPlace(open: false, child: canvas),
+    );
   }
 
   Widget _canvas(BuildContext context) {
     final focus = _walk(_layers).where((n) => n['id'] == _doc['focus']).firstOrNull;
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear((_doc['scale'] as num).toDouble())),
-      child: Builder(
-        builder: (context) {
-          if (focus != null) {
-            final s = context.aura.spacing;
-            return SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(s.padScreen),
-                  child: _layer(
-                    context,
-                    focus,
-                    record:
-                        _rows(_doc['focusTable'], _doc['focusScope']).firstOrNull ??
-                        (_custom ? _record(_layers[_doc['page']]) : null),
-                  ),
-                ),
-              ),
-            );
-          }
-          if (_custom) return _screens(context);
-          final page = _layers.first;
-          final items = _children(page);
-          final main = ScenePage(
-            top: _layer(context, items.first),
-            page: AuraScreen(
-              children: [
-                for (final item in items.skip(1).take(items.length - 2).where(_forms.visible))
-                  if (const ['sequence-rail', 'switch', 'timeline', 'definition-row'].contains(item['type']))
-                    _layer(context, item).fullBleed()
-                  else
-                    _layer(context, item),
-              ],
+    if (focus != null) {
+      final s = context.aura.spacing;
+      return SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(s.padScreen),
+            child: _layer(
+              context,
+              focus,
+              record:
+                  _rows(_doc['focusTable'], _doc['focusScope']).firstOrNull ??
+                  (_custom ? _record(_layers[_doc['page']]) : null),
             ),
-            bar: _layer(context, items.last),
-          );
-          if (!_preview) return _open ? _modal(context) : main;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              _modalLayer(active: !_open, child: main),
-              RaisedInPlace.page(
-                shown: _open,
-                onGone: () {
-                  if (!_announce || !mounted) return;
-                  _announce = false;
-                  showAuraToast(context, message: _layers.last['toast'], tone: AuraBannerTone.success);
-                  final fallback = _children(_layers.first)
-                      .where((e) => e['type'] == 'range-picker')
-                      .firstOrNull;
-                  _reveal(_newest.currentContext != null ? _newest : _keys[fallback?['id']], always: true);
-                },
-                child: _modalLayer(active: _open, child: _modal(context)),
-              ),
-            ],
-          );
-        },
+          ),
+        ),
+      );
+    }
+    if (_custom) return _screens(context);
+    final page = _layers.first;
+    final items = _children(page);
+    final main = ScenePage(
+      top: _layer(context, items.first),
+      page: AuraScreen(
+        children: [
+          for (final item in items.skip(1).take(items.length - 2).where(_forms.visible))
+            if (const ['sequence-rail', 'switch', 'timeline', 'definition-row'].contains(item['type']))
+              _layer(context, item).fullBleed()
+            else
+              _layer(context, item),
+        ],
       ),
+      bar: _layer(context, items.last),
+    );
+    if (!_preview) return _open ? _modal(context) : main;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _modalLayer(active: !_open, child: main),
+        RaisedInPlace.page(
+          shown: _open,
+          onGone: () {
+            if (!_announce || !mounted) return;
+            _announce = false;
+            showAuraToast(context, message: _layers.last['toast'], tone: AuraBannerTone.success);
+            final fallback = _children(_layers.first).where((e) => e['type'] == 'range-picker').firstOrNull;
+            _reveal(_newest.currentContext != null ? _newest : _keys[fallback?['id']], always: true);
+          },
+          child: _modalLayer(active: _open, child: _modal(context)),
+        ),
+      ],
     );
   }
 }

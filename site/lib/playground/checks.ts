@@ -1,9 +1,13 @@
 import { outsideSource } from './compositions.ts';
+import { localHour } from './time-ranges.ts';
+import { stateBindings, values } from './states.ts';
 import { components, layerName, type Layer } from './catalog.ts';
 import {
   bindingOptions,
   bindingTable,
+  cellIssue,
   entries,
+  rowIdentity,
   sourceOf,
   type Design,
   type Entry,
@@ -14,6 +18,7 @@ import {
 export function protectsRule(layer: Layer, key: string) {
   return (
     ['record-action', 'rollup'].includes(layer.type) ||
+    (layer.type === 'modal' && (key === 'parentSource' || key === 'parentProperty')) ||
     layer.type === 'argument' ||
     key === 'template' ||
     ['where', 'andWhere', 'relation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
@@ -121,12 +126,19 @@ function relationship(
 ) {
   const key = String(n.relation),
     from = String(n.parentKey);
+  const automatic = from === rowIdentity.id;
   const field = table.fields.find((f) => f.id === key),
-    link = parent.fields.find((f) => f.id === from);
+    link = automatic ? { ...rowIdentity, type: 'text' } : parent.fields.find((f) => f.id === from);
   if (!field || !link) return;
   if (field.type !== link.type) {
     report('parentKey', 'Choose two fields of the same type for this relationship.');
     return;
+  }
+  if (automatic) {
+    const ids = new Set(parent.rowIds);
+    const row = table.rows.findIndex((record) => !ids.has(text(record[key])));
+    if (row >= 0) report('relation', 'Choose a parent record for row ' + (row + 1) + ' of ' + table.name + '.',
+      { table: table.id, field: key, row });
   }
   // A reverse link such as direct reports is intentionally one-to-many.
   if (!n.singleMatch) return;
@@ -150,7 +162,10 @@ function relationship(
     }
     ids.set(value, row);
   }
-  const row = parent.rows.findIndex((record) => text(record[from]) && !ids.has(text(record[from])));
+  const row = parent.rows.findIndex((record, index) => {
+    const value = text(automatic ? parent.rowIds?.[index] : record[from]);
+    return value && !ids.has(value);
+  });
   if (row >= 0)
     report(
       'parentKey',
@@ -160,8 +175,63 @@ function relationship(
         ' has no match in ' +
         field.name +
         '. Correct the value or leave it blank.',
-      { table: parent.id, field: from, row },
+      automatic ? undefined : { table: parent.id, field: from, row },
     );
+}
+
+// A form reached from a filtered list can otherwise report a successful
+// insert while leaving no way to see the new record on the caller.
+function checkRelatedForm(
+  form: Layer, child: Table | undefined, design: Design, callers: Layer[],
+  report: (key: string, message: string, cell?: Cell) => void,
+) {
+  if (!form.parentSource && form.writeMode !== 'create') return;
+  const parent = design.tables.find((t) => t.id === form.parentSource);
+  const questions = entries([form]).map((e) => e.item).filter((q) => q.type === 'question' && q.writeField);
+  if (form.parentSource) {
+    if (!child || child === parent || form.writeMode !== 'create')
+      report('writeMode', 'Always add a row to a different table for a related record.');
+    if (!form.parentKey || !form.relation)
+      report(!form.parentKey ? 'parentKey' : 'relation', 'Choose a parent key and where to save it.');
+    else if (parent && child) {
+      const key = String(form.parentKey), column = child.fields.find((f) => f.id === form.relation);
+      const type = key === rowIdentity.id ? 'text' : parent.fields.find((f) => f.id === key)?.type;
+      if (type !== column?.type || column?.states)
+        report('relation', 'Save the parent key in a matching field. Record ID needs a text field.');
+      if (key !== rowIdentity.id) {
+        const seen = new Set<string>();
+        for (const [row, record] of parent.rows.entries()) {
+          const id = text(record[key]);
+          if (!id || seen.has(id)) {
+            report('parentKey', 'Use Record ID or give each parent record a unique key.',
+              { table: parent.id, field: key, row });
+            break;
+          }
+          seen.add(id);
+        }
+      }
+    }
+    if (!questions.length) report('source', 'Save at least one answer with the parent link.');
+    if (form.parentProperty) {
+      if (!text(form.parentValue) || text(form.parentValue).includes('|'))
+        report('parentValue', 'Choose one value to save on the parent record.');
+      if (!questions.some((q) => q.required))
+        report('parentProperty', 'Require an answer before updating the parent record.');
+    }
+  }
+  for (const page of callers) {
+    if (form.parentSource && form.parentSource !== page.source) {
+      report('parentSource', 'Open this form from a record in its parent table. Check ' + page.label + '.');
+      continue;
+    }
+    const lists = entries([page]).map((e) => e.item)
+      .filter((list) => list.type === 'collection' && list.source === form.source && list.relation);
+    if (lists.length && !lists.some((list) =>
+      (list.relation === form.relation && list.parentKey === form.parentKey && !!form.parentSource) ||
+      (!form.parentSource && questions.some((q) => q.writeField === list.relation)))) {
+      report('parentSource', 'Link the new row to the current record so it appears in ' + lists[0]!.label + '.');
+    }
+  }
 }
 
 // Only follow destinations that Preview can actually open. A sheet's backdrop
@@ -240,6 +310,18 @@ export function checkDesign(design: Design): Finding[] {
     const report = (key: string, message: string, cell?: Cell) => {
       findings.push({ id: n.id, key, path, message, cell });
     };
+    for (const [key, field] of stateBindings(e, design)) {
+      if (!field.states) continue;
+      const unknown = values(n[key]).find((v) => !field.states!.some((s) => s.name === v));
+      if (unknown) report(key, '“' + unknown + '” is not a state of ' + field.name +
+        '. Choose a listed state or rename it everywhere in Data → States.');
+      if (key === 'setValue' && values(n[key]).length !== 1)
+        report(key, 'Choose one new state.');
+    }
+    if (['button', 'modal'].includes(n.type)) {
+      if (n.where && !values(n.matches).length) report('matches', 'Specify which records allow this action.');
+      if (n.andWhere && !values(n.andMatches).length) report('andMatches', 'Complete the second condition.');
+    }
     for (const { key, binding, name: property } of components[n.type]!.props) {
       if (!binding || !n[key] || binding === 'destination') continue;
       // A starter can be checked before Flutter supplies its initial rows.
@@ -272,6 +354,8 @@ export function checkDesign(design: Design): Finding[] {
     if (n.type === 'entry-title' && !n.column && table)
       report('column', 'Choose the field to show as the entry title.');
     const form = page.type === 'modal';
+    if (n.type === 'modal' && (n.parentSource || n.writeMode === 'create'))
+      checkRelatedForm(n, table, design, design.layers.filter((p) => links.get(p.id)!.has(n.id)), report);
     if (
       !(page.type === 'screen' && n.type === 'action-row' && n.action === 'open') &&
       !n.target &&
@@ -381,6 +465,10 @@ export function checkDesign(design: Design): Finding[] {
     if (n.type === 'transition' && !n.nextState)
       report('nextState', 'Choose the state to enter after this action.');
     if (n.type === 'question') {
+      if (n.kind === 'date' || n.kind === 'time') {
+        const issue = cellIssue({ id: n.id, name: n.label, type: n.kind }, text(n.initial));
+        if (issue) report('initial', 'Enter ' + issue + ' or clear the starting answer.');
+      }
       if (n.kind === 'select' && (!n.source || !n.option))
         report(n.source ? 'option' : 'source', 'Connect a table and its option label.');
       if (n.kind === 'number') {
@@ -433,13 +521,13 @@ export function checkDesign(design: Design): Finding[] {
       page.children?.filter((c) => c.type === 'collection' && c.interaction === 'multiple').length !== 1
     )
       report('whenChosen', 'Use one Select many collection on this page for a selection-dependent button.');
+    if (n.type === 'full-page' && !!n.subStart !== !!n.subEnd)
+      report(n.subStart ? 'subEnd' : 'subStart', 'Choose both fields for the time range.');
     if (!['collection', 'rollup', 'record-action', 'timeline'].includes(n.type)) continue;
     if (!table) {
       report('source', 'Choose a table for this layer.');
       continue;
     }
-    if (n.type === 'full-page' && !!n.subStart !== !!n.subEnd)
-      report(n.subStart ? 'subEnd' : 'subStart', 'Choose both fields for the time range.');
     if (n.type === 'alert' && n.multipleFrom && !selectable.has(n.multipleFrom))
       report('multipleFrom', 'Add a Select many collection for the same table.');
     if (n.type === 'timeline') {
@@ -465,6 +553,26 @@ export function checkDesign(design: Design): Finding[] {
     if (n.type === 'rollup' && n.factorTable && !n.unitCost)
       report('unitCost', 'Choose the rate to add for each related row.');
     if (n.type !== 'record-action') continue;
+    if (n.reviewQueue) {
+      const queue = byId.get(String(n.reviewQueue));
+      if (queue?.type === 'collection') {
+        const waiting = text(n.setValue);
+        const accepts = (item: Layer) =>
+          item.source === n.source && item.where === n.property && parts(item.matches).includes(waiting) &&
+          (!item.andWhere || (item.andWhere === n.andWhere &&
+            parts(n.andMatches).every((v) => parts(item.andMatches).includes(v))));
+        const decisions = entries([queue]).map((entry) => entry.item)
+          .filter((action) => action.type === 'record-action' && action.effect === 'set' &&
+            action.scope === 'row' && action.property === n.property && accepts(action));
+        const outcomes = new Set(decisions.map((action) => text(action.setValue)).filter(Boolean));
+        if (n.effect !== 'set' || n.scope !== 'row' || !waiting || !accepts(queue))
+          report('reviewQueue', 'The request must enter the approval queue. Check the new value and both filters.');
+        else if (outcomes.has(waiting) || outcomes.size < 2)
+          report('reviewQueue', 'The approval queue needs two different decisions for the waiting state.');
+        else if (n.checkOverlap && ![...outcomes].some((v) => parts(n.reserved).includes(v)))
+          report('reserved', 'Include the approved state in occupied values.');
+      }
+    }
     if (n.scope === 'selected' && !selectable.has(n.source))
       report(
         'scope',
@@ -482,6 +590,8 @@ export function checkDesign(design: Design): Finding[] {
     if (n.limitField && !numeric(n.ceiling))
       report('ceiling', 'Enter a numeric maximum or remove the total check.');
     if (n.checkOverlap) {
+      if (n.effect === 'set' && n.property === n.statusField && !parts(n.reserved).includes(text(n.setValue)))
+        report('reserved', 'Include the new state in occupied values so overlapping records stay blocked.');
       const missing = ['dayField', 'startField', 'endField', 'statusField'].find((k) => !n[k]);
       if (missing)
         report(missing, 'Choose the day, start, end and status fields to check overlapping intervals.');
@@ -491,10 +601,12 @@ export function checkDesign(design: Design): Finding[] {
       else {
         const group = String(n.overlapGroup || '');
         const from = String(n.startField), to = String(n.endField), day = String(n.dayField);
+        const start = table.fields.find((f) => f.id === from), end = table.fields.find((f) => f.id === to);
         for (const [row, r] of table.rows.entries()) {
           if (!inScope(n, r) && !parts(n.reserved).includes(text(r[String(n.statusField)]))) continue;
+          const a = localHour(start, r[from]), b = localHour(end, r[to]);
           const field = [group, day].find((k) => k && !text(r[k])) ||
-            (!numeric(r[from]) ? from : !numeric(r[to]) || Number(r[from]) >= Number(r[to]) ? to : '');
+            (!Number.isFinite(a) ? from : !Number.isFinite(b) || a >= b ? to : '');
           if (field) {
             report('checkOverlap', 'Check the interval and group in row ' + (row + 1) + ' of ' + table.name + '.',
               { table: table.id, row, field });

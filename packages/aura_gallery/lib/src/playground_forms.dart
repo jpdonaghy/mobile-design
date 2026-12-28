@@ -1,5 +1,11 @@
 part of 'playground.dart';
 
+// DateTime.tryParse normalises impossible dates, such as February 30.
+DateTime? _dateValue(String value) {
+  final day = DateTime.tryParse(value);
+  return day != null && day.toIso8601String().split('T').first == value ? day : null;
+}
+
 // Values belong to stable field IDs. Drafts are local to a visit. Other
 // screens only see the last applied values, and Design starts a new session.
 class _FormState {
@@ -44,6 +50,10 @@ class _FormState {
     final raw = read(id).trim();
     if (raw.isEmpty) return fallback;
     final field = fields[id];
+    if (field?['kind'] == 'date') {
+      final day = _dateValue(raw);
+      return day == null ? fallback : Persona.dated(day);
+    }
     if (field?['kind'] != 'number') return raw;
     final number = double.tryParse(raw);
     if (number == null || !number.isFinite) return fallback;
@@ -128,6 +138,14 @@ class _FormState {
 }
 
 extension _Forms on _CanvasState {
+  _Data? _formParent(_Data form) {
+    final visit = _history.lastOrNull;
+    if (visit == null || _node(visit.id)?['source'] != form['parentSource']) return null;
+    final selected = visit.pick;
+    if (selected == null) return _record(_node(visit.id));
+    return _rows(form['parentSource']).where((r) => r['@row'] == selected['@row']).firstOrNull;
+  }
+
   void _startForm(_Data page, {int at = 0, bool restart = false}) {
     // A create-only form must not prefill or overwrite a row passed by a link.
     if (page['writeMode'] == 'create') _picks.remove(page['id']);
@@ -145,6 +163,8 @@ extension _Forms on _CanvasState {
   String? _issue(_Data q) {
     final v = _forms.read(q['id']).trim();
     if (v.isEmpty) return q['required'] == true ? 'Required' : null;
+    if (q['kind'] == 'date' && _dateValue(v) == null) return 'Choose a date';
+    if (q['kind'] == 'time' && _timeValue(v) == null) return 'Enter a time';
     if (q['kind'] == 'number') {
       final n = double.tryParse(v);
       if (n == null || !n.isFinite || !RegExp(r'^-?(?:\d+\.?\d*|\.\d+)$').hasMatch(v)) {
@@ -206,6 +226,10 @@ extension _Forms on _CanvasState {
       return;
     }
     if (submit) {
+      if (!_formAllowed(form)) {
+        _notice('This record can no longer be changed. Close the form to review it.');
+        return;
+      }
       if (form['source'] != '') {
         final changes = <String, dynamic>{
           for (final q in _walk([form]))
@@ -216,12 +240,42 @@ extension _Forms on _CanvasState {
           _notice('Bind a field to a column before saving.');
           return;
         }
+        for (final entry in changes.entries) {
+          if (entry.value != '' && !_validState(form['source'], entry.key, entry.value)) return;
+        }
+        if (!_validState(form['parentSource'], form['parentProperty'], form['parentValue'])) return;
         final index = _picks[form['id']]?['index'];
         if (form['writeMode'] == 'edit' && (index == null || _record(form) == null)) {
           _notice('Open this form from the record you want to edit.');
           return;
         }
-        if (index == null) {
+        // Check the prospective row, including unchanged or defaulted bounds.
+        // A failed check must leave the current record and the draft untouched.
+        for (final range in _timeRanges.entries.where((e) => e.key.$1 == form['source'])) {
+          final start = range.value['start'], end = range.value['end'];
+          if (index != null && !changes.containsKey(start) && !changes.containsKey(end)) continue;
+          final table = (_doc['tables'] as List).cast<_Data>().firstWhere((t) => t['id'] == form['source']);
+          final fields = (table['fields'] as List).cast<_Data>();
+          final row = <String, dynamic>{
+            if (index == null)
+              for (final f in fields) f['id']: f['defaultValue'],
+            if (index != null) ...?_record(form),
+            ...changes,
+          };
+          if (_cell(row, start).isEmpty && _cell(row, end).isEmpty) continue;
+          if (!_validTimeRange(row, range.value)) {
+            final name = fields.firstWhere((f) => f['id'] == range.key.$2)['name'];
+            _notice('Choose a start and a later end on the same day for $name.');
+            return;
+          }
+        }
+        if (_optional(form['parentSource']) != null) {
+          final issue = _model.insertRelated(_doc, form, _formParent(form), changes);
+          if (issue != null) {
+            _notice(issue);
+            return;
+          }
+        } else if (index == null) {
           _model.insert(_doc, form['source'], changes);
         } else {
           _model.save(form['source'], index, changes);
@@ -276,7 +330,28 @@ extension _Forms on _CanvasState {
         ],
       );
     }
+    final day = kind == 'date' ? _dateValue(value.trim()) : null;
     final control = switch (kind) {
+      'date' => _singleDate(
+        label: q['label'],
+        enabled: enabled,
+        value: day,
+        prompt: _optional(q['prompt']) ?? 'Choose a date',
+        optional: q['required'] != true,
+        includeYear: true,
+        months:
+            day != null && (day.isBefore(_recordMonths.first.month) || day.isAfter(_recordMonths.last.month))
+            ? _monthWindow(day, -12, 12)
+            : _recordMonths,
+        onChanged: (picked) => change(picked.start?.toIso8601String().split('T').first ?? ''),
+      ),
+      'time' => AuraTimePicker(
+        key: ValueKey(id),
+        enabled: enabled,
+        use24HourFormat: true,
+        value: _timeValue(value.trim()),
+        onChanged: (time) => change(time == null ? '' : _hhmm(time.hour, time.minute)),
+      ),
       'choices' when options.length >= 3 && options.length <= 6 => AuraChoiceGroup<String>(
         contained: true,
         options: [for (final label in options) AuraSelectionOption(value: label, label: label)],

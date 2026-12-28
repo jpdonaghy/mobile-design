@@ -7,6 +7,43 @@ num? _number(_Data? row, dynamic field) {
   return n != null && (n * 60).isFinite ? n : null;
 }
 
+final _timePattern = RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$');
+AuraTimeOfDay? _timeValue(String raw) => _timePattern.hasMatch(raw)
+    ? AuraTimeOfDay(hour: int.parse(raw.substring(0, 2)), minute: int.parse(raw.substring(3)))
+    : null;
+String _hhmm(int hour, int minute) =>
+    "${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}";
+
+// Older designs bind decimal hours. A Time column carries local wall time
+// without a date or offset. Only interval-aware bindings accept both.
+num? _hour(_Data? row, dynamic field) {
+  final time = _timeValue(_cell(row, field));
+  return time == null ? _number(row, field) : time.hour + time.minute / 60;
+}
+
+bool _validTimeRange(_Data row, _Data range) {
+  final start = _hour(row, range['start']), end = _hour(row, range['end']);
+  bool wholeMinute(num hour) => (hour * 60 - (hour * 60).round()).abs() < 1e-8;
+  return start != null &&
+      end != null &&
+      start >= 0 &&
+      end <= 24 &&
+      start < end &&
+      wholeMinute(start) &&
+      wholeMinute(end);
+}
+
+String _rangeReadout(_Data row, _Data range, String prefix) {
+  if (!_validTimeRange(row, range)) return prefix;
+  String format(num hour) {
+    final minutes = (hour * 60).round();
+    return _hhmm(minutes ~/ 60, minutes % 60);
+  }
+
+  final start = _hour(row, range['start'])!, end = _hour(row, range['end'])!;
+  return [if (prefix.isNotEmpty) prefix, '${format(start)}–${format(end)}'].join(' · ');
+}
+
 String _duration(num value) {
   final minutes = (value.abs() * 60).round();
   return "${value < 0 ? '-' : ''}${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}";

@@ -57,7 +57,7 @@ For a custom preview, list the slots available across both poses of each device.
 
 Open [Feature designs](../reference/gallery.md#persistence-and-sharing) in the local Playground. **New feature** asks for a name, purpose and description. It creates a [workspace](../../features/equipment-reservations/workspace.json) marked **In design** and opens an empty guided design. You can also select an existing feature and save a blank design, an example or a copy. Run `npm run wiki:sync` after adding, removing or renaming one. The [library](../../tools/design-store.mjs) discovers saved designs for search, checks, the wiki catalog and any live feature page. It requires no custom page, domain adapter or registry entry for an ordinary design.
 
-Use [Build a flow](../reference/gallery.md#build-a-flow) to connect real layers and records. Try the [Equipment reservations brief](../studies/equipment-reservations.md) from a new workspace before reading the two solutions. To release a live feature later, use the same folder and follow the normal screen requirements above. The [workspace decision](../decisions/playground-workspaces.md#features-before-the-first-live-screen) explains how links survive.
+Use [Build a flow](../reference/gallery.md#build-a-flow) to connect real layers and records. Try the [Facilities repairs brief](../studies/facilities-repairs.md#written-brief) for [state and time bindings](../reference/gallery.md#edit-states-and-time-ranges) or the [Equipment reservations brief](../studies/equipment-reservations.md) from a new workspace before reading the two solutions. To release a live feature later, use the same folder and follow the normal screen requirements above. The [workspace decision](../decisions/playground-workspaces.md#features-before-the-first-live-screen) explains how links survive.
 
 For business bindings, start with [Schedule’s adapter](../../features/schedule/domain.ts) and the [editor contract](../../site/lib/playground/provenance.ts). Put an optional `domain.ts` beside the feature definition. Reuse sanitized definitions and the actual simulation. Give each operation and fact a stable ID and a revision that includes its inputs. Use [Sam’s request](../reference/gallery.md#review-a-domain-binding) to verify the result. Run `node --test tools/playground-documents.test.mjs` and `node tools/designs.mjs --check`.
 
@@ -74,3 +74,24 @@ At the 2026-12-28 review after Compose, the [catalog](../catalog.md#features) li
 The [guided exercises](../decisions/playground-workspaces.md#guided-design-review) tested adding components to a responsive screen. [Shift handover](../studies/shift-handover.md) tested creating, finding and changing records across screens. For a new brief, check whether someone can connect a list, detail and form from empty, recover from a failed action, save, and let another person reopen and exercise the result. Record where the designer needed outside instructions, sample data or a new business capability.
 
 Keep the evidence separate. [Editor checks](../reference/gallery.md#check-a-playground-design) can be clear on an empty screen. The [repository checker](../../tools/designs.mjs) tests document integrity and reports references for the hand-written bench. A reviewer still needs to exercise the intended outcomes in Preview. Use [review points](../reference/gallery.md#review-points) where they can reproduce the starting conditions, and describe any remaining manual steps.
+
+#### Test a change and a handoff
+
+The initial follow-up review used three exercises in Chrome. The [Facilities repairs study](../studies/facilities-repairs.md) and [Equipment revisions](../studies/equipment-reservations.md#revise-the-flow) show the subsequent fixes for the first two exercises. Ordinary review points still reopen the authored data. In [Workshop desk](../../features/equipment-reservations/workshop-desk/design.json), retry, conflict handling and coordinator decisions worked in one session. The observations below describe the editor before those fixes. Use a disposable copy for the edits.
+
+**Build a repairs desk from an empty Guided design**
+
+- Add tickets with a requested completion date. Details showed the date, but [Create and Edit](../../site/lib/playground/journey.ts) omitted it.
+- On a resolved ticket, compare **Start work** and **Edit**. The [record action](../../site/lib/playground/catalog.ts) could restrict Start work to open tickets. The generated Edit button had no equivalent row condition and the [form](../../packages/aura_gallery/lib/src/playground_forms.dart) still saved edits.
+- Filter a collection of notes by the selected ticket’s room. Open a create form from the ticket and enter just the note. The form reported success but the new note did not appear. Removing the filter revealed the [new row](../../packages/aura_gallery/lib/src/playground_data.dart) with no room. To test a ticket-specific link, use two tickets in the same room and check that only the chosen ticket receives the note.
+
+**Revise a working reservation flow**
+
+- Change **Request camera → New value** from Pending to Submitted. [Build a flow](../reference/gallery.md#build-a-flow) copies the waiting value into several rules. After requesting C1 at 13:00, the queue was empty, Withdraw was missing and 14:00 was available. [Checks](../../site/lib/playground/checks.ts) stayed clear.
+- Separately, shorten N1’s first offer by changing End to 10. After booking, the [conflict rule](../../packages/aura_gallery/lib/src/playground_actions.dart) released 10:00 while Pickup still read 09:00–11:00.
+
+**Hand off a decision or a failure**
+
+In the original design, request C1 at 13:00, open **Coordinator review** and add a point. Playing it reopened an empty queue. A point taken after the first failed N1 reservation reopened the correct offer with **Reserve projector** instead of **Retry**. The test simulated a writable library in memory. [Capture](../../site/lib/playground/domain-panel.ts) starts ordinary designs from their authored records. [Sam’s swap invitation](../reference/gallery.md#review-points) also replays Schedule operations and restores Sam as the participant.
+
+Repeat the [reservation exercise](../studies/equipment-reservations.md#replay-the-exercise) after a change. Verify who can act, which records change and what the next person sees when opening the review link from a fresh session.

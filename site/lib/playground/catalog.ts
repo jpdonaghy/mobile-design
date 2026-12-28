@@ -5,6 +5,8 @@ export type Value = string | number | boolean;
 // available when an author removes the binding again.
 export const fixedRailFields = ['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'];
 export type Binding =
+  | 'current-field'
+  | 'queue'
   | 'form-field'
   | 'parent-field'
   | 'answer'
@@ -170,6 +172,14 @@ const secondCondition = additions(
   link('andWhere', 'And where', 'field', 'No second condition'),
   field('andMatches', 'Also matches (use |)', '', true),
 );
+// A navigation button's write destination may differ from the record it
+// is acting on. Forms can likewise create a child of the current record.
+const currentConditions = additions(
+  link('where', 'Only allow when', 'current-field', 'Always'),
+  field('matches', 'Matches (separate values with |)', '', true),
+  link('andWhere', 'And where', 'current-field', 'No second condition'),
+  field('andMatches', 'Also matches (use |)', '', true),
+);
 const viewFields = [
   link('groupBy', 'Group by', 'field', 'No groups'),
   link('sortBy', 'Sort by', 'field', 'Table order'),
@@ -306,6 +316,7 @@ export const components: Record<string, Component> = {
       }),
       link('property', 'Field to update', 'field', 'Choose a field'),
       field('setValue', 'New value', 'Done', true),
+      ...additions(link('reviewQueue', 'Approval queue', 'queue', 'No approval required')),
       field('otherValue', 'Other rows', '', true),
       link('messageField', 'Show value from', 'field', 'Use message'),
       link('limitField', 'Check total of', 'number', 'No total limit'),
@@ -315,8 +326,8 @@ export const components: Record<string, Component> = {
       toggle('checkOverlap', 'Block overlapping intervals', false),
       ...additions(link('overlapGroup', 'Only within the same', 'field', 'All records')),
       link('dayField', 'Day', 'field', 'Choose a day'),
-      link('startField', 'Start', 'number', 'Choose a number'),
-      link('endField', 'End', 'number', 'Choose a number'),
+      link('startField', 'Start', 'number', 'Choose a time or number'),
+      link('endField', 'End', 'number', 'Choose a time or number'),
       link('statusField', 'Check rows where', 'field', 'Choose a field'),
       field('reserved', 'Occupied values (use |)', 'Busy'),
       ...additions(field('overlapLabel', 'Show status as when blocked', '', true)),
@@ -1129,6 +1140,7 @@ export const components: Record<string, Component> = {
       label('New form', 'Title'),
       field('toast', 'On submission', 'Changes applied'),
       link('source', 'Create or update rows in', 'table', 'Keep as answers'),
+      ...currentConditions,
       ...additions(
         link('titleColumn', 'Title from selection', 'field', 'Use title'),
         link('subtitleColumn', 'Subtitle from selection', 'field', 'Use step name'),
@@ -1138,6 +1150,13 @@ export const components: Record<string, Component> = {
         edit: 'Edit selected row only',
         create: 'Always add a row',
       })),
+      ...additions(
+        link('parentSource', 'Link to current record in', 'table', 'No parent record'),
+        link('parentKey', 'Parent key', 'parent-field', 'Choose a field'),
+        link('relation', 'Save parent key in', 'field', 'Choose a field'),
+        link('parentProperty', 'Also update parent field', 'text', 'Leave parent unchanged'),
+        field('parentValue', 'New parent value', '', true),
+      ),
     ],
   },
   steps: {
@@ -1168,7 +1187,7 @@ export const components: Record<string, Component> = {
   },
   question: {
     name: 'Form field',
-    tasks: ['Text', 'Number', 'Choices'],
+    tasks: ['Text', 'Number', 'Choices', 'Date', 'Time'],
     icon: box + 'M7 9h10M7 13h6',
     props: [
       label('New field'),
@@ -1178,6 +1197,8 @@ export const components: Record<string, Component> = {
         attachment: 'Simulated attachment',
         text: 'Text',
         number: 'Number',
+        date: 'Date',
+        time: 'Time',
       }),
       ...additions(
         toggle('multiline', 'Multiple lines', false),
@@ -1328,6 +1349,7 @@ export const components: Record<string, Component> = {
       }),
       destination,
       choice('navigation', 'On press', 'open', { open: 'Open', back: 'Go back', close: 'Close page' }),
+      ...currentConditions,
       ...additions(
         choice('placement', 'Position', 'auto', {
           auto: 'Automatic',
