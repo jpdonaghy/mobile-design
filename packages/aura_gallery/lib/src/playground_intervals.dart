@@ -207,8 +207,7 @@ extension _Intervals on _CanvasState {
     if (pick != null) {
       // Sheets own a draft until Save. Rereading their table here would
       // discard a proposed correction before the user can commit it.
-      if (node['type'] == 'sheet' &&
-          (_doc['projection'] == null || _children(node).any((c) => c['behavior'] == 'save'))) {
+      if (node['type'] == 'sheet' && _children(node).any((c) => c['behavior'] == 'save')) {
         return pick;
       }
       if (pick['tableId'] != null) {

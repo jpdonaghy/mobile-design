@@ -16,7 +16,7 @@ export function protectsRule(layer: Layer, key: string) {
     ['record-action', 'rollup'].includes(layer.type) ||
     layer.type === 'argument' ||
     key === 'template' ||
-    ['where', 'relation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
+    ['where', 'andWhere', 'relation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
       key,
     ) ||
     key.startsWith('write')
@@ -110,7 +110,8 @@ const parts = (value: unknown) =>
     .map((s) => s.trim());
 const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
 export const inScope = (n: Layer, row: Record<string, string>) =>
-  !n.where || parts(n.matches).includes(text(row[String(n.where)]));
+  (!n.where || parts(n.matches).includes(text(row[String(n.where)]))) &&
+  (!n.andWhere || parts(n.andMatches).includes(text(row[String(n.andWhere)])));
 
 function relationship(
   n: Layer,
@@ -486,6 +487,21 @@ export function checkDesign(design: Design): Finding[] {
         report(missing, 'Choose the day, start, end and status fields to check overlapping intervals.');
       else if (n.startField === n.endField)
         report('endField', 'The start and end must use different fields.');
+      else if (!text(n.reserved)) report('reserved', 'Enter the values that occupy an interval.');
+      else {
+        const group = String(n.overlapGroup || '');
+        const from = String(n.startField), to = String(n.endField), day = String(n.dayField);
+        for (const [row, r] of table.rows.entries()) {
+          if (!inScope(n, r) && !parts(n.reserved).includes(text(r[String(n.statusField)]))) continue;
+          const field = [group, day].find((k) => k && !text(r[k])) ||
+            (!numeric(r[from]) ? from : !numeric(r[to]) || Number(r[from]) >= Number(r[to]) ? to : '');
+          if (field) {
+            report('checkOverlap', 'Check the interval and group in row ' + (row + 1) + ' of ' + table.name + '.',
+              { table: table.id, row, field });
+            break;
+          }
+        }
+      }
     }
     if (n.effect === 'set' && n.scope === 'row' && n.pair !== 'none') {
       const missing = ['pairField', 'pairName', 'pairWrite'].find((k) => !n[k]);

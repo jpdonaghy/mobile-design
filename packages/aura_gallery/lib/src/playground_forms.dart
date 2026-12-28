@@ -129,6 +129,8 @@ class _FormState {
 
 extension _Forms on _CanvasState {
   void _startForm(_Data page, {int at = 0, bool restart = false}) {
+    // A create-only form must not prefill or overwrite a row passed by a link.
+    if (page['writeMode'] == 'create') _picks.remove(page['id']);
     _forms.begin(page, restart: restart, row: restart ? null : _picks[page['id']]);
     _missed = false;
     final all = _children(_children(page).first);
@@ -215,6 +217,10 @@ extension _Forms on _CanvasState {
           return;
         }
         final index = _picks[form['id']]?['index'];
+        if (form['writeMode'] == 'edit' && (index == null || _record(form) == null)) {
+          _notice('Open this form from the record you want to edit.');
+          return;
+        }
         if (index == null) {
           _model.insert(_doc, form['source'], changes);
         } else {

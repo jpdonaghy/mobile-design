@@ -34,11 +34,7 @@ void main() {
         _field(controller(text), floating: floating, focused: focused);
     return sheet(<List<Widget>>[
       for (final bool floating in <bool>[false, true])
-        <Widget>[
-          at(floating, '', false),
-          at(floating, '', true),
-          at(floating, 'Trip to Lisbon', false),
-        ],
+        <Widget>[at(floating, '', false), at(floating, '', true), at(floating, 'Trip to Lisbon', false)],
     ]);
   }, size: const Size(1060, 300));
 
@@ -77,6 +73,25 @@ void main() {
     expect(heard, <String>['']);
     final EditableText editable = tester.widget(find.byType(EditableText));
     expect(editable.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('clearing a focused search keeps the input connected for the next query', (
+    WidgetTester tester,
+  ) async {
+    final c = controller();
+    final List<String> heard = <String>[];
+    await pumpAuraParts(tester, _field(c, onChanged: heard.add));
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    tester.testTextInput.enterText('first');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Clear search'));
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    tester.testTextInput.enterText('next');
+    await tester.pump();
+    expect(c.text, 'next');
+    expect(heard, <String>['first', '', 'next']);
   });
 
   testWidgets('typing reaches onChanged', (WidgetTester tester) async {

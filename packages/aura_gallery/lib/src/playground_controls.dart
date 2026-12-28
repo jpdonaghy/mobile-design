@@ -111,6 +111,8 @@ extension _Flow on _CanvasState {
 
   Widget _modal(BuildContext context) {
     final page = _form;
+    final record = _picks[page['id']];
+    final title = _optional(_cell(record, page['titleColumn'])) ?? page['label'];
     final indicator = _children(page).first;
     final steps = _steps;
     final current = steps[_step];
@@ -137,7 +139,7 @@ extension _Flow on _CanvasState {
       children: [
         for (final (index, item) in formItems.indexed) ...[
           if (index > 0) SizedBox(height: after(formItems[index - 1])),
-          _layer(context, item, contained: true),
+          _layer(context, item, record: record, contained: true),
         ],
       ],
     );
@@ -177,7 +179,8 @@ extension _Flow on _CanvasState {
       mainAxisSize: MainAxisSize.min,
       spacing: s.related,
       children: [
-        Text(current['ask'], style: context.aura.typography.title(color: context.aura.colors.ink.primary)),
+        if (steps.length != 1 || current['ask'] != title)
+          Text(current['ask'], style: context.aura.typography.title(color: context.aura.colors.ink.primary)),
         if (current['help'] != '')
           Text(
             current['help'],
@@ -188,8 +191,9 @@ extension _Flow on _CanvasState {
     );
     return AuraFullScreenModal(
       key: ValueKey(page['id']),
-      title: page['label'],
-      subtitle: steps.length == 1 ? null : current['label'],
+      title: title,
+      subtitle:
+          _optional(_cell(record, page['subtitleColumn'])) ?? (steps.length == 1 ? null : current['label']),
       closeSemanticLabel: 'Close',
       onClose: () => _preview ? _act('close') : _select(_layers.first['id']),
       body: [

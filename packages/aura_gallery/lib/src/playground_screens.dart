@@ -317,7 +317,11 @@ extension _Screens on _CanvasState {
         .toList();
     final body = children.where(
       (n) =>
-          n != header && n != footer && !operations.contains(n) && _hasContent(n, record, siblings: children),
+          n != header &&
+          n != footer &&
+          !operations.contains(n) &&
+          _hasContent(n, record, siblings: children) &&
+          _showAction(n, record),
     );
     Widget inset(Widget child) => Padding(
       padding: EdgeInsetsDirectional.symmetric(horizontal: s.padScreen),
@@ -416,7 +420,9 @@ extension _Screens on _CanvasState {
           ? _optional(_cell(record, page['titleColumn'])) ?? page['title']
           : _rangeLabel(dates),
       subtitle: _headerTimes(start != null && end != null ? [?sub, _interval(start, end)].join(' · ') : sub),
-      badgeLabel: _optional(page['badgeColumn'] == '' ? page['badge'] : _cell(record, page['badgeColumn'])),
+      badgeLabel: _optional(
+        page['badgeColumn'] == '' ? page['badge'] : _readout(record, page['badgeColumn']),
+      ),
       closeSemanticLabel: 'Close',
       onClose: () => _closePage(page, record),
       body: [
@@ -465,7 +471,7 @@ extension _Screens on _CanvasState {
           ? _optional(_cell(record, item['titleColumn'])) ?? item['label']
           : Persona.title(date),
       subtitle: _headerTimes(subtitle),
-      badgeLabel: _optional(_cell(record, item['badgeColumn'])) ?? _optional(item['badge']),
+      badgeLabel: _optional(_readout(record, item['badgeColumn'] ?? '')) ?? _optional(item['badge']),
       badgeTone: item['tone'] == 'default'
           ? AuraBadgeTone.neutral
           : AuraBadgeTone.values.byName(item['tone']),
@@ -571,11 +577,13 @@ extension _Screens on _CanvasState {
     );
   }
 
-  Widget _action(_Data item) {
+  Widget _action(_Data item, _Data? record) {
     final confirm = item['action'] == 'confirm';
     final footer = item['variant'] == 'footer';
-    final rail = _node(item['rail']) ?? _node(_baseId);
-    final row = _record(rail);
+    // An action inside a sheet belongs to the picked row, even when
+    // the board underneath it has no source or uses a different table.
+    final rail = _node(item['rail']);
+    final row = rail == null ? record : _record(rail);
     final initial = item['settledField'] == ''
         ? item['settled'] == true
         : _cell(row, item['settledField']).isNotEmpty;
@@ -617,7 +625,7 @@ extension _Screens on _CanvasState {
             _decision.missed = false;
           });
         } else {
-          _go(item['target'], row: row, source: rail?['source']);
+          _go(item['target'], row: row, source: row?['tableId']);
         }
       },
     );

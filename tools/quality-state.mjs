@@ -52,6 +52,7 @@ export function sourceFiles(kind, id, file, scenes = []) {
     if (lesson?.exhibit) add('Interaction', 'site/components/foundations/' + lesson.exhibit + '.astro');
   } else {
     add('Definition', 'features/' + id + '/feature.json');
+    add('Workspace', 'features/' + id.split('/')[0] + '/workspace.json');
     add('Preview', 'features/' + id + '/preview.js');
     add('Design', 'features/' + id + '/screens.ts');
     add('Playground', 'features/' + id + '/design.json');

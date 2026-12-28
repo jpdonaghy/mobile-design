@@ -181,7 +181,7 @@ const design = initial();
       <div class="pg-project">
         <button data-open-library class="pg-icon" aria-label="Feature designs" aria-haspopup="dialog" data-hint>
           <Fragment set:html={icon('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18')}/>
-          <span>Designs</span>
+          <span>Feature designs</span>
         </button>
         <button data-file-title hidden aria-haspopup="dialog"></button>
         <select data-study aria-label="Example">{Object.entries({'time-off':timeOff,schedule,timecard,clock}).map(([key,feature])=>
@@ -274,7 +274,7 @@ const design = initial();
           aria-label="Tutorials (opens in a new tab)" data-hint="Tutorials">
           <Fragment set:html={icon(art.book)}/>
         </a>
-        <button class="pg-quiet" data-do="blank" data-hint="Keep only the screen and request frames">Start empty</button>
+        <button class="pg-quiet" data-do="blank" data-hint="Keep only the screen and request frames">Clear Time Off</button>
         <button class="pg-quiet" data-do="reset" disabled>Reset</button>
       </footer>
     </aside>
@@ -406,6 +406,9 @@ const design = initial();
           <details data-instance-uses hidden><summary></summary><div></div></details>
           <small data-saved-note role="status"></small>
         </div>
+        <button class="pg-source" data-do="journey" hidden>
+          <Fragment set:html={icon(art.layers)}/><span>Build a flow</span><em></em>
+        </button>
         <button class="pg-source" data-do="set-up-table" hidden>
           <Fragment set:html={icon(art.add)}/><span></span><small></small>
         </button>
@@ -518,26 +521,59 @@ const design = initial();
         <button data-finish-conditions>Done</button>
       </footer>
     </dialog>
+    <dialog class="pg-review pg-journey" data-journey aria-labelledby="pg-journey-title">
+      <header>
+        <h2 id="pg-journey-title">Build a flow</h2>
+        <button aria-label="Close flow builder"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <form autocomplete="off">
+        <div class="pg-journey-body">
+          <label>I want to<select name="task"></select></label>
+          <div data-journey-options></div>
+        </div>
+        <footer>
+          <small role="status"></small>
+          <button type="button">Cancel</button>
+          <button type="submit">Apply</button>
+        </footer>
+      </form>
+    </dialog>
     <dialog class="pg-review pg-files" data-library-dialog aria-labelledby="pg-files-title">
       <header>
         <h2 id="pg-files-title">Feature designs</h2>
         <button data-close-library aria-label="Close designs"><Fragment set:html={icon(art.close)}/></button>
       </header>
       <p data-file-note role="status"></p>
-      <div class="pg-files-body">
+      <div class="pg-files-body" data-design-browser>
         <div class="pg-file-controls">
           <select aria-label="Feature" data-feature-picker></select>
+          <button data-new-feature hidden><Fragment set:html={icon(art.add)}/>New feature</button>
+        </div>
+        <div data-feature-info hidden><strong></strong><p></p></div>
+        <div class="pg-file-controls pg-start-design">
           <button data-new-design><Fragment set:html={icon(art.add)}/>Blank design</button>
           <button data-guided-design><Fragment set:html={icon(art.layers)}/>Guided design</button>
         </div>
         <div data-design-list></div>
         <label><span data-name-label>Design name</span><input type="text" data-design-name maxlength="80" autocomplete="off"/></label>
       </div>
-      <footer>
+      <footer data-design-footer>
         <button data-return-examples>Examples</button>
         <button data-copy-design>Save as new</button>
         <button data-write-design>Save</button>
       </footer>
+      <form data-feature-form hidden>
+        <div class="pg-files-body">
+          <label>Feature name<input name="feature" maxlength="80" required autocomplete="off" /></label>
+          <label>Purpose<input name="purpose" maxlength="160" required placeholder="What should someone be able to do?" /></label>
+          <label>Description<textarea name="summary" maxlength="600" rows="3" required placeholder="Who is it for? What should this feature cover?"></textarea></label>
+          <p>Creates a local feature marked In design and opens an empty guided screen. Save your design when you’re ready.</p>
+        </div>
+        <footer>
+          <button type="button" data-cancel-feature>Cancel</button>
+          <button type="submit" data-create-feature>Create feature</button>
+        </footer>
+      </form>
     </dialog>
     <dialog class="pg-review pg-inputs" data-input-dialog aria-labelledby="pg-input-title" aria-describedby="pg-input-help">
       <header>

@@ -25,7 +25,7 @@ export default defineConfig({
   server: { port: 4321 },
   // Keep generated builds, including the dashboard's isolated preview, out of the watcher.
   vite: { server: { watch: { ignored: [
-    '**/features/*/*/design.json*', '**/.quality/**', '**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**',
+    '**/features/*/*/design.json*', '**/features/*/workspace.json*', '**/.quality/**', '**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**',
   ] } } },
   integrations: [playgroundLibrary(), devEndpoints(), qualityWatch()],
 });

@@ -1,0 +1,5 @@
+{
+  "name": "Equipment reservations",
+  "purpose": "Find equipment for a workshop, book an available time or request approval.",
+  "summary": "Employees choose a site, asset and time. Coordinators review requests for restricted equipment."
+}

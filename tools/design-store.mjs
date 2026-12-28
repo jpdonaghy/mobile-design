@@ -8,6 +8,7 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
+  rmdirSync,
   unlinkSync,
   writeFileSync,
   linkSync,
@@ -45,8 +46,43 @@ export function designStore(root = process.cwd(), validateDocument = validate) {
       validSlug(feature) &&
       stat(base)?.isDirectory() &&
       stat(join(base, feature))?.isDirectory() &&
-      stat(join(base, feature, 'feature.json'))?.isFile()
+      (stat(join(base, feature, 'feature.json'))?.isFile() ||
+        stat(join(base, feature, 'workspace.json'))?.isFile())
     );
+  }
+  // A design can precede the first live scene. The live manifest takes over
+  // discovery in the same folder when it arrives. Design URLs stay stable.
+  function describe(id) {
+    const live = join(base, id, 'feature.json');
+    const inDesign = !stat(live)?.isFile();
+    const source = inDesign ? join(base, id, 'workspace.json') : live;
+    const { name, purpose, summary } = JSON.parse(readFileSync(source, 'utf8'));
+    return { id, name, ...(inDesign ? { inDesign, purpose, summary } : {}) };
+  }
+  function createFeature(id, { branch: expected, name, purpose, summary }) {
+    const valid = (value, max) => typeof value === 'string' && value.trim() && value.length <= max;
+    if (!validSlug(id) || !stat(base)?.isDirectory() ||
+        !valid(name, 80) || !valid(purpose, 160) || !valid(summary, 600))
+      error('Give the feature a valid name, purpose and description.');
+    if (!expected || branch() !== expected) stale();
+    const folder = join(base, id);
+    try {
+      mkdirSync(folder);
+    } catch (e) {
+      if (e.code === 'EEXIST') error('This feature already exists. Open it or choose a different name.', 409);
+      throw e;
+    }
+    const tmp = join(folder, 'workspace.json.' + randomUUID() + '.tmp');
+    try {
+      const metadata = { name: name.trim(), purpose: purpose.trim(), summary: summary.trim() };
+      writeFileSync(tmp, JSON.stringify(metadata, null, 2) + '\n', { flag: 'wx' });
+      if (branch() !== expected || stat(join(folder, 'feature.json'))) stale();
+      linkSync(tmp, join(folder, 'workspace.json'));
+      return { id, ...metadata, inDesign: true, designs: [] };
+    } finally {
+      if (stat(tmp)) unlinkSync(tmp);
+      if (!stat(join(folder, 'workspace.json')) && !readdirSync(folder).length) rmdirSync(folder);
+    }
   }
   function pathOf(feature, id) {
     if (!registered(feature) || !validSlug(id)) error('Unknown feature or invalid design ID.');
@@ -69,8 +105,7 @@ export function designStore(root = process.cwd(), validateDocument = validate) {
     return folders(base)
       .filter(registered)
       .map((feature) => ({
-        id: feature,
-        name: JSON.parse(readFileSync(join(base, feature, 'feature.json'), 'utf8')).name,
+        ...describe(feature),
         designs: folders(join(base, feature))
           .filter((id) => stat(join(base, feature, id, 'design.json')))
           .map((id) => {
@@ -125,7 +160,7 @@ export function designStore(root = process.cwd(), validateDocument = validate) {
       unlinkSync(lock);
     }
   }
-  return { index, read, save, branch };
+  return { index, read, save, createFeature, branch };
 }
 
 async function bodyOf(req) {
@@ -150,8 +185,9 @@ export default function playgroundLibrary() {
           const match = url.match(
             /^(?:\/sub\/path)?\/playground\/library\/(?:index|([a-z0-9-]+)\/([a-z0-9-]+))\.json$/,
           );
-          if (!match) return next();
-          const [, feature, id] = match;
+          const create = url.match(/^(?:\/sub\/path)?\/playground\/library\/features\/([a-z0-9-]+)\/new\.json$/);
+          if (!match && !create) return next();
+          const [, feature, id] = match ?? create;
           const send = (status, data) => {
             res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
             res.end(JSON.stringify(data));
@@ -166,6 +202,7 @@ export default function playgroundLibrary() {
               ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
               /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host);
             if (req.method === 'GET') {
+              if (create) return send(405, { error: 'Use the library to create a feature.' });
               const result = feature ? store.read(feature, id) : { features: store.index() };
               return send(200, { ...result, branch, writable: !!branch && local });
             }
@@ -178,6 +215,7 @@ export default function playgroundLibrary() {
               req.headers['x-aura-design'] !== '1'
             )
               return send(403, { error: 'Save from the local Gallery.' });
+            if (create) return send(201, store.createFeature(feature, await bodyOf(req)));
             return send(200, store.save(feature, id, await bodyOf(req)));
           } catch (e) {
             send(e.status ?? 400, { error: e.code ? 'Could not access the design file.' : e.message });
@@ -213,7 +251,9 @@ export function galleryDesigns(benches, root = process.cwd()) {
         name: d.name,
         editable: true,
         bench: !!bench,
-        summary: bench?.summary ?? feature.name + ' design in Playground.',
+        summary: bench?.summary ?? (feature.inDesign
+          ? feature.name + ' · In design. ' + feature.purpose
+          : feature.name + ' design in Playground.'),
       });
     }
   return [...all.values()];

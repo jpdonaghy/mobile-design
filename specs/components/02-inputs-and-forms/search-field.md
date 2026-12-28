@@ -79,7 +79,7 @@ Part ids, back to front: `surface`, `focus-border`, `search-icon`, `text-field`,
 - Fills the width its parent gives it; min height 48.
 - Keyboard action key is Search; autocorrect and suggestions off.
 - Tapping outside unfocuses the field.
-- Clear: empties the controller, calls `onChanged('')`, and returns focus to the field.
+- Clear empties the controller, calls `onChanged('')` and returns focus to the field. The clear target is inside the field’s tap region. The next query must reach the controller and results immediately, including with web accessibility enabled.
 - Filtering should apply live; debounce is the host's (`searchDebounce` 500 ms is the system token for server-round-trip searches).
 - RTL: icon and clear button sit at logical start/end.
 

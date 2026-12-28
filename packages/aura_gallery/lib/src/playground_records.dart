@@ -44,7 +44,9 @@ class _RecordState {
 
 String _money(num amount) => '\$${amount.toStringAsFixed(2)}';
 bool _matches(String value, String choices) => choices.split('|').any((s) => s.trim() == value);
-bool _included(_Data n, _Data row) => n['where'] == '' || _matches(_cell(row, n['where']), n['matches']);
+bool _included(_Data n, _Data row) =>
+    (n['where'] == '' || _matches(_cell(row, n['where']), n['matches'])) &&
+    (_optional(n['andWhere']) == null || _matches(_cell(row, n['andWhere']), n['andMatches'] ?? ''));
 
 extension _Collections on _CanvasState {
   // Point to the open detail pane. A checkmark can imply a completed task.
@@ -127,6 +129,12 @@ extension _Collections on _CanvasState {
       change();
       q.day = null;
       _records.failed = null;
+      // Only the side-by-side detail depends on this list's visibility.
+      // A selection that survives filtering should remain open.
+      if (_preview && collection['beside'] == true && _baseId == collection['target']) {
+        final visible = _project(collection, n, q, rows, _scope(n, q, collection));
+        if (!visible.any((r) => r['index'] == _picks[_baseId]?['index'])) _popPage();
+      }
       // Preserve a selection that is reviewed across searches on a later screen.
       if (!_walk(_layers).any((n) => n['interaction'] == 'selected' && n['source'] == collection['source'])) {
         _records.selected.remove(collection['source']);
@@ -225,7 +233,7 @@ extension _Collections on _CanvasState {
       if (scope.option.isNotEmpty && _cell(r, filters?['refineBy']) != scope.option) return false;
       if (text.isEmpty) return true;
       return fields.any(
-        (f) => (search == '' || search == f['id']) && _cell(r, f['id']).toLowerCase().contains(text),
+        (f) => (search == '' || search == f['id']) && _readout(r, f['id']).toLowerCase().contains(text),
       );
     }).toList();
     if (group != '' || by != '' || q.reverse) {
@@ -324,7 +332,8 @@ extension _Collections on _CanvasState {
   bool _hasContent(_Data n, _Data? parent, {List<_Data>? siblings}) {
     // A shared empty state belongs to the whole set of lists. A visible
     // loading, recovery or empty view already accounts for that space.
-    if (n['type'] == 'layout' && n['whenListsEmpty'] == true &&
+    if (n['type'] == 'layout' &&
+        n['whenListsEmpty'] == true &&
         (_preview || !_walk([n]).any((part) => part['id'] == _selected)) &&
         siblings != null &&
         siblings.any((c) => c['type'] == 'collection' && _forms.visible(c) && _hasContent(c, parent))) {
@@ -386,11 +395,13 @@ extension _Collections on _CanvasState {
   // Repeated layouts bind their text to a different row.
   bool _showsRowName(_Data group, _Data record, String column) =>
       _optional(group['repeat']) == null &&
-      _visibleParts(group, record).any((part) => switch (part['type']) {
-        'text' => part['format'] == 'plain' && part['column'] == column,
-        'layout' || 'card' => _showsRowName(part, record, column),
-        _ => false,
-      });
+      _visibleParts(group, record).any(
+        (part) => switch (part['type']) {
+          'text' => part['format'] == 'plain' && part['column'] == column,
+          'layout' || 'card' => _showsRowName(part, record, column),
+          _ => false,
+        },
+      );
 
   Widget _collection(BuildContext context, _Data n, _Data? parent) {
     final a = context.aura;
@@ -579,7 +590,17 @@ extension _Collections on _CanvasState {
           parent,
           available: days,
           chosen: q.day,
-          onDay: (day) => _update(() => q.day = q.day == day ? null : day),
+          onDay: (day) => _update(() {
+            q.day = q.day == day ? null : day;
+            final pick = _picks[_baseId];
+            if (q.day != null &&
+                n['beside'] == true &&
+                _baseId == n['target'] &&
+                pick != null &&
+                calendarDate(pick) != q.day) {
+              _popPage();
+            }
+          }),
         ),
       ],
       if (failure.isNotEmpty)

@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { designStore, galleryDesigns } from './design-store.mjs';
 import { layer } from '../site/lib/playground/catalog.ts';
 import { screenGuide, screenIndex } from '../site/lib/playground/screen-guide.ts';
-import { tableDraft } from '../site/lib/playground/table-setup.ts';
+import { contextFor, proposal } from '../site/lib/playground/journey.ts';
+import { listDraft, tableDraft } from '../site/lib/playground/table-setup.ts';
 import {
   deserialize,
   serialize,
@@ -1998,4 +1999,90 @@ test('leaving a visit invalidates its deadline and manager events without distur
   assert.equal(row('maya').mine, 'yes');
   assert.match(approved.apply(), /Approved/);
   assert.equal(row('sam').mine, 'yes');
+});
+
+test('an empty feature holds separate designs before a live scene and keeps both on promotion', (t) => {
+  const { root, store } = checkout(t);
+  const meta = { name: 'Quiet rooms', purpose: 'Find space to work.', summary: 'Pick a quiet room for a call.' };
+  const request = { branch: 'work', ...meta };
+  const conflict = { status: 409 };
+  assert.throws(() => store.createFeature('rooms', { ...request, branch: 'other' }), conflict);
+  assert.throws(() => store.createFeature('rooms', { ...request, purpose: '  ' }), /valid name/);
+  assert.throws(() => store.createFeature('../escape', request), /valid name/);
+  assert.throws(() => store.createFeature('schedule', request), conflict);
+  const created = store.createFeature('rooms', request);
+  assert.deepEqual(created, { id: 'rooms', ...meta, designs: [], inDesign: true });
+  assert.deepEqual(store.index().find((f) => f.id === 'rooms'), created);
+  assert.throws(() => store.createFeature('rooms', request), conflict);
+  for (const id of ['floor', 'calendar']) {
+    const document = serialize(id, withDuo(blank('document'), 'document'), [], []);
+    store.save('rooms', id, { document, branch: 'work', revision: null });
+  }
+  assert.deepEqual(galleryDesigns([], root).map((d) => d.id), ['calendar', 'floor']);
+  assert.match(galleryDesigns([], root)[0].summary, /Quiet rooms · In design/);
+  writeFileSync(join(root, 'features', 'rooms', 'feature.json'), '{"name":"Rooms"}');
+  const live = store.index().find((f) => f.id === 'rooms');
+  assert.equal(live.inDesign, undefined);
+  assert.equal(live.designs.length, 2);
+  assert.equal(store.read('rooms', 'floor').document.name, 'floor');
+  assert.doesNotMatch(galleryDesigns([], root)[0].summary, /In design/);
+});
+
+test('flow builder adds editable, checked layers and keeps pending review and decisions in the same scope', () => {
+  let serial = 0;
+  const id = () => 'new-' + ++serial;
+  const start = withDuo(blank('document'), 'document');
+  const { design, table } = listDraft(start, id);
+  assert.deepEqual(start.tables, []);
+  assert.deepEqual(start.layers[0].children, []);
+  assert.deepEqual(table.rows, [{}]);
+  const [title, detail, status] = table.fields.map((f) => f.id);
+  for (const key of ['kind', 'day', 'unit', 'start', 'end'])
+    table.fields.push({ id: key, name: key, type: ['start', 'end'].includes(key) ? 'number' : 'text' });
+  table.rows = [{ [title]: 'A', [detail]: 'Red', [status]: 'Free', kind: 'Shared', day: 'Today', unit: '1', start: '1', end: '2' }];
+  function build(d, task, values) {
+    const data = new FormData();
+    for (const [key, value] of Object.entries(values)) for (const v of [value].flat()) data.append(key, v);
+    const next = proposal(d, task, data, id);
+    return reconcile(next, d);
+  }
+  const home = design.layers[0].id;
+  const list = build({ ...design, selected: home }, 'list', {
+    table: table.id, label: 'Summary', title, fields: [detail], search: 'yes', empty: 'None', noMatch: 'Try again',
+  });
+  assert.equal(list.layers[0].children[1].children[0].searchField, title);
+  const info = build(design, 'detail', { label: 'Details', title, fields: [detail, status], beside: 'yes' });
+  assert.equal(design.layers[0].children[0].interaction, 'none');
+  assert.equal(info.layers[0].children[0].target, info.selected);
+  assert.equal(info.layers[0].children[0].beside, true);
+  assert.ok(contextFor(info).tasks.includes('approval'));
+  const form = build(info, 'edit', { label: 'Edit', fields: [detail], toast: 'Changed' });
+  assert.equal(entries(form.layers).find((e) => e.item.type === 'question').item.writeField, detail);
+  assert.equal(form.layers[1].children.at(-1).target, form.selected);
+  assert.equal(form.layers.at(-1).writeMode, 'edit');
+  const create = build({ ...form, selected: home }, 'create', { table: table.id, label: 'New', fields: [title], toast: 'Saved' });
+  assert.equal(create.layers.at(-1).writeMode, 'create');
+  const action = {
+    label: 'Request', property: status, matches: 'Free', setValue: 'Waiting', andWhere: 'kind', andMatches: 'Shared',
+    toast: 'Sent', response: 'fail', overlap: 'yes', dayField: 'day', overlapGroup: 'unit', startField: 'start',
+    endField: 'end', reserved: 'Waiting|Held', blocked: 'Busy', queue: 'Review', approve: 'Held', decline: 'Free', title,
+  };
+  assert.throws(() => build(info, 'approval', { ...action, endField: 'start' }), /different number/);
+  assert.throws(() => build(info, 'approval', { ...action, decline: 'Waiting' }), /distinct/);
+  assert.equal(info.layers.length, 2);
+  const inbox = build({ ...create, selected: info.selected }, 'approval', action);
+  const cancel = build(inbox, 'change', { property: status, label: 'Cancel', matches: 'Waiting|Held', setValue: 'Free', toast: 'Done' });
+  const saved = deserialize(validate(serialize('Shared resources', cancel, [], []))).design;
+  assert.deepEqual(checkDesign(saved), []);
+  const queue = saved.layers.at(-1).children[0];
+  assert.equal(queue.andWhere, 'kind');
+  assert.equal(queue.andMatches, 'Shared');
+  const actions = queue.children.filter((n) => n.type === 'record-action');
+  assert.deepEqual(actions.map((n) => n.setValue), ['Held', 'Free']);
+  assert.ok(actions.every((n) => n.matches === 'Waiting' && n.andMatches === 'Shared'));
+  const request = saved.layers[1].children.find((n) => n.label === 'Request');
+  assert.equal(request.overlapGroup, 'unit');
+  assert.equal(request.response, 'fail');
+  saved.tables[0].rows[0].unit = '';
+  assert.ok(checkDesign(saved).some((f) => f.cell?.field === 'unit'));
 });
