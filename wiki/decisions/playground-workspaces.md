@@ -8,6 +8,15 @@ On 2026-12-28 the owner clarified Playground’s scope. Designers compose featur
 
 Use the [scene review](#acceptance-criteria-for-every-converted-scene) to find what a designer or a person using the feature cannot do. For example, the [Sheet Header](../../specs/components/09-overlays/sheet-header.md) defines the title style. A small difference in text metrics is fine when the title remains readable and the hierarchy holds. The designer can choose a badge tone in the [Inspector](../../site/lib/playground/catalog.ts) and [Preview](../../packages/aura_gallery/lib/src/playground_screens.dart) passes it to Aura. If a supported choice is missing or lost on replay, fix the shared Playground controls or renderer. If the last empty line of a reply fails to take focus, fix [Text Input](../../specs/components/02-inputs-and-forms/text-input.md) and [test it there](../../packages/aura/test/text_input_test.dart). Take new component capabilities through [component review](../guides/components.md). Keep per-feature styling overrides out of Playground.
 
+## Guided design review
+
+On 2026-12-28 the owner asked to bring Compose into Playground. The [screen guide](../reference/gallery.md#guided-design) offers places to add ordinary components. Designers can switch between guidance and Layers at any point. Two independent red teams tried written briefs on empty screens using only the editor.
+
+- **Team visits** used the canvas to add a period selector, a view switch, content, a floating action linked to visit details and navigation. A two-period rail gained an unwanted third choice, and Preview lost the rail when the body was empty. The [rail renderer](../../packages/aura_gallery/lib/src/playground_intervals.dart) now uses the choices the designer supplies. [AuraScreen](../../specs/components/00-primitives/screen.md) keeps its width with an empty body. A [widget test](../../packages/aura/test/screen_test.dart) covers that layout. The team retried manual periods and dated rows on phone and tablet at larger text sizes.
+- **Training days** used the keyboard and sidebar to group three sessions under two dates. Searching for “Title” selected Subtitle, and an incomplete timeline could pass Checks. The [picker](../../site/lib/playground/picker.ts) now prioritizes exact names. [Checks](../../site/lib/playground/checks.ts) identifies missing entry layers, titles and field bindings. The team repeated setup with Cancel, Apply, Undo and Redo, then removed and repaired layers by hand.
+
+The [browser exercises](../../tools/playground.test.mjs) cover both ways into the guide, timeline repair and old Compose links. The [document tests](../../tools/playground-documents.test.mjs) check placement, data bindings and reopening without any saved guide state.
+
 ## Decisions from 2026-12-20
 
 Each feature owns a shared collection of designs. The repository is the only durable store. Git commits and pull requests supply authorship, history and review. Playground needs no accounts, profiles, personal folders, separate database or external design files. A simulated employee in a design is part of the example data.

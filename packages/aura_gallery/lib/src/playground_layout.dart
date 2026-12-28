@@ -527,23 +527,7 @@ extension _Layout on _CanvasState {
                 ),
         );
       case 'sequence-rail':
-        if (item['source'] != '') return _rail(context, item);
-        if (item['firstValue'] == '' || item['secondValue'] == '') {
-          return _hint(context, 'Choose a table or enter both values');
-        }
-        return AuraSequenceRail<String>(
-          // Re-measure the natural width of each cell when the editor changes
-          // type size in place. The selected record lives in the document.
-          key: ValueKey(MediaQuery.textScalerOf(context)),
-          items: [
-            AuraSequenceItem(id: 'today', kicker: item['today'], label: item['firstValue']),
-            AuraSequenceItem(id: 'year-end', kicker: item['end'], label: item['secondValue']),
-            AuraSequenceItem(id: 'custom', kicker: item['custom'], label: item['prompt']),
-          ],
-          selectedId: _values[id] ?? 'today',
-          semanticLabel: label,
-          onSelected: (v) => _update(() => _values[id] = v),
-        );
+        return _rail(context, item, id);
       case 'action-row':
         return _action(item);
       case 'range-picker':

@@ -233,24 +233,42 @@ extension _Screens on _CanvasState {
     final floating = children.where((n) => n['type'] == 'action-stack' || n['type'] == 'fab').firstOrNull;
     final top = children.where((n) => n['type'] == 'top-nav').firstOrNull;
     final bottom = children.where((n) => n['type'] == 'nav-pill').firstOrNull;
-    final pinned = children
-        .where((n) => n['type'] == 'sequence-rail' && n['source'] != '' && n['pin'] == true)
-        .firstOrNull;
+    final pinned = children.where((n) => n['type'] == 'sequence-rail' && n['pin'] == true).firstOrNull;
+    // The guide occupies actual screen slots in Design. Only available
+    // insertion points arrive from the editor, never artificial layers.
+    final guide = _preview ? null : _doc['guide'] as _Data?;
+    Widget? target(String place) {
+      if (guide == null || guide['screen'] != page['id'] || guide[place] == null) return null;
+      final entry = guide[place] as _Data;
+      return _GuideTarget(
+        place: place,
+        number: entry['number'],
+        label: entry['label'],
+        tall: entry['tall'] == true,
+        onTap: () => widget.host.dispatchEvent(
+          web.CustomEvent('aura:guide-place', web.CustomEventInit(detail: place.toJS)),
+        ),
+      );
+    }
+
+    final head = top == null ? target('top') : _layer(context, top);
+    final fab = floating == null ? target('fab') : _layer(context, floating, record: record);
     final screen = ScenePage(
       // Design may have scrolled a conditional layer into view. A fresh
       // preview should always start at the top of the authored screen.
       key: ValueKey((page['id'], _preview, _doc['participant'], _doc['run'], _doc['boardRevision'])),
-      top: top == null ? null : _layer(context, top),
-      bar: bottom == null ? null : _layer(context, bottom),
+      top: head,
+      bar: bottom == null ? target('nav') : _layer(context, bottom),
       maxBodyWidth: _readingWidth,
       page: AuraScreen(
         // Top navigation already reserves the device's status area.
-        padTop: top == null && page['underStatus'] == true
+        padTop: head == null && page['underStatus'] == true
             ? MediaQuery.paddingOf(context).top + context.aura.spacing.s7
             : null,
-        fab: floating == null ? null : _layer(context, floating, record: record),
-        pinned: pinned == null ? null : _layer(context, pinned),
+        fab: fab,
+        pinned: pinned == null ? target('rail') : _layer(context, pinned),
         children: [
+          ?target('switch'),
           for (final item in children)
             if (item != top &&
                 item != bottom &&
@@ -271,12 +289,13 @@ extension _Screens on _CanvasState {
                 _layer(context, item, record: record).fullBleed()
               else
                 _layer(context, item, record: record),
+          ?target('content'),
         ],
       ),
     );
     // Keep the desktop scrollbar out of the backdrop sampled by the
     // floating glass. The phone still responds to wheel, touch and keys.
-    return floating == null
+    return fab == null
         ? screen
         : ScrollConfiguration(
             behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
@@ -647,6 +666,89 @@ extension _Screens on _CanvasState {
         for (final (i, n) in steps.indexed)
           if (i == active && stopped != null) AuraStep(label: stopped, error: true) else step(n),
       ],
+    );
+  }
+}
+
+// A numbered place from Compose, rendered with the screen's own tokens and
+// tap targets. Populated places use the regular selectable Playground widget.
+class _GuideTarget extends StatelessWidget {
+  const _GuideTarget({
+    required this.place,
+    required this.number,
+    required this.label,
+    required this.tall,
+    required this.onTap,
+  });
+
+  final String place;
+  final int number;
+  final String label;
+  final bool tall;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final aura = context.aura;
+    final s = aura.spacing;
+    final ink = aura.colors.ink.secondary;
+    final round = place == 'fab';
+    final radius = BorderRadius.circular(round ? s.s9 : aura.radii.md);
+    final mark = Container(
+      constraints: BoxConstraints(minWidth: s.s6, minHeight: s.s6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ink),
+      ),
+      child: Text('$number', style: aura.typography.labelSmall.copyWith(color: ink)),
+    );
+    final control = AuraPressable(
+      semanticLabel: '$number · $label',
+      excludeChildSemantics: true,
+      borderRadius: radius,
+      onTap: onTap,
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: round
+              ? s.s9
+              : tall
+              ? s.rowH * 3
+              : s.controlH,
+        ),
+        width: round ? s.s9 : null,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: aura.colors.surfaces.paper,
+          border: Border.all(color: aura.colors.hairlines.line),
+          borderRadius: radius,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            mark,
+            if (!round) ...[
+              SizedBox(width: s.s2),
+              Flexible(
+                child: Text(label, style: aura.typography.labelSmall.copyWith(color: ink)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (place != 'top' && place != 'nav' && place != 'rail') return control;
+    return ColoredBox(
+      color: aura.colors.surfaces.paper,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          s.padScreen,
+          place == 'top' ? MediaQuery.paddingOf(context).top + s.s2 : s.s2,
+          s.padScreen,
+          place == 'nav' ? s.s4 : s.s2,
+        ),
+        child: control,
+      ),
     );
   }
 }

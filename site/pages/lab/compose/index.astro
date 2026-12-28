@@ -1,0 +1,19 @@
+---
+import { href } from '../../../lib/paths.ts';
+const playground = href('playground');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Compose in Playground</title>
+    <script is:inline define:vars={{playground}}>
+      const source = new URLSearchParams(location.search);
+      const target = new URL(playground, location.href);
+      target.searchParams.set('compose', source.get('shape') === 'open' ? 'open' : 'guided');
+      if (source.has('match')) target.searchParams.set('match', source.get('match'));
+      location.replace(target);
+    </script>
+  </head>
+  <body><a href={playground}>Open Playground</a></body>
+</html>

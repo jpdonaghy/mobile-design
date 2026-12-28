@@ -33,6 +33,21 @@ Rect _rect(WidgetTester tester, String key) => tester.getRect(find.byKey(ValueKe
 Widget _block(String id, [double height = 40]) => SizedBox(key: ValueKey<String>(id), height: height);
 
 void main() {
+  testWidgets('a pinned bar keeps its width with an empty body under loose constraints', (tester) async {
+    await _pump(
+      tester,
+      Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: AuraScreen(pinned: _block('rail', 72), children: const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_rect(tester, 'rail').size, const Size(320, 72));
+  });
+
   group('goldens', () {
     for (final Brightness brightness in Brightness.values) {
       testWidgets('screen golden, ${brightness.name}', (WidgetTester tester) async {

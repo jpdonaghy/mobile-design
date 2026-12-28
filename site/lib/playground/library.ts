@@ -18,10 +18,10 @@ type File = { feature: string; id: string; revision: string | null; document: Do
 type Content = { design: Design; parts: Layer[]; scenarios: Scenario[] };
 type Editor = {
   read(): Content;
-  load(content: Content, key: string, revision: string | null): void;
+  load(content: Content, key: string, revision: string | null, guided?: boolean): void;
   example(): void;
   study(): string;
-  saved(design: Design): void;
+  saved(design: Design, key: string): void;
 };
 const slug = (name: string) =>
   name
@@ -102,7 +102,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   }
   function setUrl() {
     const url = new URL(location.href);
-    for (const k of ['example', 'feature', 'design', 'preview', 'point']) url.searchParams.delete(k);
+    for (const k of ['example', 'feature', 'design', 'preview', 'point', 'compose', 'match']) url.searchParams.delete(k);
     if (active?.revision) {
       url.searchParams.set('feature', active.feature);
       url.searchParams.set('design', active.id);
@@ -110,11 +110,11 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     history.replaceState(history.state, '', url);
   }
   const leave = () => !dirty || confirm('Discard unsaved changes to ' + active!.document.name + '?');
-  function mount(file: File) {
+  function mount(file: File, guided?: boolean) {
     const content = deserialize(file.document);
     active = file;
     last = undefined;
-    editor.load(content, key(), file.revision);
+    editor.load(content, key(), file.revision, guided);
     setUrl();
     sync(true);
     dialog.close();
@@ -209,10 +209,11 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     const result = await request<File>(f + '/' + id, { branch, revision, document: doc });
     if (signal.aborted) return;
     const file = { ...result, feature: f, id, branch };
-    if (asCopy || !active?.revision) mount(file);
+    if (asCopy) mount(file);
     else {
       active = file;
-      editor.saved(deserialize(file.document).design);
+      setUrl();
+      editor.saved(deserialize(file.document).design, key());
       sync(true);
       dialog.close();
     }
@@ -235,21 +236,26 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       sync();
     }
   };
-  get('[data-new-design]').onclick = () => {
-    if (busy || !leave()) return;
+  function create(guided: boolean, folder = feature.value, reference?: string) {
     const blank = {
-      layers: [layer('board', 'main')],
+      layers: [layer('board', 'main', reference ? { reference } : {})],
       selected: 'main',
       tables: [],
       alternate: { layers: [layer('split', 'duo')], selected: 'duo' },
     };
     mount({
-      feature: feature.value,
+      feature: folder,
       id: crypto.randomUUID(),
       branch: index?.branch,
       revision: null,
       document: serialize('Untitled design', blank, [], []),
-    });
+    }, guided);
+  }
+  get('[data-new-design]').onclick = () => {
+    if (!busy && leave()) create(false);
+  };
+  get('[data-guided-design]').onclick = () => {
+    if (!busy && leave()) create(true);
   };
   save.onclick = () => run(() => write(false));
   copy.onclick = () => run(() => write(true));
@@ -295,8 +301,12 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     get active() {
       return active;
     },
-    async start() {
+    async start(scenes: { scene: string }[]) {
       if (params.has('feature') || params.has('design')) await run(() => show(true));
+      else if (params.get('compose') === 'guided' || params.get('compose') === 'open') {
+        const match = scenes.find((r) => r.scene === params.get('match'));
+        create(params.get('compose') === 'guided', 'schedule', match?.scene);
+      }
     },
   };
 }

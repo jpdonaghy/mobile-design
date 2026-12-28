@@ -145,6 +145,7 @@ export const singleton = (item: Layer) =>
     'sheet-actions',
     'sheet-header',
     'top-nav',
+    'sequence-rail',
     'nav-pill',
   ].includes(item.type);
 const containers = new Map<string, string[]>();
@@ -161,6 +162,8 @@ export function placementProblem(parent: Entry, child: Layer): string | undefine
   const { item, parents } = parent;
   if (pinned(child)) return 'This layer has a fixed position.';
   if (item === child || parents.includes(child)) return 'A layer cannot contain itself.';
+  if (child.type === 'sequence-rail' && child.pin && item.type !== 'board')
+    return 'A pinned rail belongs directly on a screen. Turn off Pin to move it here.';
   if (!components[item.type]!.accepts?.includes(child.type)) {
     if (item.type === 'card' && child.type === 'card')
       return 'Cards cannot nest. Use a Layout to group content inside this card.';
@@ -436,7 +439,7 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '')
         (x) =>
           x.item !== e.item &&
           (kind === 'rail'
-            ? ['sequence-rail', 'range-nav'].includes(x.item.type)
+            ? x.item.type === 'range-nav' || (x.item.type === 'sequence-rail' && !!x.item.source)
             : x.item.type === 'segments') &&
           !x.parents.some((p) => p.repeat),
       )

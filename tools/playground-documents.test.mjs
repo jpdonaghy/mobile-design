@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { designStore, galleryDesigns } from './design-store.mjs';
 import { layer } from '../site/lib/playground/catalog.ts';
+import { screenGuide, screenIndex } from '../site/lib/playground/screen-guide.ts';
+import { tableDraft } from '../site/lib/playground/table-setup.ts';
 import {
   deserialize,
   serialize,
@@ -18,11 +20,12 @@ import {
   orient,
   reconcile,
   canInsert,
+  screenLimit,
   duplicate,
   canvasDesign,
 } from '../site/lib/playground/model.ts';
 import { checkDesign } from '../site/lib/playground/checks.ts';
-import { withDuo, example } from '../site/lib/playground/examples.ts';
+import { withDuo, example, blank } from '../site/lib/playground/examples.ts';
 import { exercises } from '../site/lib/playground/exercises.ts';
 import { domain } from '../features/schedule/domain.ts';
 import {
@@ -86,6 +89,83 @@ test('all starters and both layouts round-trip independently of selection, saved
     }
     assert.deepEqual(again.layers, d.layers, id);
   }
+});
+
+test('a pinned rail can use manual values and old conflicting pins remain repairable', () => {
+  const design = withDuo(blank('document'), 'document');
+  const screen = design.layers[0];
+  const rail = layer('sequence-rail', 'weeks', { pin: true });
+  screen.children.push(rail);
+  assert.deepEqual(checkDesign(design).map((f) => f.key), ['firstValue']);
+  rail.firstValue = 'Dec 7 – 13';
+  assert.deepEqual(checkDesign(design).map((f) => f.key), ['secondValue']);
+  rail.secondValue = 'Dec 14 – 20';
+  const reopen = () => deserialize(serialize('Weeks', design, [], [])).design;
+  assert.deepEqual(reopen().layers, design.layers);
+  assert.deepEqual(checkDesign(reopen()), []);
+
+  // A previous editor allowed two rails to claim the same position.
+  const second = { ...rail, id: 'periods' };
+  screen.children.push(second);
+  const conflict = reopen();
+  assert.deepEqual(conflict.layers, design.layers);
+  assert.deepEqual(checkDesign(conflict).map((f) => [f.id, f.key]), [['periods', 'pin']]);
+  second.pin = false;
+  assert.deepEqual(checkDesign(reopen()), []);
+  screen.children.pop();
+  second.pin = true;
+  design.layers.push(layer('sheet', 'details', {}, [second]));
+  assert.deepEqual(checkDesign(reopen()).filter((f) => f.key === 'pin').map((f) => f.id), ['periods']);
+});
+
+test('the guide reads the authored order, reuses an inline rail and respects limits and action stacks', () => {
+  const d = blank('document');
+  const page = d.layers[0];
+  const parts = page.children;
+  const guide = (id) => screenGuide(d, entries(d.layers)[0]).find((p) => p.id === id);
+  const inline = layer('sequence-rail', 'rail');
+  parts.push(layer('action-stack', 'actions'), layer('card', 'card'), inline);
+  assert.equal(guide('rail').inline, inline);
+  assert.equal(guide('fab').existing.id, 'actions');
+  assert.deepEqual(guide('content').members.map((p) => p.id), ['card', 'rail']);
+  const switchAt = screenIndex(page, layer('segments', 'view'));
+  assert.ok(switchAt >= 0 && switchAt <= parts.findIndex((p) => p.id === 'card'));
+  assert.equal(canInsert(d, entries(d.layers)[0], guide('rail').part), false);
+  assert.equal(canInsert(d, entries(d.layers)[0], guide('fab').part), false);
+  assert.deepEqual(parts.map((p) => p.id), ['actions', 'card', 'rail']);
+  while (entries(d.layers).length < screenLimit) parts.push(layer('text', 't' + parts.length));
+  assert.ok(guide('content').disabled && guide('top').disabled);
+  assert.ok(!guide('fab').disabled && !guide('rail').disabled);
+});
+
+test('guided setup creates ordinary portable tables, without guide state or implicit sample rows', () => {
+  let serial = 0;
+  const id = () => 'new-' + ++serial;
+  const blankDesign = withDuo(blank('document'), 'document');
+  const page = blankDesign.layers[0];
+  page.children.push(layer('sequence-rail', 'periods', { pin: true }), layer('timeline', 'days'));
+  blankDesign.selected = 'periods';
+  const ranges = tableDraft(blankDesign, id);
+  assert.deepEqual(blankDesign.tables, []);
+  assert.equal(page.children[0].source, '');
+  assert.deepEqual(ranges.table.rows, [{}]);
+  const [caption, from, through] = ranges.table.fields;
+  caption.name = 'Visit';
+  Object.assign(ranges.table.rows[0], { [caption.id]: 'Morning', [from.id]: '2026-12-14', [through.id]: '2026-12-20' });
+  ranges.design.selected = 'days';
+  const { design, table } = tableDraft(ranges.design, id);
+  const [, timeline] = design.layers[0].children;
+  timeline.rail = 'periods';
+  const [day, title] = table.fields;
+  Object.assign(table.rows[0], { [day.id]: '2026-12-14', [title.id]: 'Door checks' });
+  assert.equal(tableDraft(design, id), undefined);
+  const doc = serialize('Visits', design, [], []);
+  assert.ok(!JSON.stringify(doc).includes('"guide"'));
+  const saved = deserialize(validate(doc)).design;
+  assert.deepEqual(checkDesign(saved), []);
+  assert.equal(saved.layers[0].children[0].record, '1');
+  assert.equal(saved.layers[0].children[1].children[0].children[0].column, title.id);
+  assert.deepEqual(saved.layers, design.layers);
 });
 
 test('new row defaults survive a round trip and follow column types', () => {

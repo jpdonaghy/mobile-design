@@ -4,6 +4,8 @@ import Demo from '../../layouts/Demo.astro';
 import {exercises} from '../../lib/playground/exercises.ts';
 import { libraryGroups, propertyGroups } from '../../lib/playground/workspace.ts';
 import { components } from '../../lib/playground/catalog.ts';
+import { places } from '../../lib/playground/screen-guide.ts';
+import { allScenes } from '../../lib/scenes.ts';
 import timeOff from '../../../features/time-off/feature.json';
 import schedule from '../../../features/schedule/feature.json';
 import clock from '../../../features/clock/feature.json';
@@ -67,7 +69,7 @@ const notes: Record<string, string> = {
   board:'Choose a table and row to supply fields to the screen. Add content and navigation, then a floating button or a stack of actions.',
   sheet:'Choose the screen behind this sheet. Choose a table and preview row for its details. A linked timeline passes its own row when opened.',
   'full-page':'Choose a row with start and end dates to scope the totals on this screen. An action row can stand at the foot.',
-  'sequence-rail':'Bind a table of date ranges, their captions and an initial row. Pin the rail and choose it in the timeline or a total.',
+  'sequence-rail':'Enter two values or bind a table of date ranges, captions and an initial row. A timeline or total can follow a bound rail.',
   'sheet-actions':'Validate every binary choice, or copy a number between two fields. Save row updates linked layers in Preview. Choose a field to clear when saving, such as a missing value flag.',
   milestones:'Add three to seven steps. Set Completed steps to choose the current one.',
   milestone:'Read a status field or enter fixed text. Flag missing values to show an error until the field has a value.',
@@ -202,6 +204,21 @@ const design = initial();
         </button>
       </header>
       <button data-do="back" class="pg-back" hidden>‹ Back to screen</button>
+      <div class="pg-screen-guide" data-screen-guide hidden>
+        <button data-do="guide" aria-expanded="false" aria-controls="pg-places">
+          <Fragment set:html={icon('M4 5h2v2H4zM4 11h2v2H4zM4 17h2v2H4zM10 6h10M10 12h10M10 18h10')}/>
+          Screen guide
+          <span></span>
+          <Fragment set:html={icon('m6 9 6 6 6-6')}/>
+        </button>
+        <div id="pg-places" hidden>
+          <p></p>
+          <button data-guide-next hidden></button>
+          {places.map(({id, label}, i) => <button data-guide-place={id}>
+            <b>{i + 1}</b><span>{label}</span><small></small><Fragment set:html={icon(art.add)}/>
+          </button>)}
+        </div>
+      </div>
       <div class="pg-list" data-stack></div>
       <div data-first hidden>
         <strong>Add your first component</strong>
@@ -361,7 +378,8 @@ const design = initial();
           <button data-do="change-sample">Change sample<Fragment set:html={icon('m9 5 7 7-7 7')}/></button>
         </div>
         <label class="pg-compare" hidden>Duo layout<select data-duo-target></select></label>
-        <label class="pg-compare" hidden>Compare with<select data-compare></select></label>
+        <label class="pg-compare" hidden>Compare with<select data-compare
+          data-references={JSON.stringify(allScenes().map(({id,name}) => ({scene:id,label:name})))}></select></label>
         {Object.entries(guides).map(([type, guide]) =>
           <div data-guide={type} hidden>
           <details hidden={!guide.use && !guide.avoid && !guide.note && !guide.href}>
@@ -388,6 +406,9 @@ const design = initial();
           <details data-instance-uses hidden><summary></summary><div></div></details>
           <small data-saved-note role="status"></small>
         </div>
+        <button class="pg-source" data-do="set-up-table" hidden>
+          <Fragment set:html={icon(art.add)}/><span></span><small></small>
+        </button>
         <button class="pg-source" data-do="edit-table" hidden><Fragment set:html={icon(art.data)}/><span></span><em>Edit</em></button>
         <div class="pg-sections" data-sections hidden>
           <span></span>
@@ -507,6 +528,7 @@ const design = initial();
         <div class="pg-file-controls">
           <select aria-label="Feature" data-feature-picker></select>
           <button data-new-design><Fragment set:html={icon(art.add)}/>Blank design</button>
+          <button data-guided-design><Fragment set:html={icon(art.layers)}/>Guided design</button>
         </div>
         <div data-design-list></div>
         <label><span data-name-label>Design name</span><input type="text" data-design-name maxlength="80" autocomplete="off"/></label>

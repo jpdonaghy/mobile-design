@@ -271,6 +271,21 @@ In the responsive layout, **Design** and **Preview** share the [Flutter renderer
 
 In **Data**, the column headings, row numbers and row controls stay visible as you scroll. Use the arrows beside the field count to reach more columns. Select a cell to see where its field is used. Hover over a row or column heading or tab into it to reveal its actions.
 
+#### Guided design
+
+Open **Designs** with the folder above Layers, choose a feature and select **Guided design**. The screen starts with no components or records. Choose a number on the device or use the same buttons in **Screen guide** with the keyboard. You can turn the guide on or off while editing a responsive screen. Sheets, forms and split layouts keep their own editing controls.
+
+Try building a list of training days.
+
+1. Choose **1 Top bar** and give the screen a title. Choose **4 Content**, type “Timeline” and press Enter. Each visit to **Content** lets you add another compatible component.
+2. Select **Set up timeline entries** in the Inspector. Enter a date, title and optional subtitle. Add a second row with the same date and choose **Apply**. Both entries appear under one day. **Undo** removes the new table, entry layers and bindings together. **Cancel** leaves the timeline as it was. You can also bind an existing table and add your own entry layers.
+3. For a period selector, choose **2 Pinned rail**. Give it two values for a manual pair, or choose **Set up date ranges** on an empty rail and supply captions and dates. Pick the initial row. To filter the timeline, select the rail under **Date range from** on the timeline.
+4. Add **3 View switch**, **5 Floating button** or **6 Navigation** if the feature needs them. Choose a filled place to edit it. Follow a warning to the setting or missing layer identified by **Checks**. Switch to **Preview** to try the design without guidance.
+
+The [guide](../../site/lib/playground/screen-guide.ts) reads the layers on each screen. The [canvas buttons](../../packages/aura_gallery/lib/src/playground_screens.dart) and sidebar use the same [editor](../../site/lib/playground/editor.ts). [Table setup](../../site/lib/playground/table-setup.ts) opens the regular Data editor. Only authored work goes into the [saved design](#persistence-and-sharing). Reopen **Screen guide** after a reload to continue.
+
+On a feature design, select the screen and choose **Compare with** to see a registered scene in **Original**. The comparison leaves the layers untouched. The [former Compose link](../../site/pages/lab/compose/index.astro) opens Playground with guidance, or without it for `?shape=open`. A registered scene named by `match` becomes the comparison. Old browser drafts stay in the browser and are not imported. See the [guided design review](../decisions/playground-workspaces.md#guided-design-review).
+
 #### Edit on the canvas
 
 In **Design**, move the mouse over the device to see the layer boundary and its matching row in Layers. Hold Option or Alt for the visible width and height in logical pixels. For nested content the guides show the distances to the enclosing layer, in top, right, bottom, left order. The [canvas controls](../../site/lib/playground/canvas.ts) ask [Flutter](../../packages/aura_gallery/lib/src/playground.dart) for the painted hit path on demand. The split layout uses its rendered DOM elements.
@@ -310,7 +325,7 @@ Closing the tray, selecting a layer or entering Preview restores the authored va
 
 #### Persistence and sharing
 
-Open **Designs** with the folder above Layers. Pick a registered feature. Open a design, start with **Blank design**, or save the current example under a new name. A name change leaves the link intact. **Save a copy** gives a design and its fictional records a separate file. Choose **Examples** to return to your practice work.
+Open **Designs** with the folder above Layers. Pick a registered feature. Open a design, start with **Blank design** or [Guided design](#guided-design), or save the current example under a new name. A name change leaves the link intact. **Save a copy** gives a design and its fictional records a separate file. Choose **Examples** to return to your practice work.
 
 - **Save locally.** Use the local Gallery on a checked-out branch. Finish or cancel any open dialog, then press Cmd/Ctrl+S. A blue dot marks unsaved changes. To rename, edit the name in the folder and choose **Save**. If another tab saved first, keep your edits with a new name or reopen the current file.
 - **Review in Git.** Each design lives at `features/<feature>/<design>/design.json`. The [local writer](../../tools/design-store.mjs) checks the branch, file revision and 1 MiB size limit. It never stages, commits or pushes. Run `npm run wiki:sync` after adding or renaming a design, review the diff, and include the file and catalog update in the PR. Share the design link on the matching build or checkout. A static build can open and play its own designs. Local saves are disabled there.

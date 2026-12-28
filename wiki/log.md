@@ -229,3 +229,7 @@ The twelve-screen journey outgrew the minimum zoom in the [Flow dialog](referenc
 ## [2026-12-28] ingest | Shift handover from a blank canvas
 
 Recorded the [written brief and independent red-team runs](studies/shift-handover.md) and added [Shift handover](../features/schedule/shift-handover/design.json) to the Schedule designs. The [Playground guide](reference/gallery.md#stress-test-a-playground-design) covers row defaults, finding controls and duplicating a bound answer. Updated the [Search Field contract](../specs/components/02-inputs-and-forms/search-field.md#accessibility) and [live canvas](../packages/aura_gallery/lib/src/playground.dart) so keyboard users can search, clear and undo a change.
+
+## [2026-12-28] ingest | Guided design in Playground
+
+Documented [the guided path from an empty canvas](reference/gallery.md#guided-design), table setup and Compose links. Recorded the [Team visits and Training days reviews](decisions/playground-workspaces.md#guided-design-review) and the resulting fixes to the shared editor, rail and [screen layout](../specs/components/00-primitives/screen.md).

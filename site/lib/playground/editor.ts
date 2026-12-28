@@ -1,5 +1,6 @@
 import {
   caption,
+  layerName,
   components,
   composable,
   layer,
@@ -21,6 +22,7 @@ import { blank, example, withDuo, type Study } from './examples.ts';
 import { linkedSources, inputs, outsideSource } from './compositions.ts';
 import { editInputs } from './inputs.ts';
 import { componentPicker } from './picker.ts';
+import { bodyPart, screenGuide, screenIndex } from './screen-guide.ts';
 import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
@@ -28,6 +30,7 @@ import { layerSearch } from './layer-search.ts';
 import { inspectorSections } from './inspector-sections.ts';
 import { recommend } from './workspace.ts';
 import { editTables } from './tables.ts';
+import { setupFor, tableDraft } from './table-setup.ts';
 import { designReview } from './review.ts';
 import { inScope, type Cell } from './checks.ts';
 import { boundField } from './time-off.ts';
@@ -111,6 +114,8 @@ function edit(root: HTMLElement) {
     if (finding.key === 'duo') return duoTarget.focus();
     if (finding.key === 'domain') return domain.show();
     if (finding.key === 'inputs') return perform('inputs');
+    if (finding.key === 'children') return action('inside').focus();
+    if (finding.key === 'source' && !action('set-up-table').hidden) return action('set-up-table').focus();
     if (finding.cell) return openTables(finding.cell.table, finding.cell);
     const form = get('[data-form="' + selected().item.type + '"]');
     const prop = form.querySelector<HTMLElement>('[data-prop="' + finding.key + '"]:not([hidden])');
@@ -133,6 +138,7 @@ function edit(root: HTMLElement) {
   });
   const search = navigator.input;
   const compare = get<HTMLSelectElement>('[data-compare]');
+  const references: { label: string; scene: string }[] = JSON.parse(compare.dataset.references!);
   const workspaces = new Map<
     string,
     { history: History; saved: Layer[]; original: Design; revision?: string | null }
@@ -148,13 +154,20 @@ function edit(root: HTMLElement) {
     study: () => study,
     read: () => ({ design: history.current, parts: saved, scenarios: studio.export(currentKey) }),
     example: () => switchStudy(previousExample),
-    saved: (design) => {
+    saved: (design, key) => {
+      // The first save gives the draft a durable key. Keep the active
+      // screen, selection, guide and undo path in this editing session.
+      if (key !== currentKey) {
+        studio.restore(key, studio.export(currentKey));
+        workspaces.delete(currentKey);
+        currentKey = key;
+      }
       original = orient(design, split);
       revision = files.active?.revision;
       history.end();
       render();
     },
-    load: (content, key, fileRevision) => {
+    load: (content, key, fileRevision, guided) => {
       const stored = workspaces.get(key);
       const reuse = key !== currentKey && stored && stored.revision === fileRevision;
       if (!reuse) {
@@ -166,7 +179,7 @@ function edit(root: HTMLElement) {
         });
         studio.restore(key, content.scenarios);
       }
-      switchStudy(content.design.layers[0]?.type === 'screen' ? 'time-off' : 'document', key);
+      switchStudy(content.design.layers[0]?.type === 'screen' ? 'time-off' : 'document', key, guided);
     },
   });
   const points = pointPanel(
@@ -187,7 +200,8 @@ function edit(root: HTMLElement) {
       switchMode('preview');
     },
   );
-  function switchStudy(next: Study, key: string = next) {
+  function switchStudy(next: Study, key: string = next, guided = false) {
+    guiding = guided;
     history.end();
     if (
       key !== currentKey &&
@@ -224,7 +238,7 @@ function edit(root: HTMLElement) {
     render();
   }
   function pageControls(index: number) {
-    const refs = (files.active ? [] : JSON.parse(studyPicker.selectedOptions[0]!.dataset.screens!)) as {
+    const refs = (files.active ? references : JSON.parse(studyPicker.selectedOptions[0]!.dataset.screens!)) as {
       label: string;
       scene: string;
     }[];
@@ -288,16 +302,19 @@ function edit(root: HTMLElement) {
         );
       }
       navigator.filter();
-      if (compare.dataset.example !== study) {
-        compare.dataset.example = study;
+      const source = files.active ? 'library' : study;
+      if (compare.dataset.example !== source) {
+        compare.dataset.example = source;
         compare.replaceChildren(
-          new Option('By screen order', ''),
+          new Option(files.active ? 'No original' : 'By screen order', ''),
           ...refs.map((r) => new Option(r.label, r.scene)),
         );
       }
       compare.value = String(history.current.layers[index]!.reference ?? '');
     }
-    const scene = String(history.current.layers[index]?.reference || refs[index]?.scene || '');
+    const scene = files.active
+      ? refs.find((r) => r.scene === current.reference)?.scene ?? ''
+      : String(current.reference || refs[index]?.scene || '');
     get<HTMLButtonElement>('[data-mode-set=original]').disabled = split ? study !== 'schedule' : !scene;
     return scene;
   }
@@ -316,6 +333,10 @@ function edit(root: HTMLElement) {
     scale = 1,
     compact = false;
   let step = 0;
+  let guiding = false;
+  let contentPicker = false;
+  const guide = get('[data-screen-guide]');
+  const places = get('#pg-places');
   const newId = () => 'added-' + crypto.randomUUID();
   let indexed: Layer[] | undefined,
     allEntries: Entry[] = [];
@@ -402,6 +423,7 @@ function edit(root: HTMLElement) {
   }, (type) => {
     // The Layers picker targets the screen. Offer the nearest valid parent
     // explicitly so a search never silently changes the insertion point.
+    if (contentPicker) return;
     const entry = selected();
     const part = candidate(type);
     const path = [...entry.parents, entry.item];
@@ -416,7 +438,7 @@ function edit(root: HTMLElement) {
     add.onclick = () => insert(part, target.id);
     return add;
   });
-  function libraryFor(parent?: Layer, trigger = 'library') {
+  function libraryFor(parent?: Layer, trigger = 'library', content = false) {
     if (!parent && library.hidden) return;
     if (parent && studio.open) {
       studio.show(false);
@@ -424,19 +446,22 @@ function edit(root: HTMLElement) {
     }
     if (parent) {
       navigator.clear();
-      pickerTrigger = action(trigger);
+      pickerTrigger = content ? get<HTMLButtonElement>('[data-guide-place=content]') : action(trigger);
     }
+    contentPicker = content;
     adding = parent?.id ?? '';
     library.hidden = !parent;
     stack.hidden = !!parent;
-    get('[data-left-title]').textContent = parent ? 'Add to ' + caption(parent).toLowerCase() : 'Layers';
+    get('[data-left-title]').textContent = content ? 'Add content' : parent ? 'Add to ' + caption(parent).toLowerCase() : 'Layers';
     action('library').ariaExpanded = String(!!parent);
     action('library').ariaLabel = parent ? 'Back to layers' : 'Add component';
     if (!parent) return showPicker(false);
     const dest = find(parent.id);
     for (const btn of library.querySelectorAll<HTMLButtonElement>('[data-add]')) {
       const part = candidate(btn.dataset.add!);
-      const reason = placementProblem(dest, part);
+      const reason = content && !bodyPart(part)
+        ? 'Use the numbered place for this component in Screen guide.'
+        : placementProblem(dest, part);
       btn.hidden = !!reason;
       btn.disabled = !canInsert(history.current, dest, part);
       btn.title = reason || (btn.disabled ? 'This screen has reached its layer limit.' : '');
@@ -472,7 +497,7 @@ function edit(root: HTMLElement) {
     heading.textContent = 'Saved copies';
     shelf.append(heading);
     saved.forEach((part, index) => {
-      if (!canInsert(history.current, dest, part)) return;
+      if ((content && !bodyPart(part)) || !canInsert(history.current, dest, part)) return;
       const button = document.createElement('button');
       button.className = 'pg-row';
       button.dataset.savedIndex = String(index);
@@ -481,6 +506,67 @@ function edit(root: HTMLElement) {
     });
     shelf.hidden = shelf.childElementCount === 1;
     showPicker(true);
+  }
+
+  function renderGuide(page: Layer, current: Entry) {
+    guide.hidden = page.type !== 'board' || !!focus || mode !== 'design' || studio.open || studio.comparing;
+    places.hidden = !guiding;
+    action('guide').ariaExpanded = String(guiding);
+    if (guide.hidden) return;
+    get('[data-do=guide] span').textContent = guiding ? 'Hide' : 'By numbers';
+    if (!guiding) return;
+    const targets: Record<string, unknown> = { screen: page.id };
+    const direct = current.parents[1] ?? current.item;
+    const next = get<HTMLButtonElement>('[data-guide-next]');
+    next.hidden = true;
+    next.onclick = null;
+    const slots = screenGuide(history.current, find(page.id));
+    for (const slot of slots) {
+      const b = get<HTMLButtonElement>('[data-guide-place=' + slot.id + ']');
+      const filled = !!slot.existing;
+      const add = !slot.part || !filled;
+      const issue = entries(slot.members).map(({ item }) => review.firstIssue(item.id)).find(Boolean);
+      const detail = slot.disabled ? 'Layer limit' : slot.detail;
+      if (issue && (next.hidden || slot.members.includes(direct))) {
+        next.hidden = false;
+        next.textContent = slot.number + ' · ' + components[find(issue.id).item.type]!.name + ' · ' + issue.message;
+        next.onclick = () => review.visit(issue);
+      }
+      b.disabled = slot.disabled;
+      b.querySelector('small')!.textContent = detail;
+      b.toggleAttribute('data-filled', filled);
+      b.toggleAttribute('data-problem', !!issue);
+      b.toggleAttribute('data-active', slot.members.includes(direct));
+      b.querySelector('svg')!.toggleAttribute('hidden', !add);
+      const instruction = slot.disabled || slot.inline || (!slot.part && !filled)
+        ? detail : !slot.part ? 'Add content · ' + detail : (add ? 'Add ' : 'Edit ') + detail;
+      b.ariaLabel = slot.number + ' ' + slot.label + ' · ' + instruction;
+      if (add && !slot.disabled) targets[slot.id] = {
+        number: slot.number,
+        label: slot.inline ? slot.detail : filled ? 'Add content' : slot.label,
+        tall: !slot.part && !filled,
+      };
+    }
+    const help = places.querySelector('p')!;
+    help.hidden = !next.hidden;
+    help.textContent = slots.some((s) => s.id === 'content' && s.existing)
+      ? 'Choose Content to add more. Edit existing layers on the canvas or try the screen in Preview.'
+      : 'Choose a number here or on the canvas. Start with a top bar and content. The rest is optional.';
+    return targets;
+  }
+
+  function usePlace(place: string) {
+    if (!guiding || guide.hidden || mode !== 'design') return;
+    const page = pageOf(selected());
+    const slot = screenGuide(history.current, find(page.id)).find((p) => p.id === place);
+    if (!slot || slot.disabled) return;
+    if (!slot.part) return libraryFor(page, 'library', true);
+    if (slot.existing) return choose(slot.existing.id);
+    if (slot.inline) {
+      choose(slot.inline.id);
+      return update('pin', true);
+    }
+    insert(slot.part, page.id, screenIndex(page, slot.part));
   }
 
   function renderTree(top: Layer, current: Entry) {
@@ -510,7 +596,7 @@ function edit(root: HTMLElement) {
       const fold = branch.querySelector<HTMLButtonElement>('.pg-fold')!;
       fold.hidden = !item.children?.length;
       fold.ariaExpanded = String(!folded.has(item.id));
-      fold.ariaLabel = (folded.has(item.id) ? 'Expand ' : 'Collapse ') + (item.label || caption(item));
+      fold.ariaLabel = (folded.has(item.id) ? 'Expand ' : 'Collapse ') + layerName(item);
       const row = branch.querySelector<HTMLButtonElement>('.pg-row')!;
       setPressed(row, item.id === active);
       row.toggleAttribute(
@@ -565,7 +651,7 @@ function edit(root: HTMLElement) {
       if (row.title !== titleText) row.title = titleText;
     });
     const first = get('[data-first]');
-    first.hidden = !!top.children?.some((part) => !pinned(part)) || !!focus || !components[top.type]!.accepts;
+    first.hidden = (!guide.hidden && guiding) || !!top.children?.some((part) => !pinned(part)) || !!focus || !components[top.type]!.accepts;
     if (!first.hidden) {
       const target = byId.get(top.id)!;
       let count = 0;
@@ -610,7 +696,7 @@ function edit(root: HTMLElement) {
     )
       switchStudy(exampleKey);
     else render();
-    await files.start();
+    await files.start(references);
     await points.openLink();
     root.ariaBusy = 'false';
   }
@@ -753,7 +839,7 @@ function edit(root: HTMLElement) {
     }
     action('revert').disabled = JSON.stringify(item) === JSON.stringify(resetProps(item));
     action('parent').hidden = !parent || item.id === focus;
-    if (parent) action('parent').textContent = '‹ ' + (parent.label || caption(parent));
+    if (parent) action('parent').textContent = '‹ ' + layerName(parent);
     get('[data-type]').textContent =
       item.type === 'modal' && item.children?.[0]?.children?.length === 1 ? 'Record form' : block.name;
     const launch = action('launch');
@@ -854,6 +940,14 @@ function edit(root: HTMLElement) {
       ? table.name + ' · ' + table.rows.length + (table.rows.length === 1 ? ' row' : ' rows')
       : 'Manage tables';
     get('[data-do=edit-table] em').textContent = table ? 'Edit' : 'Open';
+    const dataSetup = setupFor(history.current, entry);
+    action('set-up-table').hidden = !dataSetup;
+    if (dataSetup) {
+      get('[data-do=set-up-table] span').textContent = 'Set up ' + dataSetup.toLowerCase();
+      get('[data-do=set-up-table] small').textContent = item.type === 'timeline'
+        ? 'Add a table with Date, Title and Subtitle. Entries on the same date share a day.'
+        : 'Add a table with Caption, From and Through. A timeline can follow the selected dates.';
+    }
     if (item.type === 'timeline' && item.children!.length) action('inside').disabled = false;
     const guide = get('[data-guide="' + item.type + '"]');
     const statePicker = guide.querySelector<HTMLSelectElement>('[data-state-preview]');
@@ -997,7 +1091,7 @@ function edit(root: HTMLElement) {
         (item.type === 'sequence-rail' &&
           ((['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'].includes(key) &&
             !!item.source) ||
-            (['pin', 'tool'].includes(key) && !item.source))) ||
+            (key === 'pin' && !item.pin && parent?.type !== 'board'))) ||
         (item.type === 'timeline' &&
           ((['filterMode', 'alternate'].includes(key) && !item.segments) ||
             (key === 'flagValue' && !item.flag))) ||
@@ -1075,6 +1169,10 @@ function edit(root: HTMLElement) {
       }
       const input = prop.querySelector('input');
       if (input) {
+        if (key === 'pin' && item.type === 'sequence-rail') {
+          input.disabled = !item.pin && !!parent?.children?.some((n) => n !== item && n.type === item.type && n.pin);
+          prop.title = input.disabled ? 'Only one rail can be pinned to a screen.' : '';
+        }
         if (input.type === 'checkbox') input.checked = !!item[key];
         else if (input !== document.activeElement) input.value = String(item[key]);
         if (input.type === 'range') {
@@ -1131,7 +1229,10 @@ function edit(root: HTMLElement) {
       view.document = canvasDesign(view.document, page);
     view.document = domain.display(history.current, view.document, current, mode, editingLabel);
     points.display(preview);
+    if (editingLabel) pendingCheck = window.setTimeout(render, 140);
+    else review.refresh(history.current, points.checks(), studio.export(currentKey));
     const wire = JSON.stringify({
+      guide: renderGuide(page, current),
       outsideSource: outsideSource(history.current),
       layers: view.document.layers,
       tables: view.document.tables,
@@ -1203,8 +1304,6 @@ function edit(root: HTMLElement) {
     if (!adding) libraryFor();
     renderTree(top, current);
     inspector(current);
-    if (editingLabel) pendingCheck = window.setTimeout(render, 140);
-    else review.refresh(history.current, points.checks(), studio.export(currentKey));
     const form = get('[data-form="' + current.item.type + '"]');
     review.annotate(current.item.id, form, rows);
     sections(form, current.item, shown !== current.item.id);
@@ -1262,7 +1361,8 @@ function edit(root: HTMLElement) {
     const layers = structuredClone(history.current.layers);
     const dest = entries(layers).find((e) => e.item.id === inside)!.item;
     const copy = duplicate(part, newId);
-    dest.children!.splice(at ?? bounds(dest).end, 0, copy);
+    const position = at ?? (dest.type === 'board' && guiding ? screenIndex(dest, copy) : bounds(dest).end);
+    dest.children!.splice(position, 0, copy);
     folded.delete(inside);
     commit(layers, copy.id);
     rows.get(copy.id)?.querySelector<HTMLButtonElement>('button.pg-row')?.focus({ preventScroll: true });
@@ -1287,10 +1387,10 @@ function edit(root: HTMLElement) {
     mode = next;
     render();
   }
-  function openTables(table?: string, cell?: Cell) {
+  function openTables(table?: string, cell?: Cell, proposal?: Design) {
     editTables(
       get<HTMLDialogElement>('[data-tables-dialog]'),
-      history.current,
+      proposal ?? history.current,
       table,
       newId,
       (next) => {
@@ -1301,6 +1401,7 @@ function edit(root: HTMLElement) {
       cell,
       domain.domain,
       !!files.active,
+      !!proposal,
     );
   }
   function perform(name: string) {
@@ -1308,6 +1409,11 @@ function edit(root: HTMLElement) {
     const { item, index, parents } = entry;
     const parent = parents.at(-1);
     switch (name) {
+      case 'guide':
+        guiding = !guiding;
+        adding = '';
+        render();
+        return;
       case 'studio':
       case 'studio-close':
         state = adding = '';
@@ -1331,6 +1437,13 @@ function edit(root: HTMLElement) {
       case 'checks':
         if (pendingCheck) render();
         return review.show();
+      case 'set-up-table': {
+        const draft = tableDraft(history.current, newId);
+        if (draft) openTables(draft.table.id, {
+          table: draft.table.id, row: 0, field: draft.table.fields[0]!.id,
+        }, draft.design);
+        return;
+      }
       case 'data':
       case 'edit-table': {
         const table =
@@ -1454,6 +1567,11 @@ function edit(root: HTMLElement) {
     { signal },
   );
   canvas.addEventListener(
+    'aura:guide-place',
+    (event) => usePlace((event as CustomEvent<string>).detail),
+    { signal },
+  );
+  canvas.addEventListener(
     'aura:select-layer',
     (event) => {
       const id = (event as CustomEvent<string>).detail;
@@ -1496,6 +1614,7 @@ function edit(root: HTMLElement) {
         if (folded.has(data.select)) folded.delete(data.select);
         return choose(data.select);
       }
+      if (data.guidePlace) return usePlace(data.guidePlace);
       if (data.firstAdd) return insert(candidate(data.firstAdd), pageOf(selected()).id);
       if (data.add) return insert(candidate(data.add), adding);
       if (data.field) return insert(boundField(data.field, 'candidate'), adding);
