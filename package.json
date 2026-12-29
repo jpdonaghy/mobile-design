@@ -12,6 +12,8 @@
     "workspace": "node tools/workspace/start.mjs",
     "workspace:local": "node tools/workspace/start.mjs --local-db",
     "workspace:key": "node tools/workspace/access.mjs",
+    "workspace:backup": "node tools/workspace/backup.mjs backup",
+    "workspace:restore": "node tools/workspace/backup.mjs restore",
     "workspace:test": "node tools/test-workspace.mjs",
     "build": "astro build",
     "preview": "astro preview",

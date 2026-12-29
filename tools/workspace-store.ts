@@ -9,7 +9,7 @@ import { designStore } from './design-store.mjs';
 import { deserialize, format, limit, validSlug, validate, type Document } from '../site/lib/playground/document.ts';
 import { designFindings } from '../site/lib/playground/findings.ts';
 
-type Settings = { port: number; database: string; username: string; password: string };
+export type Settings = { port: number; database: string; username: string; password: string };
 type Access = { workspaceId: string; identity: string; writable: boolean };
 type Brief = { name: string; purpose: string; brief: string };
 type Source = { kind: 'workspace' | 'library'; feature: string; id: string; revision: string };
@@ -49,21 +49,30 @@ function fail(status: number, message: string): never {
 }
 const stale = () => fail(409, 'This design changed. Reopen it or save a separate copy.');
 
-async function migrate(sql: postgres.Sql) {
+export class WorkspaceNotEmpty extends Error {}
+
+export async function migrateWorkspace(tx: postgres.TransactionSql, fresh = false) {
   const migrations = ['001.sql', '002.sql', '003.sql'];
-  await sql.begin(async tx => {
-    // Two editors may start against a fresh database at the same time.
-    await tx`select pg_advisory_xact_lock(418593706)`;
-    await tx`create schema if not exists aura_workspace`;
-    await tx`create table if not exists aura_workspace.migration (version integer primary key)`;
-    const [{ version } = { version: 0 }] = await tx`select coalesce(max(version), 0) version from aura_workspace.migration`;
-    if (version > migrations.length) throw Error('This workspace needs a newer version of Playground.');
-    for (const [i, file] of migrations.entries()) {
-      if (i < version) continue;
-      await tx.unsafe(readFileSync(resolve('tools/workspace', file), 'utf8')).simple();
-      await tx`insert into aura_workspace.migration (version) values (${i + 1})`;
-    }
-  });
+  // Editors and restores serialize on the same lock. During restore this
+  // transaction also owns the data load, so nobody sees the seed grants.
+  await tx`select pg_advisory_xact_lock(418593706)`;
+  if (fresh) {
+    const existing = await tx`select 1 from pg_namespace
+      where nspname not in ('public', 'information_schema') and nspname !~ '^pg_'
+      union all select 1 from pg_class where relnamespace = 'public'::regnamespace
+      union all select 1 from pg_proc where pronamespace = 'public'::regnamespace
+      union all select 1 from pg_type where typnamespace = 'public'::regnamespace limit 1`;
+    if (existing.length) throw new WorkspaceNotEmpty('Restore requires a new, empty local database.');
+    await tx`create schema aura_workspace`;
+  } else await tx`create schema if not exists aura_workspace`;
+  await tx`create table if not exists aura_workspace.migration (version integer primary key)`;
+  const [{ version } = { version: 0 }] = await tx`select coalesce(max(version), 0) version from aura_workspace.migration`;
+  if (version > migrations.length) throw Error('This workspace needs a newer version of Playground.');
+  for (const [i, file] of migrations.entries()) {
+    if (i < version) continue;
+    await tx.unsafe(readFileSync(resolve('tools/workspace', file), 'utf8')).simple();
+    await tx`insert into aura_workspace.migration (version) values (${i + 1})`;
+  }
 }
 
 async function inspect(row: Snapshot) {
@@ -83,15 +92,19 @@ async function inspect(row: Snapshot) {
   };
 }
 
-export async function connectWorkspace({ port, database, username, password }: Settings) {
+export function workspaceDatabase({ port, database, username, password }: Settings) {
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !database || !username || !password)
     throw Error('Configure a local PostgreSQL port, database, user and password.');
-  const sql = postgres({
-    host: '127.0.0.1', port, database, username, password, ssl: false, max: 4,
+  return postgres({
+    host: '127.0.0.1', port, database, username, password, ssl: false, max: 4, debug: false,
     connect_timeout: 5, idle_timeout: 30, onnotice: () => {},
   });
+}
+
+export async function connectWorkspace(settings: Settings) {
+  const sql = workspaceDatabase(settings);
   try {
-    await migrate(sql);
+    await sql.begin(tx => migrateWorkspace(tx));
   } catch (error) {
     await sql.end();
     throw error;

@@ -1,12 +1,11 @@
 // Local development identities. The store alone decides what each may do.
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { commandOptions, validName, workspaceFolder } from './settings.mjs';
 
-function provision(identity) {
-  const folder = join(homedir(), '.local', 'share', 'aura-playground');
+function provision(folder, identity) {
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const path = join(folder, identity + '.key');
   try {
@@ -17,10 +16,18 @@ function provision(identity) {
   return readFileSync(path, 'utf8').trim();
 }
 
-export function localKeys() {
+export function localKeys(name) {
+  const nativeCopy = !name && process.env.AURA_WORKSPACE_COPY;
+  if (nativeCopy && !validName(nativeCopy)) throw Error('Use a short lowercase name for the restored workspace.');
+  const folder = nativeCopy ? join(workspaceFolder(), 'native', nativeCopy) : workspaceFolder(name);
+  // A restored copy shares the source workspace ID. Always give it its
+  // own browser credentials, even in a shell configured for the original.
+  if (name && !existsSync(join(folder, 'pg17.volume')))
+    throw Error('No completed restore with that name. Check --name.');
+  const env = name || nativeCopy ? {} : process.env;
   return {
-    AURA_WORKSPACE_AUTHOR_KEY: process.env.AURA_WORKSPACE_AUTHOR_KEY ?? provision('author'),
-    AURA_WORKSPACE_REVIEWER_KEY: process.env.AURA_WORKSPACE_REVIEWER_KEY ?? provision('reviewer'),
+    AURA_WORKSPACE_AUTHOR_KEY: env.AURA_WORKSPACE_AUTHOR_KEY ?? provision(folder, 'author'),
+    AURA_WORKSPACE_REVIEWER_KEY: env.AURA_WORKSPACE_REVIEWER_KEY ?? provision(folder, 'reviewer'),
   };
 }
 
@@ -35,9 +42,9 @@ export function identifyLocal({ AURA_WORKSPACE_AUTHOR_KEY: author, AURA_WORKSPAC
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const role = process.argv[2];
+  const { name, positionals: [role] } = commandOptions(1, true);
   if (!['author', 'reviewer'].includes(role)) throw Error('Choose author or reviewer.');
-  const keys = localKeys();
+  const keys = localKeys(name);
   identifyLocal(keys);
   console.log(role === 'author' ? keys.AURA_WORKSPACE_AUTHOR_KEY : keys.AURA_WORKSPACE_REVIEWER_KEY);
 }

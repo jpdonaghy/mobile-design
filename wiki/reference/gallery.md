@@ -363,6 +363,8 @@ Open **Feature designs** with the folder above Layers. Check where you are savin
 3. Choose a phone screen or Duo layout to see both versions using the current renderer. The list covers changes throughout the design, including data, roles, scenarios and review points. Older saves may have no record of the original renderer or brief.
 4. To restore, first save any open edits. Choose the earlier revision under **From** and the latest under **Compare with**. Check the changes and confirm the restore. This appends the earlier design as a new revision and keeps every intervening save. It leaves the feature brief alone. If someone saved meanwhile, choose **Refresh** and compare again. If the reply was lost, retry the same confirmation.
 
+For a [whole workspace recovery](../start.md#back-up-and-restore-a-local-workspace), check the **Restored copy** name in the folder and save status before editing. The copy has its own local keys. Its links keep the original feature, design and review point identifiers. Use the copy’s local address.
+
 **Recover work after an interruption**
 
 Open the same local workspace, address and browser profile. Unlock with the original author key. In **Feature designs**, choose the feature and look under **Browser drafts**. Choose **Recover** to open the draft for editing or **Discard** to remove that recovery copy. Closing the recovery prompt leaves the confirmed design open. Review links always play confirmed work. **Lock this tab** clears the tab’s access key and leaves protected drafts available after unlocking.

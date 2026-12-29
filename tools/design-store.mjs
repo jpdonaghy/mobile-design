@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { databaseSettings } from './workspace/settings.mjs';
 import { format, limit, validSlug, validate } from '../site/lib/playground/document.ts';
 
 const error = (message, status = 400) => {
@@ -193,12 +194,7 @@ export default function playgroundLibrary() {
           identify = identifyLocal(process.env);
           // Load the Node service only in the local integration, outside Vite's site graph.
           const { connectWorkspace } = await import(/* @vite-ignore */ new URL('./workspace-store.ts', import.meta.url).href);
-          workspace = await connectWorkspace({
-            port: Number(process.env.AURA_PG_PORT ?? 55432),
-            database: process.env.AURA_PG_DATABASE ?? 'aura',
-            username: process.env.AURA_PG_USER ?? 'aura',
-            password: process.env.AURA_PG_PASSWORD,
-          });
+          workspace = await connectWorkspace(databaseSettings());
           server.httpServer?.once('close', () => workspace.close());
         }
         server.middlewares.use(async (req, res, next) => {
@@ -234,6 +230,7 @@ export default function playgroundLibrary() {
               if (!identity) return send(401, { error: 'Enter a valid local workspace key.' });
               target = workspace.forIdentity(identity);
               access = await target.access();
+              if (process.env.AURA_WORKSPACE_COPY) access.copyName = process.env.AURA_WORKSPACE_COPY;
               const expected = req.headers['x-aura-workspace'];
               if (expected && access.workspaceId !== expected)
                 return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
