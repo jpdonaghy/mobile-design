@@ -15,6 +15,7 @@
     "mcp": "node tools/mcp/server.ts",
     "mcp:test": "node --test tools/playground-mcp.test.mjs tools/playground-action-context.test.mjs tools/playground-reference.test.mjs tools/playground-proposal-operations.test.mjs",
     "workspace:key": "node tools/workspace/access.mjs",
+    "workspace:collaborator": "node tools/workspace/collaborator.mjs",
     "workspace:backup": "node tools/workspace/backup.mjs backup",
     "workspace:restore": "node tools/workspace/backup.mjs restore",
     "workspace:test": "node tools/test-workspace.mjs",

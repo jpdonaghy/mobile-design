@@ -138,7 +138,11 @@ extension _Collections on _CanvasState {
       _records.failed = null;
       // Only the side-by-side detail depends on this list's visibility.
       // A selection that survives filtering should remain open.
-      if (_preview && collection['beside'] == true && _baseId == collection['target']) {
+      final list = _picks[_baseId]?['@list'];
+      if (_preview &&
+          collection['beside'] == true &&
+          _baseId == collection['target'] &&
+          (list == null || list == collection['id'])) {
         final visible = _project(collection, n, q, rows, _scope(n, q, collection));
         if (!visible.any((r) => r['index'] == _picks[_baseId]?['index'])) _popPage();
       }
@@ -337,13 +341,32 @@ extension _Collections on _CanvasState {
                 _cell(parent, n['parentKey']) == _cell(r, n['relation']))),
   );
 
-  bool _includesDetail(_Data list, _Data board) {
-    final pick = _picks[_baseId];
-    final query = _records.queries[list['id']];
-    if (pick == null || query == null || pick['tableId'] != list['source']) return true;
+  // Project exactly the same rows for the list and the adjacent pane.
+  // Recompute against live records after writes, including calendar moves.
+  DateTime? _calendarDay(_Data row, dynamic field) {
+    final d = DateTime.tryParse(_cell(row, field));
+    return d == null ? null : DateTime.utc(d.year, d.month, d.day);
+  }
+
+  Set<DateTime> _filterDay(List<_Data> rows, _Query q, dynamic field) {
+    if (_optional(field) == null) return {};
+    final days = rows.map((r) => _calendarDay(r, field)).whereType<DateTime>().toSet();
+    if (q.day != null && days.contains(q.day)) rows.removeWhere((r) => _calendarDay(r, field) != q.day);
+    return days;
+  }
+
+  bool _offersRow(_Data list, _Data board, [_Data? pick]) {
+    final query = _records.queries.putIfAbsent(list['id'], _Query.new);
+    if (!query.recovered && ['empty', 'loading', 'failed', 'offline'].contains(list['scenario'])) {
+      return false;
+    }
     final filters = _children(list).where((n) => n['type'] == 'filters').firstOrNull;
-    final rows = _matchingRows(list, _record(board)).toList();
+    final parent = _record(board);
+    final rows = _matchingRows(list, parent).toList();
+    if (_expectsOne(list, parent) && rows.length != 1) return false;
     final visible = _project(list, filters, query, rows, _scope(filters, query, list));
+    _filterDay(visible, query, filters?['calendarDate']);
+    if (pick == null) return visible.isNotEmpty;
     return visible.any((r) => r['index'] == pick['index']);
   }
 
@@ -467,15 +490,7 @@ extension _Collections on _CanvasState {
     final scope = _scope(filters, q, n);
     var rows = scenario == 'empty' ? <_Data>[] : _project(n, filters, q, base, scope);
     final calendarField = filters?['calendarDate'];
-    DateTime? calendarDate(_Data r) {
-      final d = DateTime.tryParse(_cell(r, calendarField));
-      return d == null ? null : DateTime.utc(d.year, d.month, d.day);
-    }
-
-    final days = _optional(calendarField) == null
-        ? <DateTime>{}
-        : rows.map(calendarDate).whereType<DateTime>().toSet();
-    if (q.day != null && days.contains(q.day)) rows.removeWhere((r) => calendarDate(r) != q.day);
+    final days = _filterDay(rows, q, calendarField);
     final checked = _records.selected.putIfAbsent(source, () => <int>{});
     if (_preview && n['interaction'] == 'selected') {
       rows.removeWhere((row) => !checked.contains(row['index']));
@@ -516,9 +531,16 @@ extension _Collections on _CanvasState {
     final compare = n['presentation'] == 'compare';
     final template = {...n, 'children': body};
     final card = open && body.length == 1 && body.first['type'] == 'card';
+    final form = _node(_baseId)?['type'] == 'modal';
+    final detailId = form ? _history.lastOrNull?.id : _baseId;
+    final pick = form ? _history.lastOrNull?.pick : _picks[detailId];
     final activeDetail =
-        n['beside'] == true && open && MediaQuery.sizeOf(context).width >= 700 && _baseId == n['target']
-        ? (_picks[_baseId]?['index'])
+        n['beside'] == true &&
+            open &&
+            MediaQuery.sizeOf(context).width >= 700 &&
+            detailId == n['target'] &&
+            (pick?['@list'] == null || pick?['@list'] == n['id'])
+        ? (pick?['index'])
         : null;
     Widget row(_Data record) {
       final index = record['index'] as int;
@@ -553,9 +575,16 @@ extension _Collections on _CanvasState {
                       if (!checked.remove(index)) checked.add(index);
                     });
                   } else {
+                    // A related list inside the detail can open another
+                    // record on that same page. Keep the originating queue.
+                    final queue = n['beside'] == true || _node(_baseId)?['type'] == 'board'
+                        ? n['id']
+                        : _baseId == n['target']
+                        ? (_picks[_baseId]?['@list'])
+                        : null;
                     _go(
                       n['target'],
-                      row: record,
+                      row: {...record, '@list': ?queue},
                       source: source,
                       replaceDetail: n['beside'] == true && _baseId == n['target'],
                     );
@@ -618,7 +647,8 @@ extension _Collections on _CanvasState {
                 n['beside'] == true &&
                 _baseId == n['target'] &&
                 pick != null &&
-                calendarDate(pick) != q.day) {
+                (pick['@list'] == null || pick['@list'] == n['id']) &&
+                _calendarDay(pick, calendarField) != q.day) {
               _popPage();
             }
           }),

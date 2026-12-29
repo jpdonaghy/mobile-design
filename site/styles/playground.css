@@ -382,6 +382,10 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg .pg-screens button:enabled:hover {background-color:var(--wash);}
 .pg .pg-compare {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px;font-size:13px;color:var(--soft);}
 .pg .pg-compare select {font-size:13px;padding-block:7px;min-width:0;max-width:61%;}
+.pg [data-wide-layouts] > div {padding:10px 10px 2px;background:var(--wash);border-radius:12px;margin-bottom:12px;}
+.pg [data-wide-layouts] .pg-compare {margin:0 0 5px;}
+.pg [data-wide-layouts] small {display:block;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--muted);}
+.pg [data-wide-layouts] .pg-quiet {color:var(--accent);margin-left:-7px;}
 .pg-left {container-type:inline-size;}
 @container (width < 316px){
   .pg .pg-project select {font-size:15px;}
@@ -560,7 +564,7 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg .pg-review [data-next-review] {color:var(--accent);padding:8px;gap:3px;font-size:13px;}
 .pg-review [data-next-review] svg {width:15px;height:15px;}
 .pg-review :is(header,.pg-findings,footer) button:enabled:hover {background:var(--wash);}
-.pg .pg-review :is([data-apply-review],[data-save-inputs]),.pg .pg-review :is([data-apply-review],[data-save-inputs]):enabled:hover {color:#122238;background:#b5dfff;font-weight:500;}
+.pg .pg-review :is([data-apply-review],[data-save-inputs],[data-apply-wording]),.pg .pg-review :is([data-apply-review],[data-save-inputs],[data-apply-wording]):enabled:hover {color:#122238;background:#b5dfff;font-weight:500;}
 
 
 /* Linked originals and per-instance input connections. */

@@ -9,6 +9,8 @@ import { valid, validId, fail, fingerprint, rendererVersion, loadDomain } from '
 import { listReviews, readReview, createReview, leaveFeedback, type ReviewInput, type FeedbackInput } from './workspace/reviews.ts';
 import { runtimeFile, retainRuntime } from './workspace/runtime.ts';
 import { clientAccess } from './workspace/client-access.ts';
+import { localPresence } from './workspace/presence.ts';
+import type { Heartbeat } from '../site/lib/playground/collaboration.ts';
 import { listProposals, proposalStore } from './workspace/proposals.ts';
 import type { ShareRequest } from '../site/lib/playground/context-contract.ts';
 import type { ClientRequest, Decision, PermitRequest, Submission } from '../site/lib/playground/proposal-contract.ts';
@@ -93,6 +95,7 @@ export async function connectWorkspace(settings: Settings) {
 
   const clients = clientAccess(process.env.AURA_WORKSPACE_CLIENTS, snapshot, settings.password);
   const proposals = proposalStore({ canPropose: clients.canPropose, snapshot, save, restore });
+  const presence = localPresence();
   function forIdentity(identity: string) {
     function authorized<T>(write: boolean, run: (tx: postgres.TransactionSql, access: Access) => Promise<T>) {
       return sql.begin(async tx => {
@@ -110,6 +113,8 @@ export async function connectWorkspace(settings: Settings) {
     return {
       access: () => authorized(false, async (_, access) => access),
       index: () => authorized(false, index),
+      presence: (feature: string, id: string, input: Heartbeat) =>
+        authorized(true, (tx, access) => presence.update(tx, access, feature, id, input)),
       sharing: () => authorized(true, clients.list),
       previewShare: (input: ShareRequest) => authorized(true, (tx, access) => clients.preview(tx, access, input)),
       approveShare: (input: { preview: string }) => authorized(true, (tx, access) => clients.approve(tx, access, input)),
@@ -299,6 +304,7 @@ export async function connectWorkspace(settings: Settings) {
       sql.begin(tx => clients.propose(tx, headers, input, (submission: Submission) => proposals.submit(tx, submission))),
     readContext: (headers: IncomingHttpHeaders) => sql.begin(tx => clients.read(tx, headers)),
     close() {
+      presence.close();
       clients.close();
       return sql.end({ timeout: 5 });
     },

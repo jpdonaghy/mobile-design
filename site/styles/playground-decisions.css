@@ -64,6 +64,18 @@
 .dr-actions:empty { display:none; }
 .dr-actions li > small { margin-bottom:4px; }
 .dr-player .pg-decisions .dr-side button[data-reviewed] { color:#122238; background:var(--accent); }
+.dr-handoff { margin-bottom:14px; }
+.dr-handoff strong { color:var(--soft); font-weight:500; }
+.pg-decisions :is(.dr-brief,.dr-guide,.dr-brief article) { display:grid; gap:8px; min-width:0; }
+.pg-decisions .dr-brief[hidden] { display:none; }
+.dr-brief { margin-block:16px; }
+.dr-brief .dr-bar { justify-content:space-between; }
+.pg-decisions :is(.dr-guide,.dr-brief article) { background:var(--wash); border-radius:14px; padding:14px; }
+.dr-guide h3,.dr-brief h3 { scroll-margin-top:12px; }
+.dr-brief article { align-content:start; }
+.dr-brief ul { margin:0 0 4px; padding-left:18px; }
+.dr-brief summary { cursor:pointer; color:var(--accent); }
+.dr-brief details small { margin-top:6px; }
 .dr-actions li + li { margin-top:6px; }
 .dr-actions li::marker { color:var(--muted); }
 @media (max-width:730px) {

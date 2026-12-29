@@ -208,12 +208,67 @@ test('decision reviews · Facilities repairs, fixed links, feedback and a revers
   assert.equal(await label.inputValue(), 'Report repeat fault');
   await button(page, 'Back to review').click();
   await exercise(page, 'tablet', 'Resolve repair');
+  // A second save no longer changes what a fresh engineer sees. Pair
+  // revisions in reverse order and keep the walkthrough in author order.
+  const bind = revision => {
+    const result = decisionOptions(design).find(o => o.action === action);
+    const { label, ...start } = result.starts.find(o => o.label.includes('Loose handle'));
+    return { feature, id, action, revision, ...start };
+  };
+  const newer = await save(id, changed, latest.revision);
+  const ruleChange = await workspace.createReview(randomUUID(), {
+    title: 'Return the fault to the original owner', layout: 'phone', scale: 1,
+    sides: [bind(newer.revision), bind(first.revision)],
+  });
+  await workspace.feedback(ruleChange.id, {
+    kind: 'approve', side: 0, text: 'Resume work with the same person.', requestId: randomUUID(),
+  });
   const remove = items => items.filter(item => item.id !== action).map(item => {
     if (item.children) item.children = remove(item.children);
     return item;
   });
   updated.layouts.phone = remove(updated.layouts.phone);
-  await save(id, updated, latest.revision);
+  await save(id, updated, newer.revision);
+  const engineer = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 820 } });
+  engineer.setDefaultTimeout(10000);
+  engineer.on('pageerror', error => errors.push(error.message));
+  await engineer.route('**/*', route => {
+    const target = new URL(route.request().url());
+    if (!['http:', 'https:'].includes(target.protocol) || target.origin === origin) return route.continue();
+    errors.push('External request ' + target.origin);
+    return route.abort();
+  });
+  await unlock(engineer, url + '&review=' + ruleChange.id, reviewer);
+  const handoff = panel(engineer).locator('.dr-handoff');
+  await button(handoff, 'Engineering handoff').click();
+  assert.match(await handoff.innerText(), /Approved action · A · Resume work · Revision 3 · Reopen repair/);
+  assert.match(await handoff.innerText(), /B · Status → Open \/ A · Status → Working/);
+  assert.match(await handoff.innerText(), /Status is Resolved/);
+  assert.match(await handoff.innerText(), /Open service questions/);
+  assert.ok(await handoff.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await button(handoff, 'Ask about B').click();
+  const question = panel(engineer).getByRole('textbox', { name: 'Comment or decision rationale' });
+  await question.fill('How will the service handle simultaneous reopens?');
+  await button(handoff, 'Ask about A').click();
+  assert.equal(await panel(engineer).getByLabel('Reviewed action').inputValue(), '1');
+  assert.equal(await question.inputValue(), 'How will the service handle simultaneous reopens?');
+  await button(panel(engineer), 'Post feedback').click();
+  await panel(engineer).getByText(/Feedback saved for B/).waitFor();
+  await button(handoff, 'Decision history').click();
+  await panel(engineer).getByText('Resume work with the same person.').waitFor();
+  await button(handoff, 'Start walkthrough').press('Enter');
+  const a = sides(engineer).first(), b = sides(engineer).last();
+  await button(a, 'Reopen repair').press('Enter');
+  await a.locator('.dr-guide').getByText(/Record now shows Working.*is unavailable/).waitFor();
+  await button(a, 'Next · Try B').press('Enter');
+  await button(b, 'Reopen repair').press('Enter');
+  await b.locator('.dr-guide').getByText(/Record now shows Open.*is unavailable/).waitFor();
+  await button(b, 'Next · Handoff').click();
+  await handoff.getByText('Step 3 of 3 · Engineering handoff').waitFor();
+  await button(handoff, 'Replay A').click();
+  await engineer.setViewportSize({ width: 1400, height: 925 });
+  await button(a, 'Reopen repair').waitFor();
+  assert.equal(await a.locator('.dr-guide').getByText(/Record now shows/).count(), 0);
   await guest.goto(fixed);
   await panel(guest).getByText(reason).waitFor();
   await exercise(guest, 'phone', 'Finish repair');
@@ -255,5 +310,30 @@ test('decision reviews · Facilities repairs, fixed links, feedback and a revers
   await button(cover, 'Accept').waitFor();
   await button(queue, 'Reset B').click();
   await button(queue, 'Approve').waitFor();
+  // Both branches of a simulated service operation use actual saved
+  // conditions, participant, record and normal confirmation callbacks.
+  const savedCover = deserialize(library.read('schedule', 'cover').document).design;
+  const accept = decisionOptions(savedCover, domain).find(o => o.action === saved[0].action);
+  const refusal = accept.starts.find(o => o.label.includes('no longer eligible'));
+  const responses = await workspace.createReview(randomUUID(), {
+    title: 'Accept before and after eligibility changes', layout: 'phone', scale: 1,
+    sides: [saved[0], { ...saved[0], point: refusal.point }],
+  });
+  await engineer.goto(url + '&review=' + responses.id);
+  await button(handoff, 'Engineering handoff').click();
+  assert.match(await handoff.innerText(), /Next acceptance · A · As expected \/ B · No longer eligible/);
+  await button(handoff, 'Start walkthrough').click();
+  for (const side of [a, b]) {
+    await button(side, 'Accept').press('Enter');
+    await button(side, 'Go back').waitFor();
+    assert.equal(await side.locator('.dr-guide').getByText(/Simulation/).count(), 0);
+    await button(side, 'Accept').press('Enter');
+    if (side === a) {
+      await side.locator('.dr-guide').getByText(/Simulation accepted/).waitFor();
+      await button(a, 'Next · Try B').click();
+    } else {
+      await side.locator('.dr-guide').getByText(/Simulation stopped.*no longer eligible/i).waitFor();
+    }
+  }
   assert.deepEqual(errors, []);
 });

@@ -109,7 +109,7 @@ extension _Flow on _CanvasState {
 
   void _notice(String message) => showAuraToast(context, message: message, tone: AuraBannerTone.warning);
 
-  Widget _modal(BuildContext context) {
+  Widget _modal(BuildContext context, {bool inPane = false}) {
     final page = _form;
     final record = _picks[page['id']];
     // A create form can name its parent without using it to seed the new
@@ -120,7 +120,8 @@ extension _Flow on _CanvasState {
     final steps = _steps;
     final current = steps[_step];
     final body = _children(current);
-    final wide = MediaQuery.sizeOf(context).width >= 700;
+    // A form occupying the detail pane has phone-sized content space.
+    final wide = !inPane && MediaQuery.sizeOf(context).width >= 700;
     final separate = wide || steps.length < 3;
     final formItems = body.take(body.length - 1).where(_forms.visible).toList();
     final space = _gap(context.aura.spacing, current['gap']);

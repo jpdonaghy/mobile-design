@@ -38,6 +38,9 @@ try {
   test('workspace/sharing.mjs');
   test('workspace/proposals.test.mjs');
   test('workspace/proposal-browser.mjs');
+  test('workspace/wording.mjs');
+  test('workspace/collaboration.mjs');
+  test('playground-adaptive.browser.mjs');
   test('workspace/independent.mjs');
 } finally {
   database.stop();

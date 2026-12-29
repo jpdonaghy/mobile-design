@@ -2,7 +2,7 @@ import { asset } from '../paths.ts';
 import { recovery, type Draft, type ListedDraft } from './drafts.ts';
 
 export type Store = 'workspace' | 'library';
-export type Access = { identity: string; workspaceId: string; writable: boolean; copyName?: string };
+export type Access = { identity: string; workspaceId: string; writable: boolean; copyName?: string; presence?: boolean };
 const tabKey = 'aura.playground.local-access';
 const unavailable = 'Browser recovery unavailable. Save to the workspace.';
 
@@ -11,6 +11,7 @@ export function workspaceSession(status: HTMLElement) {
   let workspaceId = '';
   let copy = '';
   let identity = '';
+  let presence = false;
   let vault: ReturnType<typeof recovery> | undefined;
   let drafts: ListedDraft[] = [];
   let warning = '';
@@ -33,20 +34,21 @@ export function workspaceSession(status: HTMLElement) {
     }
   }
 
-  async function request<T>(store: Store, path: string, body?: object): Promise<T> {
+  async function request<T>(store: Store, path: string, body?: object, keepalive = false): Promise<T> {
     const local = store === 'workspace';
+    const credential = secret;
     const response = await fetch(asset('playground/' + store + '/' + path + '.json'), {
-      cache: 'no-store', redirect: 'error',
+      cache: 'no-store', redirect: 'error', keepalive,
       headers: {
         ...((body || local) && { 'X-Aura-Design': '1' }),
-        ...(local && secret && { Authorization: 'Bearer ' + secret }),
+        ...(local && credential && { Authorization: 'Bearer ' + credential }),
         ...(local && workspaceId && { 'X-Aura-Workspace': workspaceId }),
         ...(body && { 'Content-Type': 'application/json' }),
       },
       ...(body && { method: 'PUT', body: JSON.stringify(body) }),
     }).catch(() => { throw Error(local ? 'Workspace unavailable. Check the service and retry.' : 'Gallery unavailable.'); });
     const result = await response.json().catch(() => null);
-    if (local && response.status === 401) remember('');
+    if (local && response.status === 401 && secret === credential) remember('');
     if (!response.ok || !result)
       throw Object.assign(Error(result?.error ?? (local
         ? 'Could not reach the local workspace. Check the service and try again.'
@@ -70,6 +72,7 @@ export function workspaceSession(status: HTMLElement) {
     workspaceId = response.workspaceId;
     copy = response.copyName ? 'Restored copy · ' + response.copyName : '';
     identity = response.identity;
+    presence = response.writable && response.presence === true;
     if (!response.writable) vault = undefined;
     else if (!vault || prior !== key) vault = recovery(workspaceId, identity, key);
     drafts = [];
@@ -134,16 +137,19 @@ export function workspaceSession(status: HTMLElement) {
   return {
     request, connect, announce, begin, protect, clear, discard,
     get key() { return secret; },
+    get identity() { return identity; },
+    get presence() { return presence; },
     get copy() { return copy; },
     get warning() { return warning; },
     get drafts() { return drafts.filter(d => d.slot !== slot); },
     get scope() { return workspaceId + ':' + identity; },
     get connected() { return !!workspaceId; },
     get canRecover() { return !!vault; },
-    async lock(dirty: boolean) {
+    async lock(dirty: boolean, leave: () => void) {
       await vault?.flush();
       if (dirty && !protectedEdit && !confirm('Browser recovery is unavailable. Lock and discard unsaved changes?'))
         return false;
+      leave();
       remember('');
       return true;
     },

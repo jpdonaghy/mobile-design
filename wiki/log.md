@@ -327,3 +327,7 @@ Added [local reader setup](start.md#connect-a-local-reader), portable skills and
 ## [2026-12-29] ingest | Human review of external design proposals
 
 Added [proposal setup](start.md#connect-a-local-proposal-client), [comparison, adoption and Undo](reference/gallery.md#review-a-design-proposal) and [archive version 3](start.md#back-up-and-restore-a-local-workspace). Recorded the [reading-room exercise](decisions/playground-collaboration.md#local-proposal-exercise--2026-12-29) and [verification steps](guides/verification.md#playground-checks) for isolated edits, approval, competing changes and revocation.
+
+## [2026-12-29] ingest | Concurrent feature editing and engineering handoff
+
+Documented [a second local author](start.md#enable-a-second-local-author), [combining simultaneous edits](reference/gallery.md#combine-concurrent-edits), [cross-screen wording and adaptive layout](reference/gallery.md#revise-wording-and-layout) and [fixed review walkthroughs](reference/gallery.md#walk-through-a-fixed-decision). Recorded [local red-team evidence](decisions/playground-collaboration.md#local-collaboration-exercise--2026-12-29) and [repeatable checks](guides/verification.md#playground-checks).

@@ -187,7 +187,7 @@ export function builder(api: Connection, show: (pair: Pair) => void, note: (text
   const bar = node('div', '', 'dr-bar');
   const submit = node('button', 'Preview comparison', 'dr-primary');
   bar.append(button('Swap sides', () => { choices.reverse(); arrange(); }), submit);
-  form.append(settings, node('p', 'Use saved revisions. Pick each record directly or choose a saved point to replay earlier steps.'), columns, bar);
+  form.append(settings, node('p', 'The walkthrough plays A, then B. Choose a record or saved point on each side. To test a refusal, pair the same action under two saved conditions.'), columns, bar);
   form.onsubmit = e => {
     e.preventDefault();
     const a = choices[0]!.read(), b = choices[1]!.read();

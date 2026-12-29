@@ -159,31 +159,43 @@ extension _Screens on _CanvasState {
       }
     }
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    final master = wide && page?['type'] == 'full-page'
+    // Keep a form in the detail pane only on an actual list → detail →
+    // form visit. A direct link or a standalone form keeps its own screen.
+    final form = page?['type'] == 'modal';
+    final previous = form ? _history.lastOrNull : null;
+    final origin = form ? _node(previous?.id) : page;
+    final pick = form ? previous?.pick : _picks[_baseId];
+    final master = wide && origin?['type'] == 'full-page'
         ? _history.reversed.map((h) => _node(h.id)).where((p) => p?['type'] == 'board').firstOrNull
         : page;
-    final beside = wide && master?['type'] == 'board'
-        ? _children(master!)
-              .where(
-                (c) =>
-                    c['type'] == 'collection' &&
-                    c['beside'] == true &&
-                    c['interaction'] == 'open' &&
-                    (page == master || c['target'] == page?['id']) &&
-                    _node(c['target'])?['type'] == 'full-page',
-              )
-              .firstOrNull
-        : null;
+    final queues = wide && master?['type'] == 'board'
+        ? _walk(_children(master!)).where(
+            (c) =>
+                c['type'] == 'collection' &&
+                c['beside'] == true &&
+                c['interaction'] == 'open' &&
+                c['presentation'] != 'names' &&
+                (page == master || c['target'] == origin?['id']) &&
+                (page == master || pick?['@list'] == null || pick?['@list'] == c['id']) &&
+                _node(c['target'])?['type'] == 'full-page',
+          )
+        : const <_Data>[];
+    // A captured visit may lack a list ID. Match its row rather than
+    // guessing the first of two differently filtered queues.
+    final available = queues.where((c) => _offersRow(c, master!, page == master ? null : pick)).firstOrNull;
+    final beside = available ?? queues.firstOrNull;
     final detail = _node(beside?['target']);
     // A write or an edit can remove the open row from a filtered master
     // just as a search can. Never leave its actions on an empty result.
     final lost =
         _preview &&
+        !form &&
         !_raised &&
         beside != null &&
         master != null &&
         page != master &&
-        !_includesDetail(beside, master);
+        pick != null &&
+        available == null;
     if (lost) {
       final visit = _visit;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -191,7 +203,7 @@ extension _Screens on _CanvasState {
             _visit == visit &&
             _baseId == page?['id'] &&
             !_raised &&
-            !_includesDetail(beside, master)) {
+            !_offersRow(beside, master, pick)) {
           _update(_popPage);
         }
       });
@@ -201,10 +213,23 @@ extension _Screens on _CanvasState {
         : detail != null && master != null
         ? Row(
             children: [
-              Expanded(flex: 5, child: _board(context, master)),
+              Expanded(
+                flex: 5,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _modalLayer(active: !form, child: _board(context, master)),
+                    if (form) ColoredBox(color: context.aura.pageDim()),
+                  ],
+                ),
+              ),
               Expanded(
                 flex: 6,
-                child: page == master || lost
+                child: form
+                    ? _modal(context, inPane: true)
+                    : available == null
+                    ? const SizedBox.shrink()
+                    : page == master
                     ? Center(
                         child: Text(
                           'Select a record',

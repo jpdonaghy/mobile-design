@@ -44,7 +44,7 @@ function validate(entries) {
   const ids = new Set(), digests = new Set();
   for (const e of entries) {
     if (!e || Object.keys(e).length !== (e.proposals === true ? 6 : 5) || !slug(e.id) || ids.has(e.id) ||
-        !['local', 'reviewer'].includes(e.identity) || !label(e.organization) || !label(e.client) ||
+        !['local', 'reviewer', 'collaborator'].includes(e.identity) || !label(e.organization) || !label(e.client) ||
         typeof e.digest !== 'string' || !/^[a-f0-9]{64}$/.test(e.digest) || digests.has(e.digest)) error();
     ids.add(e.id);
     digests.add(e.digest);

@@ -28,13 +28,17 @@ export function localKeys(name) {
   return {
     AURA_WORKSPACE_AUTHOR_KEY: env.AURA_WORKSPACE_AUTHOR_KEY ?? provision(folder, 'author'),
     AURA_WORKSPACE_REVIEWER_KEY: env.AURA_WORKSPACE_REVIEWER_KEY ?? provision(folder, 'reviewer'),
+    AURA_WORKSPACE_COLLABORATOR_KEY: env.AURA_WORKSPACE_COLLABORATOR_KEY ?? provision(folder, 'collaborator'),
   };
 }
 
-export function identifyLocal({ AURA_WORKSPACE_AUTHOR_KEY: author, AURA_WORKSPACE_REVIEWER_KEY: reviewer }) {
-  if (!author || !reviewer || author === reviewer || ![author, reviewer].every(key => /^[\w-]{32,128}$/.test(key)))
-    throw Error('Provide two distinct, randomly generated local workspace keys.');
+export function identifyLocal({ AURA_WORKSPACE_AUTHOR_KEY: author, AURA_WORKSPACE_REVIEWER_KEY: reviewer,
+  AURA_WORKSPACE_COLLABORATOR_KEY: collaborator }) {
+  const keys = collaborator === undefined ? [author, reviewer] : [author, reviewer, collaborator];
+  if (new Set(keys).size !== keys.length || !keys.every(key => key && /^[\w-]{32,128}$/.test(key)))
+    throw Error('Provide distinct, randomly generated local workspace keys.');
   const identities = [['local', Buffer.from('Bearer ' + author)], ['reviewer', Buffer.from('Bearer ' + reviewer)]];
+  if (collaborator) identities.push(['collaborator', Buffer.from('Bearer ' + collaborator)]);
   return authorization => {
     const supplied = Buffer.from(authorization ?? '');
     return identities.find(([, key]) => supplied.length === key.length && timingSafeEqual(supplied, key))?.[0];
@@ -43,8 +47,8 @@ export function identifyLocal({ AURA_WORKSPACE_AUTHOR_KEY: author, AURA_WORKSPAC
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { name, positionals: [role] } = commandOptions(1, true);
-  if (!['author', 'reviewer'].includes(role)) throw Error('Choose author or reviewer.');
+  if (!['author', 'reviewer', 'collaborator'].includes(role)) throw Error('Choose author, collaborator or reviewer.');
   const keys = localKeys(name);
   identifyLocal(keys);
-  console.log(role === 'author' ? keys.AURA_WORKSPACE_AUTHOR_KEY : keys.AURA_WORKSPACE_REVIEWER_KEY);
+  console.log(keys['AURA_WORKSPACE_' + role.toUpperCase() + '_KEY']);
 }

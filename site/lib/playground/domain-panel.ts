@@ -36,6 +36,7 @@ export function domainPanel(
     refresh(): void;
     apply?(next: Design): void;
     visit?(id: string, split: boolean): void;
+    observed?(id: string, accepted: boolean, message: string): void;
   },
 ) {
   const get = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -463,6 +464,11 @@ export function domainPanel(
       if (!operation || !showsResult(button!, !!sim.errors) || sim.blocked[String(operation)] !== null)
         return;
       notice = sim.execute(String(operation), { selected, fields });
+      // Only the pinned start can answer a walkthrough. A later visit may
+      // offer the same action for another task or after a simulated event.
+      if (playing && !dismiss && !cannotCapture && steps.length === playing.steps.length &&
+          playing.start.page === pageId && playing.start.person === person && (startIndex ?? -1) === index)
+        editor.observed?.(id, sim.accepted, notice);
       // A cancelled default tells the canvas the operation succeeded and
       // its authored destination may now be opened.
       if (sim.changedOnFailure)

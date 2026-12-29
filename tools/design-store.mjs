@@ -228,7 +228,7 @@ export default function playgroundLibrary() {
           const match = path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)$/);
           const create = path.match(/^features\/([a-z0-9-]+)\/new$/);
           const history = privateRoute
-            ? path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)\/(history|restore|revisions\/([a-z0-9-]+))$/)
+            ? path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)\/(history|restore|presence|revisions\/([a-z0-9-]+))$/)
             : null;
           // Three segments keep ordinary designs under a feature called
           // "reviews" accessible through the two-segment library route.
@@ -289,7 +289,7 @@ export default function playgroundLibrary() {
               access = await target.access();
               if (process.env.AURA_WORKSPACE_COPY) access.copyName = process.env.AURA_WORKSPACE_COPY;
               const expected = req.headers['x-aura-workspace'];
-              if ((expected || share || proposal) && access.workspaceId !== expected)
+              if ((expected || share || proposal || action === 'presence') && access.workspaceId !== expected)
                 return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
               // The store checks current membership again in the same transaction
               // as the write. Reviewers may comment but cannot record decisions.
@@ -308,6 +308,7 @@ export default function playgroundLibrary() {
               if (sharing) return send(200, await target.sharing());
               if (share) return send(405, { error: 'Manage access from Playground.' });
               if (privateRoute && path === 'index' && access.writable) {
+                access.presence = true;
                 // Registry problems must never prevent ordinary design and recovery.
                 if (workspace.sharingEnabled) {
                   try {
@@ -324,6 +325,7 @@ export default function playgroundLibrary() {
                 if (review[2] !== 'fixed') return send(405, { error: 'Open the fixed review for its feedback.' });
                 return send(200, { ...await target.review(review[1]), ...access });
               }
+              if (action === 'presence') return send(405, { error: 'Open the design to join.' });
               if (action === 'restore') return send(405, { error: 'Restore through design history.' });
               if (action === 'history') return send(200, { revisions: await target.history(feature, id), ...access });
               const result = feature ? await target.read(feature, id, revision) : { features: await target.index() };
@@ -363,6 +365,7 @@ export default function playgroundLibrary() {
               return send(200, { ...result, ...access });
             }
             if (create) return send(201, await target.createFeature(feature, await bodyOf(req)));
+            if (action === 'presence') return send(200, await target.presence(feature, id, await bodyOf(req)));
             if (action === 'restore') return send(200, await target.restore(feature, id, await bodyOf(req)));
             if (history) return send(405, { error: 'Saved revisions are read only.' });
             return send(200, await target.save(feature, id, await bodyOf(req)));

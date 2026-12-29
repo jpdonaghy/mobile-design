@@ -1,6 +1,7 @@
 // The inspector and operation engine expose the same settings and options.
 // Bindings, ranges and choice values are checked by changeProperty on Apply.
 import { fixedRailFields } from './catalog.ts';
+import { adaptiveDetail } from './adaptive-layout.ts';
 import { bindingOptions, bindingTable, entries, isSlot, isSplit, linkable, sourceOf, type Design, type Entry } from './model.ts';
 
 // Native inputs and external edits must accept exactly the same values.
@@ -50,7 +51,8 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
       (item.type === 'collection' &&
         ((key === 'choiceCount' && item.interaction !== 'selected') ||
           (key === 'listHeading' && item.presentation === 'names') ||
-          (['target', 'beside'].includes(key) && item.interaction !== 'open') ||
+          (key === 'target' && item.interaction !== 'open') ||
+          (key === 'beside' && !adaptiveDetail(design, page, item)) ||
           (['limitFrom', 'instructions', 'singleHint', 'countLabel', 'hiddenLabel', 'limitLabel'].includes(
             key,
           ) &&

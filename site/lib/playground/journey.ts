@@ -18,7 +18,7 @@ export function contextFor(design: Design, target = design.selected) {
   const origin = all.find((e) => e.item.type === 'collection' && e.item.interaction === 'open' &&
     e.item.target === page.id && e.item.source === page.source && e.parents[0]?.type === 'board');
   const tasks: Task[] = [];
-  if (list && list.interaction === 'none' && !list.target && tables.some((t) => t.id === list.source))
+  if (list && list.interaction === 'none' && list.presentation !== 'names' && !list.target && tables.some((t) => t.id === list.source))
     tasks.push('detail');
   if (source) {
     tasks.push('edit', 'change');
@@ -100,6 +100,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       label, source: table.id, nameColumn: title, empty: value('empty'), noMatch: value('noMatch'),
     }, children)).id;
   } else if (task === 'detail' && list) {
+    if (data.beside && page.type !== 'board') throw Error('Choose a list on a main screen to show details beside it.');
     const title = column('title');
     const detail = screenInDraft(design, layer('full-page', rootId ?? id(), {
       label, title: label, source: table.id, titleColumn: title, record: table.rows.length ? '1' : '',

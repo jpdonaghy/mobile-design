@@ -4,7 +4,7 @@
 
 **Owner decision · 2026-12-28.** Build and evaluate Playground entirely locally. Keep it independent of any hosting or AI provider. Revisit [hosting and deployment](#when-to-revisit-hosting) once the complete experience works locally to the owner’s satisfaction.
 
-**Implemented locally · 2026-12-29.** [Milestones 1A through 1F](#phase-1-milestones) share editing operations, persist a feature brief and complete design, protect unsent edits, preserve revision history and support local backup and recovery. [Start a local workspace](../start.md#run-the-local-playground-workspace) to exercise author and reviewer access. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. The [independent exercise](#independent-design-exercise) tests a local handoff. Phase 2 adds [paired decisions and fixed reviews](../reference/gallery.md#compare-a-decision). Phase 3 supports [optional local read access](#3-give-an-external-assistant-scoped-read-access). Phase 4 adds [human-reviewed design proposals](../reference/gallery.md#review-a-design-proposal).
+**Implemented locally · 2026-12-29.** [Milestones 1A through 1F](#phase-1-milestones) share editing operations, persist a feature brief and complete design, protect unsent edits, preserve revision history and support local backup and recovery. [Start a local workspace](../start.md#run-the-local-playground-workspace) to exercise author and reviewer access. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. The [independent exercise](#independent-design-exercise) tests a local handoff. Phase 2 adds [paired decisions and fixed reviews](../reference/gallery.md#compare-a-decision). Phase 3 supports [optional local read access](#3-give-an-external-assistant-scoped-read-access). Phase 4 adds [human-reviewed design proposals](../reference/gallery.md#review-a-design-proposal). Phase 5 adds [shared editing and handoff](#5-extend-collaboration-and-handoff).
 
 ## What a designer should be able to do
 
@@ -183,6 +183,17 @@ Use the working comparison to prioritise [cross-screen editing and adaptive layo
 
 **Pass when** two editors can work on independent journeys, resolve a conflicting change to the same action and reconnect after interruption. Change assignment wording across queue, detail and form while keeping one deliberate exception. Undo together. A fresh engineer can identify the rule that changed and reproduce both its allowed and refused outcomes.
 
+#### Local collaboration exercise · 2026-12-29
+
+The unit of sharing is a saved revision. Authors see [presence and new revisions](../../site/lib/playground/activity.ts) while editing simultaneously. Their unsaved work, Preview data and undo stacks remain private to their tabs. Applying a [comparison](../../site/lib/playground/combine-panel.ts) uses the ordinary conditional save and starts a fresh editing session. Concurrent changes to a single action require an explicit choice of that complete action. Changing the latest revision invalidates a pending choice. The second author is an [optional local identity](../start.md#enable-a-second-local-author) with the same grant checks as the first. No additional backend or host is required.
+
+- **Revise a feature.** From a blank workspace, the interpreter exercise built a queue, details and an edit form for two interpreters. The designer replaced “Assignment” with “Booking” across those screens, kept “Assignment saved” and verified one Undo, Redo and reopening. The [shared operation](../../site/lib/playground/wording.ts) excludes sample values and behavioural settings.
+- **Adapt it.** A connected list remained usable at 150% text, inside a Layout and alongside detail. A form retained unsaved text during the switch to phone. A search with no results offered no stale actions. A follow-up Directory exercise found a related list replacing the original tablet queue. The [renderer](../../packages/aura_gallery/lib/src/playground_records.dart) now keeps the originating list when visiting a manager and a direct report.
+- **Edit together.** In [two browser profiles](../../tools/workspace/collaboration.mjs) the authors combined a queue heading and a detail action, then made competing changes to the same action while one was offline. Another save forced a new decision. Retrying a lost acknowledgement kept one revision with the correct author. Revocation stopped access. Red-team cases protect repeated saved copies, reordered or moved layers versus removals, new broken links, duplicate floating actions and the screen limit.
+- **Explain the decision.** A [fresh engineering profile](../../tools/workspace/decisions.mjs) at 390 pixels compared revisions in reverse order, identified **Reopen repair** changing from **Open** to **Working**, replayed the outcome and verified repeat prevention after the live action was removed. Saved conditions also reproduced an allowed and refused Accept operation. The [handoff](../reference/gallery.md#walk-through-a-fixed-decision) distinguishes observed simulation results from outstanding service assumptions.
+
+The walkthrough covers the two sides of one fixed review. Concurrent editing uses explicit reconciliation at save boundaries. There is no cursor tracking or live transmission of keystrokes. The exercises used fictional records and local credentials.
+
 ### Separate track for specification work
 
 After reference discovery works, supply a spec editing skill and separately authorised tools for a design system contributor to read related specs, draft a scoped Markdown change, inspect affected components and run the [spec and component workflow](../guides/components.md#change-an-existing-page). A feature designer can submit a gap with a reproducible example. Only a spec contributor can prepare a revision for repository review. Keep merge, decision records and certification under existing human control.
@@ -191,7 +202,7 @@ After reference discovery works, supply a spec editing skill and separately auth
 
 ## What the red teams changed
 
-Three independent reviewers challenged the outline and reviewed the revised plan. This was a review of the proposed experience and current sources. The [local handoff exercise](#independent-design-exercise) followed. Comparison and managed client trials remain to be run.
+Three independent reviewers challenged the outline and reviewed the revised plan. This was a review of the proposed experience and current sources. The [local handoff exercise](#independent-design-exercise) followed. Local comparison and simulated client trials are recorded above. Corporate host trials remain open.
 
 | Perspective | Failure the plan must prevent | Change to the sequence |
 |---|---|---|
