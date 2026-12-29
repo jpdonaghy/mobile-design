@@ -173,3 +173,51 @@ test('FormData and plain flow operations leave an unreachable approval editable 
     assert.deepEqual(issues, designFindings(saved.design, saved.scenarios));
   }
 });
+
+test('A new or existing list can search all fields without changing earlier title searches', () => {
+  const id = ids();
+  const { design, home, table, title } = list(id);
+  const added = buildFlow(design, home, 'list', { label: 'Find records', title, table, search: 'all' }, id);
+  const [original, other] = added.layers[0].children;
+  assert.equal(original.children[0].searchField, title);
+  assert.equal(other.children[0].searchField, '');
+  const fresh = listDraft(empty(), id, home, true).design;
+  assert.equal(fresh.layers[0].children[0].children[0].searchField, '');
+});
+
+test('Guarded changes distinguish alternatives from impossible conditions in both editing paths', () => {
+  const id = ids();
+  const { design, title, status, collection } = list(id);
+  const detail = apply(design, buildFlow(design, collection, 'detail', { label: 'Details', title }, id));
+  const change = { label: 'Withdraw', property: status, matches: 'Pending | Waiting', setValue: 'Open',
+    andWhere: status, andMatches: 'Open | Closed', toast: 'Withdrawn' };
+  const build = (values) => buildFlow(detail, detail.selected, 'change', values, id);
+  assert.throws(() => build(change), /match both/);
+  const valid = apply(detail, build({ ...change, andMatches: ' Waiting | Closed ' }));
+  assert.deepEqual(designFindings(valid, []), []);
+  const broken = settings(valid, valid.selected, { andMatches: change.andMatches });
+  const reopened = deserialize(save(broken)).design;
+  assert.ok(designFindings(reopened, []).some(f => f.id === broken.selected && f.key === 'andMatches'));
+});
+
+test('Guided decisions share the chosen title and keep custom questions through later renames', () => {
+  const id = ids();
+  const { design, title, status, collection } = list(id);
+  const detail = apply(design, buildFlow(design, collection, 'detail', { label: 'Details', title }, id));
+  const options = { label: 'Request', property: status, matches: 'Open', setValue: 'Pending',
+    toast: 'Requested', queue: 'Requests', approve: 'Confirmed', decline: 'Refused', title,
+    approveLabel: 'Confirm', declineLabel: 'Refuse', empty: 'No offers.' };
+  const build = values => buildFlow(detail, detail.selected, 'approval', values, id);
+  assert.throws(() => build({ ...options, declineLabel: 'confirm' }), /different button/);
+  const saved = deserialize(save(apply(detail, build(options)))).design;
+  const queue = saved.layers[2].children[0];
+  assert.equal(queue.empty, options.empty);
+  assert.equal(queue.nameColumn, title);
+  const [yes, no] = queue.children.slice(-2);
+  assert.equal(yes.confirm, 'Confirm?');
+  assert.equal(no.confirm, 'Refuse?');
+  const rename = settings(saved, yes.id, { label: 'Accept' });
+  assert.equal(targetEntry(rename, yes.id).item.confirm, 'Accept?');
+  const custom = settings(rename, yes.id, { confirm: 'Is this final?', label: 'Agree' });
+  assert.equal(targetEntry(custom, yes.id).item.confirm, 'Is this final?');
+});

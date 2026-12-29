@@ -22,7 +22,7 @@ export function layoutFindings(design: Design, scenarios: Scenario[], extra: Fin
   }
   for (const layout of layouts(design)) {
     if (layout !== design && isSplit(layout) && !layout.layers.some((p) => p.children?.length)) continue;
-    for (const f of checkDesign({ ...layout, tables: design.tables })) {
+    for (const f of checkDesign({ ...layout, tables: design.tables, roles: design.roles })) {
       findings.push({
         ...f,
         split: isSplit(layout),

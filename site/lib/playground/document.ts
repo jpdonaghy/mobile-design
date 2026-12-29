@@ -6,7 +6,7 @@ import { projectStates } from './states.ts';
 import { components, type Layer } from './catalog.ts';
 import { cellIssue, entries, orient, sourceOf, type Design, type Table } from './model.ts';
 import { rangeIssue } from './time-ranges.ts';
-import { newRowKey } from './record-review.ts';
+import { newRowKey, validStamp } from './record-review.ts';
 
 export type Scenario = {
   conditions?: Record<string, string>;
@@ -232,12 +232,11 @@ export function validate(doc: Document) {
       if (p.records !== undefined) {
         const r = p.records;
         const row = (v: unknown) => identifier(v) || newRowKey(v);
-        const stamp = (v: unknown) => typeof v === 'string' && /^[a-f0-9]{8}$/.test(v);
         const changed = new Set<string>();
         requireValue(
           doc.version === 4 && !p.conditions && !p.start.record?.key &&
           !p.start.record?.collection && !p.steps.length && !p.actions.length &&
-          object(r) && stamp(r.data) && stamp(r.rules) &&
+          object(r) && validStamp('data', r.data) && validStamp('rules', r.rules) &&
           Array.isArray(r.changes) && r.changes.every((c) => {
             if (!object(c) || !identifier(c.table) || !row(c.row)) return false;
             const key = c.table + '/' + c.row;

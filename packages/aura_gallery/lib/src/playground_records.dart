@@ -523,15 +523,16 @@ extension _Collections on _CanvasState {
     Widget row(_Data record) {
       final index = record['index'] as int;
       final selected = checked.contains(index);
+      final name = _optional(_readout(record, n['nameColumn'] ?? ''));
       final current = {
         ...record,
         'firstVisible': record == rows.first,
+        'rowLabel': ?name,
         if (card) 'disclosureCard': body.first['id'],
         if (card) 'activeDetail': activeDetail == index,
       };
       final content = _arrange(context, template, current, contained: true);
       if (!multiple && !open) return content;
-      final name = _optional(_readout(record, n['nameColumn'] ?? ''));
       final spoken = name == null
           ? 'Row ${index + 1}'
           : _showsRowName(template, current, n['nameColumn'])

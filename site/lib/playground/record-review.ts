@@ -32,6 +32,15 @@ function check(value: unknown, message: string): asserts value {
 }
 export const newRowKey = (row: unknown) => typeof row === 'string' && /^preview:(0|[1-9]\d{0,7})$/.test(row);
 
+// Older points only recorded explicit changes, filters, attempts and page
+// sources. Keep their original stamps until the author replaces the point.
+const visitPrefix = 'v2:';
+export function validStamp(key: 'data' | 'rules', value: unknown) {
+  if (typeof value !== 'string') return false;
+  const digest = key === 'rules' && value.startsWith(visitPrefix) ? value.slice(visitPrefix.length) : value;
+  return /^[a-f0-9]{8}$/.test(digest);
+}
+
 // Compare rule bindings, not the styling or the wording of a button.
 // Use IDs for named states, even when referenced by a compound condition.
 const ruleKeys = new Set([
@@ -45,10 +54,16 @@ const ruleKeys = new Set([
   'writeMode', 'writeField', 'kind', 'required', 'showIf', 'equals', 'facet', 'refineBy',
   'firstGroup', 'segmented', 'searchable', 'scenario', 'copyTo', 'clearField', 'behavior',
 ]);
-function revisions(design: Design, visit: VisitData, start: Visit) {
+const visitKeys = new Set([
+  'closeTarget', 'state', 'whenChosen', 'nameColumn', 'titleColumn', 'subtitleColumn', 'badgeColumn',
+  'column', 'showWith',
+]);
+const ruleTypes = new Set(['record-action', 'collection', 'filters', 'modal', 'question', 'button', 'sheet-actions']);
+function revisions(design: Design, visit: VisitData, start: Visit, includeVisit: boolean) {
   const { layers, tables } = structuredClone({ layers: design.layers, tables: design.tables });
   projectStates({ layers, tables, selected: '' }, [], true);
-  const byId = new Map(entries(layers).map((e) => [e.item.id, e.item]));
+  const all = entries(layers);
+  const byId = new Map(all.map((e) => [e.item.id, e.item]));
   const sources = new Set(visit.changes.map((c) => c.table));
   const remember = (layer?: Layer) => {
     if (layer?.source) sources.add(String(layer.source));
@@ -57,17 +72,28 @@ function revisions(design: Design, visit: VisitData, start: Visit) {
   for (const id of pages) remember(byId.get(id));
   for (const f of visit.filters) remember(byId.get(f.list));
   for (const a of visit.attempts) remember(byId.get(a.action));
+  // A queue often has no page record. Its list can already contain
+  // waiting rows before anyone makes a change in Preview.
+  if (includeVisit) {
+    for (const { item, parents } of all)
+      if (item.type === 'collection' && parents[0]?.id === start.page) remember(item);
+  }
   // Sort by identity so moving a row or column cannot move the handoff.
   const data = tables.filter((t) => sources.has(t.id)).map((t) => {
     const fields = t.fields.map((f) => [f.id, f.type, f.defaultValue, f.timeRange, f.states?.map((s) => s.id)]).sort();
     const rows = t.rows.map((r, i) => [t.rowIds?.[i], Object.entries(r).sort()]).sort();
     return [t.id, fields, rows];
   }).sort();
-  const rules = entries(layers).flatMap(({ item, parents }) => {
-    if (!['record-action', 'collection', 'filters', 'modal', 'question', 'button', 'sheet-actions'].includes(item.type)) return [];
-    const path = [...parents, item];
-    if (!pages.has(path[0]!.id) && !path.some((p) => sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
-    const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key));
+  const rules = all.flatMap(({ item, parents }) => {
+    const visited = pages.has((parents[0] ?? item).id);
+    // A different screen may share this table. Its exit or display fields
+    // cannot redirect the captured visit or its return path.
+    const view = includeVisit && visited;
+    const binding = view && (item.type === 'full-page' || item.type === 'board' || item.column);
+    if (!ruleTypes.has(item.type) && !binding) return [];
+    if (!visited && ![...parents, item].some((p) =>
+      sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
+    const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key) || (view && visitKeys.has(key)));
     if (item.approvalAction) rule.push(['approvalAction', item.approvalAction]);
     if (item.confirm) rule.push(['confirm', true]);
     rule.sort();
@@ -88,7 +114,10 @@ function revisions(design: Design, visit: VisitData, start: Visit) {
       (!field || n.statusField === field) && matches(String(n.overlapLabel || ''))).map((n) => n.id).sort();
     return [[f.list, states, conflicts]];
   });
-  return { data: revision(searches.length ? [data, searches] : data), rules: revision(rules) };
+  return {
+    data: revision(searches.length ? [data, searches] : data),
+    rules: (includeVisit ? visitPrefix : '') + revision(rules),
+  };
 }
 
 function convert(design: Design, input: VisitData, store: boolean): VisitData {
@@ -135,9 +164,10 @@ export function captureRecords(design: Design, input: CapturedVisit) {
     start.record = { table: String(page.source), row: input.row };
   }
   const visit = convert(design, input, true);
-  if (!visit.changes.length && !visit.attempts.length && !visit.filters.length && !visit.trail.length)
+  if (!visit.changes.length && !visit.attempts.length && !visit.filters.length && !visit.trail.length &&
+    !entries([page]).some(({ item }) => item.type === 'collection' && item.source))
     return { start };
-  const records = { ...visit, ...revisions(design, visit, start) };
+  const records = { ...visit, ...revisions(design, visit, start, true) };
   return { start, records };
 }
 
@@ -180,7 +210,7 @@ export function prepareRecords(design: Design, start: Visit, records: RecordRevi
     }
   }
   const index = start.record ? position(start.record.table, start.record.row) : null;
-  const stamps = revisions(design, records, start);
+  const stamps = revisions(design, records, start, records.rules.startsWith(visitPrefix));
   check(stamps.data === records.data, 'The reviewed data changed. Verify the records and replace this point from Preview.');
   check(stamps.rules === records.rules, 'The reviewed workflow changed. Check the rules and replace this point from Preview.');
   return { visit, index };

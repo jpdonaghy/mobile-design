@@ -21,7 +21,7 @@ function timelineEntry(id: () => string, title = '', subtitle = '') {
   ]);
 }
 
-export function tableDraft(current: Design, id: () => string, target = current.selected) {
+export function tableDraft(current: Design, id: () => string, target = current.selected, searchAll = false) {
   const design = structuredClone(current);
   const entry = targetEntry(design, target);
   const name = setupFor(design, entry);
@@ -41,7 +41,7 @@ export function tableDraft(current: Design, id: () => string, target = current.s
     ];
     item.nameColumn = title;
     for (const child of [
-      layer('filters', id(), { searchField: title }),
+      layer('filters', id(), { searchField: searchAll ? '' : title }),
       layer('text', id(), { column: title, style: 'strong' }),
       layer('text', id(), { column: detail, muted: true, showWith: detail }),
       layer('badge', id(), { column: status, showWith: status, tone: 'neutral' }),
@@ -71,13 +71,13 @@ export function tableDraft(current: Design, id: () => string, target = current.s
   return { design, table };
 }
 
-export function listDraft(current: Design, id: () => string, target = current.selected) {
+export function listDraft(current: Design, id: () => string, target = current.selected, searchAll = false) {
   const selected = targetEntry(current, target);
-  if (selected.item.type === 'collection' && setupFor(current, selected)) return tableDraft(current, id, target);
+  if (selected.item.type === 'collection' && setupFor(current, selected)) return tableDraft(current, id, target, searchAll);
   const page = selected.parents[0] ?? selected.item;
   const list = layer('collection', id());
   if (!canInsert(current, targetEntry(current, page.id), list)) return;
   const draft = { ...current, layers: structuredClone(current.layers) };
   placeInDraft(draft, page.id, list, 'guided');
-  return tableDraft(draft, id, list.id);
+  return tableDraft(draft, id, list.id, searchAll);
 }

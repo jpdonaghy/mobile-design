@@ -501,7 +501,13 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
         original: revision ? active?.document : undefined,
       });
     }
-    const result = await request<File>(store, path, { ...body, requestId: pending?.requestId });
+    const result = await request<File>(store, path, { ...body, requestId: pending?.requestId }).catch(error => {
+      // The browser just validated the same document. During development
+      // the server may still be running the previous checkout's validator.
+      if (store === 'workspace' && error.status === 400 && error.message.startsWith('Invalid design document'))
+        throw Error('The workspace could not read this design. If Playground was updated, restart the local service and retry.');
+      throw error;
+    });
     checkpointName.value = '';
     pending = undefined;
     copySource = undefined;
@@ -590,18 +596,21 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (gallery && (browsingGallery() || !folder())) copyToWorkspace();
     else void run(() => write(true));
   };
+  async function saveCurrent() {
+    if (busy) return;
+    if ((active?.revision || (active && pending)) && editable()) {
+      name.value = active.document.name;
+      checkpointName.value = pending?.checkpoint ?? '';
+      feature.value = active.feature;
+      await run(() => write(false));
+    } else await run(() => show());
+  }
   window.addEventListener(
     'keydown',
     (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;
       e.preventDefault();
-      if (busy || root.querySelector('dialog[open]')) return;
-      if ((active?.revision || (active && pending)) && editable()) {
-        name.value = active.document.name;
-        checkpointName.value = pending?.checkpoint ?? '';
-        feature.value = active.feature;
-        void run(() => write(false));
-      } else void run(() => show());
+      if (!root.querySelector('dialog[open]')) void saveCurrent();
     },
     { signal },
   );
@@ -624,6 +633,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   );
   return {
     sync,
+    saveCurrent,
     key,
     get domain() {
       return active?.store === 'workspace' ? active.domain ?? '' : active?.feature;

@@ -23,6 +23,11 @@ function pick(parent: HTMLElement, name: string, label: string, options: Choice[
   if (initial && options.some((o) => o.id === initial)) select.value = initial;
   return select;
 }
+function searchScope(parent: HTMLElement, existing: boolean) {
+  const scopes = [{ id: 'title', name: 'Title field' }, { id: 'all', name: 'All fields' }];
+  if (existing) scopes.push({ id: '', name: 'No search' });
+  pick(parent, 'search', 'Search in', scopes);
+}
 function check(parent: HTMLElement, name: string, label: string, checked = false, value = 'yes') {
   const box = add(add(parent, 'label'), 'input');
   box.type = 'checkbox';
@@ -40,11 +45,11 @@ function text(parent: HTMLElement, name: string, label: string, initial = '', re
   input.value = initial;
   return input;
 }
-function fieldList(parent: HTMLElement, table: Table, form: boolean, all: boolean) {
+function fieldList(parent: HTMLElement, table: Table, form: boolean, all: boolean, defaults: string[] = []) {
   const group = add(parent, 'fieldset');
   add(group, 'legend', form ? 'Fields to enter' : 'Fields to show below the title');
   for (const f of table.fields) {
-    check(group, 'fields', f.name, all, f.id);
+    check(group, 'fields', f.name, all || defaults.includes(f.id), f.id);
   }
   if (form && !group.querySelector('input')) add(group, 'p', 'Add an editable field in Data first.');
 }
@@ -125,7 +130,19 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
     extra.disabled = extra.parentElement!.hidden = !second.value;
     stateSuggestions(extra, fields.find((f) => f.id === second.value));
   };
-  text(parent, 'setValue', approval ? 'Waiting value' : 'New value', approval ? 'Pending' : '');
+  // A single result must be a declared state when the field has a dictionary.
+  function outcome(key: string, label: string, initial: string) {
+    const group = add(parent, 'div');
+    return (field?: Table['fields'][number]) => {
+      const prior = group.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')?.value ?? initial;
+      group.replaceChildren();
+      if (!field?.states) return text(group, key, label, prior);
+      const choices = field.states.map((s) => ({ id: s.name, name: s.name }));
+      const select = pick(group, key, label, [{ id: '', name: 'Choose a state…' }, ...choices], prior);
+      select.required = true;
+    };
+  }
+  const outcomes = [outcome('setValue', approval ? 'Waiting value' : 'New value', approval ? 'Pending' : '')];
   text(parent, 'confirm', 'Confirmation question (optional)', '', false);
   text(parent, 'toast', 'Success message', approval ? 'Request sent' : 'Updated');
   pick(parent, 'response', 'Simulate', [
@@ -137,8 +154,14 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
   if (approval) {
     add(parent, 'p', 'The review button opens a list of waiting records from the original screen. Both decisions run in the same Preview session.');
     text(parent, 'queue', 'Review button and screen', 'Review requests');
-    text(parent, 'approve', 'Value after approval', 'Approved');
-    text(parent, 'decline', 'Value after refusal', 'Declined');
+    outcomes.push(outcome('approve', 'Value after approval', 'Approved'),
+      outcome('decline', 'Value after refusal', 'Declined'));
+    const wording = add(parent, 'details');
+    add(wording, 'summary', 'Review buttons and empty message');
+    const labels = add(wording, 'div');
+    text(labels, 'approveLabel', 'Approval button', 'Approve');
+    text(labels, 'declineLabel', 'Refusal button', 'Decline');
+    text(labels, 'empty', 'Empty message', 'No requests waiting.');
   }
   const sync = () => {
     const field = fields.find((f) => f.id === property.value);
@@ -149,7 +172,8 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
         second.dispatchEvent(new Event('change'));
       }
     }
-    for (const key of ['whenMatches', 'setValue', 'approve', 'decline', 'reserved']) {
+    for (const render of outcomes) render(field);
+    for (const key of ['whenMatches', 'reserved']) {
       const control = parent.querySelector<HTMLInputElement>('input[name="' + key + '"]');
       if (control) stateSuggestions(control, field);
     }
@@ -210,6 +234,7 @@ export function showJourney(
         return;
       }
       if (!table) {
+        searchScope(body, false);
         add(body, 'p', 'Start a searchable list. Rename Name, Detail and Status, add fields and enter your records in Data. Apply there, then choose Build a flow on the list to open details.');
         return;
       }
@@ -228,8 +253,14 @@ export function showJourney(
       text(body, 'label', kind === 'list' ? 'List name' : kind === 'detail' ? 'Screen name' : 'Button label', initial[kind]);
       if (current.roles?.length && !['list', 'detail'].includes(kind)) {
         const roles = [{ id: '', name: 'All preview roles' }, ...current.roles];
-        pick(body, 'availableTo', kind === 'approval' ? 'Who can request' : 'Available to', roles);
-        if (kind === 'approval') pick(body, 'reviewer', 'Who can review', roles);
+        if (kind === 'approval') {
+          // Keep All as a deliberate choice. Role order has no workflow meaning.
+          for (const [key, label] of [['availableTo', 'Who can request'], ['reviewer', 'Who can review']] as const) {
+            const role = pick(body, key, label, roles);
+            role.prepend(new Option('Choose a role…', '', true, true));
+            role.required = true;
+          }
+        } else pick(body, 'availableTo', 'Available to', roles);
       }
       if (kind === 'change' || kind === 'approval') transition(body, table, kind === 'approval');
       if (inputs) {
@@ -241,7 +272,9 @@ export function showJourney(
         text(body, 'toast', 'Success message', 'Saved');
       } else if (kind !== 'change') {
         const title = pick(body, 'title', 'Title field', table.fields, String(list?.nameColumn || origin?.item.nameColumn || ''));
-        fieldList(body, table, false, kind === 'detail');
+        const shown = kind === 'approval'
+          ? origin?.item.children?.filter((n) => n.type === 'text').map((n) => String(n.column)) : [];
+        fieldList(body, table, false, kind === 'detail', shown);
         const syncTitle = () => {
           for (const box of body.querySelectorAll<HTMLInputElement>('[name=fields]'))
             box.parentElement!.hidden = box.disabled = box.value === title.value;
@@ -251,7 +284,7 @@ export function showJourney(
       }
       if (kind === 'detail') check(body, 'beside', 'Show details beside the list on wide screens');
       if (kind === 'list') {
-        check(body, 'search', 'Search by title', true);
+        searchScope(body, true);
         text(body, 'empty', 'Empty message', 'No records yet.');
         text(body, 'noMatch', 'No search results', 'No matches. Try another search.');
       }
@@ -265,7 +298,7 @@ export function showJourney(
     const data = new FormData(form);
     if (data.has('whenMatches')) data.set('matches', String(data.get('whenMatches')));
     if (task.value === 'list' && !data.get('table')) {
-      const draft = listDraft(current, id, target);
+      const draft = listDraft(current, id, target, data.get('search') === 'all');
       if (!draft) return void (status.textContent = 'Make room for a list on this screen first.');
       close();
       return setup(draft);

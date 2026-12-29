@@ -22,6 +22,7 @@ export function pointPanel(
   const dialog = get<HTMLDialogElement>('[data-points-dialog]');
   const list = get('[data-point-list]');
   const message = get('[data-point-message]');
+  const saveDesign = get<HTMLButtonElement>('[data-save-points]');
   const add = get<HTMLFormElement>('[data-add-point]');
   const input = get<HTMLInputElement>('#pg-point-name');
   const submit = add.querySelector('button')!;
@@ -44,6 +45,8 @@ export function pointPanel(
   const initial = params.get('point');
   let editing: ReviewPoint | undefined;
   let preview = false;
+  let lastPlayed: { key: string; id: string } | undefined;
+  let copyAfterSave: string | undefined;
   let problem = '';
   let previous: Design | undefined,
     prior: Finding[] | undefined,
@@ -93,6 +96,7 @@ export function pointPanel(
     return b;
   }
   function save(next: ReviewPoint[], text: string) {
+    copyAfterSave = next.find(p => !points().includes(p))?.id;
     change(next);
     show();
     note(text + ' Save the design to keep this change.');
@@ -106,6 +110,7 @@ export function pointPanel(
   function show(error = '') {
     editing = undefined;
     add.hidden = !writable();
+    saveDesign.parentElement!.hidden = add.hidden || !files.dirty;
     input.value = hint.value = '';
     guide.open = false;
     allowForm(true);
@@ -167,6 +172,7 @@ export function pointPanel(
             field.select();
           }
         });
+        copy.dataset.copyPoint = p.id;
         copy.ariaLabel = 'Copy link to ' + p.name;
         row.append(copy);
       }
@@ -240,10 +246,41 @@ export function pointPanel(
       note((e as Error).message, true);
     }
   };
+  async function saveFromPoints() {
+    if (!writable() || dialog.inert) return;
+    if (editing || input.value.trim() || hint.value.trim()) {
+      note('Choose ' + submit.textContent + ' before saving the design.', true);
+      return input.focus();
+    }
+    if (!files.dirty) return;
+    dialog.inert = true;
+    try {
+      await files.saveCurrent();
+    } finally {
+      dialog.inert = false;
+    }
+    // The library takes over for naming, retries and conflicts.
+    if (files.dirty) return dialog.close();
+    show();
+    note(points().length ? 'Design saved. Copy a link to share a point.' : 'Design saved.');
+    const copy = [...list.querySelectorAll<HTMLButtonElement>('[data-copy-point]')]
+      .find(b => b.dataset.copyPoint === copyAfterSave);
+    (copy ?? get('[data-close-points]')).focus();
+  }
+  dialog.oncancel = (e) => {
+    if (dialog.inert) e.preventDefault();
+  };
+  saveDesign.onclick = saveFromPoints;
+  dialog.onkeydown = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;
+    e.preventDefault();
+    e.stopPropagation();
+    void saveFromPoints();
+  };
   get('[data-open-points]').onclick = () => show();
   get('[data-close-points]').onclick = () => dialog.close();
   replay.onclick = () => {
-    if (domain.playing) start(domain.playing);
+    if (lastPlayed?.key === files.key()) start(lastPlayed.id);
   };
   return {
     show,
@@ -264,10 +301,15 @@ export function pointPanel(
       controls.hidden = !preview || !files.active || isSplit(read()) || (!points().length && !writable());
       get('[data-simulation]').hidden = controls.hidden && get('[data-sim-controls]').hidden;
       get('[data-point-count]').textContent = String(points().length || '');
-      replay.hidden = !current;
-      if (current) {
-        replay.querySelector('span')!.textContent = 'Replay · ' + current.name;
-        replay.title = 'Replay · ' + current.name;
+      // Leaving Preview discards the simulation. Keep a way back to the
+      // same review after inspecting Design, without implying it is live.
+      if (current) lastPlayed = { key: files.key(), id: current.id };
+      if (lastPlayed?.key !== files.key()) lastPlayed = undefined;
+      const recent = points().find((p) => p.id === lastPlayed?.id);
+      replay.hidden = !recent;
+      if (recent) {
+        replay.querySelector('span')!.textContent = 'Replay · ' + recent.name;
+        replay.title = 'Replay · ' + recent.name;
       }
       tip.hidden = !current?.hint;
       tip.textContent = current?.hint ?? '';

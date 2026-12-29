@@ -28,6 +28,7 @@ try {
   test('playground-workspace-store.test.mjs');
   test('workspace/publication.mjs');
   test('workspace/portability.test.mjs');
+  test('workspace/independent.mjs');
 } finally {
   database.stop();
 }

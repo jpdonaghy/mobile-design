@@ -4,7 +4,7 @@
 
 **Owner decision · 2026-12-28.** Build and evaluate Playground entirely locally. Keep it independent of any hosting or AI provider. Revisit [hosting and deployment](#when-to-revisit-hosting) once the complete experience works locally to the owner’s satisfaction.
 
-**Implemented locally · 2026-12-28.** [Milestones 1A through 1E](#phase-1-milestones) share editing operations, persist a feature brief and complete design, protect unsent edits, preserve revision history and support local backup and recovery. [Start a local workspace](../start.md#run-the-local-playground-workspace) to exercise author and reviewer access. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. The independent designer exercise and external assistants remain planned.
+**Implemented locally · 2026-12-28.** [Milestones 1A through 1F](#phase-1-milestones) share editing operations, persist a feature brief and complete design, protect unsent edits, preserve revision history and support local backup and recovery. [Start a local workspace](../start.md#run-the-local-playground-workspace) to exercise author and reviewer access. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. The [independent exercise](#independent-design-exercise) tests a local handoff. Side-by-side review, fixed review snapshots and external assistants remain planned.
 
 ## What a designer should be able to do
 
@@ -60,6 +60,8 @@ The seven [saved designs](../catalog.md#features) at `dfd6527` total 506,000 byt
 
 **1E** · [Local backup and restore](../start.md#back-up-and-restore-a-local-workspace) uses the same [versioned data format](../../tools/workspace/portability.ts) with native PostgreSQL and a local container. Archive version 1 supports workspace schema 3. The archive carries data only. Local migrations define the schema. The operation keeps the archive in memory and targets the current single-machine design workload. No separate attachment store exists yet. Add referenced files to this recovery exercise if attachments arrive. The [browser rehearsal](../../tools/workspace/portability-browser.mjs) replays an existing review in a clean profile after restart and verifies an independent edit. The [named copy test](../../tools/workspace/portability-local.mjs) checks fresh keys and identical re-export. See [recovery checks](../guides/verification.md#playground-checks).
 
+**1F** · The [independent design exercise](#independent-design-exercise) covered an unseen brief, an empty workspace and a colleague reopening a decision in a separate browser. The [repeatable browser test](../../tools/workspace/independent.mjs) also restarts both local processes before opening the copied link.
+
 | Step | Evidence required locally |
 |---|---|
 | 1A. Share editing operations | Guided and manual editing use the same operations, report the same findings and preserve existing example playback. |
@@ -68,6 +70,32 @@ The seven [saved designs](../catalog.md#features) at `dfd6527` total 506,000 byt
 | 1D. Preserve history | Race two edits to the same revision, retry a save, compare the results and restore an earlier checkpoint without losing later work. |
 | 1E. Prove local portability | Start from a clean local database, apply migrations and restore a backup. Repeat the workflow with no hosted dependencies. |
 | 1F. Run an independent exercise | Give a designer an unseen brief and a blank workspace. Have another local session reopen the result. Record any workarounds and fix them in shared controls before moving on. |
+
+### Independent design exercise
+
+On 2026-12-28, red team agents used separate Chrome profiles and disposable local PostgreSQL workspaces. The authors received this written brief without example files, recipes or implementation help.
+
+> Volunteer drivers need to find available collections by donor and pickup window, inspect details and offer to collect a particular pickup. They can withdraw a pending offer. A dispatcher sees offers awaiting review and can confirm or decline. Both people should see the effect on the same pickup without disturbing another. A decided offer cannot be withdrawn. Include at least two fictional pickups, one at Maple Bakery and another at Cedar Market. Leave a saved, named handoff ready for a colleague to try the decision. Save a milestone before a wording refinement.
+
+**First run.** The author built the list and detail, changed search to all fields, set up roles and named states and added a guarded withdrawal. History isolated the change from “Offer pickup” to “Offer to collect”. An independent reviewer opened the linked Maple Bakery offer with a reviewer key. They understood the next step, tried both decisions and withdrew a pending offer. With two offers pending, deciding one left the other unchanged. The reviewer compared three revisions and found no save or restore controls.
+
+| What got in the way | Shared change |
+|---|---|
+| The author had to leave Preview, save, then reopen the point to copy a link. | [Review points](../reference/gallery.md#review-points) uses the library’s explicit save path and keeps Copy link within reach. A pending name or tip must be applied first. Replay remains available after checking Design. |
+| Both role choices defaulted to everyone. “Approved” was absent from the declared states. The queue omitted useful detail. | The [flow builder](../../site/lib/playground/journey-panel.ts) asks for each role, offers named outcomes and preselects text fields from the list. |
+| “Confirm” opened “Approve?” with no indication of which pickup was affected. | The [shared operation](../../site/lib/playground/operations.ts) updates the generated question. Authors can set decision wording and the empty message. The [renderer](../../packages/aura_gallery/lib/src/playground_actions.dart) identifies the row in the confirmation. |
+| Checks missed contradictory withdrawal conditions, a disabled route and an always-empty queue. Switching layouts could lose role information. | [Checks](../../site/lib/playground/checks.ts) follow usable paths for each role, allow overlapping alternatives and share the role list across both layouts. |
+| A different record could become the subject of a handoff without a warning. History displayed internal identifiers. | [Record replay](../../site/lib/playground/record-review.ts) checks list data and visited controls when creating or replacing a point. [History](../../site/lib/playground/changes.ts) reports changes to the capture in words. |
+
+**Retest.** The first author rebuilt a separate design. The browser picked up the new point format before the running service did. The first save failed. After a [service restart](../start.md#run-the-local-playground-workspace), the author recovered the browser draft, saved in Review points and copied the link. The reviewer confirmed both prompts named Cedar Market, the correct queue message appeared and Maple stayed available. The earlier link still played its saved wording. No edits were lost.
+
+**Second independent run.** Another author started in an empty workspace and built the same brief without help. Their first revision captured the flow. The second changed only “Pickups” to “Food rescue pickups”. The third added the handoff. The two authors exchanged links using fresh reviewer profiles. Both could explain the next action, confirm or decline the right pickup and verify the other remained available. The second author also tried withdrawal and donor and window searches. A backup of the three revisions restored in a fresh local database and matched the original byte for byte on re-export after restart.
+
+**Cross-review findings.** One rebuild could search the donor but missed the visible pickup window. Both original authors had changed the search scope through Collection controls. [Show a list](../reference/gallery.md#guided-design) now offers that choice during setup. History shows the authored screen, which can include a dispatcher button on a driver’s screen. A caption now explains that Design shows all roles. The comparison lists the details of each point on separate lines. The [browser test](../../tools/workspace/independent.mjs) checks donor and window searches and the history summary alongside live role separation.
+
+The [authoring benchmark](../../tools/playground-performance.mjs) alternated the 1E build and the exercise build on the same machine. Across Schedule requests, Cover and Equipment reservations, the 95th percentile for layer selection changed by 0.0–0.2 ms. Median time to a ready canvas was 11–17 ms lower. These are local measurements.
+
+These agent exercises assess discoverability and behavior on one machine. Human usability, cross-device access and managed client compatibility remain untested. Repeat the [verification steps](../guides/verification.md#playground-checks) when changing these controls.
 
 ## When to revisit hosting
 
@@ -133,7 +161,7 @@ After reference discovery works, supply a spec editing skill and separately auth
 
 ## What the red teams changed
 
-Three independent reviewers challenged the outline and reviewed the revised plan. This was a review of the proposed experience and current sources. The managed client trial and designer exercises remain to be run.
+Three independent reviewers challenged the outline and reviewed the revised plan. This was a review of the proposed experience and current sources. The [local handoff exercise](#independent-design-exercise) followed. Comparison and managed client trials remain to be run.
 
 | Perspective | Failure the plan must prevent | Change to the sequence |
 |---|---|---|

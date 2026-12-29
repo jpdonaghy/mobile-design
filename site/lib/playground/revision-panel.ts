@@ -98,7 +98,8 @@ function renderScreens(root: HTMLElement, before: Document, after: Document, not
       box.append(host);
       hosts.push(host);
     });
-    caption.textContent = note;
+    const allRoles = !duo && versions.some(d => d.roles?.length);
+    caption.textContent = allRoles ? 'Design view shows all roles · ' + note : note;
     if (!hosts.length) return;
     void borrowViews(hosts, signal).catch(() => {
       if (!signal.aborted) caption.textContent = 'Screen previews unavailable. Review the changes in the list.';

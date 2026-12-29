@@ -25,6 +25,11 @@ export function stateSuggestions(input: HTMLInputElement, field?: Field) {
 }
 
 export const values = (value: unknown) => String(value ?? '').split('|').map((s) => s.trim()).filter(Boolean);
+export function conflictingConditions(n: Layer) {
+  if (!n.where || n.where !== n.andWhere) return false;
+  const first = values(n.matches), second = values(n.andMatches);
+  return first.length > 0 && second.length > 0 && !first.some((v) => second.includes(v));
+}
 export function requireStates(field: Field, ...inputs: string[]) {
   if (!field.states) return;
   const invalid = inputs.flatMap(values).find((name) => !field.states!.some((s) => s.name === name));

@@ -226,7 +226,7 @@ extension _RecordActions on _CanvasState {
           ? null
           : !_preview
           ? _noop
-          : () => _applyRecords(context, n, id, rows, targets, candidates),
+          : () => _applyRecords(context, n, id, rows, targets, candidates, row?['rowLabel']),
     );
     if (!failed && (!blocked || n['blocked'] == '')) return button;
     final warning = failed
@@ -248,6 +248,7 @@ extension _RecordActions on _CanvasState {
     List<_Data> rows,
     List<_Data> targets,
     List<_Data> candidates,
+    String? rowLabel,
   ) async {
     if (_records.busy != null || !_availableToViewer(n)) return;
     final session = _records.session;
@@ -277,7 +278,7 @@ extension _RecordActions on _CanvasState {
       final yes = await showAuraConfirmDialog(
         context,
         title: n['confirm'],
-        message: paired,
+        message: paired ?? (n['scope'] == 'row' ? rowLabel : null),
         confirmLabel: n['label'],
         cancelLabel: 'Go back',
       );
