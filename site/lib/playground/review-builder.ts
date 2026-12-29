@@ -39,7 +39,9 @@ export const path = (side: { feature: string; id: string }) => side.feature + '/
 export type Saved = DecisionSide & { document: Document; number: number; domain?: string };
 export type Pair = Omit<Comparison, 'sides'> & { sides: [Saved, Saved] };
 
-function alternative(api: Connection, initial?: string) {
+export function alternative(api: Pick<Connection, 'request' | 'features'>, initial?: string, selection?: {
+  revision?: string; action?: string; change(saved?: Saved): void;
+}) {
   const group = node('fieldset');
   const legend = node('legend');
   group.append(legend);
@@ -61,6 +63,7 @@ function alternative(api: Connection, initial?: string) {
   let selected: Saved | undefined;
   const reset = (message: string, ...inputs: HTMLSelectElement[]) => {
     selected = undefined;
+    selection?.change();
     preview.textContent = message;
     for (const input of inputs) {
       input.replaceChildren();
@@ -81,9 +84,11 @@ function alternative(api: Connection, initial?: string) {
         revisions.add(new Option(['Revision ' + number, checkpoint, !i && 'Latest'].filter(Boolean).join(' · '), revision));
       });
       revisions.disabled = false;
+      if (selection && base === initial && selection.revision) revisions.value = selection.revision;
       async function loadActions() {
         const serial = ++version;
         const revision = revisions.value;
+        if (!revision) return reset('Choose an available revision.', actions, starts);
         reset('Checking the available actions…', actions, starts);
         try {
           const saved = await api.request<Pick<Saved, 'document' | 'domain' | 'revision'>>('workspace', base + '/revisions/' + revision);
@@ -94,16 +99,29 @@ function alternative(api: Connection, initial?: string) {
           const design = deserialize(saved.document).design;
           const choices = decisionOptions(design, domain);
           if (!choices.length) return reset('No playable decisions. Add a single-record change or save a point with an available action.');
+          if (selection) actions.add(new Option('Choose an action…', ''));
           for (const choice of choices) actions.add(new Option(choice.label + ' · ' + choice.page, choice.action));
           actions.disabled = false;
+          if (selection && base === initial && revision === selection.revision && selection.action)
+            actions.value = selection.action;
           function pickStart() {
-            const choice = choices.find(c => c.action === actions.value)!;
+            const choice = choices.find(c => c.action === actions.value);
+            if (!choice) {
+              actions.value = '';
+              return reset('Choose one saved action to inspect.', starts);
+            }
             starts.replaceChildren(...choice.starts.map(({ label }, i) => new Option(label, String(i))));
+            const { starts: options, action } = choice;
+            if (selection && options.length > 1) {
+              starts.add(new Option('Choose a starting record or point…', ''), 0);
+              starts.value = '';
+            }
             starts.disabled = false;
             function describe() {
               selected = undefined;
-              const { label, ...start } = choice.starts[starts.selectedIndex]!;
-              const side = { feature, id, action: choice.action, revision, ...start };
+              if (!starts.value) return reset('Choose the starting record or point for this action.');
+              const { label, ...start } = options[Number(starts.value)]!;
+              const side = { feature, id, action, revision, ...start };
               try {
                 const model = decision(design, side, domain);
                 preview.replaceChildren(node('strong', model.action.label + ' → ' + model.result),
@@ -112,6 +130,7 @@ function alternative(api: Connection, initial?: string) {
               } catch (e) {
                 preview.textContent = errorText(e);
               }
+              selection?.change(selected);
             }
             starts.onchange = describe;
             describe();

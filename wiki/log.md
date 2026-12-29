@@ -319,3 +319,7 @@ Ran [1F](decisions/playground-collaboration.md#independent-design-exercise) from
 ## [2026-12-28] ingest | Fixed Playground decision reviews
 
 Added [paired previews](reference/gallery.md#compare-a-decision), revision-specific feedback and reversible result adoption. The [workspace](start.md#back-up-and-restore-a-local-workspace) retains trusted local players separately from versioned data backups. [Regression checks](guides/verification.md#playground-checks) cover independent Facilities repairs examples, a controlled rule change, keyboard actions, access and historical replay.
+
+## [2026-12-29] ingest | Scoped Playground reads
+
+Added [local reader setup](start.md#connect-a-local-reader), portable skills and read-only discovery, saved-action inspection and checks. Authors [preview and approve](reference/gallery.md#share-an-action) a time-limited disclosure. Recorded [red team results](decisions/playground-collaboration.md#3-give-an-external-assistant-scoped-read-access) and [verification](guides/verification.md#playground-checks) for public sources, membership changes, fresh clients and revocation.

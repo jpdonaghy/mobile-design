@@ -2,11 +2,14 @@
 // workspace permissions independently for every operation.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import type { IncomingHttpHeaders } from 'node:http';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { valid, validId, fail, fingerprint, rendererVersion, loadDomain } from './workspace/validation.ts';
 import { listReviews, readReview, createReview, leaveFeedback, type ReviewInput, type FeedbackInput } from './workspace/reviews.ts';
 import { runtimeFile, retainRuntime } from './workspace/runtime.ts';
+import { clientAccess } from './workspace/client-access.ts';
+import type { ShareRequest } from '../site/lib/playground/context-contract.ts';
 import { designStore } from './design-store.mjs';
 import { deserialize, format, limit, validSlug, validate, type Document } from '../site/lib/playground/document.ts';
 import { designFindings } from '../site/lib/playground/findings.ts';
@@ -86,6 +89,7 @@ export async function connectWorkspace(settings: Settings) {
     throw error;
   }
 
+  const clients = clientAccess(process.env.AURA_WORKSPACE_CLIENTS, snapshot, settings.password);
   function forIdentity(identity: string) {
     function authorized<T>(write: boolean, run: (tx: postgres.TransactionSql, access: Access) => Promise<T>) {
       return sql.begin(async tx => {
@@ -103,6 +107,10 @@ export async function connectWorkspace(settings: Settings) {
     return {
       access: () => authorized(false, async (_, access) => access),
       index: () => authorized(false, index),
+      sharing: () => authorized(true, clients.list),
+      previewShare: (input: ShareRequest) => authorized(true, (tx, access) => clients.preview(tx, access, input)),
+      approveShare: (input: { preview: string }) => authorized(true, (tx, access) => clients.approve(tx, access, input)),
+      revokeShare: (input: { id: string }) => authorized(true, (tx, access) => clients.revoke(tx, access, input)),
       reviews: () => authorized(false, listReviews),
       previewRuntime: () => authorized(true, retainRuntime),
       review: (id: string) => authorized(false, tx => readReview(tx, id)),
@@ -157,7 +165,7 @@ export async function connectWorkspace(settings: Settings) {
   async function snapshot(tx: postgres.TransactionSql, feature: string, id: string, revision?: string) {
     if (!validSlug(feature) || !validSlug(id) || (revision !== undefined && !validId(revision)))
       fail(400, 'Invalid design link.');
-    const [row] = await tx<Snapshot[]>`select document, revision, domain, source from aura_workspace.revision
+    const [row] = await tx<(Snapshot & { number: number })[]>`select document, revision, domain, source, number from aura_workspace.revision
       where feature = ${feature} and design = ${id}
       ${revision ? tx`and revision = ${revision}` : tx``}
       order by number desc limit 1`;
@@ -269,5 +277,12 @@ export async function connectWorkspace(settings: Settings) {
     return result;
   }
 
-  return { forIdentity, runtimeFile, close: () => sql.end({ timeout: 5 }) };
+  return {
+    forIdentity, runtimeFile, sharingEnabled: clients.enabled,
+    readContext: (headers: IncomingHttpHeaders) => sql.begin(tx => clients.read(tx, headers)),
+    close() {
+      clients.close();
+      return sql.end({ timeout: 5 });
+    },
+  };
 }

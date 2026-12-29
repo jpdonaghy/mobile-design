@@ -62,6 +62,7 @@ test('workspace browser · ' + phase, { timeout: 90000 }, async t => {
   await find('[data-workspace-key]').press('Enter');
   if (phase === 'save') {
     await find('[data-new-feature]').waitFor();
+    assert.ok(await find('[data-open-sharing]').isHidden());
     assert.equal(await find('[data-feature-picker]').inputValue(), '');
     await find('[data-new-feature]').click();
     const form = find('[data-feature-form]');

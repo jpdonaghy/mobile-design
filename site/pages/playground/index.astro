@@ -519,6 +519,14 @@ const design = initial();
       <div data-decision-message role="status"></div>
       <div data-decision-body></div>
     </dialog>
+    <dialog class="pg-review pg-decisions pg-sharing" data-sharing-dialog aria-labelledby="pg-sharing-title">
+      <header>
+        <h2 id="pg-sharing-title" tabindex="-1">Share an action</h2>
+        <button data-close-sharing aria-label="Close sharing"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <div data-decision-message role="status"></div>
+      <div data-decision-body></div>
+    </dialog>
     <dialog class="pg-review pg-files" data-library-dialog aria-labelledby="pg-files-title">
       <header>
         <h2 id="pg-files-title">Feature designs</h2>
@@ -536,6 +544,7 @@ const design = initial();
         <span></span>
         <button data-open-history hidden>Version history</button>
         <button data-open-reviews hidden>Compare &amp; review</button>
+        <button data-open-sharing hidden>Share an action</button>
         <button data-workspace-lock>Lock this tab</button>
       </div>
       <div class="pg-files-body" data-design-browser>

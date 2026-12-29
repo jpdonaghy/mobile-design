@@ -14,7 +14,7 @@ try {
   const env = {
     ...process.env, ...settings, AURA_WORKSPACE_RUNTIME: runtime, AURA_TEST_PG_PORT: settings.AURA_PG_PORT,
     AURA_WORKSPACE_AUTHOR_KEY: randomUUID(), AURA_WORKSPACE_REVIEWER_KEY: randomUUID(),
-    AURA_WORKSPACE: '1', AURA_WORKSPACE_COPY: '', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
+    AURA_WORKSPACE: '1', AURA_WORKSPACE_COPY: '', AURA_WORKSPACE_CLIENTS: '', AURA_MCP_PROFILE: '', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
   };
   const test = file => execFileSync(process.execPath, ['--test', 'tools/' + file], { env, stdio: 'inherit' });
   test('workspace/archive.test.mjs');
@@ -34,6 +34,8 @@ try {
   test('workspace/portability.test.mjs');
   test('workspace/reviews.test.mjs');
   test('workspace/decisions.mjs');
+  test('workspace/client-access.test.mjs');
+  test('workspace/sharing.mjs');
   test('workspace/independent.mjs');
 } finally {
   database.stop();
