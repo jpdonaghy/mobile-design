@@ -150,7 +150,7 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
   width:calc(var(--phone) + 16px);
 }
 .pg-phone [data-aura-view] { position:absolute; inset:0; }
-.pg-options.glass { box-sizing:border-box; height:44px; display:flex; align-items:center; gap:10px; padding:0 var(--aura-space-s3); color:var(--muted); }
+.pg-options.glass { box-sizing:border-box; height:var(--aura-space-segmented-control-track-height); display:flex; align-items:center; gap:10px; padding:0 var(--aura-space-s3); color:var(--muted); }
 .pg-options i { height:18px; width:1px; background:var(--line); }
 .pg-options button { min-height:var(--gallery-button-h);padding:var(--aura-space-s1) var(--aura-space-s2);font:var(--control-button); border-radius:var(--pg-inset-radius); }
 .pg-options .pg-spacing[aria-pressed=true] { background:var(--control-track); color:var(--control-ink); }
@@ -394,7 +394,11 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg .pg-device.glass {display:flex;flex:none;box-sizing:border-box;color:var(--muted);}
 .pg .pg-device button {gap:6px;}
 .pg :is(.pg-device,[data-fold]) svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;}
-.pg-tools {display:flex;gap:12px;align-items:center;justify-content:center;}
+/* Keep the device in place when Original replaces the selectors with a shorter return button. */
+.pg-tools {
+  display:flex;gap:12px;align-items:center;justify-content:center;
+  min-block-size:var(--aura-space-segmented-control-track-height);
+}
 .pg .pg-tools [data-fold] {height:var(--gallery-button-h);padding-inline:var(--aura-space-s3);font:var(--control-button);}
 .pg .pg-tools [data-fold]:enabled:hover {background-color:#65749438;}
 .pg .pg-tools [data-fold] svg {color:var(--accent);}

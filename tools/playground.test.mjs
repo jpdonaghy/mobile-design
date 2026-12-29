@@ -871,9 +871,11 @@ for (const [study, counts] of [
       await mode('preview');
       await page.waitForTimeout(430);
       assert.equal(await phone.getAttribute('data-scene'), 'playground');
+      const previewBounds = await phone.boundingBox();
       const rendered = await exercise(editor, study, i);
       await mode('original');
       await page.waitForTimeout(430);
+      assert.deepEqual(await phone.boundingBox(), previewBounds, 'switching to Original keeps the device in place');
       const original = await exercise(editor, study, i);
       assert.deepEqual(
         Object.keys(original).filter((k) => !original[k].equals(rendered[k])),
@@ -1150,13 +1152,18 @@ test('select controls reserve the chevron gutter and both devices follow one dat
           s.backgroundImage.includes('svg'),
           parseFloat(s.paddingRight),
           s.backgroundPositionX,
+          !!el.closest('.pg-tables, .pg-project'),
         ];
       }),
     );
     assert.ok(styles.length, scope);
-    for (const [appearance, svg, gutter, position] of styles) {
+    for (const [appearance, svg, gutter, position, compact] of styles) {
       assert.equal(appearance, 'none');
-      assert.ok(svg && gutter >= 29 && /(?:11|8)px/.test(position), [scope, gutter, position].join(' '));
+      assert.ok(svg, scope);
+      // The regular field reserves 16 px on either side of the 18 px icon.
+      // Dense table and toolbar pickers use the 32 px gutter and an 8 px inset.
+      assert.equal(gutter, compact ? 32 : 50, scope);
+      assert.equal(position, `calc(100% - ${compact ? 8 : 16}px)`, scope);
     }
   }
   await page.locator('[data-study]').selectOption('schedule');
