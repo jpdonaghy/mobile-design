@@ -53,6 +53,11 @@ export function ruleGuide({ action, result, point }: Choice, design: Design, dom
     ' on ' + field(action.dayField) + ' from ' + field(action.startField) + ' to ' + field(action.endField) +
     (action.overlapGroup ? ' for the same ' + field(action.overlapGroup) : ''));
   if (action.confirm) when.push('Confirm “' + action.confirm + '”');
+  if (action.reasonLabel) when.push('Require “' + action.reasonLabel + '”');
+  if (action.historyTable) when.push('Add a decision to ' + design.tables.find(t => t.id === action.historyTable)?.name);
+  conditions['Response'] = ({ instant: 'Immediate', slow: 'Delay', fail: 'Fail once', offline: 'Offline once' } as Record<string,string>)[String(action.response)] ?? 'Immediate';
+  conditions['Undo'] = action.undoable ? 'Available' : 'Unavailable';
+  conditions['After success'] = action.closeAfter ? 'Return to caller' : 'Stay here';
   const change = field(action.property) + ' → ' + result;
   // Only a condition on the field written can exclude the same row by
   // changing it. Other conditions were already true at the reviewed start.
@@ -61,6 +66,8 @@ export function ruleGuide({ action, result, point }: Choice, design: Design, dom
   const retry = ['offline', 'fail'].includes(String(action.response));
   const exercise = [
     'Run “' + action.label + '”.',
+    action.reasonLabel && 'A blank answer must keep the record unchanged. Enter a reason to proceed.',
+    action.historyTable && 'Verify that the decision adds one entry for this record only.',
     retry && 'If the update fails, verify the record stayed unchanged and retry.',
     'Check ' + change + '.',
     excludes && 'Check that the same record cannot run “' + action.label + '” again in this state.',

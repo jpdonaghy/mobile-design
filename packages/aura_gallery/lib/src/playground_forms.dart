@@ -235,6 +235,7 @@ extension _Forms on _CanvasState {
     _missed = invalid != -1;
     if (_missed) {
       _step = invalid;
+      _journeyStep(form, 'invalid');
       return;
     }
     if (submit) {
@@ -298,6 +299,7 @@ extension _Forms on _CanvasState {
           _model.save(form['source'], index, changes);
         }
       }
+      if (_optional(form['source']) != null) _journeyStep(form, 'saved');
       _forms.finish(form, apply: true);
       final target = button?['target'];
       _popPage();

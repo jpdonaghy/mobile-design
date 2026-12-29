@@ -78,6 +78,9 @@ function revisions(design: Design, visit: VisitData, start: Visit, includeVisit:
     for (const { item, parents } of all)
       if (item.type === 'collection' && parents[0]?.id === start.page) remember(item);
   }
+  for (const { item } of all) {
+    if (item.historyTable && sources.has(String(item.source))) sources.add(String(item.historyTable));
+  }
   // Sort by identity so moving a row or column cannot move the handoff.
   const data = tables.filter((t) => sources.has(t.id)).map((t) => {
     const fields = t.fields.map((f) => [f.id, f.type, f.defaultValue, f.timeRange, f.states?.map((s) => s.id)]).sort();
@@ -94,7 +97,10 @@ function revisions(design: Design, visit: VisitData, start: Visit, includeVisit:
     if (!visited && ![...parents, item].some((p) =>
       sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
     const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key) || (view && visitKeys.has(key)));
-    if (item.approvalAction) rule.push(['approvalAction', item.approvalAction]);
+    // Omitted and empty history settings must preserve older point stamps.
+    for (const key of ['approvalAction', 'reasonAction', 'historyTable', 'historyParent', 'historyResult', 'historyReason'])
+      if (item[key]) rule.push([key, item[key]]);
+    if (item.reasonLabel) rule.push(['reasonLabel', true]);
     if (item.confirm) rule.push(['confirm', true]);
     rule.sort();
     return [[item.id, parents.map((p) => p.id), rule]];

@@ -194,6 +194,8 @@ The unit of sharing is a saved revision. Authors see [presence and new revisions
 
 The walkthrough covers the two sides of one fixed review. Concurrent editing uses explicit reconciliation at save boundaries. There is no cursor tracking or live transmission of keystrokes. The exercises used fictional records and local credentials.
 
+The [post-merge feature design assessment](../guides/features.md#after-phase-5-test-the-whole-journey) records what happened when designers tried a decision requiring a reason, created new records and reviewed a changed rule.
+
 ### Separate track for specification work
 
 After reference discovery works, supply a spec editing skill and separately authorised tools for a design system contributor to read related specs, draft a scoped Markdown change, inspect affected components and run the [spec and component workflow](../guides/components.md#change-an-existing-page). A feature designer can submit a gap with a reproducible example. Only a spec contributor can prepare a revision for repository review. Keep merge, decision records and certification under existing human control.
@@ -220,3 +222,7 @@ Use [Facilities repairs](../studies/facilities-repairs.md) as a regression test 
 For independent evidence, give two designers a previously unseen written brief in blank workspaces. Withhold examples, recipes and coaching. Run the manual exercise first. Once MCP is available, repeat the operations through a local client with the same acceptance criteria. Swap reviewers. Record completion, interventions, errors, lost edits, privacy failures and what each reviewer could explain. Record retests separately. Use the [uncoached exercise](../reference/gallery.md#stress-test-a-playground-design) to assess discoverability and the scripted rebuild to test repeatability.
 
 Fix every confirmed gap in the shared editor, operations, renderer or framework and repeat both journeys. Run the [Playground checks](../guides/verification.md#playground-checks), compare [authoring performance](../../tools/playground-performance.mjs) with the baseline and protect [existing approval, role and replay behaviour](../guides/features.md#challenge-an-approval-flow). Stop rollout on a disclosure, lost work, a silent change to a reviewed outcome or a core design or review task that requires an assistant.
+
+### Local journey reviews · 2026-12-29
+
+For [Visitor passes](../guides/features.md#visitor-passes-from-an-empty-workspace), a reviewer needs one saved design, a fresh form and the original rules. A [recorded journey](../reference/gallery.md#record-a-journey) pins one revision and a retained local player. The [workspace](../../tools/workspace/journeys.ts) stores the observations separately, preserving the evidence when a designer changes the rules. A member repeats the actual steps. The player receives the document and device settings, with the expected answers kept in the review panel. Use fictional data because committed values and reasons travel with [backups](../start.md#back-up-and-restore-a-local-workspace). Keep the existing two-sided review for comparing alternatives.

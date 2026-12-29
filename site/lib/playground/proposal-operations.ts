@@ -23,7 +23,8 @@ const commands = {
   insert: spec('target id type', '', 'Insert one picker component under target. Placement and layer limits apply.'),
   set: spec('target key value', '', 'Set one currently available Inspector property on a layer. Use its native scalar type. Bind by ID, including stable row IDs for record.'),
   roles: spec('roles', '', 'Create 2–12 local preview roles once, each {id,name}, before adding points. Role names up to 48 characters.'),
-  table: spec('id name fields', '', 'Add a local table with 1–24 fields [{id,name,type}]. Use text, number, date or time.'),
+  table: spec('id name fields', '', 'Add a local table with 1–24 fields [{id,name,type,defaultValue?}]. Use text, number, date or time. Optional defaults are strings.'),
+  default: spec('target field value', '', 'Set the new row default in a local table. Empty string clears it. Existing rows stay unchanged.'),
   row: spec('target id cells', '', 'Append a row to the target table. cells maps field IDs to strings. Use YYYY-MM-DD for dates and HH:mm for times.'),
   cell: spec('target row field value', '', 'Set one sample cell by stable table, row and field IDs. Supply a string, including for numbers.'),
   list: spec('target id name rows', 'fields search', 'On a screen create a searchable list, table id-table, text fields id-title, id-detail and id-status and rows id-row1 onwards. Use rows of three strings, up to 64 rows. Optional fields renames the three columns. Search title (default) or all.'),
@@ -32,7 +33,7 @@ const commands = {
   create: spec('target id label table fields toast', 'required multiline availableTo', 'Add a button and create form on a screen.'),
   edit: spec('target id label fields toast', 'required multiline availableTo allowField allowMatches', 'Add a button and edit form on a record screen.'),
   change: spec(change, options, 'On a record screen, set one text property only when its current value matches. Separate allowed alternatives with |.'),
-  approval: spec(change + ' title queue approve decline', options + ' fields reviewer approveLabel declineLabel empty', 'Request a change on a detail opened from a list. setValue, approve and decline are three distinct states. title is a field ID, queue is a screen label.'),
+  approval: spec(change + ' title queue approve decline', options + ' fields reviewer approveLabel declineLabel empty initialValue reasonLabel historyName', 'Request a change on a detail opened from a list. setValue, approve and decline are three distinct states. title is a field ID, queue is a screen label. initialValue sets a new row default for the property. reasonLabel requires an answer on decline and adds decision history in a new related table named historyName (default Decision history). With roles specify both availableTo and reviewer.'),
   point: spec('target id name', 'row person hint', 'Save a playable local starting point on a phone screen. Use a stable row ID for a bound page and a role ID when roles exist.'),
 };
 type Op = keyof typeof commands;
@@ -84,7 +85,7 @@ function array(value: unknown, min: number, max: number): unknown[] {
 }
 function named(value: unknown, column = false) {
   record(value);
-  check(Object.keys(value).every(k => ['id', 'name'].includes(k) || column && k === 'type'), 'Use only the listed fields.');
+  check(Object.keys(value).every(k => ['id', 'name'].includes(k) || column && ['type', 'defaultValue'].includes(k)), 'Use only the listed fields.');
   return { id: id(value.id, true), name: string(value.name, column ? 80 : 48).trim() };
 }
 function argumentsOf(raw: unknown) {
@@ -137,13 +138,23 @@ function editSamples(d: Design, command: ReturnType<typeof argumentsOf>) {
       const field = named(v, true);
       const type = (v as Input).type;
       check(type === 'text' || type === 'number' || type === 'date' || type === 'time', 'Choose a supported field type.');
-      return { ...field, type } as Table['fields'][number];
+      return { ...field, type, ...(Object.hasOwn(v as Input, 'defaultValue') &&
+        { defaultValue: string((v as Input).defaultValue) }) } as Table['fields'][number];
     });
     tables.push({ id: root, name: string(input.name, 80).trim(), fields, rows: [] });
   } else {
     const table = tables.find(t => t.id === target);
     check(table, 'Select an existing table.');
     const links = recordLinks(layouts(d).flatMap(l => entries(l.layers)), table);
+    if (op === 'default') {
+      const key = id(input.field);
+      const field = table.fields.find(f => f.id === key);
+      check(field && !field.timeRange && !field.fact && !links.has(key), 'Choose a direct local field from this table.');
+      const value = string(input.value, 2048, true);
+      if (value.trim()) field.defaultValue = value;
+      else delete field.defaultValue;
+      return edit.commit();
+    }
     const row = op === 'row' ? newRow(table) : table.rows[table.rowIds!.indexOf(id(input.row))];
     check(row, 'Choose an existing row ID from this table.');
     const cells = op === 'row' ? input.cells : { [id(input.field)]: input.value };
@@ -169,6 +180,7 @@ function execute(d: Design, command: ReturnType<typeof argumentsOf>) {
   const apply = (draft: Design) => prepareEdit(d, draft).apply();
   switch (op) {
     case 'roles':
+    case 'default':
     case 'table':
     case 'row':
     case 'cell':

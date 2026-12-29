@@ -232,7 +232,7 @@ export default function playgroundLibrary() {
             : null;
           // Three segments keep ordinary designs under a feature called
           // "reviews" accessible through the two-segment library route.
-          const review = privateRoute ? path.match(/^reviews\/([\da-fA-F-]+)\/(fixed|feedback)$/) : null;
+          const review = privateRoute ? path.match(/^reviews\/([\da-fA-F-]+)\/(fixed|feedback|journey)$/) : null;
           const listReviews = privateRoute && path === 'reviews';
           const preview = privateRoute && path === 'reviews/preview/runtime';
           const sharing = privateRoute && path === 'sharing';
@@ -319,9 +319,10 @@ export default function playgroundLibrary() {
                 if (access.proposing || await target.hasProposals()) access.proposals = true;
               }
               if (create) return send(405, { error: 'Use the library to create a feature.' });
-              if (listReviews) return send(200, { reviews: await target.reviews(), ...access });
+              if (listReviews) return send(200, { reviews: await target.reviews(), journeys: await target.journeys(), ...access });
               if (preview) return send(200, { ...await target.previewRuntime(), ...access });
               if (review) {
+                if (review[2] === 'journey') return send(200, { ...await target.journey(review[1]), ...access });
                 if (review[2] !== 'fixed') return send(405, { error: 'Open the fixed review for its feedback.' });
                 return send(200, { ...await target.review(review[1]), ...access });
               }
@@ -359,6 +360,7 @@ export default function playgroundLibrary() {
             }
             if (review) {
               const input = await bodyOf(req);
+              if (review[2] === 'journey') return send(200, { ...await target.createJourney(review[1], input), ...access });
               const result = review[2] === 'fixed'
                 ? await target.createReview(review[1], input)
                 : await target.feedback(review[1], input);

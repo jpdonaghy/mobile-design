@@ -1,4 +1,4 @@
-import { showJourney } from './journey-panel.ts';
+import { showFlow } from './flow.ts';
 import { stateBindings, stateSuggestions, updateSavedStates } from './states.ts';
 import {
   caption,
@@ -12,7 +12,7 @@ import {
   type Value,
 } from './catalog.ts';
 import { pointPanel } from './point-panel.ts';
-import { withPoints } from './points.ts';
+import { withPoints, type ReviewPoint } from './points.ts';
 import { domainPanel } from './domain-panel.ts';
 import { designLibrary } from './library.ts';
 import { exercises } from './exercises.ts';
@@ -27,7 +27,6 @@ import { componentPicker } from './picker.ts';
 import { bodyPart, screenGuide } from './screen-guide.ts';
 import { addScreen as createScreen, changeProperty, insertLayer, renameInDraft } from './operations.ts';
 import { canvasTools } from './canvas.ts';
-import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
 import { layerSearch } from './layer-search.ts';
 import { inspectorControls } from './inspector-controls.ts';
@@ -37,7 +36,7 @@ import { recommend } from './workspace.ts';
 import { editTables } from './tables.ts';
 import { setupFor, tableDraft } from './table-setup.ts';
 import { designReview } from './review.ts';
-import { inScope, type Cell } from './checks.ts';
+import { decisionConflicts, inScope, type Cell, type Finding } from './checks.ts';
 import { boundField } from './time-off.ts';
 import {
   accepts,
@@ -111,7 +110,8 @@ function edit(root: HTMLElement) {
   const panels = inspectorPanels(root);
   const studio = stateStudio(root, signal, render, domain.review, panels.guides);
   const sections = inspectorSections(root, signal);
-  const review = designReview(root, (finding) => {
+  const review = designReview(root, inspectFinding);
+  function inspectFinding(finding: Finding) {
     focus = '';
     if (finding.key === 'point') return points.show('', finding.point);
     if (finding.scenario !== undefined) return studio.repair(currentKey, history.current, finding.scenario);
@@ -132,7 +132,7 @@ function edit(root: HTMLElement) {
       rows.get(finding.id)?.querySelector<HTMLElement>('[data-select]');
     field?.focus({ preventScroll: true });
     (prop ?? field)?.scrollIntoView({ block: 'center', inline: 'nearest' });
-  });
+  }
   const studyPicker = get<HTMLSelectElement>('[data-study]');
   const addScreen = get<HTMLSelectElement>('[data-new-page]');
   const nav = get('[data-screens-nav]');
@@ -218,22 +218,17 @@ function edit(root: HTMLElement) {
       history.change(withPoints(history.current, next));
       render();
     },
-    (point) => {
-      if (split) changeDevice(false, profile);
-      domain.play(point);
-      focus = adding = state = '';
-      step = 0;
-      history.current = { ...history.current, selected: point.start.page };
-      switchMode('preview');
-    },
-    () => {
-      if (split) changeDevice(false, profile);
-      focus = state = '';
-      step = 0;
-      history.current = { ...history.current, selected: history.current.layers[0]!.id };
-      switchMode('preview');
-    },
+    startPreview,
+    startPreview,
   );
+  function startPreview(point?: ReviewPoint) {
+    if (split) changeDevice(false, profile);
+    if (point) domain.play(point);
+    focus = adding = state = '';
+    step = 0;
+    history.current = { ...history.current, selected: point?.start.page ?? history.current.layers[0]!.id };
+    switchMode('preview');
+  }
   function switchStudy(next: Study, key: string = next, guided = false) {
     guiding = guided;
     history.end();
@@ -1096,6 +1091,7 @@ function edit(root: HTMLElement) {
     const wire = JSON.stringify({
       guide: renderGuide(page, current),
       outsideSource: outsideSource(history.current),
+      blockedWrites: preview ? decisionConflicts(history.current).map(f => f.id) : undefined,
       layers: view.document.layers,
       tables: view.document.tables,
       states: view.states,
@@ -1268,6 +1264,27 @@ function edit(root: HTMLElement) {
       !domain.domain && study !== 'time-off' && !split,
     );
   }
+  async function openBuilder() {
+    const trigger = action('journey');
+    if (trigger.ariaBusy === 'true') return;
+    const draft = history.current;
+    const target = draft.selected;
+    trigger.ariaBusy = 'true';
+    try {
+      const { showJourney } = await import('./journey-panel.ts');
+      if (signal.aborted || mode !== 'design' || document.querySelector('dialog[open]') ||
+          draft !== history.current || target !== draft.selected) return;
+      return showJourney(get<HTMLDialogElement>('[data-journey]'), history.current, newId,
+        (next) => commitDesign(next),
+        ({ design, table }) => openTables(table.id, {
+          table: table.id, row: 0, field: table.fields[0]!.id,
+        }, design), !domain.domain && study !== 'time-off' && !split);
+    } catch (error) {
+      status.textContent = 'Unable to open Build a flow. ' + (error as Error).message;
+    } finally {
+      trigger.removeAttribute('aria-busy');
+    }
+  }
   function perform(name: string) {
     const entry = selected();
     const { item, index, parents } = entry;
@@ -1295,18 +1312,24 @@ function edit(root: HTMLElement) {
             focus = '';
             choose(id);
             if (find(id).item.operation) domain.show();
+            else rows.get(id)?.querySelector<HTMLButtonElement>('[data-select]')?.focus({ preventScroll: true });
           },
           commit,
+          {
+            domain: domain.domain,
+            inspect: inspectFinding,
+            preview(point) {
+              if (split) switchMode('preview');
+              else startPreview(point);
+              get('[data-mode-set=design]').focus({ preventScroll: true });
+            },
+          },
         );
       case 'checks':
         if (pendingCheck) render();
         return review.show();
       case 'journey':
-        return showJourney(get<HTMLDialogElement>('[data-journey]'), history.current, newId,
-          (next) => commitDesign(next),
-          ({ design, table }) => openTables(table.id, {
-            table: table.id, row: 0, field: table.fields[0]!.id,
-          }, design), !domain.domain && study !== 'time-off' && !split);
+        return openBuilder();
       case 'set-up-table': {
         const draft = tableDraft(history.current, newId, item.id);
         if (draft) openTables(draft.table.id, {

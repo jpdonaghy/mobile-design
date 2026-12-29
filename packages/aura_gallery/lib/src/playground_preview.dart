@@ -57,6 +57,7 @@ class PlaygroundActions {
     required String? page,
     required String? person,
     required ValueChanged<String> publish,
+    ValueChanged<List<Map<String, String>>>? observed,
   }) {
     invalidate();
     final current = ModalRoute.of(context);
@@ -120,6 +121,7 @@ class PlaygroundActions {
         // overlay exposes no actions from behind it.
         current.navigator?.overlay?.context.visitChildElements(findDialog);
       }
+      if (current.isCurrent) observed?.call(entries);
       final payload = {'run': run, 'page': page, 'person': ?person, 'dialog': ?dialog, 'actions': entries};
       // A write can leave exactly the same actions enabled. Refresh the
       // result and retire the old handles even when the labels did not move.

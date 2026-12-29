@@ -21,6 +21,7 @@ void main() {
         'fields': [
           {'id': 'parent', 'type': 'text'},
           {'id': 'message', 'type': 'text'},
+          {'id': 'outcome', 'type': 'text'},
         ],
         'rows': [],
       },
@@ -39,6 +40,52 @@ void main() {
   List<PlaygroundRow> jobs() => data.rows(document, 'jobs');
   List<PlaygroundRow> updates() => data.rows(document, 'updates');
   setUp(data.reset);
+  test('decision and history share one revision and never use the display label as a key', () {
+    const decision = {
+      'source': 'jobs',
+      'scope': 'row',
+      'pair': 'none',
+      'effect': 'set',
+      'property': 'stage',
+      'historyTable': 'updates',
+      'historyParent': 'parent',
+      'historyReason': 'message',
+      'historyResult': 'outcome',
+      'reasonLabel': 'Reason',
+      'setValue': 'Returned',
+    };
+    final second = jobs().last;
+    final stamp = data.revision;
+    for (final invalid in [
+      {'historyResult': 'parent'},
+      {'historyParent': 'missing'},
+      {'historyReason': 'outcome'},
+      {'historyTable': 'jobs'},
+      {'scope': 'all'},
+      {'effect': 'remove'},
+      {'undoable': true},
+    ]) {
+      expect(data.decide(document, {...decision, ...invalid}, second, 'Required'), isNotNull);
+    }
+    expect(data.decide(document, decision, second, '   '), isNotNull);
+    expect(data.revision, stamp);
+    expect(updates(), isEmpty);
+    expect(data.decide(document, decision, second, 'Check host'), isNull);
+    expect(data.revision, stamp + 1);
+    expect(jobs().map((r) => r['stage']), ['New', 'Returned']);
+    expect(updates().single['message'], 'Check host');
+    expect(updates().single['parent'], 'second');
+    expect(updates().single['outcome'], 'Returned');
+    expect(
+      data.decide(document, {...decision, 'setValue': 'Approved', 'reasonLabel': ''}, jobs().last, ''),
+      isNull,
+    );
+    expect(updates().map((r) => r['outcome']), ['Returned', 'Approved']);
+    expect(updates().last['message'], '');
+    data.change('jobs', {1: null});
+    expect(data.decide(document, decision, second, 'Too late'), isNotNull);
+    expect(updates(), hasLength(2));
+  });
   test('a handoff keeps committed changes and stable links, including a new parent after a removal', () {
     data.insert(document, 'jobs', {'area': 'Discarded'});
     data.change('jobs', {jobs().last['index'] as int: null});

@@ -2060,7 +2060,9 @@ test('flow builder adds editable, checked layers and keeps pending review and de
   assert.equal(entries(form.layers).find((e) => e.item.type === 'question').item.writeField, detail);
   assert.equal(form.layers[1].children.at(-1).target, form.selected);
   assert.equal(form.layers.at(-1).writeMode, 'edit');
-  const create = build({ ...form, selected: home }, 'create', { table: table.id, label: 'New', fields: [title], toast: 'Saved' });
+  const create = build({ ...form, selected: home }, 'create', {
+    table: table.id, label: 'New', fields: [title, 'kind', 'day', 'unit', 'start', 'end'], toast: 'Saved', required: 'yes',
+  });
   assert.equal(create.layers.at(-1).writeMode, 'create');
   const action = {
     label: 'Request', property: status, matches: 'Free', setValue: 'Waiting', andWhere: 'kind', andMatches: 'Shared',
@@ -2071,7 +2073,13 @@ test('flow builder adds editable, checked layers and keeps pending review and de
   assert.throws(() => build(info, 'approval', { ...action, andWhere: status, andMatches: 'Free' }), /different field/);
   assert.throws(() => build(info, 'approval', { ...action, decline: 'Waiting' }), /distinct/);
   assert.equal(info.layers.length, 2);
-  const inbox = build({ ...create, selected: info.selected }, 'approval', action);
+  const unspecified = build({ ...create, selected: info.selected }, 'approval', action);
+  const missing = checkDesign(unspecified).find(f => f.key === 'initialState');
+  assert.equal(missing.id, create.selected);
+  assert.deepEqual(missing.cell, { table: table.id, field: status, row: -1 });
+  const inbox = build({ ...create, selected: info.selected }, 'approval', { ...action, initialValue: 'Free' });
+  assert.equal(inbox.tables[0].fields.find(f => f.id === status).defaultValue, 'Free');
+  assert.equal(create.tables[0].fields.find(f => f.id === status).defaultValue, undefined);
   const cancel = build(inbox, 'change', { property: status, label: 'Cancel', matches: 'Waiting|Held', setValue: 'Free', toast: 'Done' });
   const saved = deserialize(validate(serialize('Shared resources', cancel, [], []))).design;
   assert.deepEqual(checkDesign(saved), []);

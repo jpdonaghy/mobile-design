@@ -331,3 +331,11 @@ Added [proposal setup](start.md#connect-a-local-proposal-client), [comparison, a
 ## [2026-12-29] ingest | Concurrent feature editing and engineering handoff
 
 Documented [a second local author](start.md#enable-a-second-local-author), [combining simultaneous edits](reference/gallery.md#combine-concurrent-edits), [cross-screen wording and adaptive layout](reference/gallery.md#revise-wording-and-layout) and [fixed review walkthroughs](reference/gallery.md#walk-through-a-fixed-decision). Recorded [local red-team evidence](decisions/playground-collaboration.md#local-collaboration-exercise--2026-12-29) and [repeatable checks](guides/verification.md#playground-checks).
+
+## [2026-12-29] query | Feature design readiness after Phase 5
+
+Recorded the [post-merge red-team findings](guides/features.md#after-phase-5-test-the-whole-journey) and a proposed Visitor passes exercise. Check new records as well as samples, follow each role through decisions, and test whether a fresh reviewer can reproduce a complete journey.
+
+## [2026-12-29] ingest | Visitor passes and pinned journey reviews
+
+Documented [required decisions](reference/gallery.md#decisions-with-a-required-reason), [Flow actions](reference/gallery.md#map-a-feature), [journey replay](reference/gallery.md#record-a-journey), [local retention](decisions/playground-collaboration.md#local-journey-reviews--2026-12-29) and [archive version 4](start.md#back-up-and-restore-a-local-workspace). Added [the Visitor passes results](guides/features.md#visitor-passes-from-an-empty-workspace) and [repeatable checks](guides/verification.md#playground-checks).

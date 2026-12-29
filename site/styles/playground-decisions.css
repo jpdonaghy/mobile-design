@@ -86,3 +86,24 @@
   .pg-decisions :is(fieldset,.dr-side) { padding:12px; }
   .dr-path { gap:8px; padding:8px; }
 }
+
+.pg-decisions .dr-recording { display:grid; gap:16px; }
+.pg-decisions .dr-recording p,.dr-trace p { color:var(--soft); margin:0; line-height:1.5; font-size:14px; }
+.pg-decisions .dr-recording .dr-bar label { flex:1; }
+.dr-single[data-layout=phone] .dr-frame { width:min(100%,360px); }
+.dr-journey { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; align-items:start; }
+.dr-trace { position:sticky; top:0; display:grid; gap:12px; min-width:0; }
+.dr-trace > strong { color:var(--accent); font-weight:500; }
+.dr-trace ol { position:relative; gap:6px; max-height:47svh; overflow:auto; margin:0; padding:0; }
+.dr-trace li { list-style-position:inside; padding:12px; margin:0 0 6px; background:var(--wash); border-radius:12px; }
+.dr-trace li[aria-current] { box-shadow:inset 0 0 0 1px var(--accent); }
+.dr-trace li[data-matched]::marker { content:'✓  '; color:var(--accent); }
+.dr-trace [data-different] { border-top:1px solid var(--attention); margin-top:8px; padding-top:8px; }
+.dr-trace details[open] { max-height:18svh; overflow:auto; }
+.dr-trace small { margin-top:5px; line-height:1.45; }
+.dr-trace summary { cursor:pointer; color:var(--accent); font-size:14px; }
+@media (max-width:730px) {
+  .dr-journey { grid-template-columns:minmax(0,1fr); }
+  .dr-trace { grid-row:1; position:static; }
+  .dr-trace ol { max-height:26svh; }
+}

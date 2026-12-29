@@ -1,7 +1,7 @@
 import { components } from './catalog.ts';
 import { protectsRule } from './checks.ts';
 import {
-  bindingOptions, bindingTable, cellIssue, entries, layouts, reconcile, rowIdentity,
+  bindingOptions, bindingTable, cellIssue, entries, layouts, parentLink, reconcile,
   type Design, type Field, type Table,
 } from './model.ts';
 import { rangeIssue, rangeText } from './time-ranges.ts';
@@ -39,10 +39,11 @@ export function editData(design: Design, id: () => string, persistent = false) {
   // in this draft and assign it once for newly inserted parent rows.
   const parents = new Map<Field, Table>();
   const links = new Set<Table>();
-  for (const { item, parents: path } of layouts(design).flatMap((layout) => entries(layout.layers))) {
-    if (item.parentKey !== rowIdentity.id || !item.relation) continue;
-    const parent = tables.find((t) => t.id === (item.parentSource || path[0]?.source));
-    const field = tables.find((t) => t.id === item.source)?.fields.find((f) => f.id === item.relation);
+  for (const entry of layouts(design).flatMap((layout) => entries(layout.layers))) {
+    const link = parentLink(entry);
+    if (!link) continue;
+    const parent = tables.find((t) => t.id === link.source);
+    const field = tables.find((t) => t.id === link.table)?.fields.find((f) => f.id === link.field);
     if (parent && field) {
       parents.set(field, parent);
       links.add(parent);

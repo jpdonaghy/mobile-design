@@ -174,6 +174,49 @@ class PlaygroundData {
     return null;
   }
 
+  // One decision appends an immutable entry tied to the actual row ID.
+  // Validate the entire write before using the ordinary related-form transaction.
+  String? decide(PlaygroundRow document, PlaygroundRow action, PlaygroundRow parent, String reason) {
+    final table = action['historyTable'];
+    final fields = table is String
+        ? (_table(document, table)?['fields'] as List?)?.cast<PlaygroundRow>()
+        : null;
+    final keys = {action['historyParent'], action['historyResult'], action['historyReason']};
+    if (fields == null ||
+        keys.length != 3 ||
+        keys.any(
+          (key) =>
+              key is! String ||
+              key.isEmpty ||
+              !fields.any(
+                (f) => f['id'] == key && f['type'] == 'text' && f['states'] == null && f['timeRange'] == null,
+              ),
+        ) ||
+        action['scope'] != 'row' ||
+        action['effect'] != 'set' ||
+        action['pair'] != 'none' ||
+        action['undoable'] == true) {
+      return 'Check the decision history fields in Design.';
+    }
+    if ((action['reasonLabel'] as String? ?? '').trim().isNotEmpty && reason.trim().isEmpty) {
+      return 'Enter a reason before deciding.';
+    }
+    return insertRelated(
+      document,
+      {
+        'writeMode': 'create',
+        'source': table,
+        'parentSource': action['source'],
+        'parentKey': '@row',
+        'relation': action['historyParent'],
+        'parentProperty': action['property'],
+        'parentValue': action['setValue'],
+      },
+      parent,
+      {action['historyResult']: action['setValue'], action['historyReason']: reason.trim()},
+    );
+  }
+
   // One inverse per transaction. A later edit or a new preview invalidates
   // the toast so it cannot overwrite more recent work.
   bool Function() change(String table, Map<int, PlaygroundRow?> changes) {

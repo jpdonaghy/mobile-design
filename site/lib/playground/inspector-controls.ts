@@ -83,8 +83,13 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
           (key === 'messageField' && item.effect !== 'notice') ||
           (key === 'reviewQueue' && !item.reviewQueue && (item.effect !== 'set' || item.scope !== 'row' ||
             !bindingOptions(entry, 'queue', design).length)) ||
-          (key === 'approvalAction' && (!item.reviewQueue || !item.checkOverlap)) ||
-          (key === 'undoable' && item.effect === 'notice') ||
+          (key === 'approvalAction' && !item.approvalAction && (!item.reviewQueue || (!item.checkOverlap && !item.reasonAction))) ||
+          (key === 'reasonAction' && !item.reviewQueue) ||
+          (key === 'historyTable' && !item.historyTable &&
+            (item.effect !== 'set' || item.scope !== 'row' || item.pair !== 'none' || !!item.reviewQueue ||
+              !design.tables.some(t => t.id !== item.source))) ||
+          (['historyParent', 'historyResult', 'historyReason', 'reasonLabel'].includes(key) && !item.historyTable) ||
+          (key === 'undoable' && (item.effect === 'notice' || !!item.historyTable)) ||
           (key === 'minRows' && !item.countTable) ||
           (key === 'ceiling' && !item.limitField) ||
           (key === 'blocked' &&

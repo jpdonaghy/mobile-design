@@ -226,11 +226,53 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       const accept = value('approveLabel') || 'Approve', reject = value('declineLabel') || 'Decline';
       if (accept.toLowerCase() === reject.toLowerCase()) throw Error('Give each decision a different button label.');
       const approve = decision(accept, yes, 'primary');
-      const inbox = screenInDraft(design, layer('full-page', id(), { label: queue, title: queue }, [
-        layer('collection', id(), {
+      // Retain generated IDs for replay of existing proposal commands.
+      const inboxId = id(), listId = id(), columns = rows(title);
+      const decline = decision(reject, no, 'ghost');
+      const initial = value('initialValue');
+      if (initial && initial !== field.defaultValue) {
+        if (initial.includes('|') || !from.includes(initial))
+          throw Error('Choose one of the values that allows a new record to request approval.');
+        requireStates(field, initial);
+        field.defaultValue = initial;
+      }
+      if (data.reasonLabel !== undefined || data.historyName !== undefined) {
+        const reason = required('reasonLabel'), name = value('historyName') || 'Decision history';
+        if (reason.length > 100 || name.length > 80 || /[\r\n]/.test(reason + name))
+          throw Error('Use a single line, up to 100 characters for the reason label and 80 for the table name.');
+        if (design.tables.some(t => t.name.trim().toLowerCase() === name.toLowerCase()))
+          throw Error('Give the history table a unique name.');
+        if (design.roles?.length && (!action.availableTo || !decline.availableTo || action.availableTo === decline.availableTo))
+          throw Error('Choose different roles for requesting and reviewing this decision.');
+        // History is ordinary related data. A status change and its answer
+        // share one write, even if two records have the same title.
+        const history: Table = { id: id(), name, rows: [], rowIds: [], fields: [
+          { id: id(), name: 'Decision', type: 'text' },
+          { id: id(), name: 'Reason', type: 'text' },
+          { id: id(), name: 'Parent record', type: 'text' },
+        ] };
+        const historyResult = history.fields[0]!.id, historyReason = history.fields[1]!.id;
+        const historyParent = history.fields[2]!.id;
+        design.tables.push(history);
+        table.rowIds ??= table.rows.map(() => id());
+        for (const outcome of [approve, decline])
+          Object.assign(outcome, { historyTable: history.id, historyParent, historyResult, historyReason });
+        decline.reasonLabel = reason;
+        action.reasonAction = decline.id;
+        action.approvalAction = approve.id;
+        append(page, layer('collection', id(), {
+          label: name, source: history.id, relation: historyParent, parentKey: rowIdentity.id,
+          nameColumn: historyResult, listHeading: name, empty: 'No decisions yet.',
+        }, [
+          layer('text', id(), { column: historyResult, style: 'strong' }),
+          layer('text', id(), { column: historyReason, showWith: historyReason, muted: true }),
+        ]));
+      }
+      const inbox = screenInDraft(design, layer('full-page', inboxId, { label: queue, title: queue }, [
+        layer('collection', listId, {
           label: queue, source: table.id, nameColumn: title, where: property, matches: setValue,
           andWhere: String(action.andWhere), andMatches: String(action.andMatches), empty: value('empty') || 'No requests waiting.',
-        }, [...rows(title), approve, decision(reject, no, 'ghost')]),
+        }, [...columns, approve, decline]),
       ]));
       action.reviewQueue = inbox.children![0]!.id;
       if (action.checkOverlap) action.approvalAction = approve.id;

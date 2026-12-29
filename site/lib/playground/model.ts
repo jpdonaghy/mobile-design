@@ -22,10 +22,19 @@ export type Table = {
 // Field IDs cannot contain @. This option reads the selected row's own
 // identity, even when two records have identical displayed values.
 export const rowIdentity = { id: '@row', name: 'Record ID (automatic)' };
+export function parentLink({ item, parents }: Entry) {
+  if (item.type === 'record-action' && item.historyTable && item.historyParent)
+    return { table: item.historyTable, field: item.historyParent, source: item.source };
+  if (item.parentKey === rowIdentity.id && item.relation)
+    return { table: item.source, field: item.relation, source: item.parentSource || parents[0]?.source };
+}
 export function recordLinks(nodes: Entry[], table: Table) {
-  return new Map(nodes.filter(({ item }) =>
-    item.source === table.id && item.parentKey === rowIdentity.id && item.relation)
-    .map(({ item, parents }) => [item.relation, item.parentSource || parents[0]?.source]));
+  const links = new Map<string, string>();
+  for (const entry of nodes) {
+    const link = parentLink(entry);
+    if (link?.table === table.id) links.set(String(link.field), String(link.source ?? ''));
+  }
+  return links;
 }
 export function newRow(table: Table): Record<string, string> {
   return Object.fromEntries(table.fields.flatMap((f) => (f.defaultValue ? [[f.id, f.defaultValue]] : [])));
@@ -126,7 +135,7 @@ export function duplicate(item: Layer, id: () => string): Layer {
   const ids = new Map(children.map(({ item }) => [item.id, id()]));
   for (const { item } of children) {
     item.id = ids.get(item.id)!;
-    for (const key of ['range', 'rail', 'segments', 'nextState', 'showIf', 'answer', 'template', 'input', 'reviewQueue', 'approvalAction']) {
+    for (const key of ['range', 'rail', 'segments', 'nextState', 'showIf', 'answer', 'template', 'input', 'reviewQueue', 'approvalAction', 'reasonAction']) {
       const old = item[key];
       if (typeof old === 'string' && ids.has(old)) item[key] = ids.get(old)!;
     }
@@ -325,6 +334,7 @@ export function sourceOf(e: Entry, tables: Table[]) {
 // Resolve the same source for the inspector, data lineage and validation.
 export function bindingTable(e: Entry, kind: string, design: Design, key: string) {
   if (kind === 'queue' || kind === 'role' || kind === 'approval') return;
+  if (kind === 'history-field') return design.tables.find((t) => t.id === e.item.historyTable);
   if (e.item.type === 'modal' && (key === 'parentKey' || key === 'parentProperty' ||
       (e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))))
     return design.tables.find((t) => t.id === e.item.parentSource);
@@ -396,6 +406,14 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '',
 }
 function optionsFor(e: Entry, kind: string, design: Design, key: string) {
   if (kind === 'role') return design.roles ?? [];
+  if (kind === 'history-field') {
+    const target = bindingTable(e, kind, design, key);
+    if (!target) return [];
+    const used = ['historyParent', 'historyResult', 'historyReason'].filter(k => k !== key).map(k => e.item[k]);
+    const links = recordLinks(entries(design.layers), target);
+    return target.fields.filter(f => f.type === 'text' && !f.states && !f.timeRange && !f.fact &&
+      !used.includes(f.id) && (!links.has(f.id) || (key === 'historyParent' && links.get(f.id) === e.item.source)));
+  }
   if (kind === 'approval') {
     const queue = entries(design.layers).find(({ item }) => item.id === e.item.reviewQueue)?.item;
     if (queue?.type !== 'collection') return [];
@@ -425,7 +443,8 @@ function optionsFor(e: Entry, kind: string, design: Design, key: string) {
     const table = sourceOf(e, design.tables);
     return inputFields(table, e.item, false, table?.id);
   }
-  if (kind === 'table') return design.tables.map((t) => ({ id: t.id, name: t.name + ' · ' + t.rows.length }));
+  if (kind === 'table') return design.tables.filter(t => key !== 'historyTable' ||
+    (t.id !== e.item.source && !t.fields.some(f => f.fact))).map((t) => ({ id: t.id, name: t.name + ' · ' + t.rows.length }));
   const page = e.parents[0] ?? e.item;
   if (kind === 'parent-field' || kind === 'form-field') {
     const fields = bindingTable(e, kind, design, key)?.fields ?? [];

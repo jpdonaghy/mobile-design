@@ -9,6 +9,7 @@ export type Binding =
   | 'current-field'
   | 'queue'
   | 'approval'
+  | 'history-field'
   | 'form-field'
   | 'parent-field'
   | 'answer'
@@ -322,6 +323,14 @@ export const components: Record<string, Component> = {
       field('setValue', 'New value', 'Done', true),
       ...additions(link('reviewQueue', 'Approval queue', 'queue', 'No approval required')),
       ...additions(link('approvalAction', 'Approval action', 'approval', 'Choose the approval action')),
+      ...additions(
+        link('reasonAction', 'Decision requiring an answer', 'approval', 'No answer required'),
+        link('historyTable', 'Decision history', 'table', 'No history'),
+        link('historyParent', 'Save record ID in', 'history-field', 'Choose a field'),
+        link('historyResult', 'Save decision in', 'history-field', 'Choose a field'),
+        link('historyReason', 'Save answer in', 'history-field', 'Choose a field'),
+        field('reasonLabel', 'Required answer label', '', true),
+      ),
       field('otherValue', 'Other rows', '', true),
       link('messageField', 'Show value from', 'field', 'Use message'),
       link('limitField', 'Check total of', 'number', 'No total limit'),

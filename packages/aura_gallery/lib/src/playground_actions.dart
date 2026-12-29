@@ -119,7 +119,9 @@ extension _RecordActions on _CanvasState {
   }
 
   bool _availableToViewer(_Data item) =>
-      !_preview || _optional(item['availableTo']) == null || item['availableTo'] == _doc['participant'];
+      !_preview ||
+      ((_doc['blockedWrites'] as List?)?.contains(item['id']) != true &&
+          (_optional(item['availableTo']) == null || item['availableTo'] == _doc['participant']));
 
   bool _canOpenForm(_Data form, _Data? row) {
     final source = _optional(form['parentSource']) ?? form['source'];
@@ -175,6 +177,13 @@ extension _RecordActions on _CanvasState {
         .toList();
     if (_preview && scope == 'row' && targets.isEmpty) return const SizedBox.shrink();
     final effect = n['effect'];
+    final redundant =
+        effect == 'set' &&
+        pair == 'none' &&
+        _optional(n['historyTable']) == null &&
+        _optional(n['property']) != null &&
+        targets.isNotEmpty &&
+        targets.every((r) => _cell(r, n['property']) == (n['setValue'] as String).trim());
     final chosen =
         effect == 'exclusive' && targets.length == 1 && _cell(targets.first, n['property']) == n['setValue'];
     final candidates = pair != 'none' && targets.length == 1
@@ -205,6 +214,7 @@ extension _RecordActions on _CanvasState {
     final failed = _records.failed == id;
     final disabled =
         blocked ||
+        redundant ||
         chosen ||
         targets.isEmpty ||
         _records.busy != null ||
@@ -253,6 +263,7 @@ extension _RecordActions on _CanvasState {
     if (_records.busy != null || !_availableToViewer(n)) return;
     final session = _records.session;
     final page = _baseId;
+    final revision = _model.revision;
     final visit = _visit;
     bool live() => mounted && visit == _visit && session == _records.session && _preview && page == _baseId;
     _Data? related;
@@ -274,7 +285,25 @@ extension _RecordActions on _CanvasState {
     }
     final paired = related == null ? null : _cell(related, n['pairName']);
     final relatedIndex = related?['index'];
-    if (n['confirm'] != '') {
+    final prompt = _optional(n['reasonLabel']);
+    String answer = '';
+    if (prompt != null) {
+      final value = await showAuraSheet<String>(
+        context,
+        barrierLabel: 'Go back',
+        builder: (_) => _DecisionSheet(
+          title: _optional(n['confirm']) ?? n['label'],
+          subtitle: rowLabel,
+          label: prompt,
+          commit: n['label'],
+          invalid: () {
+            if (live()) _journeyStep(n, 'invalid', row: targets.singleOrNull, inSheet: true);
+          },
+        ),
+      );
+      if (!context.mounted || !live() || value == null) return;
+      answer = value;
+    } else if (n['confirm'] != '') {
       final yes = await showAuraConfirmDialog(
         context,
         title: n['confirm'],
@@ -288,8 +317,13 @@ extension _RecordActions on _CanvasState {
       if (!live() || !context.mounted) return;
       _update(() {
         _records.busy = null;
+        if (revision != _model.revision || !_availableToViewer(n)) {
+          _notice('The record changed. Review it before deciding.');
+          return;
+        }
         if (['fail', 'offline'].contains(n['response']) && _records.retried.add(id)) {
           _records.failed = id;
+          _journeyStep(n, n['response'], row: targets.singleOrNull);
           return;
         }
         final table = n['source'] as String;
@@ -311,7 +345,23 @@ extension _RecordActions on _CanvasState {
           }
         }
         bool Function()? undo;
-        if (effect != 'notice') {
+        final history = _optional(n['historyTable']) != null;
+        if (history || prompt != null || _optional(n['historyParent']) != null) {
+          if (_recordLinks.contains((n['historyTable'], n['historyReason'])) ||
+              _recordLinks.contains((n['historyTable'], n['historyResult']))) {
+            _notice('Keep decision history separate from other record links.');
+            return;
+          }
+          if (targets.length != 1) {
+            _notice('Decide on one record at a time.');
+            return;
+          }
+          final error = _model.decide(_doc, n, targets.single, answer);
+          if (error != null) {
+            _notice(error);
+            return;
+          }
+        } else if (effect != 'notice') {
           undo = _model.change(table, {
             if (relatedIndex != null && n['pairSet'] != '')
               relatedIndex: {n['pairField'] as String: n['pairSet']},
@@ -325,8 +375,21 @@ extension _RecordActions on _CanvasState {
           });
           _records.selected.remove(table);
         }
+        if (effect != 'notice') {
+          _journeyStep(n, 'changed', row: targets.singleOrNull);
+        }
         final message = effect == 'notice' ? _optional(_cell(targets.first, n['messageField'])) : null;
-        _result(context, message ?? n['toast'], n['undoable'] == true ? undo : null);
+        _result(
+          context,
+          message ?? n['toast'],
+          n['undoable'] == true && undo != null
+              ? () {
+                  if (!undo!()) return false;
+                  _journeyStep(n, 'undo', row: targets.singleOrNull);
+                  return true;
+                }
+              : null,
+        );
         if (n['closeAfter'] == true) _popPage();
       });
     }
@@ -339,6 +402,78 @@ extension _RecordActions on _CanvasState {
     }
     _update(() => _records.busy = id);
     _records.pending = Timer(const Duration(milliseconds: 800), finish);
+  }
+}
+
+// Keep the field local to the sheet. Cancel, changing participants and
+// restarting Preview must never publish or reuse an unfinished answer.
+class _DecisionSheet extends StatefulWidget {
+  const _DecisionSheet({
+    required this.title,
+    required this.subtitle,
+    required this.label,
+    required this.commit,
+    required this.invalid,
+  });
+  final String title, label, commit;
+  final String? subtitle;
+  final VoidCallback invalid;
+  @override
+  State<_DecisionSheet> createState() => _DecisionSheetState();
+}
+
+class _DecisionSheetState extends State<_DecisionSheet> {
+  final answer = TextEditingController();
+  bool missing = false;
+  @override
+  void dispose() {
+    answer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    void cancel() => Navigator.of(context).pop();
+    void submit() {
+      if (answer.text.trim().isEmpty) {
+        setState(() => missing = true);
+        widget.invalid();
+        return;
+      }
+      Navigator.of(context).pop(answer.text.trim());
+    }
+
+    return AuraSheet(
+      fitContent: true,
+      head: AuraSheetHeader(
+        title: widget.title,
+        subtitle: widget.subtitle,
+        closeSemanticLabel: 'Close',
+        onClose: cancel,
+      ),
+      body: [
+        AuraField(
+          label: widget.label,
+          requiredLabel: 'Required',
+          fixedHeight: false,
+          errorText: missing ? 'Enter an answer to continue.' : null,
+          child: AuraTextInput(
+            controller: answer,
+            contentType: AuraTextInputContentType.prose,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 500,
+            onChanged: (value) {
+              if (missing && value.trim().isNotEmpty) setState(() => missing = false);
+            },
+          ),
+        ),
+      ],
+      footer: AuraSheetActions(
+        secondary: AuraSheetAction(label: 'Go back', onPressed: cancel),
+        primary: AuraSheetAction(label: widget.commit, onPressed: submit),
+      ),
+    );
   }
 }
 

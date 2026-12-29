@@ -1,5 +1,6 @@
 // Two ordinary Preview sessions. Each owns its Flutter surface, visit, participants and records.
 import { profiles } from '../preview/profiles.js';
+import { decisionConflicts } from './checks.ts';
 import { decision } from './decision.ts';
 import { domainPanel, loadDomain } from './domain-panel.ts';
 import { deserialize, type Document } from './document.ts';
@@ -34,8 +35,8 @@ export function playDesign(document: Document, domain: string | undefined, title
     layout: 'phone', scale: 1 });
 }
 
-async function playback(options: {
-  signal: AbortSignal; design: Design; name: string; domain?: string; point?: ReviewPoint; title: string;
+export async function playback(options: {
+  signal: AbortSignal; design: Design; name: string; trace?: (step: import('./journey-contract.ts').Checkpoint | null) => void; domain?: string; point?: ReviewPoint; title: string;
   layout: Pair['layout']; scale: Pair['scale']; decision?: { model: ReturnType<typeof decision>; side: Saved };
 }) {
   const { signal, design, name, domain, point } = options;
@@ -164,6 +165,11 @@ async function playback(options: {
     if (focused) (commands.querySelector('button') ?? resetButton).focus({ preventScroll: true });
   }, { signal });
 
+  if (options.trace) host.addEventListener('aura:journey-step', event => {
+    const { run, ...step } = JSON.parse((event as CustomEvent<string>).detail);
+    const session = panel.session;
+    if ('run' in session && session.run === run) options.trace?.(step);
+  }, { signal });
   let started = false;
   const panel = domainPanel(column, signal, {
     refresh,
@@ -176,13 +182,15 @@ async function playback(options: {
     const view = panel.display(design, design, entry, 'preview', false);
     if (!started) return;
     const wire = JSON.stringify({
+      blockedWrites: decisionConflicts(design).map(f => f.id),
       outsideSource: outsideSource(design), layers: view.layers, tables: view.tables,
       page: design.layers.findIndex(p => p.id === page), ...panel.session,
-      selected, step: 0, preview: true, actionBridge: true, compact: false, state: '', focus: '',
+      selected, step: 0, preview: true, actionBridge: true, traceJourney: options.trace ? true : undefined, compact: false, state: '', focus: '',
     });
     if (host.dataset.playground !== wire) host.dataset.playground = wire;
   }
   function reset() {
+    if (started) options.trace?.(null);
     current.textContent = '';
     observation.textContent = '';
     // The next Flutter frame publishes fresh callbacks for this run. A
