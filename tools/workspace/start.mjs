@@ -38,7 +38,7 @@ try {
   const prefix = copy && !local ? 'AURA_WORKSPACE_COPY=' + copy + ' ' : '';
   console.log('Get a key in another terminal with ' + prefix + 'npm run workspace:key -- author' +
     (name ? ' --name ' + name : ''));
-  console.log('For read-only access, replace author with reviewer.');
+  console.log('To review and comment, replace author with reviewer.');
   // A Vite configuration reload can leave a watcher from the previous
   // server alive. End this command once the server and database are down.
   const quit = async () => {

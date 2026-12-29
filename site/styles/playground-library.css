@@ -134,6 +134,7 @@
 .pg [data-sim-controls]:not([hidden]) + [data-point-tools] {margin-top:16px;padding-top:14px;border-top:1px solid var(--line);}
 .pg [data-point-tools] button {width:100%;padding:2px 0;color:var(--accent);font-size:14px;justify-content:start;gap:10px;}
 .pg [data-point-tools] svg {width:17px;height:17px;}
+.pg [data-simulation] [data-return-review],.pg [data-point-tools] [data-repair-point] {margin-top:12px;font-size:14px;color:var(--accent);text-align:left;overflow-wrap:anywhere;}
 .pg [data-point-count] {margin-left:auto;color:var(--muted);font-size:13px;}
 .pg [data-point-tools] [data-replay-point] {margin-top:10px;font-size:13px;color:var(--soft);}
 .pg [data-replay-point] span {text-align:left;line-height:1.4;overflow-wrap:anywhere;text-wrap:pretty;}

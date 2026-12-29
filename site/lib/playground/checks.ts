@@ -99,6 +99,7 @@ export function reviewConnections(before: Design, draft: Design) {
 
 export type Cell = { table: string; field: string; row: number };
 export type Finding = {
+  point?: string;
   scenario?: number;
   split?: boolean;
   id: string;

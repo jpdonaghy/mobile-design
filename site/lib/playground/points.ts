@@ -336,7 +336,7 @@ export function withPoints(design: Design, points: ReviewPoint[]): Design {
 export function pointFindings(design: Design, domain: Domain | undefined): Finding[] {
   const findings: Finding[] = (design.points ?? []).flatMap((p) => {
     const message = pointError(design, domain, p);
-    return message ? [{ key: 'point', id: p.start.page, path: 'Review points / ' + p.name, message }] : [];
+    return message ? [{ key: 'point', point: p.id, id: p.start.page, path: 'Review points / ' + p.name, message }] : [];
   });
   for (const page of orient(design, false).layers) {
     if (!page.samplePoint) continue;

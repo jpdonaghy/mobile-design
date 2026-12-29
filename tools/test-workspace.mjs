@@ -2,13 +2,17 @@
 // pull an image, expose a non-loopback port or use an operator's data volume.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { localDatabase } from './workspace/local-database.mjs';
 
+const runtime = mkdtempSync(join(tmpdir(), 'aura-test-runtime-'));
 const database = localDatabase(randomUUID());
 try {
   const settings = await database.ready();
   const env = {
-    ...process.env, ...settings, AURA_TEST_PG_PORT: settings.AURA_PG_PORT,
+    ...process.env, ...settings, AURA_WORKSPACE_RUNTIME: runtime, AURA_TEST_PG_PORT: settings.AURA_PG_PORT,
     AURA_WORKSPACE_AUTHOR_KEY: randomUUID(), AURA_WORKSPACE_REVIEWER_KEY: randomUUID(),
     AURA_WORKSPACE: '1', AURA_WORKSPACE_COPY: '', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
   };
@@ -28,7 +32,10 @@ try {
   test('playground-workspace-store.test.mjs');
   test('workspace/publication.mjs');
   test('workspace/portability.test.mjs');
+  test('workspace/reviews.test.mjs');
+  test('workspace/decisions.mjs');
   test('workspace/independent.mjs');
 } finally {
   database.stop();
+  rmSync(runtime, { recursive: true, force: true });
 }

@@ -315,3 +315,7 @@ Implemented [1E](decisions/playground-collaboration.md#phase-1-milestones). [Loc
 ## [2026-12-28] ingest | Independent Playground feature design
 
 Ran [1F](decisions/playground-collaboration.md#independent-design-exercise) from an unseen food rescue brief and empty local workspaces. Improved guided decisions, role and condition checks, row identification, [point saving and replay](reference/gallery.md#review-points) and history descriptions. Added a [browser exercise](guides/verification.md#playground-checks) that hands a copied link to a fresh reviewer after restarting the service and database.
+
+## [2026-12-28] ingest | Fixed Playground decision reviews
+
+Added [paired previews](reference/gallery.md#compare-a-decision), revision-specific feedback and reversible result adoption. The [workspace](start.md#back-up-and-restore-a-local-workspace) retains trusted local players separately from versioned data backups. [Regression checks](guides/verification.md#playground-checks) cover independent Facilities repairs examples, a controlled rule change, keyboard actions, access and historical replay.

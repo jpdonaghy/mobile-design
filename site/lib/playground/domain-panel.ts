@@ -20,6 +20,9 @@ import { sampleInspector } from './screen-sample.ts';
 import { captureRecords, type CapturedVisit, type VisitData } from './record-review.ts';
 
 const providers = import.meta.glob<{ domain: Domain }>('../../../features/*/domain.ts');
+export function loadDomain(feature?: string) {
+  return providers['../../../features/' + feature + '/domain.ts']?.().then(m => m.domain);
+}
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text: string) => {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -30,14 +33,16 @@ export function domainPanel(
   signal: AbortSignal,
   editor: {
     refresh(): void;
-    apply(next: Design): void;
-    visit(id: string, split: boolean): void;
+    apply?(next: Design): void;
+    visit?(id: string, split: boolean): void;
   },
 ) {
   const get = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const dialog = get<HTMLDialogElement>('[data-domain-dialog]');
   const trigger = get<HTMLButtonElement>('[data-domain]');
-  const samples = sampleInspector(root, editor.apply);
+  // Fixed reviews share this live session and the Flutter event bridge.
+  // Only the editor owns an Inspector and can change the conditions.
+  const samples = editor.apply && sampleInspector(root, editor.apply);
   let sample: Simulation | undefined;
   const panel = get('[data-domain-body]');
   const summary = get('[data-sim-controls]');
@@ -124,7 +129,7 @@ export function domainPanel(
     if (roster === participants) return;
     roster = participants;
     get('[data-people]').hidden = participants.length < 2;
-    const usePicker = !domain && (participants.length > 3 || participants.some((p) => p.name.length * participants.length > 24));
+    const usePicker = !samples || !domain && (participants.length > 3 || participants.some((p) => p.name.length * participants.length > 24));
     people.hidden = usePicker;
     rolePicker.hidden = !usePicker;
     if (usePicker) {
@@ -142,9 +147,13 @@ export function domainPanel(
     );
   }
   function setup() {
-    options.replaceChildren();
     person = domain!.participants[0]!.id;
     listPeople(domain!.participants);
+    if (!samples) {
+      invalidate();
+      return;
+    }
+    options.replaceChildren();
     const groups = new Map<string, HTMLElement>();
     for (const { key, label, values, group = 'Settings' } of domain!.options) {
       let section = groups.get(group);
@@ -178,13 +187,13 @@ export function domainPanel(
     hasOperations = false;
     findings = [];
     active = false;
-    const load = providers['../../../features/' + feature + '/domain.ts'];
+    const load = loadDomain(feature);
     ready = Promise.resolve();
     if (load)
-      ready = load().then((module) => {
+      ready = load.then((loaded) => {
         if (currentKey !== key || signal.aborted) return;
         last = undefined;
-        base = module.domain;
+        base = loaded;
         domain = domainFor(base, document);
         setup();
         editor.refresh();
@@ -212,10 +221,10 @@ export function domainPanel(
     describe();
   }
   for (const b of views) b.onclick = () => switchView(b.dataset.domainView!);
-  get('[data-finish-conditions]').onclick = () => dialog.close();
-  defaults.onclick = () => {
+  if (samples) get('[data-finish-conditions]').onclick = () => dialog.close();
+  if (samples) defaults.onclick = () => {
     context = { mode: 'design' };
-    for (const select of options.querySelectorAll('select')) {
+    for (const select of options?.querySelectorAll('select') ?? []) {
       select.selectedIndex = 0;
       context[select.dataset.condition!] = select.value;
     }
@@ -336,7 +345,7 @@ export function domainPanel(
           button.disabled = preview;
           button.onclick = () => {
             dialog.close();
-            editor.visit(use.id, use.split);
+            editor.visit?.(use.id, use.split);
           };
           group.append(button);
         }
@@ -381,7 +390,7 @@ export function domainPanel(
     switchView(preview ? 'conditions' : 'sources');
     dialog.showModal();
   }
-  connect.onclick = () => {
+  if (samples) connect.onclick = () => {
     if (preview) return;
     const next = structuredClone(document);
     const id = sources.value;
@@ -399,14 +408,16 @@ export function domainPanel(
       mapSource(domain!, field, id);
     }
     dialog.close();
-    editor.apply(next);
+    editor.apply?.(next);
   };
-  fields.onchange = pick;
-  sources.onchange = describe;
-  trigger.onclick = show;
-  get('[data-sim-details]').onclick = show;
-  get('[data-domain-close]').onclick = () => dialog.close();
-  get('[data-restart-sim]').onclick = restart;
+  if (samples) {
+    fields.onchange = pick;
+    sources.onchange = describe;
+    trigger.onclick = show;
+    get('[data-sim-details]').onclick = show;
+    get('[data-domain-close]').onclick = () => dialog.close();
+    get('[data-restart-sim]').onclick = restart;
+  }
   for (const choice of root.querySelectorAll<HTMLButtonElement>('[data-availability]'))
     choice.onclick = () => {
       if (context.mode === choice.dataset.availability) return;
@@ -497,18 +508,20 @@ export function domainPanel(
       person = domain?.participants[0]?.id ?? '';
     }
     preview = mode === 'preview';
-    trigger.hidden = !domain;
     summary.hidden = true;
-    get('[data-sim-details]').hidden = !domain;
-    get('[data-availability]').parentElement!.hidden = !domain;
-    get('[data-restart-sim]').textContent = domain ? 'Restart request' : 'Restart preview';
+    if (samples) {
+      trigger.hidden = !domain;
+      get('[data-sim-details]').hidden = !domain;
+      get('[data-availability]').parentElement!.hidden = !domain;
+      get('[data-restart-sim]').textContent = domain ? 'Restart request' : 'Restart preview';
+    }
     if (!domain) {
       if (!editingLabel && (last?.layers !== design.layers || last.tables !== design.tables ||
         last.alternate?.layers !== design.alternate?.layers)) {
         findings = sourceFindings(design);
         last = design;
       }
-      sample = samples.display(design, current.parents[0] ?? current.item, undefined, mode === 'design');
+      sample = samples?.display(design, current.parents[0] ?? current.item, undefined, mode === 'design');
       if (!design.roles?.some((role) => role.id === person)) person = design.roles?.[0]?.id ?? '';
       if (preview && design.roles?.length) {
         listPeople(design.roles);
@@ -517,7 +530,7 @@ export function domainPanel(
           button.ariaPressed = String(button.dataset.person === person);
         summary.hidden = false;
         get('[data-sim-events]').hidden = true;
-        get('[data-restart-sim]').hidden = false;
+        if (samples) get('[data-restart-sim]').hidden = false;
         get('[data-sim-status]').textContent = 'Roles share records. Each keeps its own screen and drafts.';
       }
       return view;
@@ -548,7 +561,7 @@ export function domainPanel(
       current.parents[0] ||
       current.item;
     const index = route ? (route.index ?? -1) : Number(page.record || 0) - 1;
-    sample = samples.display(design, page, domain, mode === 'design');
+    sample = samples?.display(design, page, domain, mode === 'design');
     if (cache !== view || page.id !== pageId || !sim || summary.dataset.mode !== mode) {
       pageId = page.id;
       recordIndex = index;
@@ -592,15 +605,17 @@ export function domainPanel(
       );
       summary.dataset.mode = mode;
     }
-    const fields = bindings(entry, design).filter((b) => b.field.fact);
-    const operation = entry.item.operation;
-    const label = get('[data-domain-label]');
-    label.textContent = operation
-      ? domain.operations[String(operation)]?.name ?? 'Check operation'
-      : fields.length > 1
-        ? fields.length + ' connected fields'
-        : fields[0]?.field.name ?? (active ? (sample ?? sim).actor : 'Sources and rules');
-    label.title = String(operation || fields.map((b) => b.field.fact).join(' + '));
+    if (samples) {
+      const fields = bindings(entry, design).filter((b) => b.field.fact);
+      const operation = entry.item.operation;
+      const label = get('[data-domain-label]');
+      label.textContent = operation
+        ? domain.operations[String(operation)]?.name ?? 'Check operation'
+        : fields.length > 1
+          ? fields.length + ' connected fields'
+          : fields[0]?.field.name ?? (active ? (sample ?? sim).actor : 'Sources and rules');
+      label.title = String(operation || fields.map((b) => b.field.fact).join(' + '));
+    }
     for (const choice of root.querySelectorAll('[data-availability]'))
       choice.ariaPressed = String(choice.getAttribute('data-availability') === context.mode);
     for (const button of people.querySelectorAll('button'))
@@ -616,7 +631,8 @@ export function domainPanel(
             ? 'Conflict · ' + sim.conflict
             : Object.values(sim.blocked).find(Boolean) ||
               (sim.start ? 'Start blocked · ' + sim.start : sim.actor + ' · Simulation'));
-    get('[data-restart-sim]').hidden = !run.changed && !notice;
+    if (!rolePicker.hidden) rolePicker.value = person;
+    if (samples) get('[data-restart-sim]').hidden = !run.changed && !notice;
     return projected ?? view;
   }
   const review = {
@@ -625,7 +641,7 @@ export function domainPanel(
       const values = domain && active && reviewConditions(domain, saved);
       if (!values) return false;
       context = values;
-      for (const select of options.querySelectorAll('select'))
+      for (const select of options?.querySelectorAll('select') ?? [])
         select.value = context[select.dataset.condition!]!;
       restart();
       return true;
@@ -667,7 +683,7 @@ export function domainPanel(
     preview = true;
     if (point.conditions) {
       context = reviewConditions(domain!, point.conditions)!;
-      for (const select of options.querySelectorAll('select'))
+      for (const select of options?.querySelectorAll('select') ?? [])
         select.value = context[select.dataset.condition!]!;
     }
     person = point.start.person ?? domain?.participants[0]?.id ?? '';
@@ -681,7 +697,7 @@ export function domainPanel(
   return {
     scope,
     show,
-    revealSample: samples.reveal,
+    revealSample: () => samples?.reveal(),
     sampleBlock: (operation: string) => sample?.blocked[operation],
     get sampleRecord() {
       return sample?.sampleRecord;

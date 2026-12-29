@@ -11,6 +11,7 @@ import { dev } from 'astro';
 import { open } from '../shot.mjs';
 import { connectWorkspace } from '../workspace-store.ts';
 import { localDatabase } from './local-database.mjs';
+import { fixedReview } from './portability-review.mjs';
 import { databaseSettings } from './settings.mjs';
 
 const feature = 'volunteer-visits';
@@ -27,6 +28,7 @@ test('workspace · reopen a backup under fresh local keys, replay a review and e
     'Run npm run workspace:test with its disposable database.');
   const source = await connectWorkspace(databaseSettings());
   t.after(() => source.close());
+  const review = await fixedReview(source);
   const original = source.forIdentity('reviewer');
   const { workspaceId } = await original.access();
   const index = [...await original.index()];
@@ -46,13 +48,14 @@ test('workspace · reopen a backup under fresh local keys, replay a review and e
     });
     if (result.error) throw result.error;
     const log = result.stdout + result.stderr;
-    for (const marker of [oldAuthor, oldReviewer, settings.AURA_PG_PASSWORD, point.name, 'Staffed desk'])
+    for (const marker of [oldAuthor, oldReviewer, settings.AURA_PG_PASSWORD, point.name, 'Staffed desk', ...review.markers])
       assert.ok(!log.includes(marker), 'Private workspace data in maintenance output');
     assert.equal(result.status, 0, log.slice(-600));
   }
   run('backup', process.env);
   assert.equal(statSync(file).mode & 0o077, 0);
   const bytes = readFileSync(file);
+  for (const marker of review.markers) assert.ok(bytes.includes(marker), 'Missing private review data in backup');
   for (const secret of [password, oldAuthor, oldReviewer])
     assert.ok(!bytes.includes(secret), 'Workspace credentials found in backup');
 
@@ -77,7 +80,7 @@ test('workspace · reopen a backup under fresh local keys, replay a review and e
     const server = await dev({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
     try {
       await exercise(server.address.port, { workspaceId, author, reviewer, oldAuthor, oldReviewer,
-        index, saved, point, before });
+        index, saved, point, before, review });
     } finally {
       await server.stop();
     }
@@ -87,7 +90,7 @@ test('workspace · reopen a backup under fresh local keys, replay a review and e
   assert.deepEqual(await original.history(feature, 'arrivals'), before);
 });
 
-async function exercise(port, { workspaceId, author, reviewer, oldAuthor, oldReviewer, index, saved, point, before }) {
+async function exercise(port, { workspaceId, author, reviewer, oldAuthor, oldReviewer, index, saved, point, before, review }) {
   const origin = 'http://127.0.0.1:' + port;
   const base = origin + '/sub/path/playground/';
   const link = base + 'index.html?workspace=local&feature=' + feature + '&design=';
@@ -105,13 +108,19 @@ async function exercise(port, { workspaceId, author, reviewer, oldAuthor, oldRev
     assert.equal(data.writable, false);
     return data;
   }
+  const fixed = 'reviews/' + review.id + '/fixed';
   for (const unknown of [oldAuthor, oldReviewer, randomUUID()]) {
-    for (const path of ['index', visits, history]) {
+    for (const path of ['index', visits, history, 'reviews', fixed]) {
       const response = await request(path, unknown);
       assert.equal(response.status, 401);
-      assert.doesNotMatch(await response.text(), /volunteer-visits|Visit for review|Staffed desk/);
+      const body = await response.text();
+      assert.doesNotMatch(body, /volunteer-visits|Visit for review|Staffed desk/);
+      assert.ok(!review.markers.some(marker => body.includes(marker)), 'Unauthorized disclosure of review data');
     }
   }
+  const reopened = await read(fixed);
+  for (const [key, value] of Object.entries(JSON.parse(JSON.stringify(review.fixed))))
+    assert.deepEqual(reopened[key], value);
   assert.deepEqual((await read('index')).features, index);
   const restored = await read(visits);
   assert.equal(restored.revision, saved.revision);
@@ -159,6 +168,11 @@ async function exercise(port, { workspaceId, author, reviewer, oldAuthor, oldRev
     assert.equal(await page.locator('[data-history-from]').inputValue(), before[1].revision);
     assert.equal(await page.locator('[data-history-to]').inputValue(), before[0].revision);
     assert.ok(await page.locator('[data-restore-revision]').isHidden());
+
+    // Replay the same private review link on the new origin under a fresh key.
+    await page.goto(base + 'index.html?workspace=local&review=' + review.id);
+    await page.locator('[data-decision-dialog]').filter({ hasText: review.fixed.title })
+      .filter({ hasText: review.comment.text }).waitFor();
 
     const editor = await instance.newPage({ reducedMotion: 'reduce' });
     await unlock(editor, 'arrivals', author);

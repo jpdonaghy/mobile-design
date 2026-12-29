@@ -187,6 +187,7 @@ const design = initial();
         <select data-new-page hidden aria-label="Add screen" title="Add screen"><option value="">＋ Screen</option><option value="split" hidden>Split layout</option><option value="board">Screen</option><option value="sheet">Sheet</option><option value="full-page">Full-screen modal</option><option value="modal">Multi-step form</option><option value="record-form">Record form</option></select>
       </div>
       <span data-draft-status hidden role="status"></span>
+      <button class="pg-quiet" data-return-review hidden aria-haspopup="dialog">Back to review</button>
       <button data-layout-switch hidden class="pg-quiet">Edit split layout</button>
       <input type="search" data-screen-search aria-label="Find screens and layers" placeholder="Find screens and layers" autocomplete="off" spellcheck="false" hidden/>
       <aura-segments class="pg-screens pg-choice" data-screens-nav hidden role="group" aria-label="Screens"></aura-segments>
@@ -510,6 +511,14 @@ const design = initial();
         </footer>
       </form>
     </dialog>
+    <dialog class="pg-review pg-decisions" data-decision-dialog aria-labelledby="pg-decision-title">
+      <header>
+        <h2 id="pg-decision-title" tabindex="-1"></h2>
+        <button data-close-decisions aria-label="Close comparison"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <div data-decision-message role="status"></div>
+      <div data-decision-body></div>
+    </dialog>
     <dialog class="pg-review pg-files" data-library-dialog aria-labelledby="pg-files-title">
       <header>
         <h2 id="pg-files-title">Feature designs</h2>
@@ -526,6 +535,7 @@ const design = initial();
       <div class="pg-file-controls" data-workspace-session hidden>
         <span></span>
         <button data-open-history hidden>Version history</button>
+        <button data-open-reviews hidden>Compare &amp; review</button>
         <button data-workspace-lock>Lock this tab</button>
       </div>
       <div class="pg-files-body" data-design-browser>

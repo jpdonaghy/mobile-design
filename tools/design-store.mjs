@@ -199,6 +199,28 @@ export default function playgroundLibrary() {
         }
         server.middlewares.use(async (req, res, next) => {
           const url = req.url.split('?')[0];
+          const local =
+            ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
+            /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host);
+          const ownOrigin = 'http://' + req.headers.host;
+          const sameOrigin = local && (!req.headers.origin || req.headers.origin === ownOrigin) &&
+            (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin');
+          // These content-addressed files contain public player code only.
+          // Review data requires the authenticated API and never enters a URL.
+          if (workspace && /^(?:\/sub\/path)?\/playground\/runtime\//.test(url)) {
+            const runtime = url.match(/^(?:\/sub\/path)?\/playground\/runtime\/([0-9a-f]{64})\/(.+)$/);
+            const asset = runtime && sameOrigin && req.method === 'GET' && workspace.runtimeFile(runtime[1], runtime[2]);
+            if (!asset) {
+              res.writeHead(404, { 'Cache-Control': 'no-store' });
+              return res.end();
+            }
+            res.writeHead(200, {
+              'Content-Type': asset.type, 'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin',
+              'Content-Security-Policy': "frame-ancestors 'self'; default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:",
+            });
+            return res.end(asset.bytes);
+          }
           const route = url.match(/^(?:\/sub\/path)?\/playground\/(library|workspace)\/(.+)\.json$/);
           if (!route) return next();
           const privateRoute = route[1] === 'workspace';
@@ -208,23 +230,22 @@ export default function playgroundLibrary() {
           const history = privateRoute
             ? path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)\/(history|restore|revisions\/([a-z0-9-]+))$/)
             : null;
-          if (!match && !create && !history && path !== 'index') return next();
+          // Three segments keep ordinary designs under a feature called
+          // "reviews" accessible through the two-segment library route.
+          const review = privateRoute ? path.match(/^reviews\/([\da-fA-F-]+)\/(fixed|feedback)$/) : null;
+          const listReviews = privateRoute && path === 'reviews';
+          const preview = privateRoute && path === 'reviews/preview/runtime';
+          if (!match && !create && !history && !review && !listReviews && !preview && path !== 'index') return next();
           const [, feature, id, action, revision] = match ?? create ?? history ?? [];
           const send = (status, data) => {
             res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
             res.end(JSON.stringify(data));
           };
           try {
-            const local =
-              ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
-              /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host);
-            const ownOrigin = 'http://' + req.headers.host;
             let target, access;
             if (privateRoute) {
               if (!workspace) return send(404, { error: 'Start the local workspace to open this design.' });
-              if (!local || req.headers['x-aura-design'] !== '1' ||
-                (req.headers.origin && req.headers.origin !== ownOrigin) ||
-                (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin'))
+              if (!sameOrigin || req.headers['x-aura-design'] !== '1')
                 return send(403, { error: 'Open the workspace on this computer.' });
               const identity = identify(req.headers.authorization);
               if (!identity) return send(401, { error: 'Enter a valid local workspace key.' });
@@ -234,7 +255,9 @@ export default function playgroundLibrary() {
               const expected = req.headers['x-aura-workspace'];
               if (expected && access.workspaceId !== expected)
                 return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
-              if (req.method !== 'GET' && !access.writable)
+              // The store checks current membership again in the same transaction
+              // as the write. Reviewers may comment but cannot record decisions.
+              if (req.method !== 'GET' && !access.writable && review?.[2] !== 'feedback')
                 return send(403, { error: 'This workspace is read only for this identity.' });
             } else {
               // Use Astro's live runner so checkout validation sees catalog edits.
@@ -243,6 +266,12 @@ export default function playgroundLibrary() {
             }
             if (req.method === 'GET') {
               if (create) return send(405, { error: 'Use the library to create a feature.' });
+              if (listReviews) return send(200, { reviews: await target.reviews(), ...access });
+              if (preview) return send(200, { ...await target.previewRuntime(), ...access });
+              if (review) {
+                if (review[2] !== 'fixed') return send(405, { error: 'Open the fixed review for its feedback.' });
+                return send(200, { ...await target.review(review[1]), ...access });
+              }
               if (action === 'restore') return send(405, { error: 'Restore through design history.' });
               if (action === 'history') return send(200, { revisions: await target.history(feature, id), ...access });
               const result = feature ? await target.read(feature, id, revision) : { features: await target.index() };
@@ -252,7 +281,7 @@ export default function playgroundLibrary() {
               return send(200, { ...result, branch, writable: !!branch && local });
             }
             if (
-              !feature ||
+              (!feature && !review) ||
               req.method !== 'PUT' ||
               !local || (workspace && !privateRoute) ||
               req.headers.origin !== ownOrigin ||
@@ -260,6 +289,13 @@ export default function playgroundLibrary() {
               req.headers['x-aura-design'] !== '1'
             )
               return send(403, { error: 'Save from the local Gallery.' });
+            if (review) {
+              const input = await bodyOf(req);
+              const result = review[2] === 'fixed'
+                ? await target.createReview(review[1], input)
+                : await target.feedback(review[1], input);
+              return send(200, { ...result, ...access });
+            }
             if (create) return send(201, await target.createFeature(feature, await bodyOf(req)));
             if (action === 'restore') return send(200, await target.restore(feature, id, await bodyOf(req)));
             if (history) return send(405, { error: 'Saved revisions are read only.' });
