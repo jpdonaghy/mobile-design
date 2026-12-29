@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { designStore } from '../design-store.mjs';
 import { connectWorkspace, workspaceDatabase } from '../workspace-store.ts';
 import { localDatabase } from './local-database.mjs';
+import { fixedReview } from './portability-review.mjs';
 import { databaseSettings } from './settings.mjs';
 import { BackupError, exportWorkspace, importWorkspace, validateBackup } from './portability.ts';
 
@@ -126,6 +127,11 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     for (const invalid of [
       backup.slice(0, -20), backup.replace(marker, 'Changed'),
       repack(backup, data => data.schema++),
+      repack(backup, data => data.version++),
+      repack(backup, data => data.version = 1),
+      repack(backup, data => data.schema = 3),
+      repack(backup, data => { data.version = 1; data.schema = 3; }),
+      repack(backup, data => delete data.tables.review_feedback),
       repack(backup, data => data.tables.membership[0].extra = marker),
       repack(backup, data => data.tables.revision[0].document = null),
       repack(backup, data => delete data.tables.revision[0].author),
@@ -133,6 +139,78 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     ]) {
       assert.throws(() => validateBackup(invalid), error => error instanceof BackupError && !error.message.includes(marker));
     }
+  });
+
+  await t.test('a version 1 archive migrates to schema 4 without changing previous data', async () => {
+    const first = repack(backup, data => {
+      data.version = 1;
+      data.schema = 3;
+      delete data.tables.review;
+      delete data.tables.review_side;
+      delete data.tables.review_feedback;
+    });
+    validateBackup(first);
+    assert.throws(() => validateBackup(first.replace(marker, 'Changed')), BackupError);
+    assert.throws(() => validateBackup(repack(first, data => delete data.tables.membership)), BackupError);
+    const target = await fresh('legacy');
+    await importWorkspace(target, first);
+    const upgraded = await app(target);
+    assert.deepEqual(await upgraded.forIdentity('inspector').history('team', 'repairs'), history);
+    assert.deepEqual(await upgraded.forIdentity('local').reviews(), []);
+    assert.equal(await exportWorkspace(target) === backup, true);
+  });
+
+  await t.test('fixed alternatives, reviews, decision attribution and retry IDs survive a restore', async () => {
+    const source = await fresh('reviews');
+    const connection = await app(source);
+    const { id, feature, markers, comment } = await fixedReview(connection);
+    // Advance the live design beyond the version referenced in the review.
+    const writer = connection.forIdentity('local');
+    const head = await writer.read(feature, 'repair-desk');
+    await writer.save(feature, 'repair-desk', {
+      document: { ...head.document, name: 'Subsequent wording' }, requestId: randomUUID(), revision: head.revision,
+    });
+    const prior = await connection.forIdentity('reviewer').review(id);
+    const archive = await exportWorkspace(source);
+    for (const marker of markers) assert.ok(archive.includes(marker));
+    assert.ok(!archive.includes(source.password));
+    for (const invalid of [
+      repack(archive, data => data.tables.review_side.pop()),
+      repack(archive, data => data.tables.review_side[1].side = 0),
+      repack(archive, data => data.tables.review[0].scale = 75),
+      repack(archive, data => data.tables.review[0].renderer = null),
+      repack(archive, data => data.tables.review_feedback[0].message = null),
+    ]) assert.throws(() => validateBackup(invalid), BackupError);
+    const target = await fresh('review_copy');
+    for (const invalid of [
+      repack(archive, data => data.tables.review_side[0].revision = randomUUID()),
+      repack(archive, data => data.tables.review_feedback[0].review = randomUUID()),
+    ]) await assert.rejects(importWorkspace(target, invalid), error =>
+      error instanceof BackupError && !markers.some(marker => error.message.includes(marker)));
+    await importWorkspace(target, archive);
+    const copy = await app(target);
+    const reviewer = copy.forIdentity('reviewer');
+    assert.deepEqual(await reviewer.review(id), prior);
+    await reviewer.feedback(id, comment);
+    assert.equal(await exportWorkspace(target) === archive, true);
+    await assert.rejects(copy.forIdentity('visitor').review(id), { status: 403 });
+    await assert.rejects(reviewer.feedback(id, {
+      requestId: randomUUID(), side: 0, kind: 'approve', text: 'Looks good.',
+    }), { status: 403 });
+
+    // Revoking a reviewer does not remove the attribution on their comment.
+    const access = admin(source);
+    await access`delete from aura_workspace.membership where identity = 'reviewer'`;
+    const revoked = await fresh('revoked');
+    await importWorkspace(revoked, await exportWorkspace(source));
+    const restricted = await app(revoked);
+    await assert.rejects(restricted.forIdentity('reviewer').review(id), { status: 403 });
+    assert.deepEqual(await restricted.forIdentity('local').review(id), await writer.review(id));
+
+    // A lost side in the source database must also stop backup.
+    await access`delete from aura_workspace.review_feedback where review = ${id} and side = 0`;
+    await access`delete from aura_workspace.review_side where review = ${id} and side = 0`;
+    await assert.rejects(exportWorkspace(source), /Incomplete review/);
   });
 
   await t.test('a late constraint violation rolls back data, migration and access seeds', async () => {
@@ -183,7 +261,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     assert.equal((await check`select 1 from pg_namespace where nspname = 'aura_workspace'`).length, 0);
     await sql`alter table aura_workspace.revision add column future text`;
     await assert.rejects(exportWorkspace(settings), /schema has changed/);
-    await sql`insert into aura_workspace.migration values (4)`;
+    await sql`insert into aura_workspace.migration values (5)`;
     await assert.rejects(exportWorkspace(settings), /workspace migrations/);
   });
 });

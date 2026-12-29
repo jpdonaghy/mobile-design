@@ -13,6 +13,7 @@ import test from 'node:test';
 import { designStore } from '../design-store.mjs';
 import { connectWorkspace } from '../workspace-store.ts';
 import { newRowKey } from '../../site/lib/playground/record-review.ts';
+import { fixedReview } from './portability-review.mjs';
 
 function checkout(root) {
   for (const name of ['astro.config.mjs', 'tsconfig.json', 'package.json', 'package-lock.json',
@@ -27,7 +28,7 @@ function checkout(root) {
     symlinkSync(resolve(name), join(root, name), 'dir');
 }
 
-test('publication keeps workspace briefs, designs and submitted review answers out of the Gallery', async t => {
+test('publication keeps workspace briefs, designs, submitted answers and fixed reviews out of the Gallery', async t => {
   const { AURA_TEST_PG_PORT: port, AURA_PG_USER: username, AURA_PG_DATABASE: database,
     AURA_PG_PASSWORD: password, AURA_WORKSPACE_AUTHOR_KEY: authorKey,
     AURA_WORKSPACE_REVIEWER_KEY: reviewerKey } = process.env;
@@ -36,6 +37,7 @@ test('publication keeps workspace briefs, designs and submitted review answers o
   const connection = await connectWorkspace({ port: Number(port), username, database, password });
   t.after(() => connection.close());
   const store = connection.forIdentity('local');
+  const review = await fixedReview(connection);
   const { workspaceId } = await store.access();
   const feature = 'handoff-' + randomUUID(), id = 'review';
   const brief = randomUUID(), answer = randomUUID(), name = randomUUID(), title = randomUUID();
@@ -81,7 +83,7 @@ test('publication keeps workspace briefs, designs and submitted review answers o
     env: { ...process.env, AURA_WORKSPACE: '1', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true' },
   });
   const markers = [brief, answer, name, title, checkpoint, entry.briefRevision, requestId, revision, workspaceId,
-    privateFeature, privateDesign, password, authorKey, reviewerKey];
+    privateFeature, privateDesign, review.feature, ...review.markers, password, authorKey, reviewerKey];
   function check(value, where) {
     for (const marker of markers)
       assert.ok(!value.includes(marker), 'Private workspace value leaked into ' + where);

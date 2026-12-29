@@ -11,7 +11,8 @@ import {
   type Scenario,
 } from './document.ts';
 import { layer, type Layer } from './catalog.ts';
-import { type Design } from './model.ts';
+import type { reviewPanel } from './review-panel.ts';
+import { orient, type Design } from './model.ts';
 import type { revisionPanel } from './revision-panel.ts';
 
 type Feature = {
@@ -29,6 +30,7 @@ type Editor = {
   load(content: Content, key: string, revision: string | null, guided?: boolean, baseline?: Design): void;
   openLink(): Promise<void>;
   example(): void;
+  inspect(id: string, draft?: Design): void;
   study(): string;
   saved(design: Design, key: string): void;
 };
@@ -50,6 +52,9 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   const name = get<HTMLInputElement>('[data-design-name]');
   const checkpointName = get<HTMLInputElement>('[data-checkpoint-name]');
   const openHistory = get('[data-open-history]');
+  const reviews = get('[data-open-reviews]');
+  const back = get('[data-return-review]');
+  let decisions: ReturnType<typeof reviewPanel> | undefined;
   let historyPanel: ReturnType<typeof revisionPanel> | undefined;
   const list = get<HTMLElement>('[data-design-list]');
   const status = get<HTMLElement>('[data-file-note]');
@@ -144,7 +149,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   }
   function setUrl() {
     const url = new URL(location.href);
-    for (const k of ['example', 'workspace', 'feature', 'design', 'preview', 'point', 'compose', 'match']) url.searchParams.delete(k);
+    for (const k of ['review', 'example', 'workspace', 'feature', 'design', 'preview', 'point', 'compose', 'match']) url.searchParams.delete(k);
     if (active?.store === 'workspace') url.searchParams.set('workspace', 'local');
     if (active?.store === 'workspace' || active?.revision) url.searchParams.set('feature', active.feature);
     if (active?.revision) url.searchParams.set('design', active.id);
@@ -250,9 +255,10 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   function draw() {
     get('[data-design-browser]').hidden = get('[data-design-footer]').hidden = !index;
     account.hidden = !session.connected;
+    reviews.hidden = !session.connected || !index;
     openHistory.hidden = true;
     if (!index) return;
-    account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Read only';
+    account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Can comment';
     drawDrafts();
     const selected = folder();
     const canSave = index.writable && !!selected && !browsingGallery();
@@ -295,7 +301,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     get('[data-name-label]').textContent = active ? 'Design name' : 'Save current example as';
     if (gallery) {
       message(browsingGallery() ? 'Gallery · Read only' :
-        !index.writable ? 'Local workspace · Read only' :
+        !index.writable ? 'Local workspace · Read only designs' :
         same ? (dirty ? 'Unsaved changes · Local workspace' : 'Saved to workspace') :
         'Local workspace · Private to this computer');
     } else {
@@ -413,7 +419,8 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     creatingFeature(false);
     index = undefined;
     draw();
-    const direct = initial && params.get('design');
+    const fixed = initial && params.has('review');
+    const direct = initial && !fixed && params.get('design');
     name.value = active?.document.name ?? get<HTMLSelectElement>('[data-study]').selectedOptions[0]!.text;
     checkpointName.value = pending?.checkpoint ?? '';
     if (!direct && !dialog.open) dialog.showModal();
@@ -421,6 +428,8 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     const checkout = await request<Index>('library', 'index');
     if (signal.aborted) return;
     const workspaceLink = new URL(location.href).searchParams.get('workspace');
+    if (fixed && (workspaceLink !== 'local' || params.has('design') || params.has('point')))
+      throw Error('Open the original fixed review link from the local workspace.');
     // Once this tab has entered a private workspace, a server restart must never
     // redirect the same save or deep link to a checkout with matching slugs.
     if (!checkout.workspace && (workspaceLink !== null || gallery || active?.store === 'workspace'))
@@ -453,6 +462,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       }
     } else if (!gallery && index.features.some((f) => f.id === editor.study())) feature.value = editor.study();
     draw();
+    if (fixed) return openDecisions(params.get('review')!);
     if (direct) {
       if (!target) throw Error('Feature not found.');
       await read(direct);
@@ -523,6 +533,41 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       dialog.close();
     }
   }
+  async function openDecisions(id?: string) {
+    if (!index || !session.connected) return;
+    if (!decisions) {
+      const { reviewPanel } = await import('./review-panel.ts');
+      if (signal.aborted) return;
+      decisions = reviewPanel(root, signal, {
+        request, features: () => index?.features ?? [], writable: () => !!index?.writable,
+        current: () => active?.store === 'workspace' ? active : undefined,
+        resume: (id) => {
+          back.hidden = !id;
+          back.onclick = id ? () => run(() => openDecisions(id)) : null;
+        },
+        async target(side) {
+          const { feature: folder, id, action } = side;
+          const latest = await request<File>('workspace', folder + '/' + id);
+          const open = active?.store === 'workspace' && active.feature === folder && active.id === id;
+          const reuse = open && latest.revision === active?.revision;
+          if (dirty && !reuse) throw Error('Save your open edits or a copy before switching designs.');
+          const current = reuse ? orient(editor.read().design, false) : deserialize(latest.document).design;
+          return {
+            current,
+            inspect(draft) {
+              if (signal.aborted) return;
+              if (!reuse) mount({ ...latest, store: 'workspace', feature: folder, id });
+              else setUrl();
+              editor.inspect(action, draft);
+            },
+          };
+        },
+      });
+    }
+    dialog.close();
+    await decisions.open(id);
+  }
+  reviews.onclick = () => run(() => openDecisions());
   picker.onclick = title.onclick = () => run(() => show());
   openHistory.onclick = () => run(async () => {
     const file = active;
@@ -648,7 +693,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       return active;
     },
     async start(scenes: { scene: string }[]) {
-      if (params.has('feature') || params.has('design') || params.has('workspace')) await run(() => show(true));
+      if (params.has('review') || params.has('feature') || params.has('design') || params.has('workspace')) await run(() => show(true));
       else if (params.get('compose') === 'guided' || params.get('compose') === 'open') {
         const match = scenes.find((r) => r.scene === params.get('match'));
         create(params.get('compose') === 'guided', 'schedule', match?.scene);

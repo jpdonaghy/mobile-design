@@ -1,10 +1,12 @@
 // The local service authenticates each caller. The store resolves current
 // workspace permissions independently for every operation.
-import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
+import { valid, validId, fail, fingerprint, rendererVersion, loadDomain } from './workspace/validation.ts';
+import { listReviews, readReview, createReview, leaveFeedback, type ReviewInput, type FeedbackInput } from './workspace/reviews.ts';
+import { runtimeFile, retainRuntime } from './workspace/runtime.ts';
 import { designStore } from './design-store.mjs';
 import { deserialize, format, limit, validSlug, validate, type Document } from '../site/lib/playground/document.ts';
 import { designFindings } from '../site/lib/playground/findings.ts';
@@ -22,37 +24,12 @@ type Revision = {
 type Snapshot = {
   document: Document; revision: string; source: Source | null; domain: string | null;
 };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const validId = (s: unknown): s is string => typeof s === 'string' && uuid.test(s);
-const valid = (s: unknown, max: number) => typeof s === 'string' && s.trim() && s.length <= max && !s.includes('\0') && s.isWellFormed();
-const fingerprint = (values: unknown[]) => createHash('sha256').update(JSON.stringify(values)).digest('hex');
-
-// Match the served Flutter bundle ID in flutter-state.mjs. The Gallery can
-// be rebuilt while a workspace is running. Saves must also work without it.
-let rendererCache: { stamp: string; hash: string } | undefined;
-function rendererVersion() {
-  const bundle = resolve('site/public/flutter/main.dart.js');
-  try {
-    const stat = statSync(bundle, { throwIfNoEntry: false });
-    if (!stat?.isFile()) return null;
-    const stamp = [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join('/');
-    if (rendererCache?.stamp !== stamp)
-      rendererCache = { stamp, hash: createHash('sha256').update(readFileSync(bundle)).digest('hex') };
-    return rendererCache.hash;
-  } catch {
-    return null;
-  }
-}
-
-function fail(status: number, message: string): never {
-  throw Object.assign(new Error(message), { status });
-}
 const stale = () => fail(409, 'This design changed. Reopen it or save a separate copy.');
 
 export class WorkspaceNotEmpty extends Error {}
 
 export async function migrateWorkspace(tx: postgres.TransactionSql, fresh = false) {
-  const migrations = ['001.sql', '002.sql', '003.sql'];
+  const migrations = ['001.sql', '002.sql', '003.sql', '004.sql'];
   // Editors and restores serialize on the same lock. During restore this
   // transaction also owns the data load, so nobody sees the seed grants.
   await tx`select pg_advisory_xact_lock(418593706)`;
@@ -77,8 +54,7 @@ export async function migrateWorkspace(tx: postgres.TransactionSql, fresh = fals
 
 async function inspect(row: Snapshot) {
   const { document, revision, domain, source } = row;
-  const path = domain && validSlug(domain) && resolve('features', domain, 'domain.ts');
-  const provider = path && existsSync(path) ? (await import(pathToFileURL(path).href)).domain : undefined;
+  const { provider } = await loadDomain(domain);
   let content: ReturnType<typeof deserialize>;
   try {
     content = deserialize(document);
@@ -127,6 +103,13 @@ export async function connectWorkspace(settings: Settings) {
     return {
       access: () => authorized(false, async (_, access) => access),
       index: () => authorized(false, index),
+      reviews: () => authorized(false, listReviews),
+      previewRuntime: () => authorized(true, retainRuntime),
+      review: (id: string) => authorized(false, tx => readReview(tx, id)),
+      createReview: (id: string, input: ReviewInput) =>
+        authorized(true, (tx, access) => createReview(tx, access.identity, id, input)),
+      feedback: (id: string, input: FeedbackInput) =>
+        authorized(false, (tx, access) => leaveFeedback(tx, access, id, input)),
       history: (feature: string, id: string) => authorized(false, tx => history(tx, feature, id)),
       read: (feature: string, id: string, revision?: string) =>
         authorized(false, async tx => inspect(await snapshot(tx, feature, id, revision))),
@@ -286,5 +269,5 @@ export async function connectWorkspace(settings: Settings) {
     return result;
   }
 
-  return { forIdentity, close: () => sql.end({ timeout: 5 }) };
+  return { forIdentity, runtimeFile, close: () => sql.end({ timeout: 5 }) };
 }

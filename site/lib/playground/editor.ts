@@ -111,7 +111,7 @@ function edit(root: HTMLElement) {
   const sections = inspectorSections(root, signal);
   const review = designReview(root, (finding) => {
     focus = '';
-    if (finding.key === 'point') return points.show();
+    if (finding.key === 'point') return points.show('', finding.point);
     if (finding.scenario !== undefined) return studio.repair(currentKey, history.current, finding.scenario);
     visit(finding.id, finding.split ?? split);
     if (finding.key === 'samplePoint') return domain.revealSample();
@@ -159,6 +159,16 @@ function edit(root: HTMLElement) {
     study: () => study,
     read: () => ({ design: history.current, parts: saved, scenarios: studio.export(currentKey) }),
     example: () => switchStudy(previousExample),
+    inspect: (id, draft) => {
+      if (split) changeDevice(false, profile);
+      mode = 'design';
+      focus = adding = state = '';
+      step = 0;
+      folded.clear();
+      choose(id);
+      if (draft) commitDesign({ ...draft, selected: id });
+      rows.get(id)?.querySelector<HTMLButtonElement>('[data-select]')?.focus({ preventScroll: true });
+    },
     saved: (design, key) => {
       // The first save gives the draft a durable key. Keep the active
       // screen, selection, guide and undo path in this editing session.
@@ -202,6 +212,13 @@ function edit(root: HTMLElement) {
       focus = adding = state = '';
       step = 0;
       history.current = { ...history.current, selected: point.start.page };
+      switchMode('preview');
+    },
+    () => {
+      if (split) changeDevice(false, profile);
+      focus = state = '';
+      step = 0;
+      history.current = { ...history.current, selected: history.current.layers[0]!.id };
       switchMode('preview');
     },
   );

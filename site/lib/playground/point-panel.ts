@@ -17,6 +17,7 @@ export function pointPanel(
   read: () => Design,
   change: (points: ReviewPoint[]) => void,
   play: (point: ReviewPoint) => void,
+  beginPreview: () => void,
 ) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const dialog = get<HTMLDialogElement>('[data-points-dialog]');
@@ -41,9 +42,18 @@ export function pointPanel(
   }
   const controls = get('[data-point-tools]');
   const replay = get<HTMLButtonElement>('[data-replay-point]');
+  const back = get('[data-return-review]');
+  const home = back.parentElement!;
+  const simulation = get('[data-simulation]');
   const params = new URLSearchParams(location.search);
   const initial = params.get('point');
   let editing: ReviewPoint | undefined;
+  let repair: ReviewPoint | undefined;
+  const resume = el('button');
+  resume.hidden = true;
+  resume.dataset.repairPoint = '';
+  resume.onclick = () => show('', repair?.id);
+  controls.append(resume);
   let preview = false;
   let lastPlayed: { key: string; id: string } | undefined;
   let copyAfterSave: string | undefined;
@@ -107,7 +117,8 @@ export function pointPanel(
     if (error) throw Error(error);
     return point;
   }
-  function show(error = '') {
+  function show(error = '', repairId?: string) {
+    let openRepair: (() => void) | undefined;
     editing = undefined;
     add.hidden = !writable();
     saveDesign.parentElement!.hidden = add.hidden || !files.dirty;
@@ -177,7 +188,7 @@ export function pointPanel(
         row.append(copy);
       }
       if (writable()) {
-        const edit = button('Edit', () => {
+        const editPoint = () => {
           editing = p;
           allowForm(true);
           input.value = p.name;
@@ -203,6 +214,15 @@ export function pointPanel(
             }
           });
           replace.disabled = !!problem;
+          const begin = button('Open Preview to replace', () => {
+            if (input.value !== p.name || hint.value !== (p.hint ?? ''))
+              return note('Choose Update to keep your edited name and tip before opening Preview.', true);
+            repair = p;
+            dialog.close();
+            beginPreview();
+          });
+          begin.hidden = preview && !isSplit(read());
+          replace.hidden = !begin.hidden;
           const uses = orient(read(), false).layers.filter((s) => s.samplePoint === p.id).length;
           const remove = button('Remove', () =>
             save(
@@ -212,22 +232,25 @@ export function pointPanel(
           );
           remove.dataset.removePoint = p.id;
           get('[data-point-detail]').replaceChildren(
+            begin,
             replace,
             remove,
             button('Cancel', () => show()),
           );
-          note(
-            uses
-              ? `Used as a sample on ${uses} ${uses === 1 ? 'screen' : 'screens'}. Removing it restores table rows.`
-              : problem || 'Renaming or replacing a point keeps its link.',
-          );
-        });
+          const impact = uses ? ' Used as a sample on ' + uses + (uses === 1 ? ' screen.' : ' screens.') : '';
+          note((!begin.hidden
+            ? 'In Preview, navigate to the new starting view, then choose Replace “' + p.name + '”.'
+            : problem || 'Replace the starting view to keep this link. Update changes only the name and tip.') + impact);
+        };
+        if (p.id === repairId) openRepair = editPoint;
+        const edit = button('Edit', editPoint);
         edit.ariaLabel = 'Edit ' + p.name;
         row.append(edit);
       }
       list.append(row);
     }
     if (!dialog.open) dialog.showModal();
+    openRepair?.();
   }
   add.onsubmit = (e) => {
     e.preventDefault();
@@ -297,9 +320,15 @@ export function pointPanel(
     },
     display(inPreview: boolean) {
       preview = inPreview;
+      if (!preview || (repair && !points().includes(repair))) repair = undefined;
+      resume.hidden = !repair;
+      if (repair) resume.textContent = 'Replace “' + repair.name + '”';
       const current = points().find((p) => p.id === domain.playing);
       controls.hidden = !preview || !files.active || isSplit(read()) || (!points().length && !writable());
-      get('[data-simulation]').hidden = controls.hidden && get('[data-sim-controls]').hidden;
+      if (preview && !back.hidden) {
+        if (back.parentElement !== simulation) simulation.append(back);
+      } else if (back.parentElement !== home) get('[data-draft-status]').after(back);
+      simulation.hidden = controls.hidden && get('[data-sim-controls]').hidden && back.parentElement !== simulation;
       get('[data-point-count]').textContent = String(points().length || '');
       // Leaving Preview discards the simulation. Keep a way back to the
       // same review after inspecting Design, without implying it is live.

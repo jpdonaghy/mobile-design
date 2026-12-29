@@ -103,6 +103,7 @@ class PlaygroundData {
   final _changes = <(String, int), PlaygroundRow>{};
   final _removed = <(String, int)>{};
   int _revision = 0;
+  int get revision => _revision;
   int _nextRow = 0;
 
   // Rows keep an immutable index for the life of Preview. Deleting a record

@@ -17,6 +17,7 @@ import 'scene.dart';
 import 'stage.dart';
 import 'trim_bottom.dart';
 import 'playground_data.dart';
+import 'playground_preview.dart';
 
 part 'playground_activity.dart';
 part 'playground_controls.dart';
@@ -96,7 +97,13 @@ class _Visit {
 }
 
 class _CanvasState extends State<_Canvas> {
-  void _update(VoidCallback change) => setState(change);
+  final _previewActions = PlaygroundActions();
+  bool get _actionBridge => _preview && _custom && _doc['actionBridge'] == true;
+  void _update(VoidCallback change) {
+    _previewActions.invalidate();
+    setState(change);
+  }
+
   final _keys = <String, GlobalKey>{};
   final _comparisonOffsets = <ScrollableState, double>{};
   late final web.MutationObserver _observer;
@@ -176,6 +183,7 @@ class _CanvasState extends State<_Canvas> {
     super.initState();
     widget.host.addEventListener('aura:probe', _probe);
     widget.host.addEventListener('aura:request-point', _requestPoint);
+    widget.host.addEventListener('aura:invoke-preview-action', _invokeAction);
     widget.host.setAttribute('data-samples', jsonEncode(PlaygroundData.samples));
     _read();
     _observer = web.MutationObserver(_changed.toJS)
@@ -226,6 +234,13 @@ class _CanvasState extends State<_Canvas> {
     );
   }).toJS;
 
+  late final JSFunction _invokeAction = ((web.CustomEvent event) {
+    if (!mounted || !_actionBridge || !event.detail.isA<JSString>()) return;
+    if (!_previewActions.invoke((event.detail as JSString).toDart)) return;
+    event.preventDefault();
+    if (mounted) _update(_noop);
+  }).toJS;
+
   void _changed(JSArray<web.MutationRecord> _, web.MutationObserver observer) {
     if (!mounted) return;
     final incoming = jsonDecode(widget.host.getAttribute('data-playground')!) as _Data;
@@ -237,7 +252,7 @@ class _CanvasState extends State<_Canvas> {
       _confirmingSheet = false;
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
-    setState(() => _read(incoming));
+    _update(() => _read(incoming));
   }
 
   void _read([_Data? incoming]) {
@@ -479,6 +494,8 @@ class _CanvasState extends State<_Canvas> {
   void dispose() {
     widget.host.removeEventListener('aura:probe', _probe);
     widget.host.removeEventListener('aura:request-point', _requestPoint);
+    widget.host.removeEventListener('aura:invoke-preview-action', _invokeAction);
+    _previewActions.reset();
     _visit.dispose();
     for (final prior in _visits.values) {
       prior.dispose();
@@ -495,7 +512,10 @@ class _CanvasState extends State<_Canvas> {
 
   // Never reuse the same GlobalKey for two occurrences of a repeated template.
   Widget _layer(BuildContext context, _Data item, {_Data? record, bool last = true, bool contained = false}) {
-    final child = _part(context, item, record: record, last: last, contained: contained);
+    var child = _part(context, item, record: record, last: last, contained: contained);
+    if (_actionBridge && (item['type'] == 'button' || item['type'] == 'record-action')) {
+      child = PreviewActionLayer(id: item['id'], row: record?['@row'], child: child);
+    }
     if (item['linked'] == true) return child;
     return _handle(item, child, record: record);
   }
@@ -519,6 +539,20 @@ class _CanvasState extends State<_Canvas> {
 
   @override
   Widget build(BuildContext context) {
+    if (_actionBridge) {
+      _previewActions.observe(
+        context,
+        run: _doc['run'],
+        revision: _model.revision,
+        person: _doc['participant'],
+        page: _raised ? _sheetId : _baseId,
+        publish: (detail) => widget.host.dispatchEvent(
+          web.CustomEvent('aura:preview-actions', web.CustomEventInit(detail: detail.toJS)),
+        ),
+      );
+    } else {
+      _previewActions.reset();
+    }
     if (_layers.isEmpty) return const SizedBox.shrink();
     final base = context.aura;
     final theme = _doc['compact'] == true
