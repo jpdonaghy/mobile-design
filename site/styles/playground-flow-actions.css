@@ -4,14 +4,14 @@
 }
 .pg-flow-actions > p {grid-column:1 / -1;place-self:center;}
 .pg-flow-index {min-height:0;display:flex;flex-direction:column;background:#05091133;border-inline-end:1px solid var(--line);}
-.pg .pg-flow-index input {margin:16px 14px 10px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--wash);min-width:0;color:var(--soft);}
+.pg .pg-flow-index input {margin:16px 14px 10px;min-width:0;}
 .pg-flow-index input::placeholder {color:var(--muted);}
 .pg-flow-index > div,.pg-flow-detail {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:12px;}
 .pg-flow-index > div {padding:0 10px 14px;}
 .pg-flow-index h3 {position:sticky;top:0;z-index:1;background:#151c2b;padding:10px 12px;margin:0;font-size:13px;font-weight:500;color:var(--accent);}
-.pg .pg-flow-actions button {min-width:0;padding:10px 12px;border-radius:12px;text-align:start;justify-content:start;outline-offset:-1px;}
+.pg .pg-flow-actions button {min-width:0;padding:var(--aura-space-s2) var(--aura-space-s3);border-radius:var(--aura-radius-md);min-height:var(--aura-space-control-h);font:var(--gallery-control);text-align:start;justify-content:start;outline-offset:-1px;}
 .pg .pg-flow-actions button:enabled:hover {background:var(--wash);}
-.pg .pg-flow-actions button[aria-pressed=true] {background:#9acaff1c;color:white;}
+.pg .pg-flow-actions button[aria-pressed=true] {background:var(--control-track);color:var(--control-ink);}
 .pg .pg-flow-index button {display:grid;width:100%;gap:3px;grid-template-columns:minmax(0,1fr);}
 .pg-flow-actions strong {font-weight:500;font-size:15px;}
 .pg-flow-actions small {font-size:13px;color:var(--muted);}
@@ -34,7 +34,6 @@
 .pg-flow-launch {align-items:end;}
 .pg-flow-launch label {flex:1;min-width:min(185px,100%);display:grid;gap:7px;color:var(--muted);}
 .pg-flow-launch select {min-width:0;text-overflow:ellipsis;}
-.pg .pg-flow-launch button,.pg .pg-flow-launch button:enabled:hover {background:#b5dfff;color:#122238;font-weight:500;}
 @media(max-width:700px) {
   .pg-flow-actions {grid-template-columns:1fr;grid-template-rows:minmax(123px,33%) 1fr;}
   .pg-flow-index {border:0;border-bottom:1px solid var(--line);}

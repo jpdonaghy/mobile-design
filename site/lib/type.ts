@@ -116,6 +116,7 @@ function setup() {
   const row = root.querySelector<HTMLElement>('[data-type-row]')!;
   const scale = () => {
     const percent = slider.valueAsNumber;
+    slider.style.setProperty('--progress', (percent - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100 + '%');
     row.style.setProperty('--text-scale', String(percent / 100));
     row.toggleAttribute('data-stacked', percent >= 150);
     slider.setAttribute('aria-valuetext', percent + '%');

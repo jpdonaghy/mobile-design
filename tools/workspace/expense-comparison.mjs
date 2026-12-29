@@ -214,7 +214,7 @@ async function post(panel, message) {
 }
 
 test('Expense claims · compare two whole journeys and share a decision', { timeout: 250000 }, async t => {
-  const { page, newParticipant, reviewer, errors } = await expenseWorkspace(t);
+  const { page, newParticipant, author, reviewer, errors } = await expenseWorkspace(t);
   await record(page, short);
   await revise(page);
   await record(page, detailed);
@@ -222,9 +222,19 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   await panel.locator('[data-close-decisions]:enabled').waitFor();
   await pick(panel, 'Review step', /^A — · B 1/);
   await panel.getByText('No corresponding step in A.').waitFor();
-  await button(panel, 'Next step').click();
+  const map = panel.getByRole('toolbar', { name: 'Recorded step map' });
+  const cursor = map.locator('button[aria-current=step]');
+  await cursor.press('End');
+  assert.equal(await map.locator('button[tabindex="0"]').count(), 1);
+  await cursor.press('Home');
+  await cursor.press('ArrowRight');
+  assert.ok(await cursor.evaluate(el => document.activeElement === el));
   await panel.getByRole('region', { name: 'Recorded steps' }).getByText(/Wording/).waitFor();
   await pick(panel, 'Review step', /^A 5 · B 6/);
+  const linkedStep = panel.locator('.dr-recorded article[aria-current=true]');
+  assert.equal(await linkedStep.count(), 1);
+  assert.equal(await linkedStep.getAttribute('data-side'), await panel.getByLabel('Link to step').inputValue());
+  assert.equal(await linkedStep.evaluate(el => getComputedStyle(el).borderInlineStartWidth), '0px');
   for (const card of await panel.getByRole('article').all()) await card.locator('summary').click();
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -240,6 +250,7 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   assert.equal(await comments.getByRole('combobox', { name: 'Feedback' }).locator('option').count(), 1);
   const draft = field(comments, 'Comment or decision rationale');
   await draft.fill('Check this detail before posting');
+  assert.ok(await colleague.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
   await button(comments, 'Discuss A').click();
   await comments.getByText(/Finish your feedback/).waitFor();
   assert.equal(await draft.inputValue(), 'Check this detail before posting');
@@ -250,15 +261,47 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   colleague.once('dialog', dialog => dialog.dismiss());
   await button(comments, 'All reviews').click();
   assert.equal(await draft.inputValue(), 'Check this detail before posting');
+  await comments.getByRole('combobox', { name: 'Compare on' }).selectOption('phone');
+  await button(comments, 'Post feedback').click();
+  await comments.getByText(/Keep the current preview or apply/).waitFor();
+  await button(comments, /Use current preview for feedback/).click();
+  assert.equal(await draft.inputValue(), 'Check this detail before posting');
+  assert.equal(await comments.getByRole('combobox', { name: 'Compare on' }).inputValue(), 'tablet');
   await post(comments, comment);
+  assert.ok(await colleague.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
   await colleague.context().close();
 
   await page.bringToFront();
-  await button(panel, 'Refresh feedback').click();
-  await panel.locator('.dr-feedback').getByText(comment, { exact: true }).waitFor();
   await button(panel, 'Discuss B').click();
   await pick(panel, 'Feedback', /^Choose B/);
+  const reason = field(panel, 'Comment or decision rationale');
+  await reason.fill(rationale);
+  await button(panel, 'Post feedback').click();
+  await panel.getByText(/New feedback arrived/).waitFor();
+  assert.equal(await reason.inputValue(), rationale);
+  await button(panel, 'Refresh feedback').click();
+  await panel.locator('.dr-feedback').getByText(comment, { exact: true }).waitFor();
+  assert.equal(await reason.inputValue(), rationale);
+  // Another author is considering the other journey. Repeated refreshes must
+  // never turn an unposted rationale into a comment without an explicit choice.
+  const second = await newParticipant(link, author);
+  const competing = await checkAnchor(second);
+  await button(competing, 'Discuss A').click();
+  await pick(competing, 'Feedback', /^Choose A/);
+  const competingDraft = field(competing, 'Comment or decision rationale');
+  await competingDraft.fill('Review the compact option again.');
+  await page.bringToFront();
   await post(panel, rationale);
+  await second.bringToFront();
+  for (let i = 0; i < 2; i++) {
+    await button(competing, 'Refresh feedback').click();
+    await competing.getByText('Feedback updated.').waitFor();
+    assert.equal(await competing.getByRole('combobox', { name: 'Feedback' }).inputValue(), '');
+    assert.equal(await competingDraft.inputValue(), 'Review the compact option again.');
+  }
+  await competingDraft.clear();
+  await second.context().close();
+  await page.bringToFront();
   await panel.locator('[data-close-decisions]').click();
 
   // Another save must not retarget the pinned review or its engineering handoff.
@@ -276,6 +319,25 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   const handoff = await checkAnchor(engineer);
   await handoff.locator('.dr-feedback').getByText(comment, { exact: true }).waitFor();
   await handoff.locator('.dr-feedback').getByText(rationale, { exact: true }).waitFor();
+  await handoff.getByText('Engineering handoff', { exact: true }).click();
+  const brief = handoff.locator('.dr-delivery');
+  await brief.getByText(rationale, { exact: true }).waitFor();
+  assert.match(await brief.innerText(), /Step 6 · tablet · 150% text/);
+  assert.equal(await brief.locator('.dr-checks summary').count(), 1);
+  await brief.getByText(/Verify B/).click();
+  const checklist = brief.locator('.dr-verification');
+  const steps = checklist.locator(':scope > li');
+  assert.equal(await steps.count(), detailed.steps);
+  assert.equal(await steps.nth(5).locator('strong').innerText(), 'Return');
+  assert.equal(await steps.nth(5).locator('small').innerText(), 'Manager');
+  assert.match(await steps.nth(6).innerText(), /Preserve earlier decisions/);
+  const wide = engineer.viewportSize();
+  for (const width of [320, 390, 768, 1024]) {
+    await engineer.setViewportSize({ width, height: 840 });
+    assert.ok(await checklist.evaluate(list => list.scrollWidth <= list.clientWidth + 1));
+  }
+  await engineer.setViewportSize(wide);
+  assert.doesNotMatch(await brief.innerText(), /Later draft for a different meeting|bridge toll|preview:/);
   const text = await copy(engineer, 'Copy handoff');
   assert.match(text, /Approved · B · Step 6.*tablet · 150% text/);
   assert.ok(text.includes('Rationale · ' + rationale));

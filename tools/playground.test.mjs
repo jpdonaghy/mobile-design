@@ -183,6 +183,61 @@ test('only the selected inspector mounts, while studio, keyboard edits and guide
   assert.equal(await text.inputValue(), 'This weeXk');
 });
 
+test('layer settings are one keyboard action away and mobile Preview keeps its toolbar in frame', async (t) => {
+  const { page, action, row, doc } = await playground(t);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('[data-study]').selectOption('expenses');
+  const current = row('send');
+  const field = page.locator('[data-form] [data-prop=label] input');
+  const edit = page.getByRole('button', { name: 'Edit layer settings' });
+  const focused = async (locator) => assert.ok(await locator.evaluate(el => el === document.activeElement));
+  await current.press('Enter');
+  assert.ok(await field.isVisible());
+  assert.equal(await page.locator('[data-subject-name]').innerText(), await field.inputValue());
+  const conditions = page.locator('[data-section=Data] .pg-condition');
+  assert.deepEqual(await conditions.evaluateAll(groups => groups.map(group =>
+    [...group.querySelectorAll('[data-prop]')].map(p => p.dataset.prop))), [
+    ['where', 'operator', 'matches'], ['andWhere', 'andOperator', 'andMatches'],
+  ]);
+  await current.press('Tab');
+  await focused(edit);
+  await page.keyboard.press('Shift+Tab');
+  await focused(current);
+  await current.press('F2');
+  await focused(field);
+  await field.fill('Send for approval');
+  await field.press('F2');
+  await focused(current);
+  assert.equal(find(await doc(), 'send').item.label, 'Send for approval');
+  assert.equal(await page.locator('[data-subject-name]').innerText(), 'Send for approval');
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  assert.ok(await field.isHidden());
+  await page.setViewportSize({ width: 390, height: 844 });
+  const clearOfMasthead = async (previous, panel) => assert.ok(await page.evaluate(([before, after]) => {
+    const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+    return bounds(before).bottom <= 1 && bounds(after).top >= bounds('.gc-masthead').bottom - 1;
+  }, [previous, panel]), panel + ' starts below the masthead without another panel underneath');
+  await edit.click();
+  await focused(field);
+  await clearOfMasthead('.pg-stage', '.pg-right');
+  await action('jump-layer').click();
+  await focused(current);
+  await clearOfMasthead('.pg-right', '.pg-left');
+  await edit.click();
+  await action('jump-preview').click();
+  await focused(page.locator('[data-mode-set=design]'));
+  assert.equal(await page.locator('[data-mode-set=preview]').getAttribute('aria-pressed'), 'true');
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.evaluate(() =>
+      ['.pg-tools', '.pg-device', '.pg-options', '[data-playground]'].every(selector => {
+        const { left, right } = document.querySelector(selector).getBoundingClientRect();
+        return left >= 0 && right <= innerWidth;
+      })), 'Phone and controls fit at ' + width);
+  }
+});
+
 test('Start opens the request from Design and Original while the row face stays editable', async (t) => {
   const { page, phone, doc, click, frame, mode, action, screen } = await playground(t);
   await page.waitForTimeout(400);
@@ -1874,10 +1929,19 @@ test('design checks navigate to a broken relationship and its data cell, and fol
   const ceiling = page.locator('[data-form=record-action] [data-prop=ceiling] input');
   await revealSetting(page, 'ceiling');
   await ceiling.fill('oops');
+  const hint = page.locator('[data-form=record-action] [data-prop=ceiling] [data-check-hint]').first();
+  await hint.waitFor();
+  assert.ok((await ceiling.getAttribute('aria-describedby')).split(' ').includes(await hint.getAttribute('id')));
+  assert.deepEqual(await hint.evaluate(el => {
+    const icon = getComputedStyle(el, '::before');
+    return [icon.fontFamily, icon.fontSize, getComputedStyle(el).lineHeight];
+  }), ['AuraGlyphs', '18px', '16px']);
   await checks.click();
   await review.locator('[data-finding=send]').click();
   assert.ok(await ceiling.evaluate((el) => el === document.activeElement));
   await ceiling.fill('250');
+  assert.equal(await hint.count(), 0);
+  assert.doesNotMatch((await ceiling.getAttribute('aria-describedby')) ?? '', /pg-check-/);
   assert.equal(await checks.getAttribute('data-alert'), null);
 });
 
@@ -2029,7 +2093,7 @@ test('composition inputs can be published from scratch, linked, customized, and 
   await action('redo').click();
   await action('source').click();
   await action('inputs').click();
-  assert.ok(await dialog.getByRole('checkbox').first().isDisabled());
+  assert.ok(await dialog.getByRole('switch').first().isDisabled());
   await names.first().fill('Headline');
   await save.click();
   await page.locator('[data-instance-uses] summary').click();
@@ -5068,6 +5132,7 @@ test('guided flows connect a list, details, forms and approval from blank with a
   };
   const tables = page.locator('[data-tables-dialog]');
   const field = (name) => tables.getByRole('textbox', { name, exact: true });
+  const selectedHasFocus = async () => assert.ok(await row((await doc()).selected).evaluate(el => el.matches(':focus')));
   const begin = async () => {
     await guide('Show a list');
     await builder.getByRole('button', { name: 'Set up in Data' }).click();
@@ -5082,15 +5147,25 @@ test('guided flows connect a list, details, forms and approval from blank with a
   await field('Detail · Row 1').fill('Room B');
   await field('Status · Row 1').fill('Open');
   await tables.locator('[data-apply]').click();
+  await selectedHasFocus();
   await action('undo').click();
   assert.deepEqual((await doc()).tables, []);
   await action('redo').click();
   await guide('Open details');
   await apply();
+  await selectedHasFocus();
   const [home, detail] = (await doc()).layers;
   assert.equal(home.children[0].target, detail.id);
   await guide('Request approval');
   assert.match(await builder.innerText(), /Preview roles in Data/);
+  const viewport = page.viewportSize();
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    assert.ok(await builder.evaluate(dialog => [dialog, ...dialog.querySelectorAll('.pg-flow-setup, .pg-journey-body')]
+      .every(el => el.scrollWidth <= el.clientWidth + 1)), 'Flow builder fits at ' + width);
+    await builder.getByRole('button', { name: 'Apply', exact: true }).click({ trial: true });
+  }
+  await page.setViewportSize(viewport);
   const second = builder.locator('[name=andWhere]');
   assert.ok(await second.locator('option', { hasText: 'Status' }).isDisabled());
   await second.selectOption({ label: 'Detail' });
@@ -5102,6 +5177,13 @@ test('guided flows connect a list, details, forms and approval from blank with a
   await fill(/Only when/, 'Open');
   await fill('Initial value for new records', 'Open');
   await choose('Detail');
+  const task = builder.getByRole('combobox', { name: 'I want to' });
+  await task.selectOption({ label: 'Edit a record' });
+  await fill('Button label', '');
+  await task.selectOption({ label: 'Request approval' });
+  assert.equal(await builder.getByRole('textbox', { name: /Only when/ }).inputValue(), 'Open');
+  assert.ok(await builder.getByRole('checkbox', { name: 'Detail', exact: true }).isChecked());
+  assert.equal(await builder.getByRole('textbox', { name: 'Button label' }).inputValue(), 'Request approval');
   await apply();
   const flow = await doc();
   assert.equal(flow.layers.length, 3);

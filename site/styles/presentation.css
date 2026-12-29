@@ -78,7 +78,8 @@
   inline-size: 100%;
   background: transparent;
   border: 0;
-  border-radius: var(--chrome-card-well-r);
+  min-block-size: var(--aura-space-row-h);
+  border-radius: var(--aura-radius-md);
   text-align: start;
   padding: var(--chrome-space-2) var(--chrome-space-3) var(--chrome-space-2) var(--chrome-space-2);
   cursor: pointer;
@@ -87,7 +88,8 @@
 }
 .masthead-picker a { box-sizing: border-box; text-decoration: none; }
 .masthead-picker :is([aria-pressed='true'], [aria-current]) {
-  background: color-mix(in srgb, currentColor 10%, transparent);
+  background: var(--control-line);
+  color: var(--control-ink);
 }
 .masthead-picker :is(button, a):not([aria-current], [aria-pressed='true']) svg { opacity: 0; }
 .masthead-picker:not(:popover-open) { pointer-events: none; }

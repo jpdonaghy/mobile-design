@@ -35,11 +35,11 @@ Derived from which components draw each step.
 |---|---|
 | `xs` (6) | Small marks and bars: chart bars, selection-control marks, capsule and header details |
 | `sm` (10) | Small interactive elements and rows within a container: action-menu rows, choice-picker options, comments, ratings, tabs, selects, skeletons, text-button press shape, timeline, week-picker label press wash |
-| `md` (14) | Controls and fields: buttons, text fields and search field, segmented control, binary choice, banners, list rows, calendar and date cells, stats, time picker |
+| `md` (14) | Controls and fields: buttons, text fields and search field, binary choice, banners, list rows, calendar and date cells, stats, time picker |
 | `lg` (20) | Cards and containers: card, action row, rail card, section container, confirm dialog, toast surface, sheet top corners, paper glass card |
 | `xl` (28) | Paper-glass tray |
 | `xxl` (36) | Largest step; reserved (no component reads it directly) |
-| `pill` (999) | Badges, FABs, switches, progress bars, page indicator, composition bar track, segment bar, selection controls, toast action, quick links |
+| `pill` (999) | Badges, FABs, switches, progress bars, page indicator, composition bar track, segmented control track and thumb, selection controls, toast action, quick links |
 
 Pick the step by the role of the element, not by its measured size. Nested-corner rules are in composition.
 

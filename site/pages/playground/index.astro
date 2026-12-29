@@ -168,7 +168,7 @@ const icon = (path: string) =>
 const design = initial();
 ---
 <Demo title="Playground">
-  <div class="pg" data-pg dir="ltr" aria-busy="true">
+  <div class="pg" data-pg data-density="compact" dir="ltr" aria-busy="true">
     <span class="pg-loading" role="status">Loading Playground…</span>
     <aura-segments class="pg-mode glass glass--capsule" role="group" aria-label="Playground mode">
       <button data-mode-set="design" aria-pressed="true"><Fragment set:html={icon(art.design)}/>Design</button>
@@ -368,10 +368,18 @@ const design = initial();
           </form>
         </footer>
       </section>
-      <div data-inspector>
+      <div class="pg-inspector-nav">
+        <button class="pg-quiet" data-do="jump-layer" aria-label="Return to selected layer"><Fragment set:html={icon(art.layers)}/>Layers</button>
+        <button class="pg-quiet" data-do="jump-preview" aria-label="Preview design"><Fragment set:html={icon(art.preview)}/>Preview</button>
+      </div>
+      <div data-inspector id="pg-inspector" aria-keyshortcuts="F2">
         <button class="pg-back" data-do="parent" hidden></button>
         <div class="pg-subject">
-          <h3 data-type>Layout</h3>
+          <span class="pg-subject-icon"><Fragment set:html={icon(art.layers)}/></span>
+          <div class="pg-identity">
+            <span data-type>Layout</span>
+            <h3 data-subject-name tabindex="-1"></h3>
+          </div>
           <button data-do="inside" hidden><Fragment set:html={icon(art.add)}/><span>Add inside</span></button>
         </div>
         <button data-domain hidden aria-haspopup="dialog"><Fragment set:html={icon(art.connect)}/>Domain<span data-domain-label></span><Fragment set:html={icon('m9 5 7 7-7 7')}/></button>
@@ -462,7 +470,7 @@ const design = initial();
         <form data-add-point hidden>
           <label for="pg-point-name">Name this starting point</label>
           <div><input type="text" id="pg-point-name" maxlength="80" autocomplete="off" placeholder="What should a reviewer try?"/>
-          <button type="submit">Add point</button></div>
+          <button class="gallery-button gallery-primary" type="submit">Add point</button></div>
           <details data-point-guide>
             <summary>Reviewer tip</summary>
             <input type="text" maxlength="160" aria-label="Reviewer tip" placeholder="What would you like someone to try?"/>
@@ -470,7 +478,7 @@ const design = initial();
           <small data-point-detail></small>
         </form>
       </div>
-      <footer hidden><button data-save-points>Save design</button></footer>
+      <footer hidden><button class="gallery-button gallery-primary" data-save-points>Save design</button></footer>
     </dialog>
     <dialog data-domain-dialog class="pg-review pg-domain" aria-labelledby="pg-domain-title">
       <header>
@@ -500,23 +508,30 @@ const design = initial();
       </div>
       <footer data-conditions-footer>
         <button data-default-conditions>Restore defaults</button>
-        <button data-finish-conditions>Done</button>
+        <button class="gallery-button gallery-primary" data-finish-conditions>Done</button>
       </footer>
     </dialog>
     <dialog class="pg-review pg-journey" data-journey aria-labelledby="pg-journey-title">
       <header>
-        <h2 id="pg-journey-title">Build a flow</h2>
+        <h2 id="pg-journey-title"><Fragment set:html={icon(art.flow)}/>Build a flow</h2>
         <button aria-label="Close flow builder"><Fragment set:html={icon(art.close)}/></button>
       </header>
       <form autocomplete="off">
-        <div class="pg-journey-body">
-          <label>I want to<select name="task"></select></label>
-          <div data-journey-options></div>
+        <div class="pg-flow-setup">
+          <div class="pg-journey-body pg-flow-overview">
+            <label>I want to<select name="task"></select></label>
+            <ol data-flow-path aria-label="Flow preview"></ol>
+            <template data-flow-icons>
+              {(['layers','data','flow','check','design'] as const).map(key =>
+                <span data-kind={key}><Fragment set:html={icon(art[key])}/></span>)}
+            </template>
+          </div>
+          <div class="pg-journey-body" data-journey-options></div>
         </div>
         <footer>
           <small role="status"></small>
           <button type="button">Cancel</button>
-          <button type="submit">Apply</button>
+          <button class="gallery-button gallery-primary" type="submit">Apply</button>
         </footer>
       </form>
     </dialog>
@@ -567,9 +582,9 @@ const design = initial();
       <form data-workspace-unlock hidden autocomplete="off">
         <div class="pg-files-body">
           <label>Local access key<input type="password" data-workspace-key autocomplete="off" required /></label>
-          <p>Use your author or reviewer key for this tab. Get a key from the local workspace terminal.</p>
+          <p>Get a key from the workspace terminal. It unlocks this tab.</p>
         </div>
-        <footer><button type="submit">Unlock workspace</button></footer>
+        <footer><button class="gallery-button gallery-primary" type="submit">Unlock workspace</button></footer>
       </form>
       <div class="pg-file-controls" data-workspace-session hidden>
         <span></span>
@@ -592,7 +607,7 @@ const design = initial();
         <div data-browser-drafts hidden aria-label="Browser drafts"></div>
         <div class="pg-file-controls pg-start-design">
           <button data-new-design><Fragment set:html={icon(art.add)}/>Blank design</button>
-          <button data-guided-design><Fragment set:html={icon(art.layers)}/>Guided design</button>
+          <button class="gallery-button gallery-primary" data-guided-design><Fragment set:html={icon(art.layers)}/>Guided design</button>
         </div>
         <div data-design-list></div>
         <label><span data-name-label>Design name</span><input type="text" data-design-name maxlength="80" autocomplete="off"/></label>
@@ -601,7 +616,7 @@ const design = initial();
       <footer data-design-footer>
         <button data-return-examples>Examples</button>
         <button data-copy-design>Save as new</button>
-        <button data-write-design>Save</button>
+        <button class="gallery-button gallery-primary" data-write-design>Save</button>
       </footer>
       <div data-history-view hidden>
         <div class="pg-history-body">
@@ -627,12 +642,12 @@ const design = initial();
           <button data-history-back>Back to designs</button>
           <small data-restore-hint></small>
           <button data-refresh-history>Refresh</button>
-          <button data-restore-revision hidden>Restore</button>
+          <button class="gallery-button gallery-primary" data-restore-revision hidden>Restore</button>
         </footer>
         <footer data-restore-confirm hidden>
           <small data-restore-prompt id="pg-restore-prompt"></small>
           <button data-cancel-restore>Cancel</button>
-          <button data-confirm-restore aria-describedby="pg-restore-prompt">Confirm restore</button>
+          <button class="gallery-button gallery-primary" data-confirm-restore aria-describedby="pg-restore-prompt">Confirm restore</button>
         </footer>
       </div>
       <form data-feature-form hidden>
@@ -651,7 +666,7 @@ const design = initial();
         </div>
         <footer>
           <button type="button" data-cancel-feature>Cancel</button>
-          <button type="submit" data-create-feature>Create feature</button>
+          <button class="gallery-button gallery-primary" type="submit" data-create-feature>Create feature</button>
         </footer>
       </form>
     </dialog>
@@ -661,7 +676,7 @@ const design = initial();
           <h2 id="pg-wording-title">Find and replace</h2>
           <button aria-label="Close" data-close-wording><Fragment set:html={icon(art.close)}/></button>
         </header>
-        <p id="pg-wording-help">Change screen names and display text in this design. Data, rules and connections stay the same. Undo reverses the whole edit.</p>
+        <p id="pg-wording-help">Only wording changes. Undo reverses the whole edit.</p>
         <div class="pg-input-list">
           <div>
             <label>Find text<input data-find-text type="text" maxlength="100" autocomplete="off" autofocus/></label>
@@ -677,7 +692,7 @@ const design = initial();
         <footer>
           <small role="status"></small>
           <button data-close-wording>Cancel</button>
-          <button data-apply-wording disabled>Replace selected</button>
+          <button class="gallery-button gallery-primary" data-apply-wording disabled>Replace selected</button>
         </footer>
       </dialog>
     </template>
@@ -689,13 +704,13 @@ const design = initial();
       <div class="pg-input-intro"><p id="pg-input-help"></p><button data-use-matches hidden></button></div>
       <template data-restore-input><button type="button" class="pg-restore-input"><Fragment set:html={icon(art.reset)}/></button></template>
       <div class="pg-input-list" data-input-list></div>
-      <footer><small role="status"></small><button data-close-inputs>Cancel</button><button data-save-inputs>Apply inputs</button></footer>
+      <footer><small role="status"></small><button data-close-inputs>Cancel</button><button class="gallery-button gallery-primary" data-save-inputs>Apply inputs</button></footer>
     </dialog>
     <dialog class="pg-review" data-repair-scenario aria-labelledby="pg-repair-title">
       <header><h2 id="pg-repair-title">Reconnect scenario</h2></header>
       <p></p>
       <select aria-label="Scenario destination"></select>
-      <footer><small role="status"></small><button data-cancel-review>Cancel</button><button data-apply-review>Reconnect</button></footer>
+      <footer><small role="status"></small><button data-cancel-review>Cancel</button><button class="gallery-button gallery-primary" data-apply-review>Reconnect</button></footer>
     </dialog>
     <dialog class="pg-review" data-review aria-labelledby="pg-review-title" aria-describedby="pg-review-help">
       <header>
@@ -709,7 +724,7 @@ const design = initial();
       <footer hidden>
         <small role="status"></small>
         <button data-next-review aria-label="Next unresolved connection" hidden>Next<Fragment set:html={icon(art.down)}/></button>
-        <button data-cancel-review>Cancel</button><button data-apply-review>Apply changes</button>
+        <button data-cancel-review>Cancel</button><button class="gallery-button gallery-primary" data-apply-review>Apply changes</button>
       </footer>
     </dialog>
     <dialog class="pg-review pg-journey" data-time-ranges aria-labelledby="pg-time-range-title">
@@ -719,16 +734,16 @@ const design = initial();
       </header>
       <form autocomplete="off">
         <div class="pg-journey-body">
-          <p>Append a range to a text field in lists and details. Keep just the description in the cell. Use the same start and end fields for overlap checks.</p>
+          <p>Show start and end times beside a text field.</p>
           <label>Display field<select name="display"></select></label>
           <label>Start<select name="start"></select></label>
           <label>End<select name="end"></select></label>
-          <p>Use 24-hour times or decimal hours, such as 9.5 for 09:30. Both times must fall on the same day.</p>
+          <p>Same day only. Use 24-hour time or decimal hours (9.5 = 09:30).</p>
         </div>
         <footer>
           <small role="status"></small>
           <button type="button">Cancel</button>
-          <button type="submit">Apply</button>
+          <button class="gallery-button gallery-primary" type="submit">Apply</button>
         </footer>
       </form>
     </dialog>
@@ -739,12 +754,12 @@ const design = initial();
       <form autocomplete="off">
         <div class="pg-journey-body">
           <label>State field<select></select></label>
-          <p>Use a name once across records, filters and actions. Renaming keeps their connections. Review any messages you wrote separately.</p>
+          <p>Renaming a state updates linked records, filters and actions. Check message text separately.</p>
           <div data-state-names></div>
           <button type="button" data-add-state>＋ Add state</button>
         </div>
         <footer><small role="status"></small>
-          <button type="button">Cancel</button><button type="submit">Use states</button>
+          <button type="button">Cancel</button><button class="gallery-button gallery-primary" type="submit">Use states</button>
         </footer>
       </form>
     </dialog>
@@ -753,7 +768,7 @@ const design = initial();
         <button data-edit-roles hidden>Preview roles</button>
       </header>
       <div class="pg-desk"><nav data-tables aria-label="Tables"></nav><section data-grid></section></div>
-      <footer><span role="status" data-message></span><button data-cancel>Cancel</button><button data-apply>Apply changes</button></footer>
+      <footer><span role="status" data-message></span><button data-cancel>Cancel</button><button class="gallery-button gallery-primary" data-apply>Apply changes</button></footer>
     </dialog>
     <div class="pg-canvas-guide" hidden data-canvas-guide aria-hidden="true"><i></i><b></b><span></span></div>
     <div class="pg-origin" data-origin hidden aria-hidden="true"></div>
@@ -788,18 +803,19 @@ const design = initial();
         <select aria-label="Destination" data-destination hidden></select>
         <button data-stop-link hidden>Back</button>
         <button data-cancel-flow>Cancel</button>
-        <button data-apply-flow disabled>Apply changes</button>
+        <button class="gallery-button gallery-primary" data-apply-flow disabled>Apply changes</button>
       </footer>
     </dialog>
     <span class="pg-status"  role="status" data-status></span>
     <template data-layer-template>
       <div class="pg-branch">
         <button class="pg-fold" hidden aria-label="Expand" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button class="pg-row" aria-pressed="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg>
-        <span><strong></strong><small></small></span>
-      </button>
+        <button class="pg-row" aria-pressed="false" aria-keyshortcuts="F2">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg>
+          <span><strong></strong><small></small></span>
+        </button>
       </div>
+      <button data-inspect-layer aria-controls="pg-inspector" aria-label="Edit layer settings" data-hint="Edit layer settings (F2)"><Fragment set:html={icon(art.settings)}/></button>
     </template>
   </div>
 </Demo>

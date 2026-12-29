@@ -34,7 +34,7 @@ try {
   }
   const { dev } = await import('astro');
   server = await dev({ server: { host: '127.0.0.1', port } });
-  console.log('Local Playground' + (copy ? ' · ' + copy : '') + ' · http://127.0.0.1:' + server.address.port + '/sub/path/playground/index.html');
+  console.log('Local Playground' + (copy ? ' · ' + copy : '') + ' · http://127.0.0.1:' + server.address.port + '/sub/path/playground/index.html?workspace=local');
   const prefix = copy && !local ? 'AURA_WORKSPACE_COPY=' + copy + ' ' : '';
   console.log('Get a key in another terminal with ' + prefix + 'npm run workspace:key -- author' +
     (name ? ' --name ' + name : ''));

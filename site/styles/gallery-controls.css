@@ -1,0 +1,370 @@
+/* Gallery chrome takes its dimensions from Aura. Keep the material, the
+   native form elements and the artwork in the specimens independent. */
+:root {
+  --gallery-check: polygon(0 50%, 12% 38%, 37% 63%, 88% 12%, 100% 24%, 37% 87%);
+  --gallery-indicator: calc(var(--aura-space-s5) + var(--aura-space-s1) / 2);
+  --gallery-button-h: calc(var(--aura-space-s7) + var(--aura-space-s1));
+}
+
+/* Labelled controls take the soft corners. Icon buttons, chips and the
+   floating search retain their circular and stadium shapes. The glass lens
+   measures the resulting radius, including in solid and reduced motion. */
+.gc-masthead { --chrome-target: var(--aura-standard-tap-target); }
+.gc-masthead :is(.gc-wordmark__title, .head-section, .presentation-trigger span) { font: var(--control-button); }
+.gc-masthead :is(.gc-wordmark, .presentation-trigger, .open-editor, .phone-compare),
+.glass:is(.room-inspect__toggle, .open-editor, .pg-options, .pg-return, [data-fold], [data-pose]) {
+  --glass-radius: var(--aura-radius-md);
+}
+@media (max-width: 58em) {
+  .gc-masthead .presentation-trigger.glass { --glass-radius: var(--aura-radius-pill); }
+}
+
+/* Button.sm for actions. Text links, list rows and map cells have their
+   own hit areas. Keep the action style usable outside a particular page. */
+.gallery-button, .pg .dr-primary, .pg :is(.pg-review footer, .pg-tables footer, .pg-file-controls) button,
+.pg [data-studio] form button, .pg .pg-flow-launch button,
+.pg .pg-subtools button, .pg .pg-launch, .pg [data-sim-events] button,
+.tutorial :is(.tutorial-sample, dialog) button, .quality .q-reset, .ex-play {
+  box-sizing: border-box;
+  min-block-size: var(--gallery-button-h);
+  padding: var(--aura-space-s1) var(--aura-space-s3);
+  border-radius: var(--aura-radius-md);
+  gap: var(--aura-space-s2);
+  font: var(--control-button);
+  cursor: pointer;
+  color: var(--control-ink);
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--control-ghost);
+
+  &:where(:enabled:hover) { background-color: var(--control-hover); }
+  &:where(:enabled:active) { background-color: var(--control-wash); }
+}
+:is(.gallery-button,.pg-review footer button,.pg-tables footer button,.pg-file-controls button,.q-reset,.ex-play) svg {
+  inline-size: var(--control-icon);
+  block-size: var(--control-icon);
+}
+button.gallery-button.gallery-primary, .pg button:is(.gallery-primary, .dr-primary, [data-copy-design]:has(+ [hidden])),
+.pg .pg-combine footer button:last-child, .pg .pg-flow-launch button,
+.tutorial :is(.tutorial-sample,dialog) [data-copy] {
+  background: var(--control-primary);
+  color: var(--control-on-primary);
+  box-shadow: none;
+
+  &:enabled:hover {
+    background: color-mix(in srgb, var(--control-on-primary) calc(100% * var(--aura-hover-mix)), var(--control-primary));
+    color: var(--control-on-primary);
+  }
+  &:enabled:active { background: var(--control-press); }
+}
+button.gallery-button:disabled,
+:is(.pg,.tutorial) :is(button.gallery-button, button.dr-primary, .pg-review footer button, .pg-tables footer button, .pg-file-controls button, .pg-flow-launch button, [data-studio] form button, [data-copy]):disabled {
+  cursor: default;
+  opacity: 1;
+  background: var(--control-track);
+  color: var(--control-border);
+  box-shadow: inset 0 0 0 1px var(--control-line);
+}
+
+/* Short action rows have room above and below for the full tap target. */
+:is(.pg-review, .pg-tables) footer button { position: relative; }
+:is(.pg-review, .pg-tables) footer button::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block: min(0px, (100% - var(--aura-standard-tap-target)) / 2);
+}
+:is(.type-copy-line button, .exhibit button.ex-spec, .pg .pg-back) {
+  padding: var(--aura-space-s1) var(--aura-space-s2);
+  font: var(--gallery-control);
+  border: 0;
+  border-radius: var(--aura-radius-sm);
+  background: none;
+  color: var(--control-ink);
+  &:hover { background: var(--control-hover); }
+  &:active { background: var(--control-wash); }
+}
+
+/* Choice chips reserve the check even while unselected. The label and its
+   fill invert together, including inside a glass surface that animates ink. */
+:is(.gallery-chip, .lg__switch, .pg .pg-presets button) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-space-s2);
+  min-block-size: var(--aura-minimum-tap-target);
+  padding: 0 var(--aura-space-s3);
+  border: 0;
+  border-radius: var(--aura-radius-pill);
+  font: var(--gallery-control);
+  background: var(--control-track);
+  box-shadow: inset 0 0 0 1px var(--control-line);
+  color: var(--control-secondary);
+  cursor: pointer;
+  &, & > span { transition-property: none; }
+  &::before {
+    content: '';
+    inline-size: var(--aura-space-s3);
+    block-size: var(--aura-space-s3);
+    background: currentColor;
+    clip-path: var(--gallery-check);
+    visibility: hidden;
+  }
+  &:enabled:hover:not([aria-pressed=true]) { color: var(--control-ink); }
+  &[aria-pressed=true] {
+    background: var(--control-primary);
+    color: var(--control-on-primary);
+    box-shadow: none;
+    &::before { visibility: visible; }
+  }
+}
+
+/* Field. Enclosures take a single foreground hairline. Data grid cells,
+   nested search tenants and the rendered device own their own layout. */
+.pg :is(input:not([type]), input:is([type=text],[type=search],[type=password],[type=number]), select, textarea):not(:where(
+  .pg-tables .pg-grid-scroll *, .pg-find *, .device-example *, [data-aura-view] *
+)), .pg .pg-find, .quality .q-tools :is(select, .q-search), .type-entry input, .ex-icon-find, .tutorial dialog textarea {
+  box-sizing: border-box;
+  color-scheme: dark;
+  color: var(--control-ink);
+  caret-color: var(--control-primary);
+  font: var(--control-value);
+  min-block-size: var(--aura-space-control-h);
+  border: 0;
+  border-radius: var(--aura-radius-md);
+  padding-block: 0;
+  padding-inline: var(--aura-space-s4);
+  background-color: var(--control-surface);
+  box-shadow: inset 0 0 0 1px var(--field-line, var(--control-border));
+}
+.pg :is(label.pg-find, input[type=search]), .ex-icon-find, .quality .q-tools .q-search {
+  --field-line: transparent;
+  background-color: var(--control-track);
+}
+.pg :is(.pg-find,textarea,input:not([type]),input:is([type=text],[type=search],[type=number],[type=password]),select):focus-within,
+.quality .q-tools :is(.q-search,select):focus-within, .type-entry input:focus, .ex-icon-find:focus-within, .tutorial dialog textarea:focus {
+  --field-line: var(--control-primary);
+  outline: none;
+}
+.pg :is(select,textarea,input):is([aria-invalid=true],:user-invalid) { --field-line: var(--chrome-alert); }
+.pg :is(input,select,textarea):disabled { --field-line: var(--control-line); }
+.pg .pg-review textarea, .tutorial dialog textarea { padding-block: var(--aura-space-s3); }
+.pg .pg-review label:not(:where(.pg-switch,.pg-findings *,[class],:has([type=checkbox],[type=radio]))) {
+  font: var(--gallery-control);
+  color: var(--control-ink);
+  gap: 6px;
+}
+.pg :is(input,textarea)::placeholder, .quality .q-search input::placeholder, .ex-icon-find input::placeholder,
+.type-entry input::placeholder { color: var(--control-muted); opacity: 1; }
+
+/* SelectionMark. Only actual choices get marks. Radios inside segmented
+   controls already have an indicator in the sliding surface. */
+:is(.pg, .tutorial) input:is([type=checkbox],[type=radio]):not(:where(.pg-switch *, aura-segments *, [data-aura-view] *)) {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--gallery-indicator);
+  block-size: var(--gallery-indicator);
+  padding: 0;
+  margin: 0;
+  accent-color: var(--control-primary);
+}
+@media (forced-colors: none) {
+  :is(.pg, .tutorial) input:is([type=checkbox],[type=radio]):not(:where(.pg-switch *, aura-segments *, [data-aura-view] *)) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    cursor: pointer;
+    background: transparent;
+    border: var(--control-stroke) solid var(--control-border);
+    border-radius: var(--aura-radius-xs);
+    box-shadow: none;
+    color: var(--control-primary);
+  }
+  :is(.pg, .tutorial) input[type=checkbox]:not(:where(.pg-switch *, [data-aura-view] *)):is(:checked,:indeterminate) {
+    border-color: currentColor;
+    background: currentColor;
+  }
+  :is(.pg, .tutorial) input[type=checkbox]:not(:where(.pg-switch *, [data-aura-view] *)):is(:checked,:indeterminate)::before {
+    content: '';
+    inline-size: var(--aura-space-s3);
+    block-size: var(--aura-space-s3);
+    background: var(--control-on-primary);
+    clip-path: var(--gallery-check);
+  }
+  :is(.pg, .tutorial) input[type=checkbox]:indeterminate:not(:where(.pg-switch *, [data-aura-view] *))::before {
+    clip-path: inset(42% 0 round 1px);
+  }
+  .pg .pg-combine input[type=radio] { border-radius: var(--aura-radius-pill); }
+  .pg .pg-combine input[type=radio]:checked { border-color: currentColor; }
+  .pg .pg-combine input[type=radio]:checked::before {
+    content: '';
+    inline-size: var(--aura-space-s3);
+    block-size: var(--aura-space-s3);
+    border-radius: 50%;
+    background: currentColor;
+  }
+  :is(.pg,.tutorial) input:is([type=checkbox],[type=radio]):disabled:not(:where(.pg-switch *, [data-aura-view] *, aura-segments *)) {
+    opacity: .5;
+    cursor: default;
+  }
+}
+
+/* Native scrubbers share a track and thumb. Each surface sets the
+   percentage as it updates the value, including during playback. */
+:is(.pg-prop, .type-reading, .tutorial-controls, .ex-run, .xv__pull) input[type=range] {
+  block-size: var(--aura-minimum-tap-target);
+  border-radius: var(--aura-radius-sm);
+  cursor: ew-resize;
+  accent-color: var(--control-primary);
+  --range-end: right;
+  &:dir(rtl) { --range-end: left; }
+  @media (forced-colors: none) {
+    appearance: none;
+    background: linear-gradient(to var(--range-end), var(--control-primary) var(--progress,0%), var(--control-ghost) 0)
+      center / 100% var(--aura-space-s1) no-repeat;
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: var(--aura-space-s4);
+      height: var(--aura-space-s4);
+      border-radius: 50%;
+      background: var(--control-primary);
+    }
+    &::-moz-range-thumb {
+      width: var(--aura-space-s4);
+      height: var(--aura-space-s4);
+      border: 0;
+      border-radius: 50%;
+      background: var(--control-primary);
+    }
+  }
+}
+
+/* Switch. The horizontal inset is measured from the outside of the
+   outline. Centre the thumb vertically and mirror its travel in RTL. */
+:is(.bn-switch input, .pg-switch input, .bn-call__switch) {
+  --travel: calc(var(--aura-space-switch-track-width) - 2 * var(--aura-space-switch-inset) - var(--aura-space-switch-thumb));
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--aura-space-switch-track-width);
+  block-size: var(--aura-space-switch-track-height);
+  padding: 0;
+  margin: 0;
+  position: relative;
+  border: 0;
+  border-radius: var(--aura-radius-pill);
+  cursor: pointer;
+  accent-color: var(--control-primary);
+}
+@media (forced-colors: none) {
+  :is(.bn-switch input, .pg-switch input, .bn-call__switch) {
+    appearance: none;
+    background: var(--control-track);
+    box-shadow: inset 0 0 0 1px var(--control-border);
+  }
+  :is(.bn-switch input, .pg-switch input, .bn-call__switch)::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    margin-block: auto;
+    inset-inline-start: var(--aura-space-switch-inset);
+    inline-size: var(--aura-space-switch-thumb);
+    block-size: var(--aura-space-switch-thumb);
+    border-radius: 50%;
+    background: var(--control-surface);
+    box-shadow: 0 1px 3px #0004;
+  }
+  :is(.bn-switch input:checked, .pg-switch input:checked, [aria-checked=true] > .bn-call__switch) {
+    background: var(--control-primary);
+    box-shadow: none;
+  }
+  :is(.bn-switch input:checked, .pg-switch input:checked, [aria-checked=true] > .bn-call__switch)::before {
+    translate: var(--travel);
+    background: var(--control-on-primary);
+  }
+  :is(.bn-switch input:checked, .pg-switch input:checked, [aria-checked=true] > .bn-call__switch):dir(rtl)::before { translate: calc(-1 * var(--travel)); }
+  .bn-call__rule:focus-visible { outline: var(--control-stroke) solid var(--control-primary); outline-offset: var(--control-stroke); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) :is(.bn-switch input, .pg-switch input, .bn-call__switch)::before {
+    transition: translate var(--aura-dur-base) var(--aura-ease-out);
+  }
+}
+
+/* Aura supplies the pill geometry. The chrome kit owns the glass thumb
+   and its moving highlights, including over flat tracks. */
+aura-segments[role]:not(.room-card__states, .ex-pane, [data-list]) {
+  --glass-radius: var(--aura-radius-pill);
+  --segment-radius: var(--aura-radius-pill);
+  box-sizing: border-box;
+  align-items: stretch;
+  padding: var(--aura-space-segmented-control-inset);
+  gap: 0;
+  min-block-size: var(--aura-space-segmented-control-track-height);
+  border-radius: var(--aura-radius-pill);
+}
+/* On-device inspection controls follow the adaptive glass ink beneath them. */
+aura-segments[role]:not(.xv__states, .room-card__states, .ex-pane, [data-list]) {
+  --segment-ink: var(--control-ink);
+}
+aura-segments[role]:not(.glass, .room-card__states, .ex-pane, [data-list]) {
+  background: var(--control-track);
+  border: 0;
+  box-shadow: none;
+}
+aura-segments[role]:not(.room-card__states, .ex-pane, [data-list]) > :is(button, a, label) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--segment-radius);
+  color: var(--segment-label, var(--control-secondary));
+  padding-block: 0;
+  min-block-size: calc(var(--aura-space-segmented-control-track-height) - 2 * var(--aura-space-segmented-control-inset));
+  font: var(--gallery-control);
+  white-space: nowrap;
+}
+aura-segments[role]:not(.room-card__states,.ex-pane,[data-list]) > :is(button, a, label):is([aria-pressed=true],[aria-current]:not([aria-current=false]),:has(:checked)) {
+  color: var(--segment-ink);
+}
+aura-segments[role] > :is(button, a, label)[hidden] { display:none; }
+/* Two- and three-way choices share their available width. Lists of
+   screens and longer filter bars can wrap or scroll at their natural size. */
+aura-segments[role]:is(.pg-choice,.bn-seg,.ex-choices,.device-picker,.pg-mode,.pg-device,.q-tabs,.device-views):not(
+  [data-list], [hidden], :has(> :is(button,label):nth-of-type(4)), .pg-pages
+) {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  max-inline-size: 100%;
+}
+aura-segments:is(.bn-seg--wide, .pg-choice:not(.pg-pages, .pg-flow-modes)) { inline-size: 100%; }
+aura-segments:is(.pg-choice,.bn-seg,.ex-choices,.device-picker,.pg-mode,.pg-device):not([data-list]) > :is(button,label) {
+  flex: 1 1 0;
+  padding-inline: var(--aura-space-s2);
+}
+aura-segments[role]:not(.room-card__states, .ex-pane, [data-list]) > :is(button,a,label):active {
+  background-color: var(--control-wash);
+}
+@media (forced-colors: none) {
+  :root[data-chrome-theme] :is(.gc-masthead,.gc-field,.pg,.tutorial,.quality,.review-page,.devices,.exhibit,.bn__rail,.dock,.masthead-picker,.room-words,.xv__controls,.lg__switches,.ms,.room-card__states,.board,.type-entry)
+    :is(button, a, summary, input[type=checkbox], input[type=radio], input[type=range]):focus-visible:not(:where([data-aura-view] *, .device-example *, .wire *, .pg-grid-scroll *, aura-segments *)) {
+    outline: var(--control-stroke) solid var(--control-focus);
+    outline-offset: var(--control-stroke);
+  }
+  :root[data-chrome-theme] aura-segments:not([data-list], .room-card__states):has(:focus-visible) {
+    outline: var(--control-stroke) solid var(--control-focus);
+    outline-offset: var(--control-stroke);
+  }
+  :root[data-chrome-theme] aura-segments:not([data-list], .room-card__states) :is(button, a, label, input):is(:focus-visible,:has(:focus-visible)) {
+    outline: none;
+  }
+  :root[data-chrome-theme] :is(.pg,.tutorial,.bn__rail) label:has(>input:is([type=checkbox],[type=radio]):focus-visible):not(.bn-seg__one) {
+    outline: var(--control-stroke) solid var(--control-focus);
+    outline-offset: var(--control-stroke);
+    border-radius: var(--aura-radius-sm);
+  }
+  :root[data-chrome-theme] :is(.pg,.tutorial,.bn__rail) label > input:is([type=checkbox],[type=radio]):focus-visible {
+    outline: none;
+  }
+}

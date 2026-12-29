@@ -163,7 +163,8 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (active?.revision) url.searchParams.set('design', active.id);
     history.replaceState(history.state, '', url);
   }
-  const leave = () => !dirty || confirm('Discard unsaved changes to ' + active!.document.name + '?');
+  const leave = () => (!decisions || decisions.mayLeave()) &&
+    (!dirty || confirm('Discard unsaved changes to ' + active!.document.name + '?'));
   function discardActive() {
     if (dirty && active?.store === 'workspace') void session.clear();
   }
@@ -279,6 +280,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     get('[data-compare-edits]').hidden = openHistory.hidden || !session.presence;
     checkpointName.parentElement!.hidden = !gallery || !canSave;
     newFeature.hidden = !index.writable;
+    dialog.toggleAttribute('data-empty-workspace', !!gallery && index.writable && !selected && !active);
     info.hidden = !selected?.inDesign;
     info.querySelector('strong')!.textContent = selected?.purpose ?? '';
     const summary = info.querySelector('p')!;
@@ -286,7 +288,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     summary.hidden = !selected?.summary;
     const details = info.querySelector('details')!;
     details.hidden = !selected?.brief;
-    details.open = !!selected?.brief && selected.brief.length <= 400;
+    details.open = false;
     details.querySelector('p')!.textContent = selected?.brief ?? '';
     list.replaceChildren();
     for (const d of selected?.designs ?? []) {
@@ -301,7 +303,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     }
     if (!list.childElementCount)
       list.textContent = selected || !gallery ? 'No saved designs for this feature yet.'
-        : index.writable ? 'Create a feature to start designing, or choose a Gallery feature above.'
+        : index.writable ? 'No features yet.'
         : 'No workspace designs to review yet. Choose a Gallery example above.';
     save.hidden = !canSave || !same;
     copy.hidden = canSave ? !!same && !active?.revision : !index.writable || !gallery || (!!selected && !same);
@@ -341,8 +343,8 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       start.value = copying ? 'copy' : 'guided';
       start.options[2]!.text = 'Copy of ' + (active?.document.name ?? 'current example');
       get('[data-feature-note]').textContent = gallery
-        ? 'Saves the brief in your local workspace. Save the design separately when you’re ready.'
-        : 'Creates a local feature marked In design and opens an empty guided screen. Save your design when you’re ready.';
+        ? 'Saves the brief. Save your design separately.'
+        : 'Starts a guided design. Save the design separately.';
       message(gallery ? 'Local workspace' : 'In design · ' + index?.branch);
       createForm.querySelector('input')!.focus();
     }
@@ -350,8 +352,11 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   newFeature.onclick = () => {
     if (!busy && index?.writable) creatingFeature(true);
   };
+  const hasBriefDraft = () => dialog.open && !createForm.hidden &&
+    [...createForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea')].some(field => field.value.trim());
+  const mayDiscardBrief = () => !hasBriefDraft() || confirm('Discard your unfinished feature brief?');
   get('[data-cancel-feature]').onclick = () => {
-    if (busy) return;
+    if (busy || !mayDiscardBrief()) return;
     creatingFeature(false);
     draw();
     newFeature.focus();
@@ -677,10 +682,10 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   });
   feature.onchange = draw;
   get('[data-close-library]').onclick = () => {
-    if (!busy) dialog.close();
+    if (!busy && mayDiscardBrief()) dialog.close();
   };
   dialog.oncancel = (e) => {
-    if (busy || historyPanel?.restoring) e.preventDefault();
+    if (busy || historyPanel?.restoring || !mayDiscardBrief()) e.preventDefault();
   };
   get('[data-return-examples]').onclick = () => {
     if (busy || !leave()) return;
@@ -749,7 +754,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   window.addEventListener(
     'beforeunload',
     (e) => {
-      if (!locking && (dirty || (busy && active) || historyPanel?.restoring)) {
+      if (!locking && (dirty || hasBriefDraft() || (busy && active) || historyPanel?.restoring || decisions?.unsaved())) {
         e.preventDefault();
       }
     },
@@ -758,7 +763,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   document.addEventListener(
     'astro:before-preparation',
     (e) => {
-      if (!leave()) e.preventDefault();
+      if (!mayDiscardBrief() || !leave()) e.preventDefault();
       else discardActive();
     },
     { signal },

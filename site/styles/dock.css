@@ -347,29 +347,24 @@
   padding-inline-end: var(--dock-gap);
 }
 
-/* One line, a key's height, a gap in from where a cell would be. */
+/* Centre a compact Aura field within the 48px dock. */
 .dock__field {
   box-sizing: border-box;
   inline-size: min(280px, 60vw);
-  block-size: var(--dock-key);
+  block-size: var(--aura-space-s8);
   margin: 0 var(--dock-gap);
-  padding: 0 calc(var(--dock-text-inset) + var(--dock-gap) / 2);
+  padding: 0 var(--aura-space-s4);
   border: 0;
-  border-radius: var(--dock-key-r);
-  background: var(--dock-flat);
-  box-shadow: inset 0 0 0 var(--glass-hairline) var(--dock-flat-edge);
-  color: var(--glass-ink);
-  font: var(--gallery-body);
+  border-radius: var(--aura-radius-md);
+  background: var(--control-surface);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  color: var(--control-ink);
+  font: var(--control-value);
 }
-
-.dock__field::placeholder {
-  color: var(--glass-ink-faint);
-  opacity: 1;
-}
-
-.dock__field:focus-visible {
-  outline: var(--chrome-focus-w) solid var(--chrome-accent);
-  outline-offset: calc(-1 * var(--chrome-focus-w));
+.dock__field::placeholder { color:var(--control-muted); }
+.dock__field:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--control-focus);
 }
 
 .dock__field[aria-busy='true'] {

@@ -1,0 +1,1280 @@
+[
+  {
+    "id": "01-brief",
+    "section": "Build Expense claims",
+    "title": "Start with a feature brief",
+    "summary": "Turn a written request into a guided design with an empty claims table.",
+    "duration": 56.1,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In the unlocked local workspace, open Feature designs and choose New feature."
+      },
+      {
+        "time": 8.533,
+        "text": "Give the feature a short name and describe what employees need to do."
+      },
+      {
+        "time": 13.3,
+        "text": "Paste the brief. Include the mileage requirement, the $500 threshold and the return path."
+      },
+      {
+        "time": 19.233,
+        "text": "Create the feature. The blank canvas is intentional. Its numbered slots show where content can go."
+      },
+      {
+        "time": 25.733,
+        "text": "Open Build a flow and choose Show a list. We need a table to supply the records."
+      },
+      {
+        "time": 31.133,
+        "text": "Choose Set up in Data. Name the table Claims and remove the example row."
+      },
+      {
+        "time": 37.4,
+        "text": "Rename the first two fields Category and Amount. Set Amount to Number and keep Status."
+      },
+      {
+        "time": 45.2,
+        "text": "Add Date as a date and Distance as a number. Keep the table empty for the first test."
+      }
+    ]
+  },
+  {
+    "id": "02-roles",
+    "section": "Build Expense claims",
+    "title": "Set up choices and roles",
+    "summary": "Limit categories, introduce three participants and connect a responsive detail screen.",
+    "duration": 49.067,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In Data, choose States. Select Category so the form can offer a fixed list."
+      },
+      {
+        "time": 8.4,
+        "text": "Enter Mileage, Meal and Lodging as separate choices. Confirm with Use states."
+      },
+      {
+        "time": 19.3,
+        "text": "Open Preview roles. Rename the requester Employee and the reviewer Manager."
+      },
+      {
+        "time": 25.567,
+        "text": "Add Finance as the third participant. These roles control the simulation."
+      },
+      {
+        "time": 31.833,
+        "text": "Apply changes. No records yet is expected until you add the first claim in Preview."
+      },
+      {
+        "time": 37.433,
+        "text": "From the list, choose Build a flow and Open details. Name the screen Claim details."
+      },
+      {
+        "time": 43.7,
+        "text": "Show details beside the list on wide screens. Apply to connect the two screens."
+      }
+    ]
+  },
+  {
+    "id": "03-approval",
+    "section": "Build Expense claims",
+    "title": "Route a claim to Finance",
+    "summary": "Build a return path and send only claims above $500 to a second reviewer.",
+    "duration": 63.333,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Claim details has no example row yet. Open Build a flow and choose Request approval."
+      },
+      {
+        "time": 8.967,
+        "text": "Let Employee request and Manager review. Store each transition in Status."
+      },
+      {
+        "time": 15.233,
+        "text": "Label the action Submit claim. Draft|Returned allows both a first submission and a correction."
+      },
+      {
+        "time": 21.467,
+        "text": "Name the Manager queue. Start new claims in Draft and move submitted claims to Pending."
+      },
+      {
+        "time": 27.733,
+        "text": "Use Approved and Returned as outcomes. Require a reason when a reviewer declines."
+      },
+      {
+        "time": 34,
+        "text": "Rename the refusal button Return and show the amount, date and distance to the reviewer."
+      },
+      {
+        "time": 43.367,
+        "text": "Turn on a second approval. Choose Finance and name its queue and waiting state."
+      },
+      {
+        "time": 51.167,
+        "text": "Use Amount greater than 500. A claim for exactly $500 stays with the manager."
+      },
+      {
+        "time": 57.433,
+        "text": "Name the action Send to Finance. Apply to create the queue, routes and decision history."
+      }
+    ]
+  },
+  {
+    "id": "04-forms",
+    "section": "Build Expense claims",
+    "title": "Ask for distance only when needed",
+    "summary": "Create correction and entry forms with conditional questions and a positive dollar amount.",
+    "duration": 78.667,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "From Claim details, build an Edit a record flow. Restrict edits to Returned claims."
+      },
+      {
+        "time": 11.1,
+        "text": "Choose Employee and name the button Correct claim. Include all four fields."
+      },
+      {
+        "time": 23.567,
+        "text": "Require answers. Make Distance conditional on the answer to Category."
+      },
+      {
+        "time": 29.833,
+        "text": "Enter Mileage as the matching answer. Apply, then select the Amount field in Layers."
+      },
+      {
+        "time": 37.633,
+        "text": "Set Amount to Dollars with a minimum of 0.01. Tab out to apply the minimum."
+      },
+      {
+        "time": 42.733,
+        "text": "Return to the first screen. Build a Create a record flow using the Claims table."
+      },
+      {
+        "time": 50.533,
+        "text": "Choose Employee again. Use Add claim and include the same four fields."
+      },
+      {
+        "time": 63,
+        "text": "Repeat the condition on the new form. Only Mileage requires Distance."
+      },
+      {
+        "time": 73.9,
+        "text": "Use Dollars and 0.01 again. Both forms now handle money the same way."
+      }
+    ]
+  },
+  {
+    "id": "05-checks",
+    "section": "Build Expense claims",
+    "title": "Save and inspect the flow",
+    "summary": "Save the first revision, then check the rules behind three actions before playing them.",
+    "duration": 36.433,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Check the issue count. Press ⌘S or Ctrl+S to open the save dialog."
+      },
+      {
+        "time": 7.867,
+        "text": "Name the design Staff claims. Save the design inside the Expense claims feature."
+      },
+      {
+        "time": 13.267,
+        "text": "Select the first screen, set text to 150% and open Flow above Layers."
+      },
+      {
+        "time": 19.533,
+        "text": "Switch to Actions. Search for Add claim and check when Distance becomes required."
+      },
+      {
+        "time": 25,
+        "text": "Search for Send to Finance. Confirm the amount threshold and the waiting state."
+      },
+      {
+        "time": 30.367,
+        "text": "Follow Return in the connected actions. Look for the required reason and the history entry."
+      }
+    ]
+  },
+  {
+    "id": "06-record",
+    "section": "Test the experience",
+    "title": "Record a complete claim",
+    "summary": "Play Employee, Manager and Finance through a returned claim and its correction.",
+    "duration": 95.033,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In Feature designs, open Compare & review. Choose Record journey."
+      },
+      {
+        "time": 9.567,
+        "text": "Name this run Mileage, compact. Keep the phone layout and choose 150% text."
+      },
+      {
+        "time": 17.367,
+        "text": "Start as Employee and add a claim. Try saving before the required answers are complete."
+      },
+      {
+        "time": 23.2,
+        "text": "Select Mileage and save without a distance. The form should ask for the missing answer."
+      },
+      {
+        "time": 29.033,
+        "text": "Pick December 16. Enter 500.01 to cross the threshold, then scroll down and enter 650 miles."
+      },
+      {
+        "time": 38.4,
+        "text": "Save and open the new draft. Confirm the amount before submitting it."
+      },
+      {
+        "time": 43.167,
+        "text": "Submit the draft. Switch to Manager and open the queue to review the same claim."
+      },
+      {
+        "time": 49.433,
+        "text": "Choose Return and explain the missing toll. The employee needs a reason to make the correction."
+      },
+      {
+        "time": 57.233,
+        "text": "Switch back to Employee. Find the manager’s note, then open Correct claim."
+      },
+      {
+        "time": 62.3,
+        "text": "Include the $12 toll. Save the corrected amount of $512.01 and check the earlier reason."
+      },
+      {
+        "time": 68.2,
+        "text": "Resubmit. This time the manager can forward the corrected claim to Finance."
+      },
+      {
+        "time": 76,
+        "text": "Switch to Finance, open the queue and approve the claim."
+      },
+      {
+        "time": 83.8,
+        "text": "Return to Employee. Check that the history includes the return, the referral and approval."
+      },
+      {
+        "time": 89.8,
+        "text": "Check the captured steps. Save the journey so it stays tied to this revision."
+      }
+    ]
+  },
+  {
+    "id": "07-compare",
+    "section": "Test the experience",
+    "title": "Compare two design revisions",
+    "summary": "Change the guidance and tablet layout. Compare the same task across two saved revisions.",
+    "duration": 72.767,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "On the first screen select Collection Records. Turn off the wide split view for this alternative."
+      },
+      {
+        "time": 9.733,
+        "text": "Open each form and select Distance. Explain which miles count and how to fix a missing answer."
+      },
+      {
+        "time": 17.533,
+        "text": "Open each form and select Distance. Explain which miles count and how to fix a missing answer."
+      },
+      {
+        "time": 25.333,
+        "text": "Check both forms, then save revision 2. The first recording still refers to revision 1."
+      },
+      {
+        "time": 31.167,
+        "text": "Record again as Mileage, guided. Here we have repeated the task with one extra failed save."
+      },
+      {
+        "time": 37.233,
+        "text": "Return to Feature designs and open Compare & review. This time choose Compare journeys."
+      },
+      {
+        "time": 43.5,
+        "text": "Name the decision as a question. Choose Mileage, compact for A and Mileage, guided for B."
+      },
+      {
+        "time": 49.767,
+        "text": "Save the comparison. It keeps both recordings even when the design changes later."
+      },
+      {
+        "time": 55.233,
+        "text": "B has an extra failed save at the start. The dash means A has no corresponding step."
+      },
+      {
+        "time": 60.9,
+        "text": "Move to the next step. Read the wording differences alongside the recorded outcome."
+      },
+      {
+        "time": 66.5,
+        "text": "On the map, choose A5 and B6. Expand each side to read the manager’s return."
+      }
+    ]
+  },
+  {
+    "id": "08-review",
+    "section": "Test the experience",
+    "title": "Review the exact step together",
+    "summary": "Check the tablet layout, share a return step and record a reason for the chosen design.",
+    "duration": 56.9,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Set Compare on to Tablet. Apply preview before reviewing the wider layout at 150% text."
+      },
+      {
+        "time": 9.133,
+        "text": "Both live runs start at the empty claims list. Use Add claim to replay each task."
+      },
+      {
+        "time": 14.6,
+        "text": "After repeating both tasks, compare the live results. The split view offers extra actions."
+      },
+      {
+        "time": 20.6,
+        "text": "Select the aligned return and link to B, step 6. Copy the step link for another workspace reviewer."
+      },
+      {
+        "time": 27.133,
+        "text": "In a reviewer’s tab, open the shared link. Check the recorded return, then choose Discuss B."
+      },
+      {
+        "time": 33.267,
+        "text": "Post a comment about the space for the correction. It stays with this step and view."
+      },
+      {
+        "time": 38.933,
+        "text": "Back as the author, refresh feedback and read the reviewer’s note before deciding."
+      },
+      {
+        "time": 44.467,
+        "text": "Check the applied device and step. Choose Discuss B, then Choose B to make the final decision."
+      },
+      {
+        "time": 50.7,
+        "text": "Give the reason and post the choice. This records a decision and leaves the design untouched."
+      }
+    ]
+  },
+  {
+    "id": "09-handoff",
+    "section": "Test the experience",
+    "title": "Hand off a stable decision",
+    "summary": "Reopen the chosen step after another save and copy the engineering checklist.",
+    "duration": 37.767,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Make another edit after the review. Save a later draft with different help text."
+      },
+      {
+        "time": 8.7,
+        "text": "Reopen Compare & review. Find the original comparison by its question."
+      },
+      {
+        "time": 14.967,
+        "text": "Check the chosen step. B still uses revision 2, including the original return reason."
+      },
+      {
+        "time": 20.667,
+        "text": "Open Engineering handoff to see the decision and the two pinned revisions."
+      },
+      {
+        "time": 25.733,
+        "text": "Expand Verify B for the chosen journey. Check the expected actions, then select Copy handoff."
+      },
+      {
+        "time": 31.933,
+        "text": "Share the checklist with your review team. Check the roles, rules and expected results."
+      }
+    ]
+  },
+  {
+    "id": "10-wording",
+    "section": "Edit as a team",
+    "title": "Change wording across screens",
+    "summary": "Rename an assignment to a booking across a queue, details and form. Keep one exception.",
+    "duration": 34.233,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In a saved Assignments design, search for Assignment above the screen list."
+      },
+      {
+        "time": 8.4,
+        "text": "Open Replace. Enter Booking to see each place that would change."
+      },
+      {
+        "time": 13.1,
+        "text": "Clear the checkbox for Assignment saved. Keep this confirmation as written."
+      },
+      {
+        "time": 18.2,
+        "text": "Choose Replace selected. Check the new screen names and the queue heading."
+      },
+      {
+        "time": 23.267,
+        "text": "Undo once. All the changed labels return together, including the action that opens the form."
+      },
+      {
+        "time": 29.4,
+        "text": "Redo the change, then press ⌘S or Ctrl+S. Wait for Saved to workspace."
+      }
+    ]
+  },
+  {
+    "id": "11-recovery",
+    "section": "Edit as a team",
+    "title": "Recover an interrupted edit",
+    "summary": "Distinguish the browser recovery copy from a saved workspace revision.",
+    "duration": 31.5,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open Data in the saved design. Change the first name and apply the edit."
+      },
+      {
+        "time": 9.567,
+        "text": "Saved in this browser means this edit is still local. Imagine the tab was interrupted here."
+      },
+      {
+        "time": 15.633,
+        "text": "Reopen in the same browser. Choose Recover for your draft instead of starting a new design."
+      },
+      {
+        "time": 21.7,
+        "text": "Open Data again. Check that Nora Williams is still in the first row."
+      },
+      {
+        "time": 26.4,
+        "text": "Close Data and save with ⌘S or Ctrl+S to share the edit with the workspace."
+      }
+    ]
+  },
+  {
+    "id": "12-history",
+    "section": "Edit as a team",
+    "title": "Compare and restore revisions",
+    "summary": "Check the affected records before restoring an earlier save as a new revision.",
+    "duration": 31.033,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open Feature designs and choose Version history for the saved design."
+      },
+      {
+        "time": 8.067,
+        "text": "Check From and Compare with. Select the two newest revisions to isolate the name change."
+      },
+      {
+        "time": 13.967,
+        "text": "Review the screen pair and the data change. Verify the two revision numbers before restoring."
+      },
+      {
+        "time": 20.167,
+        "text": "Choose Restore to review the confirmation. Cancel here if the revision is wrong."
+      },
+      {
+        "time": 25.567,
+        "text": "Confirm to create a new revision. The previous saves remain available in history."
+      }
+    ]
+  },
+  {
+    "id": "13-team",
+    "section": "Edit as a team",
+    "title": "Combine independent edits",
+    "summary": "Two authors change different parts of the same design and save a combined revision.",
+    "duration": 38.533,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "As the second author, rename the Edit assignment action to Update location."
+      },
+      {
+        "time": 11.1,
+        "text": "The first author can see a collaborator editing. Change the queue heading in this tab."
+      },
+      {
+        "time": 17.367,
+        "text": "Save the new heading. This gives the other author a newer version to review."
+      },
+      {
+        "time": 22.533,
+        "text": "In the second tab, choose Review changes. Check that both independent edits appear."
+      },
+      {
+        "time": 28.133,
+        "text": "Save revision 3. Both the heading and action wording are now part of one design."
+      },
+      {
+        "time": 33.533,
+        "text": "In the first tab, open Review changes and choose Open latest to catch up."
+      }
+    ]
+  },
+  {
+    "id": "14-conflict",
+    "section": "Edit as a team",
+    "title": "Resolve competing edits",
+    "summary": "Reconnect after an interruption, compare two labels and confirm which one to save.",
+    "duration": 47.833,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "The second author loses connection. Rename the same action Move meeting while offline."
+      },
+      {
+        "time": 9.567,
+        "text": "Meanwhile, the first author names that action Edit room and saves the design."
+      },
+      {
+        "time": 15.833,
+        "text": "Back in the second tab, reconnect and choose Review changes. Both edits target one label."
+      },
+      {
+        "time": 21.767,
+        "text": "Read both versions. Select My edit to keep Move meeting for this example."
+      },
+      {
+        "time": 26.767,
+        "text": "Another save arrived. Trying to save now prompts a fresh comparison."
+      },
+      {
+        "time": 31.467,
+        "text": "Refresh, check the newer heading and choose the preferred label again."
+      },
+      {
+        "time": 36.3,
+        "text": "Save the combined revision. Here the connection drops before the confirmation arrives."
+      },
+      {
+        "time": 42.067,
+        "text": "Retry the same save. The workspace recognizes the request and keeps a single revision."
+      }
+    ]
+  },
+  {
+    "id": "15-action",
+    "section": "Review one action",
+    "title": "Test two ways to reopen a repair",
+    "summary": "Compare one decision in two existing designs using the same repair.",
+    "duration": 66.267,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "With two saved repair designs, open Compare & review and choose New comparison."
+      },
+      {
+        "time": 8.667,
+        "text": "Ask what should happen after a failed repair. Choose the phone layout with 150% text."
+      },
+      {
+        "time": 14.933,
+        "text": "For A, use Repair desk. Choose Reopen repair and start from Loose handle."
+      },
+      {
+        "time": 21.2,
+        "text": "For B, use Maintenance log. Select the same action and the same example repair."
+      },
+      {
+        "time": 27.467,
+        "text": "Preview the comparison. Check both starting records, then save the fixed review."
+      },
+      {
+        "time": 32.867,
+        "text": "Copy the fixed link. A reviewer with workspace access can try these exact versions."
+      },
+      {
+        "time": 38.467,
+        "text": "The reviewer opens the fixed link. Look for the same loose handle in both designs."
+      },
+      {
+        "time": 44,
+        "text": "Reopen the repair on A. It returns to Open and Start work becomes available."
+      },
+      {
+        "time": 49.167,
+        "text": "Try B. The repair goes straight back to work. Each side keeps its own state."
+      },
+      {
+        "time": 54.333,
+        "text": "Reset one side to test it again. The other side keeps the result until you reset it."
+      },
+      {
+        "time": 60,
+        "text": "Choose Feedback on B and explain why the second route suits this repair."
+      }
+    ]
+  },
+  {
+    "id": "16-inspect",
+    "section": "Review one action",
+    "title": "Take a rule back to the editor",
+    "summary": "Use a tablet review to inspect the latest design and try a rule change in a draft.",
+    "duration": 42.333,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "This comparison uses Repair desk and Resume work. Choose Inspect latest B."
+      },
+      {
+        "time": 8.367,
+        "text": "The new rule changed a saved starting point. Open Checks and find Repair resolved."
+      },
+      {
+        "time": 13.9,
+        "text": "Open Preview to inspect the broken point. Look for Replace with current view."
+      },
+      {
+        "time": 19.133,
+        "text": "Leave the point unchanged and choose Back to review to see the fixed pair again."
+      },
+      {
+        "time": 24.533,
+        "text": "Back on the fixed tablet review, expand Adopt B result in A. Read the change first."
+      },
+      {
+        "time": 30.133,
+        "text": "Apply to draft and inspect. Check that the latest label stays and the result becomes Working."
+      },
+      {
+        "time": 36.333,
+        "text": "Undo with ⌘Z or Ctrl+Z. Open returns as the result. Back to review leaves the pair intact."
+      }
+    ]
+  },
+  {
+    "id": "17-replay",
+    "section": "Review one action",
+    "title": "Trace a failed replay",
+    "summary": "Tell a different set of answers from a missing action and send a reproducible failure.",
+    "duration": 76.633,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Use a practice copy of a simple claims form. Open Compare & review and record a journey."
+      },
+      {
+        "time": 9.567,
+        "text": "Name this short test Check category. Start the recording."
+      },
+      {
+        "time": 14.267,
+        "text": "Enter just a category and save. Check that the recording expects Amount and Date errors."
+      },
+      {
+        "time": 20.533,
+        "text": "Save the journey. Replay it with the category blank this time."
+      },
+      {
+        "time": 26.8,
+        "text": "The extra Category error is a validation difference. Check which answers you entered."
+      },
+      {
+        "time": 32.5,
+        "text": "Replay from the pinned version. Use I can’t continue if the task itself is blocked."
+      },
+      {
+        "time": 38.767,
+        "text": "In this disposable example, remove the intake form and save a new revision."
+      },
+      {
+        "time": 45.033,
+        "text": "Reopen Check category. Choose Try latest revision to check the changed design."
+      },
+      {
+        "time": 52.833,
+        "text": "The action is unavailable. Copy the failed step link so a colleague can inspect that revision."
+      },
+      {
+        "time": 59.067,
+        "text": "Undo the removal and save a third revision. The reported failure still has its own link."
+      },
+      {
+        "time": 64.967,
+        "text": "Open that link as a reviewer. Check the reported revisions, then try the latest."
+      },
+      {
+        "time": 70.367,
+        "text": "Enter just a category again. The new recording check should report one matched step."
+      }
+    ]
+  },
+  {
+    "id": "18-share",
+    "section": "Optional external tools",
+    "title": "Share one action with a local tool",
+    "summary": "Preview exactly what a registered MCP client can read, then withdraw access.",
+    "duration": 54.1,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In Feature designs, choose Share an action. This workspace already has a local reader."
+      },
+      {
+        "time": 9.067,
+        "text": "Select Repair queue and Reopen repair. Use the Loose handle record as the starting point."
+      },
+      {
+        "time": 15.333,
+        "text": "Select the intended recipient. Nothing is shared until you approve the preview."
+      },
+      {
+        "time": 20.7,
+        "text": "Include the rule, evidence and checks. Share only the Room column from the record."
+      },
+      {
+        "time": 28.5,
+        "text": "Preview the data and expand View exact JSON. Look for Office 3 and the action rule."
+      },
+      {
+        "time": 34.1,
+        "text": "Use Edit selection if necessary. Preview again and allow read access only after checking."
+      },
+      {
+        "time": 41.9,
+        "text": "Changing designs leaves the original grant in place. Return to Share an action to manage it."
+      },
+      {
+        "time": 48.033,
+        "text": "Choose Revoke. The registered reader can no longer retrieve this action from the workspace."
+      }
+    ]
+  },
+  {
+    "id": "19-proposal",
+    "section": "Optional external tools",
+    "title": "Review an external proposal",
+    "summary": "Grant proposal access to a saved blank design, play a suggested change and adopt it.",
+    "duration": 54.767,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Returns desk is a saved, empty design. Open Feature designs and choose Proposals."
+      },
+      {
+        "time": 8.767,
+        "text": "Choose New access. Pick the registered local proposer and preview its access."
+      },
+      {
+        "time": 15.033,
+        "text": "Read what the tool will receive. Allow proposal access to work on a separate draft."
+      },
+      {
+        "time": 20.633,
+        "text": "A local MCP test client has submitted a library returns flow. Open Review proposal."
+      },
+      {
+        "time": 26.233,
+        "text": "Check the proposed changes. Play the latest version to confirm the current canvas is empty."
+      },
+      {
+        "time": 32.3,
+        "text": "Go back and play the proposal instead. Start from Check in Geology."
+      },
+      {
+        "time": 38.567,
+        "text": "Mark the book received. Check the result and return to the comparison."
+      },
+      {
+        "time": 43.4,
+        "text": "Adopt only after testing. Check the feature and design name, then confirm adoption."
+      },
+      {
+        "time": 49,
+        "text": "The proposal becomes a new revision. Both books start outstanding in the saved design."
+      }
+    ]
+  },
+  {
+    "id": "20-undo",
+    "section": "Optional external tools",
+    "title": "Edit or undo an adoption",
+    "summary": "Keep editing with ordinary controls and compare the adopted design to the previous version.",
+    "duration": 52.1,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open Book details and select Mark received. Expand the Inspector to edit its label."
+      },
+      {
+        "time": 9.567,
+        "text": "Try Record return. This edit belongs to the current draft."
+      },
+      {
+        "time": 13.667,
+        "text": "Open Proposals and choose Review or undo. Undo adoption is unavailable with an unsaved edit."
+      },
+      {
+        "time": 19.933,
+        "text": "Close both panels. Undo the wording edit first, then reopen Proposals."
+      },
+      {
+        "time": 29.3,
+        "text": "Choose Review or undo. Play the previous revision and confirm it was empty."
+      },
+      {
+        "time": 34.4,
+        "text": "Compare the adopted revision. Use Check in Geology to inspect the action again."
+      },
+      {
+        "time": 40.667,
+        "text": "Return to the comparison. Choose Undo adoption and confirm to restore the earlier design."
+      },
+      {
+        "time": 46.933,
+        "text": "The empty screen confirms the undo. The adoption remains in version history."
+      }
+    ]
+  },
+  {
+    "id": "21-guide",
+    "section": "Practice in Playground",
+    "title": "Arrange a screen with the guide",
+    "summary": "Use the numbered slots to place navigation, content and a pinned rail on an empty screen.",
+    "duration": 62.233,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In the Gallery, open Feature designs. Select Schedule and choose Guided design."
+      },
+      {
+        "time": 9.567,
+        "text": "Select the top navigation slot on the empty screen. Name this example Learning."
+      },
+      {
+        "time": 14.933,
+        "text": "Add the bottom navigation and floating button. Placement follows their screen roles."
+      },
+      {
+        "time": 20.6,
+        "text": "Use Content and search for Top nav. The picker limits this slot to supported content."
+      },
+      {
+        "time": 26.867,
+        "text": "Clear the search and close the picker with Escape. Open Content again for a section header."
+      },
+      {
+        "time": 36.233,
+        "text": "Choose the view switch and pinned rail. The rail belongs above the content."
+      },
+      {
+        "time": 41.333,
+        "text": "Fill the rail with Morning and Afternoon. Check that the setup prompt clears."
+      },
+      {
+        "time": 46.567,
+        "text": "Remove the rail and undo. Both values return with it."
+      },
+      {
+        "time": 51.267,
+        "text": "Select the top slot again. Hide the guide to see the same editable layers."
+      },
+      {
+        "time": 56.333,
+        "text": "Show the guide again and enter Preview. The numbered targets stay out of the experience."
+      }
+    ]
+  },
+  {
+    "id": "22-reuse",
+    "section": "Practice in Playground",
+    "title": "Reuse a card and edit its text",
+    "summary": "Build a status card from Aura components. Compare linked inputs with an independent copy.",
+    "duration": 87.2,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Start on a cleared example screen. Open the component picker and add a card."
+      },
+      {
+        "time": 8.467,
+        "text": "Select the card and add Text inside it. Repeat for Badge so both belong to the same card."
+      },
+      {
+        "time": 19.367,
+        "text": "Select the card again. Open Inputs and name it Status card."
+      },
+      {
+        "time": 25.633,
+        "text": "Give the two inputs distinct names. Identical names block saving, even with different casing."
+      },
+      {
+        "time": 31.833,
+        "text": "Use Title and Status. Save the inputs so another card can supply its own values."
+      },
+      {
+        "time": 37.233,
+        "text": "Undo and redo the published inputs. Save a copy as well so you can compare both approaches."
+      },
+      {
+        "time": 43.5,
+        "text": "Open the picker and link to the original Status card. It follows the source."
+      },
+      {
+        "time": 48.667,
+        "text": "Edit the linked inputs. Use Ready for review as the title and Open as the status."
+      },
+      {
+        "time": 59.567,
+        "text": "Undo and redo both values together. Jump back to the source and open its inputs."
+      },
+      {
+        "time": 67.367,
+        "text": "Rename Title to Headline. Find the linked card in the list of uses."
+      },
+      {
+        "time": 75.167,
+        "text": "Open the linked inputs. Clear the headline override to inherit the original text again."
+      },
+      {
+        "time": 81.433,
+        "text": "Now insert the saved copy. This card keeps its own inputs independently of the source."
+      }
+    ]
+  },
+  {
+    "id": "23-states",
+    "section": "Practice in Playground",
+    "title": "Test loading, empty and error states",
+    "summary": "Check a Directory list under stress and recall a named scenario without editing the data.",
+    "duration": 49.267,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open the Directory example. Choose States next to Inspector."
+      },
+      {
+        "time": 7.533,
+        "text": "Try Loading to inspect the waiting state before any people appear."
+      },
+      {
+        "time": 12.1,
+        "text": "Choose Empty to simulate a list with no results. Check the empty message."
+      },
+      {
+        "time": 17.1,
+        "text": "Switch to Offline and check how the design explains the interruption."
+      },
+      {
+        "time": 21.867,
+        "text": "Switch to Error. Check the message and recovery action."
+      },
+      {
+        "time": 25.967,
+        "text": "Enable long text. Name this combination Unavailable and save the scenario."
+      },
+      {
+        "time": 32.233,
+        "text": "Return to As designed, then recall Unavailable. Your sample records stay intact."
+      },
+      {
+        "time": 37.633,
+        "text": "Switch to Preview to use the normal design. Return to Design to inspect the saved scenario."
+      },
+      {
+        "time": 43.9,
+        "text": "Recall Unavailable and remove this practice scenario. Close States with Escape."
+      }
+    ]
+  },
+  {
+    "id": "24-points",
+    "section": "Practice in Playground",
+    "title": "Share a starting point",
+    "summary": "Save a checkpoint and let another person try both outcomes without changing the other pickup.",
+    "duration": 72.733,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Start with the pickup flow. Press ⌘S or Ctrl+S to name a checkpoint before changing a label."
+      },
+      {
+        "time": 9.567,
+        "text": "Select Offer pickup in Layers. Change its label to Offer to collect, then save again."
+      },
+      {
+        "time": 15.833,
+        "text": "In Preview as Driver, open Cedar Market. Offer to collect, withdraw, then offer again."
+      },
+      {
+        "time": 23.633,
+        "text": "Switch to Dispatcher and open Review offers. Stop before choosing a decision."
+      },
+      {
+        "time": 28.867,
+        "text": "Open Review points. Name this point Decide on Cedar Market and add a tip for the reviewer."
+      },
+      {
+        "time": 36.667,
+        "text": "Choose Add point, then Save design to include this starting point in the workspace."
+      },
+      {
+        "time": 42.267,
+        "text": "Edit the tip to ask about Maple Bakery too. Update the point and save your changes."
+      },
+      {
+        "time": 48.533,
+        "text": "Copy the point link. Share it with someone who has access to the local workspace."
+      },
+      {
+        "time": 54,
+        "text": "In a reviewer tab, replay the point. Confirm the offer and check the result as Driver."
+      },
+      {
+        "time": 63.367,
+        "text": "Replay the same point and decline instead. Check that Maple Bakery stays available."
+      }
+    ]
+  },
+  {
+    "id": "25-canvas",
+    "section": "Practice in Playground",
+    "title": "Edit directly on the canvas",
+    "summary": "Measure two layers, isolate a row and move a heading using the insertion guide.",
+    "duration": 37.167,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open Time off in Design. Move over the heading and find its matching layer."
+      },
+      {
+        "time": 8.4,
+        "text": "Hold Option or Alt and move to another row. Read the measured distance on the canvas."
+      },
+      {
+        "time": 14.1,
+        "text": "Double-click the row to isolate it. Press Escape to return to the full screen."
+      },
+      {
+        "time": 19.4,
+        "text": "Drag the heading below the sequence rail. Check the line and press Escape to cancel."
+      },
+      {
+        "time": 25.067,
+        "text": "Drag again. Release at the same line to move the heading and check its order in Layers."
+      },
+      {
+        "time": 30.9,
+        "text": "Undo the move, then switch to Preview. Pointer input now goes to the feature."
+      }
+    ]
+  },
+  {
+    "id": "26-ranges",
+    "section": "Practice in Playground",
+    "title": "Connect dates and time ranges",
+    "summary": "Build an editable time range and check that the start stays earlier than the end.",
+    "duration": 109.533,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open a Guided design. Choose Build a flow, Show a list and Set up in Data."
+      },
+      {
+        "time": 12.667,
+        "text": "Use Hall 2 and Leak as sample text. Add a Due date and a pair of time fields."
+      },
+      {
+        "time": 23.567,
+        "text": "Name the time fields Start and End. Enter 08:30 and 10:45 on the first row."
+      },
+      {
+        "time": 37.567,
+        "text": "In Time ranges, pair the Name display field with Start and End. Check the example."
+      },
+      {
+        "time": 46.933,
+        "text": "Try noon as the start. Apply is blocked. Restore 08:30 to keep the range valid."
+      },
+      {
+        "time": 53.2,
+        "text": "Apply the table and add a detail screen. On that screen build an Edit a record flow."
+      },
+      {
+        "time": 62.567,
+        "text": "Include Due, Start and End. Require answers and open Preview from the first screen."
+      },
+      {
+        "time": 75.033,
+        "text": "Open Hall 2. Edit the time with the arrow keys, then open the calendar."
+      },
+      {
+        "time": 84.4,
+        "text": "Try 150% text while the calendar is open. Pick December 16 and keep the time edits."
+      },
+      {
+        "time": 92.2,
+        "text": "Save. Confirm 09:30–10:44 on the detail screen. Edit again to try an invalid interval."
+      },
+      {
+        "time": 97.967,
+        "text": "Move the end hour back twice. Save to see why the earlier end is refused."
+      },
+      {
+        "time": 104.233,
+        "text": "Close without saving and check that the list still shows the last valid range."
+      }
+    ]
+  },
+  {
+    "id": "27-conflicts",
+    "section": "Practice in Playground",
+    "title": "Check reservation conflicts",
+    "summary": "Run a failed reservation, retry it and check the availability of nearby time slots.",
+    "duration": 50.3,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "In Workshop desk, open the first N1 North offer and reserve the projector."
+      },
+      {
+        "time": 8.367,
+        "text": "The first attempt fails by design. Retry the same request and check for Cancel reservation."
+      },
+      {
+        "time": 14.433,
+        "text": "Close the sheet. The overlap at 10 is blocked. The later slot and South projector stay free."
+      },
+      {
+        "time": 20.567,
+        "text": "Open the overlapping N1 offer. Check that the reserve action is unavailable."
+      },
+      {
+        "time": 25.733,
+        "text": "Request the camera at 13 instead. This item needs a coordinator to approve it."
+      },
+      {
+        "time": 32,
+        "text": "Switch to Coordinator. Open the review queue and approve the pending request."
+      },
+      {
+        "time": 38.267,
+        "text": "Confirm approval. Return to Employee to see the updated camera booking."
+      },
+      {
+        "time": 44.533,
+        "text": "Return to Design and open Preview again. The original sample availability is restored."
+      }
+    ]
+  },
+  {
+    "id": "28-notes",
+    "section": "Practice in Playground",
+    "title": "Keep notes with the right repair",
+    "summary": "Try a required resolution, reopen a repair and check that notes stay on their own ticket.",
+    "duration": 61.833,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open Repair desk. Assign the leaking tap to Arun and start work."
+      },
+      {
+        "time": 12.667,
+        "text": "Try resolving without a note. Enter a draft, then close the form without saving."
+      },
+      {
+        "time": 20.467,
+        "text": "Resolve again. Enter Fitted washer and confirm. Look for the note on this repair."
+      },
+      {
+        "time": 26.733,
+        "text": "Reopen the repair. Compare Broken light and check that it has its own notes."
+      },
+      {
+        "time": 34.533,
+        "text": "Report a new problem in Hall 2. Enter a short description and a requested date."
+      },
+      {
+        "time": 47,
+        "text": "Save Faulty switch. Open the new record and add a note about checking the circuit."
+      },
+      {
+        "time": 56.367,
+        "text": "Open Leaking tap again. It should still have its own history and no circuit note."
+      }
+    ]
+  },
+  {
+    "id": "29-domain",
+    "section": "Practice in Playground",
+    "title": "Check a design against its source",
+    "summary": "Distinguish sample values from verified service support in Schedule.",
+    "duration": 43.767,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Start with Swap and cover in Schedule. Open the saved design information."
+      },
+      {
+        "time": 8.3,
+        "text": "Return to Layers. Select the hours field and open Domain to inspect its source."
+      },
+      {
+        "time": 14.567,
+        "text": "Shift hours is unverified. A visible example alone cannot establish service support."
+      },
+      {
+        "time": 20.233,
+        "text": "Open Data. Look for the source on the total column, then try removing that connection."
+      },
+      {
+        "time": 26.5,
+        "text": "Undo the edit. Select the incoming request and open States to test missing information."
+      },
+      {
+        "time": 32.767,
+        "text": "Try Swap with missing shift times. A decline is still possible with incomplete details."
+      },
+      {
+        "time": 38.6,
+        "text": "Recall Reply permission removed and check which actions are still available."
+      }
+    ]
+  },
+  {
+    "id": "30-walkthrough",
+    "section": "Practice in Playground",
+    "title": "Walk an engineer through a decision",
+    "summary": "Compare an approved action with the alternative and ask about unresolved service behavior.",
+    "duration": 42.133,
+    "steps": [
+      {
+        "time": 3.3,
+        "text": "Open a fixed review as an engineer. Expand Engineering handoff to find the chosen action."
+      },
+      {
+        "time": 9.233,
+        "text": "Check the rule and open service questions. Use Ask about B to ask about concurrent requests."
+      },
+      {
+        "time": 15.5,
+        "text": "Post the question. Return to Decision history to read the reason for choosing A."
+      },
+      {
+        "time": 20.9,
+        "text": "Choose Start walkthrough. Try A and check what happens to the reopened fault."
+      },
+      {
+        "time": 26.133,
+        "text": "Continue to B and reopen the same repair. Compare Open with the Working state on A."
+      },
+      {
+        "time": 31.733,
+        "text": "Move to Handoff. Review the outcome before replaying the chosen action."
+      },
+      {
+        "time": 36.6,
+        "text": "Choose Replay A to try the selected action again from its original starting state."
+      }
+    ]
+  }
+]

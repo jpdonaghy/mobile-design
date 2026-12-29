@@ -272,18 +272,6 @@
   opacity: 0;
 }
 
-/* A dot in the margin, on the capitals' middle, so the words start where the reason's do. */
-.decide-error:not(:empty)::before {
-  content: '';
-  position: absolute;
-  inset-block-start: calc((1cap - var(--chrome-space-2)) / 2);
-  inset-inline-start: calc(-2 * var(--chrome-space-2));
-  inline-size: var(--chrome-space-2);
-  block-size: var(--chrome-space-2);
-  border-radius: var(--chrome-radius-pill);
-  background: var(--chrome-alert);
-}
-
 .decide-card[data-error] .decide-error {
   opacity: 1;
 }

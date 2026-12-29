@@ -1917,7 +1917,7 @@ button.w-day:active .w-day__shape {
   display: flex;
   block-size: var(--aura-space-segmented-control-track-height);
   padding: var(--aura-space-segmented-control-inset);
-  border-radius: var(--aura-radius-md);
+  border-radius: var(--aura-radius-pill);
   background: var(--aura-surfaces-surface2);
 }
 
@@ -1925,7 +1925,7 @@ button.w-day:active .w-day__shape {
   flex: 1;
   padding-inline: var(--aura-space-s2) !important;
   border: var(--aura-space-segmented-control-thumb-border, 1px) solid transparent !important;
-  border-radius: calc(var(--aura-radius-md) - var(--aura-space-segmented-control-inset));
+  border-radius: var(--aura-radius-pill);
   color: var(--aura-ink-secondary) !important;
   font: var(--aura-type-label-small-weight) var(--aura-type-label-small-size) / var(--aura-type-label-small-line) var(--aura-type-family) !important;
   text-align: center !important;

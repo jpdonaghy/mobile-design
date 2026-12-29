@@ -94,6 +94,8 @@ function edit(root: HTMLElement) {
   const stack = get('[data-stack]');
   const library = get('[data-library]');
   const template = get<HTMLTemplateElement>('[data-layer-template]');
+  // One shortcut follows the selection, outside the row's drag target.
+  const inspectLayer = template.content.querySelector('[data-inspect-layer]')!.cloneNode(true);
   const status = get('[data-status]');
   function visit(id: string, alternate: boolean) {
     if (alternate !== split) changeDevice(alternate);
@@ -123,15 +125,7 @@ function edit(root: HTMLElement) {
     if (finding.key === 'children') return action('inside').focus();
     if (finding.key === 'source' && !action('set-up-table').hidden) return action('set-up-table').focus();
     if (finding.cell) return openTables(finding.cell.table, finding.cell);
-    const form = get('[data-form="' + selected().item.type + '"]');
-    const prop = form.querySelector<HTMLElement>('[data-prop="' + finding.key + '"]:not([hidden])');
-    const section = prop?.closest('details');
-    if (section) section.open = true;
-    const field =
-      prop?.querySelector<HTMLElement>('select:enabled,input:enabled,button:enabled') ??
-      rows.get(finding.id)?.querySelector<HTMLElement>('[data-select]');
-    field?.focus({ preventScroll: true });
-    (prop ?? field)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    if (!finding.key || !panels.edit(finding.key)) focusLayer();
   }
   const studyPicker = get<HTMLSelectElement>('[data-study]');
   const addScreen = get<HTMLSelectElement>('[data-new-page]');
@@ -447,6 +441,19 @@ function edit(root: HTMLElement) {
     adding = '';
     render();
   }
+  function focusLayer() {
+    navigator.clear();
+    libraryFor();
+    const row = rows.get(history.current.selected)?.querySelector<HTMLButtonElement>('[data-select]');
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    if (get('[data-do=jump-layer]').getClientRects().length)
+      row?.closest('.pg-left')?.scrollIntoView({ block: 'start', inline: 'nearest' });
+  }
+  function editLayer(id: string) {
+    if (history.current.selected !== id || studio.open) choose(id);
+    if (!panels.edit()) get('[data-subject-name]').focus();
+  }
   let pickerTrigger = action('library');
   const showPicker = componentPicker(root, signal, () => {
     libraryFor();
@@ -581,8 +588,8 @@ function edit(root: HTMLElement) {
     const help = places.querySelector('p')!;
     help.hidden = !next.hidden;
     help.textContent = slots.some((s) => s.id === 'content' && s.existing)
-      ? 'Select a list and use Build a flow to open details. Choose Content to add more.'
-      : 'Choose a number here or on the canvas. For lists and forms, use Build a flow in the inspector.';
+      ? 'Select a list to connect its details.'
+      : 'Choose a slot here or on the canvas.';
     return targets;
   }
 
@@ -630,6 +637,7 @@ function edit(root: HTMLElement) {
       fold.ariaLabel = (folded.has(item.id) ? 'Expand ' : 'Collapse ') + layerName(item);
       const row = branch.querySelector<HTMLButtonElement>('.pg-row')!;
       setPressed(row, item.id === active);
+      if (item.id === active && inspectLayer.parentElement !== branch) branch.append(inspectLayer);
       row.toggleAttribute(
         'data-movable',
         !!parents.length && !isSlot(item) && !pinned(item) && item.id !== focus,
@@ -885,8 +893,12 @@ function edit(root: HTMLElement) {
     action('revert').disabled = JSON.stringify(item) === JSON.stringify(resetProps(item));
     action('parent').hidden = !parent || item.id === focus;
     if (parent) action('parent').textContent = '‹ ' + layerName(parent);
-    get('[data-type]').textContent =
-      item.type === 'modal' && item.children?.[0]?.children?.length === 1 ? 'Record form' : block.name;
+    const type = get('[data-type]');
+    const name = get('[data-subject-name]');
+    name.textContent = name.title = layerName(item);
+    type.textContent = block.name;
+    type.hidden = type.textContent === name.textContent;
+    get('.pg-subject-icon path').setAttribute('d', block.icon);
     const launch = action('launch');
     const destination =
       study === 'time-off' ? 1 : history.current.layers.findIndex((n) => n.id === item.target);
@@ -1176,11 +1188,12 @@ function edit(root: HTMLElement) {
   function commit(layers: Layer[], id: string, group?: string) {
     commitDesign({ ...history.current, layers, selected: id }, group);
   }
-  function commitDesign(draft: Design, group?: string) {
+  function commitDesign(draft: Design, group?: string, afterCommit?: () => void) {
     const apply = (next: Design) => {
       history.change(next, group);
       adding = '';
       render();
+      afterCommit?.();
     };
     // A text edit cannot move a layer to a different table. Keep keystrokes
     // out of the connection review path.
@@ -1261,6 +1274,8 @@ function edit(root: HTMLElement) {
         history.change(next);
         adding = '';
         render();
+        // The table editor closes immediately after its commit callback.
+        if (proposal) queueMicrotask(focusLayer);
       },
       cell,
       domain.domain,
@@ -1281,7 +1296,7 @@ function edit(root: HTMLElement) {
       if (signal.aborted || mode !== 'design' || document.querySelector('dialog[open]') ||
           draft !== history.current || target !== draft.selected) return;
       return showJourney(get<HTMLDialogElement>('[data-journey]'), history.current, newId,
-        (next) => commitDesign(next),
+        (next) => commitDesign(next, undefined, focusLayer),
         ({ design, table }) => openTables(table.id, {
           table: table.id, row: 0, field: table.fields[0]!.id,
         }, design), !domain.domain && study !== 'time-off' && !split);
@@ -1296,6 +1311,13 @@ function edit(root: HTMLElement) {
     const { item, index, parents } = entry;
     const parent = parents.at(-1);
     switch (name) {
+      case 'jump-layer':
+        return focusLayer();
+      case 'jump-preview':
+        switchMode('preview');
+        get('[data-mode-set=design]').focus({ preventScroll: true });
+        root.scrollIntoView({ block: 'start' });
+        return;
       case 'guide':
         guiding = !guiding;
         adding = '';
@@ -1522,6 +1544,7 @@ function edit(root: HTMLElement) {
         if (folded.has(data.select)) folded.delete(data.select);
         return choose(data.select);
       }
+      if (data.inspectLayer !== undefined) return editLayer(history.current.selected);
       if (data.guidePlace) return usePlace(data.guidePlace);
       if (data.firstAdd) return insert(candidate(data.firstAdd), pageOf(selected()).id);
       if (data.add) return insert(candidate(data.add), adding);
@@ -1622,6 +1645,16 @@ function edit(root: HTMLElement) {
         navigator.clear();
         search.focus();
         return;
+      }
+      if (event.key === 'F2' && mode === 'design' && !event.repeat && !event.altKey &&
+          !event.metaKey && !event.ctrlKey && !event.shiftKey && event.target instanceof Element) {
+        const layer = event.target.closest<HTMLElement>('[data-select], [data-inspect-layer]');
+        if (layer || event.target.closest('[data-inspector]')) {
+          event.preventDefault();
+          if (layer) editLayer(layer.dataset.select ?? history.current.selected);
+          else focusLayer();
+          return;
+        }
       }
       if (escape && studio.open) {
         event.preventDefault();

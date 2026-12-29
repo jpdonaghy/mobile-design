@@ -221,7 +221,7 @@ test('decision reviews · Facilities repairs, fixed links, feedback and a revers
     sides: [bind(newer.revision), bind(first.revision)],
   });
   await workspace.feedback(ruleChange.id, {
-    kind: 'approve', side: 0, text: 'Resume work with the same person.', requestId: randomUUID(),
+    kind: 'approve', seen: 0, side: 0, text: 'Resume work with the same person.', requestId: randomUUID(),
   });
   const remove = items => items.filter(item => item.id !== action).map(item => {
     if (item.children) item.children = remove(item.children);
@@ -242,7 +242,15 @@ test('decision reviews · Facilities repairs, fixed links, feedback and a revers
   const handoff = panel(engineer).locator('.dr-handoff');
   await button(handoff, 'Engineering handoff').click();
   assert.match(await handoff.innerText(), /Approved action · A · Resume work · Revision 3 · Reopen repair/);
-  assert.match(await handoff.innerText(), /B · Status → Open \/ A · Status → Working/);
+  const changes = handoff.getByRole('table', { name: 'Earlier and later revisions' });
+  assert.deepEqual(await changes.getByRole('columnheader').allTextContents(), [
+    'Revision', 'B · Repair desk · Revision 1', 'A · Resume work · Revision 3',
+  ]);
+  assert.deepEqual(await changes.getByRole('row').filter({ hasText: 'Result' }).getByRole('cell').allTextContents(),
+    ['Status → Open', 'Status → Working']);
+  await handoff.getByText('Resume work with the same person.').waitFor();
+  const questions = handoff.locator('[data-chosen] summary').filter({ hasText: 'Open service questions' });
+  await questions.click();
   assert.match(await handoff.innerText(), /Status is Resolved/);
   assert.match(await handoff.innerText(), /Open service questions/);
   assert.ok(await handoff.evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -255,7 +263,8 @@ test('decision reviews · Facilities repairs, fixed links, feedback and a revers
   await button(panel(engineer), 'Post feedback').click();
   await panel(engineer).getByText(/Feedback saved for B/).waitFor();
   await button(handoff, 'Decision history').click();
-  await panel(engineer).getByText('Resume work with the same person.').waitFor();
+  await panel(engineer).locator('.dr-feedback').getByText('Resume work with the same person.').waitFor();
+  assert.ok(await questions.evaluate(el => el.parentElement.open));
   await button(handoff, 'Start walkthrough').press('Enter');
   const a = sides(engineer).first(), b = sides(engineer).last();
   await button(a, 'Reopen repair').press('Enter');
@@ -321,7 +330,8 @@ test('decision reviews · Facilities repairs, fixed links, feedback and a revers
   });
   await engineer.goto(url + '&review=' + responses.id);
   await button(handoff, 'Engineering handoff').click();
-  assert.match(await handoff.innerText(), /Next acceptance · A · As expected \/ B · No longer eligible/);
+  assert.deepEqual(await handoff.getByRole('row').filter({ hasText: 'Next acceptance' }).getByRole('cell').allTextContents(),
+    ['As expected', 'No longer eligible']);
   await button(handoff, 'Start walkthrough').click();
   for (const side of [a, b]) {
     await button(side, 'Accept').press('Enter');

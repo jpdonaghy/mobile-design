@@ -52,7 +52,7 @@ export function journeyReviews(host: Host) {
     scale.add(new Option('150%', '1.5'));
     const start = node('button', 'Start recording', 'dr-primary');
     start.type = 'submit';
-    form.append(settings, node('p', 'Start at the latest saved revision. Use fictional records. Saving shares submitted values, decision reasons, validation results and available actions with this workspace.'), start);
+    form.append(settings, node('p', 'Starts from the latest save. Use fictional data. The workspace will see answers, reasons, validation and actions.'), start);
     form.onsubmit = event => {
       event.preventDefault();
       const title = name.value.trim();
@@ -94,8 +94,8 @@ export function journeyReviews(host: Host) {
     if (fixed) info.append(node('small', 'Recorded by ' + fixed.author + ' · Revision ' + fixed.number + ' · ' + fixed.revision));
     bar.append(all(), node('span', 'Revision ' + data.number + ' · ' + layout + ' · ' + scale * 100 + '% text'));
     const prompt = node('p', fixed
-      ? 'Follow the highlighted step in Preview. Each check compares records, history, participant, destination and available actions.'
-      : 'Work through the task in Preview, switching roles as needed. Check each result before saving. Reset journey clears this run.');
+      ? 'Follow the highlighted step in Preview.'
+      : 'Try the task in Preview. Reset clears this run.');
     const steps: Checkpoint[] = [];
     const expected = fixed?.steps;
     const describe = explain(data.document);

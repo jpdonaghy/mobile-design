@@ -32,6 +32,7 @@ function motion(root, signal) {
     const value = bezier(y1,y2,(lo+hi)/2);
     tracer.setAttribute('transform', 'translate(' + (52+time*500) + ' ' + (328-286*value) + ')');
     range.value = Math.round(time*1000);
+    range.style.setProperty('--progress', time * 100 + '%');
     range.setAttribute('aria-valuetext', Math.round(time*duration) + ' milliseconds');
     out.textContent = key + '  ·  ' + Math.round(time*duration) + ' ms  ·  ' + Math.round(value*100) + '%';
   }

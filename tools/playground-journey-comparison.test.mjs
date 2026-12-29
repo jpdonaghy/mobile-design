@@ -140,6 +140,27 @@ test('Different wording, form spacing and approval thresholds remain visible eve
   assert.match(changes.join(' '), /Spacing/);
 });
 
+test('the handoff shows authored form rules even when the recorded answers passed', () => {
+  const a = journey({ validation: false });
+  const doc = author();
+  const form = doc.layouts.phone.find(screen => screen.id === 'add');
+  const amount = entries([form]).find(({ item }) => item.writeField === 'amount').item;
+  amount.minimum = '75';
+  amount.maximum = '1500';
+  const b = journey({ doc, validation: false });
+  const pair = compare(a, b);
+  assert.match(compareJourneys(pair).rows[0].differences.join(' '), /Rules.*Amount.*75/);
+  const text = handoff(pair, 'http://localhost/playground/');
+  assert.match(text, /B · Step 1.*Amount.*75.*1500/);
+  assert.match(text, /B · Step 1.*Distance required when Category is Mileage/);
+  const dollars = structuredClone(doc);
+  const copied = dollars.layouts.phone.find(screen => screen.id === 'add');
+  entries([copied]).find(({ item }) => item.writeField === 'amount').item.format = 'usd';
+  const formatted = compare(b, journey({ doc: dollars, validation: false }));
+  assert.match(compareJourneys(formatted).rows[0].differences.join(' '), /Rules.*two decimal places/);
+  assert.match(handoff(formatted, 'http://localhost/playground/'), /B · Step 1.*two decimal places/);
+});
+
 test('Two different rejections and a changed history entry are local to their own original steps', () => {
   const a = journey({ returns: true }), b = journey({ returns: true, validation: 'date', reason: 'A different explanation' });
   const { rows } = compareJourneys(compare(a, b));

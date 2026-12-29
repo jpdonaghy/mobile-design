@@ -38,7 +38,7 @@ test('fixed review · independent revisions, comments and decisions', async t =>
   const [{ id: review, createdAt, author: creator, ...pair }] = await author.reviews();
   const [left, right] = pair.sides;
   const { workspaceId } = await author.access();
-  const approve = { requestId: randomUUID(), side: 0, kind: 'approve', text: 'Keeps the original assignment.' };
+  const approve = { requestId: randomUUID(), side: 0, kind: 'approve', seen: fixed.feedback.length, text: 'Keeps the original assignment.' };
 
   await t.test('pins order, layout, action, brief and starting state, ignoring future edits', async () => {
     assert.equal(review, id);
@@ -68,6 +68,23 @@ test('fixed review · independent revisions, comments and decisions', async t =>
     }), fixed);
     await assert.rejects(author.createReview(id, { ...pair, sides: [right, left] }), { status: 409 });
     await assert.rejects(author.createReview(id, { ...pair, scale: 1 }), { status: 409 });
+  });
+
+  await t.test('the directory keeps identical titles separate and shows pinned revisions in author order', async () => {
+    const { revision } = await author.save(feature, right.id, {
+      document: { ...fixed.sides[1].document, name: 'Another draft' }, revision: right.revision, requestId: randomUUID(),
+    });
+    const second = await author.createReview(randomUUID(), { ...pair, sides: [{ ...right, revision }, right] });
+    const { reviews } = await reviewer.directory();
+    const summaries = await reviewer.reviews();
+    assert.equal(reviews.length, 2);
+    assert.deepEqual(reviews.map(({ numbers, decisions, ...item }) => item), summaries);
+    assert.deepEqual(reviews.find(r => r.id === id).numbers, [1, 1]);
+    assert.deepEqual(reviews.find(r => r.id === id).decisions, [null, 'reject']);
+    assert.deepEqual(reviews.find(r => r.id === second.id).numbers, [2, 1]);
+    assert.deepEqual(reviews.find(r => r.id === second.id).decisions, [null, null]);
+    assert.ok(!JSON.stringify(reviews).includes(comment.text));
+    await assert.rejects(outsider.directory(), { status: 403 });
   });
 
   await t.test('broken bindings and injected documents roll back the complete comparison', async () => {
@@ -106,13 +123,35 @@ test('fixed review · independent revisions, comments and decisions', async t =>
     const winner = race[0].status === 'fulfilled' ? approve : reject;
     const result = await author.feedback(id, winner);
     assert.equal(result.feedback.length, 3);
-    assert.deepEqual(result.feedback[2], { ...winner, author: 'local', createdAt: result.feedback[2].createdAt });
+    const { seen, ...event } = winner;
+    assert.deepEqual(result.feedback[2], { ...event, author: 'local', createdAt: result.feedback[2].createdAt });
     const other = await author.createReview(randomUUID(), pair);
     assert.deepEqual(other.feedback, []);
-    await assert.rejects(author.feedback(other.id, winner), { status: 409 });
+    await assert.rejects(author.feedback(other.id, { ...winner, seen: 0 }), { status: 409 });
     const request = { ...comment, requestId: randomUUID() };
     await Promise.all([reviewer.feedback(other.id, request), reviewer.feedback(other.id, request)]);
     assert.equal((await author.review(other.id)).feedback.length, 1);
+  });
+
+  await t.test('a decision covers the feedback the author saw and a retry survives a later comment', async () => {
+    const review = await author.createReview(randomUUID(), pair);
+    const send = input => author.feedback(review.id, input);
+    const decide = { ...approve, requestId: randomUUID(), seen: 0 };
+    for (const seen of [undefined, null, false, -1, 0.5, '0', Number.MAX_SAFE_INTEGER + 1])
+      await assert.rejects(send({ ...decide, seen }), { status: 400 });
+    await reviewer.feedback(review.id, { ...comment, requestId: randomUUID() });
+    await assert.rejects(send(decide), { status: 409, message: 'New feedback arrived. Refresh feedback before deciding.' });
+    const refreshed = await author.review(review.id);
+    assert.equal(refreshed.feedback.length, 1);
+    const current = { ...decide, seen: refreshed.feedback.length };
+    await send(current);
+    const later = await reviewer.feedback(review.id, { ...comment, requestId: randomUUID() });
+    assert.equal(later.feedback.length, 3);
+    assert.deepEqual(await send(current), later);
+    await assert.rejects(send({ ...current, side: 1 }), { status: 409 });
+    await assert.rejects(send({ ...current, side: 1, requestId: randomUUID(), seen: 2 }), /New feedback arrived/);
+    assert.equal((await send({ ...current, side: 1, requestId: randomUUID(), seen: 3 })).feedback.length, 4);
+    assert.deepEqual((await reviewer.directory()).reviews.find(r => r.id === review.id).decisions, ['approve', 'approve']);
   });
 
   await t.test('checks the renderer and domain on every open and feedback attempt', async () => {
@@ -210,7 +249,9 @@ test('fixed review · independent revisions, comments and decisions', async t =>
     await asset('manifest.json', 404);
     await asset('flutter/index.html', 404);
     await asset('..%2F..%2Fcredentials.json', 404);
-    assert.equal((await call('reviews', reviewerKey, 200)).writable, false);
+    const directory = await call('reviews', reviewerKey, 200);
+    assert.equal(directory.writable, false);
+    assert.deepEqual(directory.reviews, (await reviewer.directory()).reviews);
     assert.deepEqual((await call(detail, reviewerKey, 200)).sides, fixed.sides);
     assert.equal((await call(detail, authorKey, 200, pair)).id, id);
     await call(detail, reviewerKey, 403, pair);
@@ -227,6 +268,7 @@ test('fixed review · independent revisions, comments and decisions', async t =>
     await call(thread, reviewerKey, 403, latestComment);
     await call(detail, reviewerKey, 403);
     await call('reviews', reviewerKey, 403);
+    await assert.rejects(reviewer.directory(), { status: 403 });
     await assert.rejects(reviewer.review(id), { status: 403 });
     await assert.rejects(outsider.reviews(), { status: 403 });
     await assert.rejects(outsider.feedback(id, latestComment), { status: 403 });

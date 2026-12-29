@@ -152,12 +152,12 @@
 
 .bn-steps__one,
 .bn-ends__one {
-  min-block-size: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--bn-line);
+  min-block-size: var(--aura-minimum-tap-target);
+  padding: 0 var(--aura-space-s3);
+  border: 1px solid var(--control-line);
   border-radius: var(--chrome-radius-pill);
-  background: none;
-  color: var(--chrome-ink-2);
+  background: var(--control-track);
+  color: var(--control-secondary);
   font: var(--gallery-control);
   cursor: pointer;
   transition:
@@ -168,14 +168,14 @@
 .bn-steps__one:hover,
 .bn-ends__one:hover {
   color: var(--chrome-ink);
-  background: var(--bn-ground);
+  background: var(--control-line);
 }
 
 .bn-steps__one[aria-current='true'],
 .bn-ends__one[aria-current='true'] {
-  border-color: var(--chrome-ink);
-  background: var(--chrome-ink);
-  color: var(--chrome-surface);
+  border-color: var(--control-primary);
+  background: var(--control-primary);
+  color: var(--control-on-primary);
 }
 
 .bn-ends {
@@ -187,7 +187,7 @@
 
 .bn-ends__one {
   border-style: dashed;
-  color: var(--chrome-ink-3);
+  border-color: var(--control-ghost);
 }
 
 /* ------------------------------------------------------------------ the phones */
@@ -373,33 +373,6 @@ button.bn-call__rule {
 .bn-call__switch {
   grid-column: 2;
   grid-row: 1 / span 2;
-  position: relative;
-  inline-size: 26px;
-  block-size: 16px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--chrome-ink) 18%, transparent);
-  transition: background-color var(--chrome-dur-base) var(--chrome-ease-out);
-}
-
-.bn-call__switch::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline-start: 2px;
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: 50%;
-  background: var(--chrome-ink);
-  transition: translate var(--chrome-dur-base) var(--chrome-ease-out);
-}
-
-.bn-call__switch--on {
-  background: var(--aura-ramp-green-400);
-}
-
-.bn-call__switch--on::after {
-  translate: 10px 0;
-  background: var(--chrome-surface);
 }
 
 button.bn-call__rule:hover .bn-call__name {
@@ -566,47 +539,15 @@ button.bn-call__rule:hover .bn-call__name {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-block-size: 32px;
-  color: var(--chrome-ink-2);
+  min-block-size: var(--aura-standard-tap-target);
+  font: var(--gallery-body);
+  color: var(--control-ink);
   cursor: pointer;
 }
 
 .bn-switch--lead {
-  color: var(--chrome-ink);
-  font-weight: 700;
-}
-
-.bn-switch input {
-  position: relative;
-  flex: none;
-  appearance: none;
-  inline-size: 34px;
-  block-size: 20px;
-  margin: 0;
-  border-radius: var(--chrome-radius-pill);
-  background: color-mix(in srgb, var(--chrome-ink) 18%, transparent);
-  cursor: pointer;
-  transition: background-color var(--chrome-dur-fast) var(--chrome-ease-out);
-}
-
-.bn-switch input::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline-start: 2px;
-  inline-size: 16px;
-  block-size: 16px;
-  border-radius: 50%;
-  background: var(--chrome-ink);
-  transition: translate var(--chrome-dur-fast) var(--chrome-ease-out);
-}
-
-.bn-switch input:checked {
-  background: var(--aura-ramp-green-500);
-}
-
-.bn-switch input:checked::after {
-  translate: 14px 0;
+  color: var(--control-ink);
+  font: var(--gallery-label);
 }
 
 .bn-num {

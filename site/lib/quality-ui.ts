@@ -353,6 +353,7 @@ function mount() {
         (fresh ? 'Chrome checked' : !current && report.version ? 'Chrome out of date' : 'Chrome pending');
       get('[data-version]').textContent = 'Source ' + source.version.slice(0, 8) + (time ? ' · Last scan ' + time : ' · No browser scan yet');
       message.hidden = fresh;
+      message.dataset.tone = source.flutter !== 'current' || current ? 'warning' : 'info';
       if (source.flutter !== 'current') {
         message.textContent = 'The Flutter preview is ' + source.flutter + '. Run npm run gallery:refresh to rebuild it and resume browser checks.';
       } else if (!current && import.meta.hot) {
@@ -372,6 +373,7 @@ function mount() {
       get('.q-split').hidden = get('.q-empty').hidden = get('[data-wiki]').hidden = true;
       get('[data-total]').textContent = get('[data-review]').textContent = '–';
       get('[data-fresh]').textContent = 'Catalog unavailable';
+      message.dataset.tone = 'danger';
       message.hidden = false;
       message.textContent = 'Couldn’t refresh the catalog. Check the gallery build and reload this page.';
     }
@@ -379,6 +381,7 @@ function mount() {
   void refresh();
   const failed = () => {
     const message = get('.q-message');
+    message.dataset.tone = 'danger';
     message.hidden = false;
     message.textContent = 'Chrome checks could not finish. Run npm run quality to see the error.';
   };

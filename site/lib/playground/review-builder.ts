@@ -35,6 +35,12 @@ export function control<T extends HTMLElement>(parent: HTMLElement, text: string
 }
 export const errorText = (e: unknown) => e instanceof Error ? e.message : 'Unable to open this comparison.';
 export const letter = (i: number) => i === 0 ? 'A' : 'B';
+export function sideMark(i: number) {
+  const mark = node('span', letter(i), 'dr-letter');
+  mark.dataset.side = letter(i);
+  mark.setAttribute('aria-hidden', 'true');
+  return mark;
+}
 export const path = (side: { feature: string; id: string }) => side.feature + '/' + side.id;
 export type Saved = DecisionSide & { document: Document; number: number; domain?: string };
 export type Pair = Omit<Comparison, 'sides'> & { sides: [Saved, Saved] };
@@ -179,7 +185,8 @@ export function builder(api: Connection, show: (pair: Pair) => void, note: (text
   const choices = [alternative(api, current && path(current)), alternative(api)];
   function arrange() {
     choices.forEach(({ group, legend }, i) => {
-      legend.textContent = 'Alternative ' + letter(i);
+      group.dataset.side = letter(i);
+      legend.replaceChildren(sideMark(i), 'Alternative ' + letter(i));
       columns.append(group);
     });
   }
@@ -187,7 +194,7 @@ export function builder(api: Connection, show: (pair: Pair) => void, note: (text
   const bar = node('div', '', 'dr-bar');
   const submit = node('button', 'Preview comparison', 'dr-primary');
   bar.append(button('Swap sides', () => { choices.reverse(); arrange(); }), submit);
-  form.append(settings, node('p', 'The walkthrough plays A, then B. Choose a record or saved point on each side. To test a refusal, pair the same action under two saved conditions.'), columns, bar);
+  form.append(settings, columns, bar);
   form.onsubmit = e => {
     e.preventDefault();
     const a = choices[0]!.read(), b = choices[1]!.read();

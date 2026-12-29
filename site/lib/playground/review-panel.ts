@@ -6,9 +6,9 @@ import type { Alternative, FixedReview, ReviewSummary } from './review-contract.
 import type { preview } from './review-preview.ts';
 import { reviewFeedback, when } from './review-feedback.ts';
 import { journeyComparisons } from './journey-comparison-panel.ts';
-import type { JourneyComparisonSummary } from './journey-comparison-contract.ts';
+import type { ReviewDirectory } from './review-directory.ts';
 import { journeyReviews } from './journey-panel-review.ts';
-import type { FailureLink, JourneySummary } from './journey-contract.ts';
+import type { FailureLink } from './journey-contract.ts';
 import { walkthrough } from './review-walkthrough.ts';
 
 const caption = (pair: Pair | ReviewSummary) =>
@@ -39,11 +39,16 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
   const get = (s: string) => dialog.querySelector<HTMLElement>(s)!;
   const title = get('h2'), body = get('[data-decision-body]'), message = get('[data-decision-message]');
   let busy = false;
-  const note = (text: string) => { message.textContent = text; };
+  const note = (text: string, tone: 'danger' | 'info' | 'success' = 'info') => {
+    message.dataset.tone = tone;
+    message.textContent = text;
+  };
   let recording = false;
+  const hasDraft = () => !!body.querySelector('textarea')?.value.trim();
   function mayLeave() {
+    if (!dialog.open) return true;
     if (recording && !window.confirm('Discard your unsaved journey?')) return false;
-    return !body.querySelector('textarea')?.value.trim() || window.confirm('Discard your unsent feedback?');
+    return !hasDraft() || window.confirm('Discard your unsent feedback?');
   }
   function clear() {
     recording = false;
@@ -84,7 +89,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
       await work();
       if (message.textContent === 'Opening…') note('');
     } catch (e) {
-      note(errorText(e));
+      note(errorText(e), 'danger');
     } finally {
       close.disabled = busy = false;
       body.inert = false;
@@ -95,7 +100,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     return button(label, async () => {
       try {
         await navigator.clipboard.writeText(url);
-        note('Link copied. Opening it requires access to this local workspace.');
+        note('Link copied. Opening it requires access to this local workspace.', 'success');
       } catch {
         note('Copy this local link. The recipient needs workspace access.');
         const input = node('input');
@@ -125,36 +130,57 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     edit();
   }
   async function list() {
-    const { reviews, journeys: saved = [], comparisons = [] } = await api.request<{
-      reviews: ReviewSummary[]; journeys?: JourneySummary[]; comparisons?: JourneyComparisonSummary[];
-    }>('workspace', 'reviews');
+    const { reviews, journeys: saved, comparisons } = await api.request<ReviewDirectory>('workspace', 'reviews');
     if (signal.aborted) return;
     const items = node('div', '', 'dr-list');
     if (api.writable()) {
-      const bar = node('div', '', 'dr-bar');
-      bar.append(button('New comparison', create, 'dr-primary'), button('Record journey', journeys.create),
-        button('Compare journeys', () => pairs.create(saved, journeys.create)));
-      items.append(bar);
+      const actions = node('div', '', 'dr-start');
+      const start = (label: string, hint: string, launch: () => void) => {
+        const entry = button('', launch);
+        entry.ariaLabel = label;
+        entry.append(node('strong', label), node('small', hint));
+        actions.append(entry);
+      };
+      start('New comparison', 'Try two actions', create);
+      start('Record journey', 'Play a task from the start', journeys.create);
+      start('Compare journeys', 'Align two recorded tasks', () => pairs.create(saved, journeys.create));
+      items.append(actions);
     }
-    for (const pair of comparisons) {
-      const item = button('', () => void run(() => pairs.open(pair.id)), 'dr-review');
-      item.append(node('strong', pair.title), node('span', 'Journey comparison · ' + pair.author + ' · ' + when(pair.createdAt)));
-      items.append(item);
+    const features = new Map(api.features().map(f => [f.id, f]));
+    const runs = new Map(saved.map(run => [run.id, run]));
+    function version(feature: string, design: string, number?: number) {
+      const folder = features.get(feature);
+      const name = folder?.designs.find(d => d.id === design)?.name ?? design;
+      return [folder?.name ?? feature, name, number && 'Revision ' + number].filter(Boolean).join(' · ');
     }
-    for (const journey of saved) {
-      const item = button('', () => void run(() => journeys.open(journey.id)), 'dr-review');
-      item.append(node('strong', journey.title), node('span', 'Journey · ' + journey.layout + ' · ' +
-        journey.author + ' · ' + when(journey.createdAt)));
-      items.append(item);
+    function item(record: { title: string; author: string; createdAt: string }, open: () => Promise<void>,
+        versions: string[], decisions?: ReviewDirectory['reviews'][number]['decisions']) {
+      const entry = button('', () => void run(open), 'dr-review');
+      entry.append(node('strong', record.title), node('small', record.author + ' · ' + when(record.createdAt)));
+      versions.forEach((text, i) => {
+        const line = node('span', text);
+        if (decisions) {
+          const label = decisions[i] === 'approve' ? 'Approved' : decisions[i] === 'reject' ? 'Rejected' : '';
+          line.dataset.side = letter(i);
+          line.prepend(node('b', letter(i)));
+          if (label) line.append(node('em', label));
+        }
+        entry.append(line);
+      });
+      items.append(entry);
     }
-    if (!comparisons.length && !reviews.length && !saved.length) items.append(node('div', api.writable()
-      ? 'Pair two saved actions, try their outcomes and share a fixed review.'
-      : 'No fixed reviews yet. Ask an author to save a comparison.'));
-    for (const review of reviews) {
-      const item = button('', () => void run(() => read(review.id)), 'dr-review');
-      item.append(node('strong', review.title), node('span', caption(review) + ' · ' + credit(review)));
-      items.append(item);
-    }
+    if (comparisons.length) items.append(node('h3', 'Journey comparisons'));
+    for (const pair of comparisons) item(pair, () => pairs.open(pair.id), pair.journeys.map(id => {
+      const run = runs.get(id);
+      return run ? version(run.feature, run.design, run.number) : 'Recording unavailable';
+    }), pair.decisions);
+    if (reviews.length) items.append(node('h3', 'Action comparisons'));
+    for (const review of reviews) item(review, () => read(review.id), review.sides.map((side, i) =>
+      version(side.feature, side.id, review.numbers[i])), review.decisions);
+    if (saved.length) items.append(node('h3', 'Recorded journeys'));
+    for (const journey of saved) item(journey, () => journeys.open(journey.id),
+      [version(journey.feature, journey.design, journey.number) + ' · ' + journey.layout]);
+    if (!api.writable() && !items.childElementCount) items.append(node('div', 'No shared reviews yet.'));
     setReviewLink();
     screen('Decision reviews', items);
   }
@@ -167,11 +193,11 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
   }
   function feedback(review: FixedReview, views: View[]) {
     const anchor = (i: number) => letter(i) + ' · ' + views[i]!.model.action.label + ' · Revision ' + review.sides[i]!.number;
-    const { area, write } = reviewFeedback({ api, run, note }, review, anchor, () => guide.draw());
+    const { area, write, focus } = reviewFeedback({ api, run, note }, review, anchor, () => guide.draw());
     const guide = walkthrough(review, views, area, i => write(i, true));
     views.forEach((view, i) => view.controls.append(button('Feedback on ' + letter(i), () => write(i))));
     guide.draw();
-    return { area, panel: guide.panel };
+    return { area, panel: guide.panel, focus };
   }
 
   function inspect(review: FixedReview, views: View[], i: number) {
@@ -223,7 +249,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     if (signal.aborted) return;
     const runtime = fixed ?? await api.request<{ player: string; renderer: string }>('workspace', 'reviews/preview/runtime');
     if (signal.aborted) return;
-    const bar = node('div', '', 'dr-bar');
+    const bar = node('div', '', 'dr-bar dr-tools');
     bar.append(all(), node('span', caption(pair) + (fixed ? ' · ' + credit(fixed) : ' · Preview')));
     const frame = node('iframe');
     frame.title = 'Play both alternatives';
@@ -251,9 +277,9 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
         if (!api.current()) setReviewLink(fixed.id);
         bar.append(copy('Copy fixed link', link({ review: fixed.id })));
         views.forEach((_, i) => inspect(fixed, views, i));
-        const { area: thread, panel } = feedback(fixed, views);
+        const { area: thread, panel, focus } = feedback(fixed, views);
         frame.before(panel);
-        bar.append(button('Give feedback', () => thread.querySelector('select')!.focus()));
+        bar.append(button('Give feedback', focus));
         body.append(thread);
       } else {
         const id = crypto.randomUUID();
@@ -273,6 +299,8 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     }
   }
   return {
+    mayLeave,
+    unsaved: () => dialog.open && (recording || hasDraft()),
     async open(id?: string) {
       api.resume();
       dialog.showModal();

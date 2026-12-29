@@ -351,3 +351,27 @@ Recorded the [blank-workspace exercise](guides/features.md#expense-claims-from-a
 ## [2026-12-29] ingest | Whole-journey comparison and handoff
 
 Added [comparing two saved journeys](reference/gallery.md#compare-two-journeys), the [Expense claims comparison](guides/features.md#compare-expense-claims) and [repeatable checks](guides/verification.md#playground-checks). Recorded why [feedback follows the original step and view](decisions/playground-collaboration.md#compare-complete-tasks--2026-12-29) and how [version 5 backups](start.md#back-up-and-restore-a-local-workspace) preserve the decision.
+
+## [2026-12-29] query | Feature design readiness after journey comparison
+
+Recorded the [red teams' findings](guides/features.md#feature-readiness-after-journey-comparison) on decision context, engineering handoff, related totals, dates, ownership and revisiting earlier work. Proposed a two-trip exercise to test the shared authoring and preview rules.
+
+## [2026-12-29] query | Whole Playground review
+
+Recorded the [independent product, implementation and usability review](guides/features.md#whole-playground-review), with reproduction steps for interrupted work, inconsistent field rules, first use and keyboard navigation. Prioritized these over new capabilities.
+
+## [2026-12-29] ingest | Design a feature video course
+
+Added the [Playground course](reference/gallery.md#playground-study) with 30 local screen recordings, posters, timed instructions and MP4 chapters. Both courses use one player and keep separate completion marks. Preserved Schedule lesson links and the separate editor tab.
+
+## [2026-12-29] ingest | Playground flow preview and recording quality
+
+Updated [Build a flow](reference/gallery.md#build-a-flow) with a live path and grouped fields. Shortened setup and review guidance. Replaced the [Design a feature recordings](reference/gallery.md#playground-study) and documented the capture sizes and checks for empty states.
+
+## [2026-12-29] ingest | Playground editing and decision review
+
+Recorded [Inspector shortcuts](reference/gallery.md#playground-study), [aligned journey steps](reference/gallery.md#compare-two-journeys), [decision handoff](reference/gallery.md#walk-through-a-fixed-decision) and [discussion concurrency checks](decisions/playground-collaboration.md#review-the-latest-discussion--2026-12-29). Documented [flow task drafts](reference/gallery.md#build-a-flow) and direct entry to the [local workspace](start.md#run-the-local-playground-workspace). Added checks for responsive editing, draft retention, pinned identity, stale feedback and decision retries.
+
+## [2026-12-29] ingest | Gallery controls
+
+Documented the [shared control styles](chrome/overview.md#gallery-controls), compact field sizing, native input behavior and browser checks for the Gallery and Playground. Added [pattern guidance](chrome/overview.md#choose-the-pattern-by-intent) for filters, linked steps, feedback, field warnings and page notices. Recorded the [pill track and glass handle](chrome/overview.md#segmented-controls) and spacing for grouped checkboxes.

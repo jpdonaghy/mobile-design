@@ -34,8 +34,8 @@ A full-width row of two or three labels where one is selected, with a thumb that
 
 ## Anatomy
 1. Frame: full width, 48 tall (tap-target height).
-2. Track: 44 tall rounded pill-rect, centred in the frame.
-3. Thumb: one segment wide, slides within the track.
+2. Track: a 44 tall pill centred in the frame.
+3. Thumb: a 38 tall pill, one segment wide, that slides within the track.
 4. Segment buttons (2 or 3 equal columns) with text labels.
 
 Part ids, back to front: `frame`, `track`, `thumb`, `segment`, `label`.
@@ -49,12 +49,12 @@ None. Segment count is 2 or 3 (throws otherwise).
 | Frame height | `standardTapTarget` 48 (each segment's hit area is 48 tall) |
 | Track height | `segmentedControlTrackHeight` 44 |
 | Track fill | `surfaces.surface2` (`#F0F2F6` / `#26293D`); no border |
-| Track radius | `radius.md` (soft 14; sharp 6; pill 999) |
+| Track radius | `radius.pill` on every radius scale (22 at the standard track height) |
 | Inset (track to thumb, track to segments) | `segmentedControlInset` 3 |
 | Thumb size | `(width − 2 × 3) / n` wide × 38 tall (track − 2 × inset) |
 | Thumb fill | `surfaces.paper` (`#F8F9FB` / `#13151D`) |
 | Thumb border | `segmentedControlThumbBorder` 1, `hairlines.line` (`#DCDFE9` / `#393D50`) |
-| Thumb radius | `max(0, radius.md − 3)` (soft 11) |
+| Thumb radius | `radius.pill` on every radius scale (19 at rest) |
 | Thumb shadow | elevation level 1: `0 1px 2px rgba(15,18,26,.0392), 0 1px 3px rgba(15,18,26,.0392)` |
 | Segment | equal share of the inner width `(W − 6)/n`; tint wash clipped to the thumb radius |
 | Label | `labelSmall` 14/20 · 500, one line, no wrap, ellipsis, centred |
@@ -100,6 +100,7 @@ In `material: glass` ([glass](../../foundations/glass.md)). Everything above sti
 | `segment` | The whole track is one gesture target, and each segment is a semantic button. The lens opening is the pressed state, so there is no press wash |
 
 - **Part ids.** In glass the part ids are `frame`, `glass-rail` and `glass-lens`.
+- **Shape.** The track and thumb keep their fully rounded ends in flat and glass materials. The open lens stays pill-shaped as it grows.
 - **Press.** Holding a segment opens the lens over it. Open, the thumb grows by 35% of its height and 12% of its width, the track swells, and the track's edge is seen bent inside the lens's wall.
 - **Drag.** The thumb can be dragged along the track. Let go, it glides to the nearest segment and `onChange` fires once, for the segment it lands on.
 - **Tap.** A tap glides the thumb to the segment tapped, however long the press was held. A tap on the selected segment still calls `onChange`.

@@ -10,8 +10,8 @@
   --room-ease: var(--chrome-ease-emph);
   /* A control in a card: as tall as a well's corner is round, so a control the card's gap in
      from the card's edge has a corner concentric with the card's. */
-  --room-control-h: calc(2 * var(--chrome-card-well-r));
-  --room-control-r: var(--chrome-card-well-r);
+  --room-control-h: var(--gallery-button-h);
+  --room-control-r: var(--aura-radius-pill);
   /* The first screen keeps a band at its foot for the dock: its inset, the dock, and the room
      everything keeps clear of it (styles/dock.css). */
   --room-dock-band: calc(var(--dock-inset, 16px) + var(--dock-h, 56px) + var(--dock-clear, 28px));
@@ -115,6 +115,7 @@
 /* Beside the phone: the component's states. */
 .room-card__states {
   --segment-layer: 1;
+  --segment-ink: var(--control-ink);
   --segment-radius: var(--room-control-r);
   --segment-fill: color-mix(in srgb, var(--glass-ink) 10%, transparent);
   --segment-shadow: var(--room-sheet-shadow);
@@ -144,7 +145,7 @@
 
 .room-card__state {
   block-size: var(--room-control-h);
-  padding: 0 16px;
+  padding: 0 var(--aura-space-s3);
   border-radius: var(--room-control-r);
   background: var(--room-flat);
   box-shadow: inset 0 0 0 var(--glass-hairline) var(--room-flat-edge);

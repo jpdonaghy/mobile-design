@@ -319,8 +319,7 @@ export default function playgroundLibrary() {
                 if (access.proposing || await target.hasProposals()) access.proposals = true;
               }
               if (create) return send(405, { error: 'Use the library to create a feature.' });
-              if (listReviews) return send(200, { reviews: await target.reviews(), journeys: await target.journeys(),
-                comparisons: await target.comparisons(), ...access });
+              if (listReviews) return send(200, { ...await target.directory(), ...access });
               if (preview) return send(200, { ...await target.previewRuntime(), ...access });
               if (review) {
                 if (review[2] === 'comparison') return send(200, { ...await target.comparison(review[1]), ...access });

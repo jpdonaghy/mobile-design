@@ -30,7 +30,14 @@ function searchScope(parent: HTMLElement, existing: boolean) {
   pick(parent, 'search', 'Search in', scopes);
 }
 function check(parent: HTMLElement, name: string, label: string, checked = false, value = 'yes') {
-  const box = add(add(parent, 'label'), 'input');
+  // Give consecutive options one shared stack so the form gap falls between groups.
+  let group = parent;
+  if (!(parent instanceof HTMLFieldSetElement)) {
+    const last = parent.lastElementChild;
+    group = last instanceof HTMLElement && last.classList.contains('pg-check-group') ? last : add(parent, 'div');
+    group.classList.add('pg-check-group');
+  }
+  const box = add(add(group, 'label'), 'input');
   box.type = 'checkbox';
   box.name = name;
   box.checked = checked;
@@ -48,6 +55,7 @@ function text(parent: HTMLElement, name: string, label: string, initial = '', re
 }
 function fieldList(parent: HTMLElement, table: Table, form: boolean, all: boolean, defaults: string[] = []) {
   const group = add(parent, 'fieldset');
+  group.className = 'pg-flow-fields';
   add(group, 'legend', form ? 'Fields to enter' : 'Fields to show below the title');
   for (const f of table.fields) {
     check(group, 'fields', f.name, all || defaults.includes(f.id), f.id);
@@ -59,7 +67,7 @@ function conditionalQuestion(parent: HTMLElement, table: Table) {
   const enabled = check(parent, 'conditional', 'Require a field conditionally');
   const group = add(parent, 'fieldset');
   add(group, 'legend', 'Conditional answer');
-  add(group, 'p', 'Choose two fields from Fields to enter. The required field appears when the other answer matches. A hidden answer saves as blank.');
+  add(group, 'p', 'Hidden answers save as blank.');
   const target = pick(group, 'conditionalField', 'Field to require', []);
   const trigger = pick(group, 'conditionalOn', 'When answer to', []);
   target.required = trigger.required = true;
@@ -102,7 +110,7 @@ function interval(parent: HTMLElement, table: Table) {
   enabled.onchange = () => { box.disabled = box.hidden = !enabled.checked; };
   add(box, 'legend', 'Availability');
   const bounds = table.fields.filter((f) => f.type === 'number' || f.type === 'time');
-  add(box, 'p', 'Use times or decimal hours for the same day. Times can touch. Separate occupied values with |.');
+  add(box, 'p', 'Same day only. Adjacent times are allowed. Separate values with |.');
   if (bounds.length < 2) add(box, 'p', 'Add start and end fields in Data first.');
   pick(box, 'dayField', 'Day', table.fields, table.fields.find((f) => f.type === 'date')?.id);
   pick(box, 'overlapGroup', 'Only within the same', [{ id: '', name: 'All records' }, ...table.fields]);
@@ -110,13 +118,12 @@ function interval(parent: HTMLElement, table: Table) {
   pick(box, 'endField', 'End', bounds, bounds[1]?.id);
   text(box, 'reserved', 'Occupied values');
   text(box, 'overlapLabel', 'Show status as when blocked (optional)', 'Unavailable', false);
-  add(box, 'p', 'This label replaces the displayed status in Preview. The saved value stays the same.');
+  add(box, 'p', 'This label only changes Preview.');
   text(box, 'blocked', 'When unavailable', 'This time is taken. Choose another time.');
 }
 function formConditions(parent: HTMLElement, table: Table) {
   const group = add(parent, 'fieldset');
   add(group, 'legend', 'Access to this form');
-  add(group, 'p', 'Hide the button and prevent saving unless the selected record matches.');
   const field = pick(group, 'allowField', 'Only allow when', [{ id: '', name: 'Always' }, ...table.fields]);
   comparison(group, table, field, 'allowOperator', 'Comparison');
   const matches = text(group, 'allowMatches', 'Matches (use | with Is or Is not)');
@@ -133,7 +140,7 @@ function relatedOptions(body: HTMLElement, source: Table, page: Layer, child?: T
   const enabled = child && check(body, 'related', 'Link to current record in ' + source.name, !!match);
   const box = add(body, 'fieldset');
   add(box, 'legend', 'Parent record · ' + source.name);
-  add(box, 'p', 'The form fills in the link automatically. Record ID keeps records with the same name separate.');
+  add(box, 'p', 'Record ID links each entry to its parent automatically.');
   const keys = (table: Table) => table.fields.filter((f) => !f.states && !f.timeRange);
   const relation = child && pick(box, 'relation', 'Save parent key in',
     [{ id: '', name: 'Choose a field' }, ...keys(child)], String(match?.relation ?? ''));
@@ -165,9 +172,9 @@ function transition(parent: HTMLElement, table: Table, approval: boolean, roles:
   const property = pick(parent, 'property', 'Field to update', status, status.find((f) => /^status$/i.test(f.name))?.id ??
     status.find((f) => f.states)?.id);
   // A control named "matches" hides the form's native Element.matches().
-  text(parent, 'whenMatches', 'Only when it matches (use | for alternatives)');
+  text(parent, 'whenMatches', 'Only when it matches').placeholder = 'Use | for alternatives';
   const initialValue = approval && text(parent, 'initialValue', 'Initial value for new records', '', false);
-  if (approval) add(parent, 'p', 'Sets the new row default in Data when a form omits this field. Existing records stay unchanged.');
+  if (approval) add(parent, 'p', 'Applies to new records without this field.');
   const conditions = add(parent, 'fieldset');
   add(conditions, 'legend', 'Additional condition');
   const second = pick(conditions, 'andWhere', 'And where', [{ id: '', name: 'No second condition' }, ...fields]);
@@ -201,7 +208,6 @@ function transition(parent: HTMLElement, table: Table, approval: boolean, roles:
   interval(parent, table);
   const selectors: HTMLSelectElement[] = [];
   if (approval) {
-    add(parent, 'p', 'Review buttons open lists of waiting records from the original screen.');
     text(parent, 'queue', 'Review button and screen', 'Review requests');
     outcomes.push(outcome('approve', 'Value after approval', 'Approved'),
       outcome('decline', 'Value after refusal', 'Declined'));
@@ -210,7 +216,7 @@ function transition(parent: HTMLElement, table: Table, approval: boolean, roles:
     history.disabled = history.hidden = true;
     requireReason.onchange = () => { history.disabled = history.hidden = !requireReason.checked; };
     add(history, 'legend', 'Decision history');
-    add(history, 'p', 'Save each decision with its record and show the history in details. Approval needs no reason.');
+    add(history, 'p', 'Record each decision in the detail view.');
     text(history, 'reasonLabel', 'Reason label', 'Reason').maxLength = 100;
     text(history, 'historyName', 'History table', 'Decision history').maxLength = 80;
     const staged = check(parent, 'staged', 'Add a second approval');
@@ -228,7 +234,7 @@ function transition(parent: HTMLElement, table: Table, approval: boolean, roles:
     const stage = add(parent, 'fieldset');
     stage.disabled = stage.hidden = true;
     add(stage, 'legend', 'Second approval');
-    add(stage, 'p', 'The first reviewer forwards matching records and approves the rest. Either reviewer can return a record with a reason. History shows who made each decision.');
+    add(stage, 'p', 'Forward matching records only. Either reviewer can return a record.');
     pick(stage, 'secondReviewer', 'Second reviewer', [{ id: '', name: 'Choose a role…' }, ...roles]).required = true;
     text(stage, 'secondQueue', 'Second review screen', 'Second review');
     outcomes.push(outcome('secondWaiting', 'Second waiting value', 'Awaiting second review', stage));
@@ -260,7 +266,7 @@ function transition(parent: HTMLElement, table: Table, approval: boolean, roles:
     const field = fields.find((f) => f.id === property.value);
     if (initialValue) {
       initialValue.value = field?.defaultValue ?? '';
-      initialValue.placeholder = 'Leave blank to keep the current default';
+      initialValue.placeholder = 'Keep current default';
       stateSuggestions(initialValue, field);
     }
     for (const select of selectors) {
@@ -281,6 +287,52 @@ function transition(parent: HTMLElement, table: Table, approval: boolean, roles:
   sync();
 }
 
+// Read only the controls in this draft. Applying the flow still goes through proposal().
+function flowPath(form: HTMLFormElement, task: Task, screen: string, source?: string) {
+  const path = form.querySelector<HTMLOListElement>('[data-flow-path]')!;
+  const icons = form.querySelector<HTMLTemplateElement>('[data-flow-icons]')!.content;
+  const field = (key: string) => form.querySelector<HTMLInputElement | HTMLSelectElement>('[name="' + key + '"]');
+  const value = (key: string) => {
+    const el = field(key);
+    if (!el || el.matches(':disabled')) return '';
+    return el instanceof HTMLSelectElement ? el.selectedOptions[0]?.textContent ?? '' : el.value.trim();
+  };
+  const enabled = (key: string) => field(key)?.matches(':checked:not(:disabled)');
+  const step = (icon: string, name: string, detail: string) => {
+    const row = add(path, 'li');
+    row.append(icons.querySelector('[data-kind=' + icon + ']')!.cloneNode(true));
+    add(row, 'strong', name);
+    if (detail) add(row, 'span', detail);
+  };
+  path.replaceChildren();
+  const label = value('label') || names[task];
+  const table = value('tableName') || value('table') || source || 'New table';
+  if (task === 'list') {
+    step('data', table, 'Data');
+    step('layers', value('label') || 'List', screen);
+  } else if (task === 'detail') {
+    step('data', source || screen, 'Selected record');
+    step('layers', label, enabled('beside') ? 'Side by side on wide screens' : 'Details');
+  } else if (task === 'approval') {
+    step('design', value('availableTo') || screen, label);
+    step('flow', value('reviewer') || 'Review', value('queue'));
+    if (enabled('staged')) {
+      const rule = [value('routeField'), value('routeOperator').toLowerCase(), value('routeValue') || '…'].join(' ');
+      step('flow', value('secondReviewer') || 'Second review', rule);
+    }
+    step('check', 'Outcomes', [value('approve'), value('decline')].filter(Boolean).join(' / '));
+  } else if (task === 'change') {
+    step('design', label, value('availableTo') || screen);
+    step('data', value('property'), value('setValue'));
+  } else {
+    step('design', label, value('availableTo') || screen);
+    if (enabled('conditional')) {
+      step('flow', value('conditionalField'), value('conditionalOn') + ' = ' + (value('conditionalMatches') || '…'));
+    }
+    step('data', table, task === 'edit' ? 'Update record' : 'New record');
+  }
+}
+
 export function showJourney(
   dialog: HTMLDialogElement, current: Design, id: () => string,
   apply: (design: Design) => void, setup: (draft: { table: Table; design: Design }) => void,
@@ -297,15 +349,31 @@ export function showJourney(
   const task = form.querySelector('select')!;
   const options = form.querySelector<HTMLElement>('[data-journey-options]')!;
   const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
-  const status = form.querySelector('small')!;
+  const status = form.querySelector('footer small')!;
   const close = () => dialog.close();
   dialog.querySelector('button')!.onclick = close;
   form.querySelector('button')!.onclick = close;
   task.replaceChildren(...tasks.map((t) => new Option(names[t], t)));
+  const preview = () => flowPath(form, task.value as Task, page.label, tables.find(t => t.id === list?.source)?.name ?? source?.name);
+  form.oninput = preview;
+  form.onchange = preview;
+  // Keep dependent field choices and their listeners as a unit. Only the
+  // visible task contributes controls to validation and FormData.
+  const drafts = new Map<Task, { controls: ChildNode[]; submit: string }>();
+  let visible: Task | undefined;
   function draw() {
+    if (visible) drafts.set(visible, { controls: [...options.childNodes], submit: submit.textContent ?? '' });
     options.replaceChildren();
+    options.scrollTop = 0;
     status.textContent = '';
     const kind = task.value as Task;
+    visible = kind;
+    const draft = drafts.get(kind);
+    if (draft) {
+      options.append(...draft.controls);
+      submit.textContent = draft.submit;
+      return;
+    }
     const choose = kind === 'list' || kind === 'create';
     const inputs = kind === 'create' || kind === 'edit';
     const choices = kind === 'list' ? [...tables, { id: '', name: 'New table…' }]
@@ -322,7 +390,7 @@ export function showJourney(
       submit.textContent = table ? 'Apply' : 'Set up in Data';
       if (kind === 'create' && source && picker?.value === '@related') {
         submit.textContent = 'Apply';
-        add(body, 'p', 'Add a list and a form for this record. You can add more fields in Data.');
+        add(body, 'p', 'Add a related list and entry form.');
         text(body, 'tableName', 'Table name');
         text(body, 'fieldName', 'Field name');
         text(body, 'empty', 'Empty message', 'No records yet.', false);
@@ -336,20 +404,11 @@ export function showJourney(
       }
       if (!table) {
         searchScope(body, false);
-        add(body, 'p', 'Start a searchable list. Rename Name, Detail and Status, add fields and enter your records in Data. Apply there, then choose Build a flow on the list to open details.');
+        add(body, 'p', 'Name your fields and add example records in Data.');
         return;
       }
-      const help = {
-        list: 'Add a collection to “' + page.label + '”. Select it and use Build a flow again to open details.',
-        detail: 'Connect “' + list?.label + '” to a new screen for the chosen row. Build a flow there to add forms and actions.',
-        create: 'Add a button and a form that saves a new row. Other fields use their defaults from Data.',
-        edit: 'Add a button and a form that edits the current row. Closing without saving discards the changes.',
-        change: 'Add a button that changes the current row. It only appears for the values you choose.',
-        approval: 'Add a request action here and a review button on “' + origin?.parents[0]?.label + '”.',
-      };
-      add(body, 'p', help[kind]);
       if (allowRoles && !current.roles?.length && kind === 'approval')
-        add(body, 'p', 'Everyone can request and review. For separate participants, set up Preview roles in Data first.');
+        add(body, 'p', 'Everyone can review. Choose Preview roles in Data to limit access.');
       const initial = { list: table.name, detail: 'Details', edit: 'Edit', create: 'Add record', change: '', approval: 'Request approval' };
       text(body, 'label', kind === 'list' ? 'List name' : kind === 'detail' ? 'Screen name' : 'Button label', initial[kind]);
       if (current.roles?.length && !['list', 'detail'].includes(kind)) {
@@ -415,5 +474,7 @@ export function showJourney(
     apply(next);
   };
   draw();
+  preview();
   dialog.showModal();
+  options.scrollTop = 0;
 }

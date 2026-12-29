@@ -91,6 +91,54 @@ screenshots/                    what to look at first. 01c and 02-header-floatin
 [Chrome contract](contract.md) lists what the kit reads from the gallery and the one place it departs from
 the brief. [Chrome decisions](decisions.md) gives the reasons.
 
+## Gallery controls
+
+Use the [Gallery controls](../../site/styles/gallery-controls.css) and
+[Cool dark roles](../../site/styles/chrome-tokens.css) in the site shell. The
+[layout](../../site/layouts/Demo.astro) loads them once. Glass supplies the material.
+The [component specs](../catalog.md) define shape, type, spacing and states.
+Changing the theme in a device must leave its surrounding controls legible.
+The [review player](../../site/lib/playground/review-player.ts) loads the same
+rules when a new review is published.
+
+| Intent | Use in the Gallery |
+| --- | --- |
+| Run an action | Use a native button with `gallery-button`. Add `gallery-primary` for the main action. Small buttons are 36 high with soft 14 corners. Keep icon actions circular. |
+| Enter or pick a value | Keep the native input, textarea or select. Fields use `controlH` (48 by default, 40 in the compact editor). Reserve the arrow space in [the picker rules](../../site/styles/gallery-select.css). |
+| Select one or more items | Use labelled radio buttons or checkboxes. The 22 px mark supports keyboard focus and native forced colors. Stack 48 px checkbox rows without an extra gap between options. |
+| Change a setting immediately | Use a labelled checkbox with `role="switch"` as in [the Inspector](../../site/lib/playground/inspector-panels.ts). Its 42 × 25 track has a 19 thumb. |
+| Scrub through a value | Use a range input. Update `--progress` as a percentage whenever its value changes, including during playback. |
+
+Keep device renders, specimen artwork and data grid cells separate from the shell.
+For a new surface, extend the shared rules and keep layout in the page stylesheet.
+After a release build, run `node --test tools/gallery-desktop.test.mjs` to exercise
+the controls in Chrome. Check narrow layouts, keyboard focus and forced colors
+when changing the shared rules.
+
+### Choose the pattern by intent
+
+Keep navigation, decisions and feedback distinct. Read the [component catalog](../catalog.md)
+before adding a control. In particular, an action changes something, a link takes
+someone somewhere, and a switch takes effect immediately.
+
+| Designer task | Aura pattern and Gallery behavior |
+| --- | --- |
+| Go to a different page | Keep real links and `aria-current` in the top navigation and review navigation. Browser history and link actions still work. |
+| Change how the same content is displayed | Use [SegmentedControl](../../specs/components/02-inputs-and-forms/segmented-control.md). Give each option an equal share. |
+| Narrow a list | Use the [FilterBar](../../specs/components/04-chips-badges-avatars/filter-bar.md) options pattern on the [Board](../../site/pages/board/index.astro). Preserve status, show the result count and make clearing the filter easy. The arrow keys use the same handler as single-choice segments. |
+| Pick a row or inspect a layer | Show selection with a check or a linked-step icon, text and programmatic state. Keep A and B labels on both sides of a comparison. |
+| Read a decision | Show comment, approval or rejection with an icon and the written outcome. Keep author, time and associated step together. |
+| Recover from a local problem | Use [InlineAlert](../../specs/components/05-banners-and-alerts/inline-alert.md) alongside the relevant field, action or recorded step. Connect a field to its help via `aria-describedby`. Preserve other help when the problem clears. |
+| Understand a page-wide condition | Use [Banner](../../specs/components/05-banners-and-alerts/banner.md) as on the [Quality page](../../site/pages/quality/index.astro). A routine count or progress update only needs a status. |
+
+The [message styles](../../site/styles/gallery-messages.css) use `gallery-banner` or
+`gallery-inline` and `data-tone` for neutral, info, success, warning or danger.
+The [glyph helper](../../site/lib/gallery-icons.ts) resolves icon names from the
+generated Aura catalog for the site and retained review player. Keep the meaning
+in text and use icons for the visual cue. Keep card edges free of decorative
+stripes. Structural dividers, focus rings, active tab underlines and geometry in
+decision illustrations have separate purposes.
+
 ## Segmented controls
 
 Use `<aura-segments>` for a single selection in the gallery. The [gallery layout](../../site/layouts/Demo.astro) loads the [controller](../../chrome/scripts/segments.ts) and [styles](../../chrome/styles/segments.css) once. Keep the choices as direct children. Give the group an accessible name and have the page update `aria-pressed` when the selection changes.
@@ -104,7 +152,7 @@ Use `<aura-segments>` for a single selection in the gallery. The [gallery layout
 
 The [device picker](../../site/components/FeaturePage.astro) and [device handler](../../site/lib/preview/devices.js) show how to keep the page in control of the selected value. The element gives the selected button one tab stop. Arrow keys wrap and respect reading direction. Home and End choose the first and last enabled buttons. For section navigation use links with `aria-current`, and for forms use labels containing native radio inputs. Both retain their native keyboard behavior.
 
-The highlight follows the selected element through size changes and interruptions. Customize its appearance with `--segment-fill`, `--segment-shadow`, `--segment-radius` and `--segment-ink`. Keep the track positioned so the highlight can measure from its padding edge. Motion uses the [segmented control tokens](../../specs/components/02-inputs-and-forms/segmented-control.md#motion). Reduced motion skips the slide.
+The track and handle use `radius.pill` on every radius scale. A 3 px inset separates the 44 px track and 38 px handle. Leave the handle fill and shadow to the [chrome kit](../../chrome/styles/segments.css) so the glass highlight stays visible. The highlight follows the selected element through size changes and interruptions. Keep the track positioned so the highlight can measure from its padding edge. Motion uses the [segmented control tokens](../../specs/components/02-inputs-and-forms/segmented-control.md#motion). Reduced motion skips the slide.
 
 The [presentation menu](../../site/components/Presentation.astro) uses a native popover. Its [transitions](../../site/styles/presentation.css) follow the open state, so Escape, outside clicks and theme selection share the same exit. After a build, run `node --test --test-name-pattern="segmented controls|presentation menu" tools/gallery-desktop.test.mjs` to check both interactions in Chrome.
 

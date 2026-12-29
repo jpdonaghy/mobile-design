@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+
 import 'support/glass_shot.dart';
 
 void _noop(String _) {}
@@ -46,6 +47,22 @@ void main() {
     expect(thumb.width, closeTo((360 - 6) / 3, 0.01));
     expect(thumb.top - track.top, 3);
     expect(thumb.left - track.left, closeTo(3 + (360 - 6) / 3, 0.01), reason: 'second of three');
+  });
+
+  testWidgets('track, thumb and focus ring stay pill-shaped across radius scales', (tester) async {
+    for (final scale in AuraRadiusScale.values) {
+      await pumpAura(tester, _control(_three, 'board'), radius: scale);
+      final pill = BorderRadius.circular(tester.element(find.byType(AuraSegmentedControl)).aura.radii.pill);
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(of: find.byType(AuraSegmentedControl), matching: find.byType(DecoratedBox)),
+      );
+      final corners = boxes
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .map((box) => box.borderRadius);
+      expect(corners.where((radius) => radius == pill), hasLength(2));
+      expect(tester.widget<AuraFocusRing>(find.byType(AuraFocusRing)).borderRadius, pill);
+    }
   });
 
   testWidgets('each segment is 48 tall and a column wide', (tester) async {
@@ -114,7 +131,10 @@ void main() {
     Widget app(String v, {Widget? after}) => tabPage(
       Column(
         mainAxisSize: MainAxisSize.min,
-        children: <Widget>[_control(_three, v, onChange: got.add), ?after],
+        children: <Widget>[
+          _control(_three, v, onChange: got.add),
+          ?after,
+        ],
       ),
     );
     final Widget next = Focus(child: const SizedBox(width: 10, height: 10));
@@ -172,7 +192,10 @@ void main() {
         final List<String> got = <String>[];
         await pumpGlass(tester, _control(_three, 'list', onChange: got.add), brightness: b);
         expect(tester.takeException(), isNull);
-        expect(find.byType(AuraLensTrack), findsOneWidget);
+        final lens = tester.widget<AuraLensTrack>(find.byType(AuraLensTrack));
+        final pill = tester.element(find.byType(AuraLensTrack)).aura.radii.pill;
+        expect(lens.trackRadius, pill);
+        expect(lens.thumbRadius, pill);
         await tester.tapAt(tester.getCenter(find.byType(AuraLensTrack)) + const Offset(110, 0));
         for (int i = 0; i < 40; i++) {
           await tester.pump(const Duration(milliseconds: 16));

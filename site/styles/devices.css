@@ -54,15 +54,13 @@
 .devices button:where(:not(.glass)) { border: 0; background: transparent; padding: 0; }
 .devices button:focus-visible { outline: 2px solid var(--chrome-accent, #92b4ff); outline-offset: 3px; }
 .devices svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.devices .device-picker { padding: 4px; }
 .devices .device-picker button, .devices .device-views button {
   padding: 0 17px;
-  height: 35px;
-  color: #cdd1dd;
+  color: var(--control-secondary);
 }
 .devices aura-segments button:hover { color: white; }
 .devices aura-segments button:not([aria-pressed=true]):hover { background: #d8eaff16; }
-.devices .device-pose { width: 102px; height: 43px; border:0; padding-inline: 14px; }
+.devices .device-pose { --glass-radius:var(--aura-radius-md); width:102px; height:var(--gallery-button-h); border-radius:var(--glass-radius); border:0; padding-inline:var(--aura-space-s3); }
 /* Keep the picker centered when the extra Fold or Rotate action appears. */
 @media (width >= 1000px) {
   .device-tools { display: grid; grid-template-columns: 1fr auto 1fr; }

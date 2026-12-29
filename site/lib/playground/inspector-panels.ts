@@ -1,5 +1,6 @@
 import { sliderStep, textLimit } from './inspector-controls.ts';
 import { components, type Property } from './catalog.ts';
+import { predicates } from './predicates.ts';
 import { propertyGroups } from './workspace.ts';
 
 // Spec content comes from Astro. The inspector and State studio share the
@@ -120,12 +121,11 @@ function control(type: string, p: Property) {
     const help = node('small');
     help.className = 'pg-binding-help';
     if (p.key === 'nameColumn') {
-      help.textContent =
-        'Names the row for screen readers and selections. Use + Add to show fields in the row.';
+      help.textContent = 'Names each row for selection and screen readers.';
     } else {
       help.dataset.defaultHelp = '';
       help.hidden = true;
-      help.textContent = 'Set new row defaults in Data for fields this form leaves out.';
+      help.textContent = 'Omitted fields use defaults from Data.';
     }
     field.append(help);
   }
@@ -135,11 +135,37 @@ function control(type: string, p: Property) {
 function makeForm(template: HTMLTemplateElement, type: string) {
   const form = node('div');
   form.dataset.form = type;
-  for (const [name, fields] of propertyGroups(components[type]!.props)) {
+  // A predicate is one editing unit. Its comparison and value follow the
+  // bound field, even if their primitive controls would land in Content.
+  const props = components[type]!.props;
+  const conditions = new Map<string, Property[]>();
+  const dependents = new Set<Property>();
+  for (const [key, ...rest] of predicates) {
+    const field = props.find(p => p.key === key);
+    if (!field) continue;
+    const inputs = props.filter(p => rest.some(key => p.key === key));
+    conditions.set(key, [field, ...inputs]);
+    for (const input of inputs) dependents.add(input);
+  }
+  for (const [name, fields] of propertyGroups(props)) {
+    const independent = fields.filter(p => !dependents.has(p));
+    if (!independent.length) continue;
     const group = template.content.firstElementChild!.cloneNode(true) as HTMLDetailsElement;
     group.dataset.section = name;
     group.querySelector('summary')!.prepend(name);
-    for (const p of fields) group.append(control(type, p));
+    for (const p of independent) {
+      const condition = conditions.get(p.key);
+      if (!condition) {
+        group.append(control(type, p));
+        continue;
+      }
+      const rule = node('div');
+      rule.className = 'pg-condition';
+      rule.role = 'group';
+      rule.ariaLabel = p.name;
+      for (const part of condition) rule.append(control(type, part));
+      group.append(rule);
+    }
     form.append(group);
   }
   return form;
@@ -173,5 +199,26 @@ export function inspectorPanels(root: HTMLElement) {
     form.hidden = false;
     active = { type, guide, form };
   }
-  return { guides, show };
+  // Edit the mounted property itself. This retains its normal validation,
+  // binding scope, undo grouping and panel disclosure state.
+  function edit(key?: string) {
+    const form = active?.form;
+    if (!form) return false;
+    const editable = ':is(input,select,button):enabled:not([hidden])';
+    const field = (property: string) => form.querySelector<HTMLElement>(
+      `[data-prop="${CSS.escape(property)}"]:not([hidden]) ${editable}`,
+    );
+    const target = key ? field(key) : field('label') ??
+      form.querySelector<HTMLElement>('[data-prop]:not([hidden]) ' + editable);
+    if (!target) return false;
+    const prop = target.closest<HTMLElement>('[data-prop]')!;
+    prop.closest('details')!.open = true;
+    target.focus({ preventScroll: true });
+    prop.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const panel = form.closest('.pg-right')!;
+    const stacked = panel.querySelector('.pg-inspector-nav')?.getClientRects().length;
+    panel.scrollIntoView({ block: stacked ? 'start' : 'center', inline: 'nearest' });
+    return true;
+  }
+  return { guides, show, edit };
 }

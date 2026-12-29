@@ -89,6 +89,7 @@ function index(run: FixedJourney) {
     const layout = controls.map(n => [n.type, field(n.writeField), ...appearance.map(k => n[k])]);
     const rules = controls.map(n => [n.availableTo, n.where, n.operator, n.matches, n.andWhere,
       n.andOperator, n.andMatches, n.showIf, n.equals, n.required, n.kind, n.minimum, n.maximum,
+      n.type === 'question' && n.kind === 'number' && n.format === 'usd',
       n.options, n.writeField, n.property, n.setValue, n.writeMode, n.response, n.undoable, n.closeAfter,
       !!n.reasonLabel, n.historyTable, n.historyParent, n.historyResult, n.historyReason, n.historyActor])
       .filter(rule => rule.some(Boolean)).map(rule => JSON.stringify(rule)).sort();
@@ -242,14 +243,16 @@ function localLink(pair: JourneyComparison, link: string, approved?: JourneyFeed
   return result.href;
 }
 
-// This text depends on the immutable recording. Switching the focus or
+// This checklist depends on the immutable recording. Switching the focus or
 // adding feedback only changes the link and the decision above it.
-const checklists = new WeakMap<FixedJourney, string[]>();
-function verification(run: FixedJourney) {
+type Verification = { number: number; actor: string; action: string; expected: string; checks: string[] };
+const checklists = new WeakMap<FixedJourney, Verification[]>();
+export function verification(run: FixedJourney) {
   const saved = checklists.get(run);
   if (saved) return saved;
   const steps = index(run).steps.map(({ step, action, actor, issues }, i) => {
-    const parts = ['Step ' + (i + 1), actor, action.item.label, outcomes[step.outcome]];
+    const parts: string[] = [];
+    if (step.outcome === 'saved') parts.push(...action.conditions);
     if (step.outcome === 'invalid') parts.push(...(issues ?? []));
     if (step.outcome === 'changed') {
       parts.push(...action.conditions, ...action.effects);
@@ -258,15 +261,19 @@ function verification(run: FixedJourney) {
     if (step.outcome === 'saved' && action.item.writeMode === 'edit') parts.push('Preserve earlier decisions on the selected record');
     if (action.wide.length === 1)
       parts.push(action.wide[0] ? 'Check details beside the list on tablet' : 'Check full-width details on tablet');
-    return parts.filter(Boolean).join(' · ');
+    return { number: i + 1, actor, action: action.item.label, expected: outcomes[step.outcome], checks: parts.filter(Boolean) };
   });
   checklists.set(run, steps);
   return steps;
 }
 
-export function handoff(pair: JourneyComparison, link: string): string {
+export function chosenJourney(pair: JourneyComparison) {
   const { decision } = disposition(pair);
-  const choice = pair.feedback.find(f => f === decision);
+  return pair.feedback.find(f => f === decision);
+}
+
+export function handoff(pair: JourneyComparison, link: string): string {
+  const choice = chosenJourney(pair);
   const view = (entry: JourneyFeedback) => [entry.layout ?? pair.sides[entry.side].layout,
     (entry.scale ?? pair.sides[entry.side].scale) * 100 + '% text'].join(' · ');
   const result = ['Journey comparison · ' + pair.title, ''];
@@ -289,7 +296,10 @@ export function handoff(pair: JourneyComparison, link: string): string {
   result.push('', 'Verification', 'Replay from step 1 with fictional records. Check each destination and the actions available to each participant.');
   pair.sides.forEach((run, side) => {
     if (choice && side !== choice.side) return;
-    for (const step of verification(run)) result.push(letter(side) + ' · ' + step);
+    for (const step of verification(run)) {
+      result.push([letter(side), 'Step ' + step.number, step.actor, step.action, step.expected, ...step.checks]
+        .filter(Boolean).join(' · '));
+    }
   });
   result.push('', 'Open the comparison with local workspace access', localLink(pair, link, choice));
   return result.join('\n');

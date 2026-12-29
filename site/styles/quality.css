@@ -69,17 +69,15 @@
 .q-strip [data-state="pending"]::before { height: 12px; opacity: .73; }
 .q-strip [data-state="issue"]::before { height: 24px; }
 .q-strip i.current::before, .q-strip i:hover::before { outline: 1px solid var(--chrome-ink); outline-offset: 1px; opacity: 1; }
-.quality .q-message { margin-top: 16px; font: var(--gallery-note); color: var(--chrome-ink-2); }
-.quality [data-editor-warning] { color: var(--q-color); }
+.quality .q-message { margin-top: var(--aura-space-s4); }
 .q-work { margin-top: 30px; }
 .q-controls { gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
-.quality .q-reset { border-radius: var(--chrome-radius-pill); padding: 8px 16px; font: var(--gallery-control); color: var(--chrome-accent); background: var(--chrome-accent-soft); }
+.quality .q-reset { cursor:pointer; }
 .q-tools { gap: var(--chrome-space-2); margin-inline-start: auto; }
-.quality .q-tools select, .q-search { color: var(--chrome-ink-2); padding: 0 16px; border: 1px solid var(--q-line); height: var(--chrome-target); border-radius: var(--chrome-radius-pill); background: var(--q-panel); font: var(--gallery-note); color-scheme: dark; }
+.quality .q-tools select, .q-search { min-inline-size:0; }
 .q-search { gap: 9px; }
 .q-search input { width: 154px; }
 .q-search input::placeholder { color: var(--q-muted); }
-.q-search:focus-within { outline: 2px solid var(--chrome-accent); }
 .quality .q-search input:focus { outline: 0; }
 .q-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(28px, 3vw, 48px); align-items: start; }
 .q-queue h2, [data-group] { font: var(--gallery-kicker); color: var(--q-muted); }

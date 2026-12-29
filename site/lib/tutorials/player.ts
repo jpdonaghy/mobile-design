@@ -1,7 +1,6 @@
-import lessons from './schedule.json';
+import type { Lesson } from './courses.ts';
 
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const progressKey = 'aura.build-schedule.completed';
 
 function mount(root: HTMLElement) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -14,6 +13,8 @@ function mount(root: HTMLElement) {
   const speed = get<HTMLButtonElement>('[data-speed]');
   const error = get('[data-video-error]');
   const list = [...root.querySelectorAll<HTMLButtonElement>('[data-lesson]')];
+  const lessons: Lesson[] = list.map(button => JSON.parse(button.dataset.info!));
+  const progressKey = 'aura.' + root.dataset.tutorial + '.completed';
   const steps = get('[data-steps]');
   const complete = get<HTMLInputElement>('[data-complete]');
   const dialog = get<HTMLDialogElement>('dialog');

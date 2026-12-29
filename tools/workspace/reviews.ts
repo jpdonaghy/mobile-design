@@ -9,7 +9,8 @@ import { playerPath, retainedDomains, retainRuntime } from './runtime.ts';
 
 type Tx = postgres.TransactionSql;
 export type ReviewInput = Comparison & { renderer?: string };
-export type FeedbackInput = Omit<Feedback, 'author' | 'createdAt'>;
+export type FeedbackInput = Omit<Feedback, 'author' | 'createdAt' | 'kind'> &
+  ({ kind: 'comment'; seen?: never } | { kind: 'approve' | 'reject'; seen: number });
 type Side = DecisionSide & { domainVersion: string };
 type Header = Omit<ReviewSummary, 'sides' | 'createdAt'> & {
   sides: [Side, Side]; renderer: string; createdAt: Date;
@@ -147,9 +148,18 @@ export async function createReview(tx: Tx, author: string, id: string, input: Re
 
 export function checkFeedback(access: {writable: boolean}, input: FeedbackInput, journey = false) {
   if (!access.writable && input?.kind !== 'comment') fail(403, 'Only an author can approve or reject an alternative.');
-  if (!only(input, ['requestId', 'kind', 'side', 'text', ...(journey ? ['step', 'layout', 'scale'] : [])]) || !validId(input.requestId) ||
+  if (!only(input, ['requestId', 'kind', 'side', 'text', 'seen', ...(journey ? ['step', 'layout', 'scale'] : [])]) || !validId(input.requestId) ||
       ![0, 1].includes(input.side) || !['comment', 'approve', 'reject'].includes(input.kind) || !valid(input.text, 2000))
     fail(400, 'Choose a side and enter a comment or reason of up to 2,000 characters.');
+  if (input.kind === 'comment' ? input.seen !== undefined : !Number.isSafeInteger(input.seen) || input.seen < 0)
+    fail(400, 'Refresh feedback before deciding.');
+}
+
+// Threads are append-only. Check a new decision against the locked thread,
+// after handling retries whose original response may have been lost.
+export function checkSeen(input: FeedbackInput, feedback: Feedback[]) {
+  if (input.kind !== 'comment' && input.seen !== feedback.length)
+    fail(409, 'New feedback arrived. Refresh feedback before deciding.');
 }
 
 export function checkRetry(prior: (Feedback & {step?: number}) | undefined, author: string, input: FeedbackInput & {step?: number}) {
@@ -161,14 +171,22 @@ export function checkRetry(prior: (Feedback & {step?: number}) | undefined, auth
 export async function leaveFeedback(tx: Tx, access: {identity: string; writable: boolean}, id: string, input: FeedbackInput): Promise<FixedReview> {
   const author = access.identity;
   checkFeedback(access, input);
+  if (!validId(id)) fail(400, 'Invalid review link.');
   const { requestId, side, kind } = input;
   const text = input.text.trim();
-  const result = await resolveReview(tx, id);
+  // Comments take the same lock. Read the thread only after acquiring it.
+  await tx`select id from aura_workspace.review where id = ${id} for update`;
+  const result = await readReview(tx, id);
+  const prior = result.feedback.find(f => f.requestId === requestId.toLowerCase());
+  if (prior) {
+    checkRetry(prior, author, input);
+    return result;
+  }
+  checkSeen(input, result.feedback);
   const inserted = await tx`
     insert into aura_workspace.review_feedback (review, request_id, side, kind, message, author)
     values (${id}, ${requestId}, ${side}, ${kind}, ${text}, ${author})
     on conflict do nothing returning request_id`;
-  const feedback = await thread(tx, id);
-  if (!inserted.length) checkRetry(feedback.find(f => f.requestId === requestId.toLowerCase()), author, input);
-  return { ...result, feedback };
+  if (!inserted.length) fail(409, 'This decision or feedback request is already recorded. Refresh the review.');
+  return { ...result, feedback: await thread(tx, id) };
 }

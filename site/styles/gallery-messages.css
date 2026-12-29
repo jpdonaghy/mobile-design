@@ -1,0 +1,121 @@
+/* A tone describes a message, independently of the theme in the device.
+   Use it for the icon as well as the words. Text remains the accessible name. */
+.gallery-banner, .gallery-inline, .pg [data-decision-message] {
+  --message-icon: var(--glyph-info);
+  --message-ink: var(--aura-ramp-blue-300);
+  --message-fill: #1c2440;
+
+  &[data-tone=success] {
+    --message-icon: var(--glyph-checkCircle);
+    --message-ink: var(--aura-ramp-green-300);
+    --message-fill: var(--aura-ramp-green-900);
+  }
+  &[data-tone=warning] {
+    --message-icon: var(--glyph-warning);
+    --message-ink: var(--aura-ramp-amber-300);
+    --message-fill: var(--aura-ramp-amber-950);
+  }
+  &[data-tone=danger] {
+    --message-icon: var(--glyph-cancelCircle);
+    --message-ink: var(--aura-ramp-red-300);
+    --message-fill: #351b22;
+  }
+  &[data-tone=neutral] {
+    --message-ink: var(--control-muted);
+    --message-fill: var(--control-track);
+  }
+}
+
+/* AuraBanner for a page-wide notice. Keep inline code, links and wrapping
+   together in the text column, including when a status changes in place. */
+.gallery-banner:not(:empty) {
+  --banner-pad: calc(var(--aura-space-s3) + var(--control-stroke));
+  --message-size: var(--gallery-indicator);
+  position: relative;
+  box-sizing: border-box;
+  padding: var(--banner-pad);
+  padding-inline-start: calc(var(--banner-pad) + var(--message-size) + var(--aura-space-s2) + var(--control-stroke));
+  min-block-size: calc(2 * var(--banner-pad) + var(--message-size));
+  background: var(--message-fill);
+  color: var(--message-ink);
+  border-radius: var(--aura-radius-md);
+  font: var(--gallery-control);
+  overflow-wrap: anywhere;
+  &::before {
+    content: var(--message-icon) / "";
+    font: var(--message-size)/1 AuraGlyphs;
+    position: absolute;
+    inset-block-start: var(--banner-pad);
+    inset-inline-start: var(--banner-pad);
+  }
+}
+
+/* AuraInlineAlert for local feedback. Attach to the existing live region
+   or field description so there is only one announcement. */
+.pg :is([data-state-warning], [data-loss], [data-check-hint], .pg-wording [data-problem],
+       .dr-trace [data-different] strong, .dr-reported > strong:first-child, small.pg-flow-warning, [data-screen-sample][data-error] small) {
+  --message-icon: var(--glyph-warning);
+  --message-ink: var(--aura-ramp-amber-300);
+}
+.decide-error, .pg :is([data-file-note], [data-draft-status], [data-point-message])[data-error] {
+  --message-icon: var(--glyph-cancelCircle);
+  --message-ink: var(--aura-ramp-red-300);
+}
+:root :is(.gallery-inline, .decide-error, .pg [data-state-warning], .pg [data-loss], .pg [data-check-hint],
+  .pg [data-decision-message]:not(:has(input)), .pg [data-file-note][data-error], .pg [data-draft-status][data-error],
+  .pg [data-point-message][data-error]:not(:has(input)), .pg-wording [data-problem], .pg small.pg-flow-warning,
+  .pg [data-screen-sample][data-error] small, .dr-trace [data-different] strong, .dr-reported > strong:first-child):not(:empty, [hidden]) {
+  --message-size: var(--control-icon);
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  padding-block: 1px;
+  padding-inline-start: calc(var(--message-size) + var(--aura-space-s2));
+  overflow-wrap: anywhere;
+  font: var(--gallery-meta);
+  font-variant-numeric: normal;
+  color: var(--message-ink);
+  &::before {
+    content: var(--message-icon) / "";
+    font: var(--message-size)/1 AuraGlyphs;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+}
+
+/* Selection and context are not alerts. Give the existing label a glyph
+   without moving it or putting icon font characters into its name. */
+.type-line__label::before, .ex-overlay-note > [data-layer]::before {
+  content: var(--glyph-check) / "";
+  font: var(--control-icon)/1 AuraGlyphs;
+  visibility: hidden;
+}
+.type-line[aria-pressed=true] .type-line__label::before,
+.ex-overlay-note > [data-on]::before { visibility: visible; }
+
+.pg-checks[data-info] { --context-icon: var(--glyph-info); }
+.pg-checks[data-alert], .pg-section[data-issues] > summary small, .pg-branch[data-problem], .pg button.pg-flow-warning {
+  --context-icon: var(--glyph-warning);
+  --context-ink: var(--aura-ramp-amber-300);
+}
+.dr-feedback li[data-kind=comment] { --context-icon: var(--glyph-chatBubble); }
+.dr-feedback li[data-kind=approve] { --context-icon: var(--glyph-checkCircle); --context-ink: var(--aura-ramp-green-300); }
+.dr-feedback li[data-kind=reject] { --context-icon: var(--glyph-cancelCircle); --context-ink: var(--aura-ramp-red-300); }
+.dr-feedback .dr-target, .dr-recorded article[aria-current=true] { --context-icon: var(--glyph-link); }
+.dr-guide > h3, .dr-side .dr-guide > strong:first-child { --context-icon: var(--glyph-timeline); }
+
+.pg-checks:is([data-alert],[data-info])::before, .pg-branch[data-problem] .pg-row::after,
+.pg-section[data-issues] > summary small::before,
+.pg button.pg-flow-warning::before, .dr-feedback li > :is(strong,button):first-child::before,
+.dr-feedback .dr-target strong::before, .dr-recorded article[aria-current=true] > .dr-bar strong::before,
+.dr-guide > h3::before, .dr-side .dr-guide > strong:first-child::before {
+  content: var(--context-icon) / "";
+  font: var(--control-icon)/1 AuraGlyphs;
+  color: var(--context-ink, currentColor);
+  vertical-align: text-bottom;
+  flex: none;
+}
+.pg-section[data-issues] > summary small::before, .dr-feedback :is(li > strong, .dr-target strong)::before, .pg button.pg-flow-warning::before,
+.dr-recorded article[aria-current=true] > .dr-bar strong::before, .dr-guide > h3::before,
+.dr-side .dr-guide > strong:first-child::before { margin-inline-end: var(--aura-space-s2); }
