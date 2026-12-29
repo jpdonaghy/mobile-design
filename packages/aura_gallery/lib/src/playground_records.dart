@@ -46,8 +46,10 @@ class _RecordState {
 String _money(num amount) => '\$${amount.toStringAsFixed(2)}';
 bool _matches(String value, String choices) => choices.split('|').any((s) => s.trim() == value);
 bool _included(_Data n, _Data row) =>
-    (_optional(n['where']) == null || _matches(_cell(row, n['where']), n['matches'] ?? '')) &&
-    (_optional(n['andWhere']) == null || _matches(_cell(row, n['andWhere']), n['andMatches'] ?? ''));
+    (_optional(n['where']) == null ||
+        matchesCondition(_cell(row, n['where']), n['operator'], n['matches'] ?? '')) &&
+    (_optional(n['andWhere']) == null ||
+        matchesCondition(_cell(row, n['andWhere']), n['andOperator'], n['andMatches'] ?? ''));
 
 extension _Collections on _CanvasState {
   // Point to the open detail pane. A checkmark can imply a completed task.

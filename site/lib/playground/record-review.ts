@@ -98,8 +98,10 @@ function revisions(design: Design, visit: VisitData, start: Visit, includeVisit:
       sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
     const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key) || (view && visitKeys.has(key)));
     // Omitted and empty history settings must preserve older point stamps.
-    for (const key of ['approvalAction', 'reasonAction', 'historyTable', 'historyParent', 'historyResult', 'historyReason'])
+    for (const key of ['approvalAction', 'reasonAction', 'routeAction', 'historyTable', 'historyParent', 'historyResult', 'historyReason', 'historyActor'])
       if (item[key]) rule.push([key, item[key]]);
+    for (const key of ['operator', 'andOperator'])
+      if (item[key] && item[key] !== 'is') rule.push([key, item[key]]);
     if (item.reasonLabel) rule.push(['reasonLabel', true]);
     if (item.confirm) rule.push(['confirm', true]);
     rule.sort();

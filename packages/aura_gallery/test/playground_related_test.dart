@@ -22,6 +22,7 @@ void main() {
           {'id': 'parent', 'type': 'text'},
           {'id': 'message', 'type': 'text'},
           {'id': 'outcome', 'type': 'text'},
+          {'id': 'reviewer', 'type': 'text'},
         ],
         'rows': [],
       },
@@ -40,6 +41,24 @@ void main() {
   List<PlaygroundRow> jobs() => data.rows(document, 'jobs');
   List<PlaygroundRow> updates() => data.rows(document, 'updates');
   setUp(data.reset);
+  test(
+    'ordered comparisons use whole decimals, dates and local times, with no missing or malformed values',
+    () {
+      expect(matchesCondition('499.99', 'gt', '500'), isFalse);
+      expect(matchesCondition('500.00', 'lte', '500'), isTrue);
+      expect(matchesCondition('500.01', 'gt', '500'), isTrue);
+      expect(matchesCondition('2026-12-31', 'lt', '2027-01-01'), isTrue);
+      expect(matchesCondition('13:01', 'gte', '13:00'), isTrue);
+      expect(matchesCondition('13:62', 'gte', '13:00'), isFalse);
+      expect(matchesCondition('2026-02-29', 'lt', '2027-01-01'), isFalse);
+      expect(matchesCondition('001', null, '1'), isFalse);
+      expect(matchesCondition('001', 'not', '1|2'), isTrue);
+      for (final invalid in ['', '1,000', '0x200', '1e500', '501|502']) {
+        expect(matchesCondition(invalid, 'gt', '0'), isFalse);
+      }
+      expect(matchesCondition('', 'not', '0'), isFalse);
+    },
+  );
   test('decision and history share one revision and never use the display label as a key', () {
     const decision = {
       'source': 'jobs',
@@ -70,10 +89,18 @@ void main() {
     expect(data.decide(document, decision, second, '   '), isNotNull);
     expect(data.revision, stamp);
     expect(updates(), isEmpty);
-    expect(data.decide(document, decision, second, 'Check host'), isNull);
+    const attributed = {...decision, 'historyActor': 'reviewer', 'availableTo': 'finance'};
+    final person = {...document, 'participant': 'finance', 'participantName': 'Finance'};
+    expect(data.decide(document, attributed, second, 'Wait'), isNotNull);
+    expect(data.decide(person, {...attributed, 'availableTo': 'manager'}, second, 'Wait'), isNotNull);
+    expect(data.decide(person, {...attributed, 'historyActor': 'outcome'}, second, 'Wait'), isNotNull);
+    expect(data.revision, stamp);
+    expect(updates(), isEmpty);
+    expect(data.decide(person, attributed, second, 'Check host'), isNull);
     expect(data.revision, stamp + 1);
     expect(jobs().map((r) => r['stage']), ['New', 'Returned']);
     expect(updates().single['message'], 'Check host');
+    expect(updates().single['reviewer'], 'Finance');
     expect(updates().single['parent'], 'second');
     expect(updates().single['outcome'], 'Returned');
     expect(

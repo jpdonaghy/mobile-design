@@ -5,7 +5,7 @@ import { builder, button, control, errorText, letter, node, type Connection, typ
 import type { Alternative, FixedReview, ReviewSummary } from './review-contract.ts';
 import type { preview } from './review-preview.ts';
 import { journeyReviews } from './journey-panel-review.ts';
-import type { JourneySummary } from './journey-contract.ts';
+import type { FailureLink, JourneySummary } from './journey-contract.ts';
 import { walkthrough } from './review-walkthrough.ts';
 
 const when = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -58,11 +58,11 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
   }
   dialog.oncancel = e => { if (busy || !mayLeave()) e.preventDefault(); };
   get('[data-close-decisions]').onclick = () => { if (!busy && mayLeave()) dialog.close(); };
-  function setReviewLink(id?: string) {
+  function setReviewLink(id?: string, failure?: FailureLink) {
     const url = new URL(location.href);
-    if (id) history.replaceState(history.state, '', link({ review: id }));
+    if (id) history.replaceState(history.state, '', link({ review: id, ...failure }));
     else if (url.searchParams.has('review')) {
-      url.searchParams.delete('review');
+      for (const key of ['review','step','pinned','compared','layout','issue']) url.searchParams.delete(key);
       history.replaceState(history.state, '', url);
     }
   }
@@ -107,8 +107,9 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
   }
   const all = () => button('All reviews', () => { if (mayLeave()) void run(list); });
   const journeys = journeyReviews({ api, signal, run, screen, all, note,
-    copy: id => copy('Copy journey link', link({ review: 'journey-' + id })),
-    pin: id => { if (!api.current()) setReviewLink('journey-' + id); },
+    copy: (id, failure) => copy(failure ? 'Copy failed step link' : 'Copy journey link',
+      link({ review: 'journey-' + id, ...failure })),
+    pin: (id, failure) => { if (!api.current()) setReviewLink('journey-' + id, failure); },
     unsaved: pending => { recording = pending; },
   });
   function create() {
@@ -143,7 +144,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     screen('Decision reviews', items);
   }
   async function read(id: string) {
-    if (/^journey-[a-f0-9-]{36}$/i.test(id)) return journeys.open(id.slice(8));
+    if (/^journey-[a-f0-9-]{36}$/i.test(id)) return journeys.open(id.slice(8), new URLSearchParams(location.search));
     if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) throw Error('Invalid fixed review link.');
     const review = await api.request<FixedReview>('workspace', path(id));
     await compare(review, review);

@@ -339,3 +339,11 @@ Recorded the [post-merge red-team findings](guides/features.md#after-phase-5-tes
 ## [2026-12-29] ingest | Visitor passes and pinned journey reviews
 
 Documented [required decisions](reference/gallery.md#decisions-with-a-required-reason), [Flow actions](reference/gallery.md#map-a-feature), [journey replay](reference/gallery.md#record-a-journey), [local retention](decisions/playground-collaboration.md#local-journey-reviews--2026-12-29) and [archive version 4](start.md#back-up-and-restore-a-local-workspace). Added [the Visitor passes results](guides/features.md#visitor-passes-from-an-empty-workspace) and [repeatable checks](guides/verification.md#playground-checks).
+
+## [2026-12-29] query | Feature design readiness after Visitor passes
+
+Recorded the [post-merge assessment](guides/features.md#feature-readiness-after-visitor-passes) of validation, blocked steps, staged approvals, scoped rules and visual comparison. Proposed Expense claims as the next blank-workspace test.
+
+## [2026-12-29] ingest | Expense claims and journey diagnostics
+
+Recorded the [blank-workspace exercise](guides/features.md#expense-claims-from-an-empty-workspace), [conditional questions and staged approvals](reference/gallery.md#conditional-answers-and-a-second-review), [failed step links](reference/gallery.md#record-a-journey) and [local verification](guides/verification.md#playground-checks). The two review stages use shared record history and the replay checks failed fields without saving drafts.

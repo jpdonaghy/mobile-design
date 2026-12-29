@@ -2,33 +2,59 @@ import type postgres from 'postgres';
 import { deserialize, validSlug, type Document } from '../../site/lib/playground/document.ts';
 import { newRowKey } from '../../site/lib/playground/record-review.ts';
 import { entries } from '../../site/lib/playground/model.ts';
-import { journeyLimit, journeyBytes, type JourneySpec, type JourneySummary, type Checkpoint } from '../../site/lib/playground/journey-contract.ts';
+import { journeyLimit, journeyBytes, validationRules, type JourneySpec, type JourneySummary, type Checkpoint } from '../../site/lib/playground/journey-contract.ts';
 import { validId, valid, fail } from './validation.ts';
 import { playerPath, retainedDomains, retainRuntime } from './runtime.ts';
 
 type Tx = postgres.TransactionSql;
 const only = (v: object, keys: string[]) => !!v && typeof v === 'object' && !Array.isArray(v) &&
   Object.keys(v).every(k => keys.includes(k));
-const bad = () => fail(422, 'Check the saved journey, its steps and the design revision.');
+function bad(): never { fail(422, 'Check the saved journey, its steps and the design revision.'); }
 
 export function checkSteps(steps: Checkpoint[], document: Document) {
   if (!Array.isArray(steps) || !steps.length || steps.length > journeyLimit ||
       Buffer.byteLength(JSON.stringify(steps)) > journeyBytes) bad();
   const { design } = deserialize(document);
   if (design.layers[0]?.type === 'screen') bad();
-  const controls = new Map(entries(design.layers).map(({ item }) => [item.id, item]));
+  const controls = new Map(entries(design.layers).map(e => [e.item.id, e]));
   const pages = new Set(design.layers.map(p => p.id));
   const rows = new Set(design.tables.flatMap(t => t.rowIds ?? []));
   const known = (id: string) => rows.has(id) || newRowKey(id);
-  for (const step of steps) {
-    if (!only(step, ['page','action','actor','outcome','row','changes','offered']) ||
+  for (const [index, step] of steps.entries()) {
+    if (!only(step, ['page','action','actor','outcome','row','changes','offered','issues']) ||
         !pages.has(step.page) || (step.row !== undefined && !known(step.row)) ||
         !(design.roles?.length ? design.roles.some(r => r.id === step.actor) : step.actor === '') ||
         !Array.isArray(step.changes) || !Array.isArray(step.offered)) bad();
-    const item = controls.get(step.action);
+    const item = controls.get(step.action)?.item;
     if (!item || (item.availableTo && item.availableTo !== step.actor) ||
         !(item.type === 'modal' ? ['saved','invalid'] :
           item.type === 'record-action' ? ['changed','invalid','offline','fail','undo'] : []).includes(step.outcome)) bad();
+    const source = design.tables.find(t => t.id === item.source);
+    if (step.row && rows.has(step.row) && !source?.rowIds?.includes(step.row)) bad();
+    if (step.issues !== undefined) {
+      if (step.outcome !== 'invalid' || !Array.isArray(step.issues) || !step.issues.length ||
+          JSON.stringify(step.changes) !== JSON.stringify(steps[index - 1]?.changes ?? [])) bad();
+      const seen = new Set<string>();
+      for (const issue of step.issues) {
+        if (!only(issue, ['field','rule']) || typeof issue.field !== 'string' || seen.has(issue.field) ||
+            typeof issue.rule !== 'string' || !Object.hasOwn(validationRules, issue.rule)) bad();
+        seen.add(issue.field);
+        if (item.type === 'record-action') {
+          const history = design.tables.find(t => t.id === item.historyTable);
+          if (issue.rule !== 'required' || !item.reasonLabel || issue.field !== item.historyReason ||
+              !history?.fields.some(f => f.id === issue.field)) bad();
+        } else if (issue.rule === 'timeRange') {
+          if (!source?.fields.some(f => f.id === issue.field && f.timeRange)) bad();
+        } else {
+          const field = controls.get(issue.field);
+          if (field?.parents[0] !== item || !['question','field-shell'].includes(field.item.type)) bad();
+          const q = field.item;
+          if (issue.rule === 'required' ? !q.required :
+              issue.rule === 'option' ? !['choices','select','attachment'].includes(String(q.kind)) :
+              issue.rule === 'date' || issue.rule === 'time' ? q.kind !== issue.rule : q.kind !== 'number') bad();
+        }
+      }
+    }
     for (const action of step.offered) {
       if (!only(action, ['id','row']) || !controls.has(action.id) ||
         (action.row !== undefined && !known(action.row))) bad();
@@ -40,7 +66,7 @@ export function checkSteps(steps: Checkpoint[], document: Document) {
       const key = JSON.stringify([change.table, change.row]);
       if (!table || seen.has(key) || (rows.has(change.row) && !table.rowIds?.includes(change.row))) bad();
       seen.add(key);
-      if (change.cells !== undefined && (!only(change.cells, table!.fields.map(f => f.id)) ||
+      if (change.cells !== undefined && (!only(change.cells, table.fields.map(f => f.id)) ||
           Object.values(change.cells).some(v => typeof v !== 'string' || !v.isWellFormed() || v.includes('\0')))) bad();
     }
   }

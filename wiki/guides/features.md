@@ -71,6 +71,8 @@ If a bench gains an editable version, [check which page Gallery quality measures
 
 ### Assess feature design readiness
 
+The [readiness review after Visitor passes](#feature-readiness-after-visitor-passes) led to [the Expense claims exercise](#expense-claims-from-an-empty-workspace).
+
 At the 2026-12-28 review after Compose, the [catalog](../catalog.md#features) listed four registered features. All three saved Playground designs and the only [domain provider](../../features/schedule/domain.ts) belonged to Schedule. A [live feature definition](../../site/lib/authoring.ts) still requires at least one screen. The subsequent [Equipment reservations exercise](../studies/equipment-reservations.md) introduced design workspaces that can precede that screen.
 
 The [guided exercises](../decisions/playground-workspaces.md#guided-design-review) tested adding components to a responsive screen. [Shift handover](../studies/shift-handover.md) tested creating, finding and changing records across screens. For a new brief, check whether someone can connect a list, detail and form from empty, recover from a failed action, save, and let another person reopen and exercise the result. Record where the designer needed outside instructions, sample data or a new business capability.
@@ -107,6 +109,41 @@ The [browser exercise](../../tools/workspace/visitors.mjs) starts with the writt
 In the local exercise, two fresh reviewer profiles reproduced [the recorded journey](../reference/gallery.md#record-a-journey) on phone and tablet at 150% text. Both matched 13 steps including invalid submission, Offline once, retry, a blank reason, two declines with distinct reasons, two corrected dates, resubmission and final approval. Switching roles while entering a reason abandoned that answer. The two reasons appeared once each on the intended pass. The other pass kept its original status and date. After changing the response to Immediate, the pinned revision still matched. The latest revision first differed at step 3, which now entered Pending instead of offering Retry.
 
 For a negative test, try another action that writes approval as the requester or an ordinary form that writes directly into history. The [shared write checks](../../site/lib/playground/checks.ts) flag those routes and prevent them in Preview. [Proposal tests](../../tools/playground-proposal-operations.test.mjs) cover secondary writes and history removal. These prototype constraints help designers test the brief. An implementation still needs service-side authorization. A scripted reproduction also leaves discoverability for uncoached designers to test.
+
+#### Feature readiness after Visitor passes
+
+At `abd213a` on 2026-12-29, [Visitor passes](#visitor-passes-from-an-empty-workspace) demonstrated that a designer can build, save and hand off a local, role-based task with corrections and a decision history. Use this for a pilot with bounded workflows. A successful replay verifies the observations in the [journey contract](../../site/lib/playground/journey-contract.ts). It does not yet establish that every rule or layout survived an edit.
+
+| Task | Evidence from the merged version |
+|---|---|
+| Check a rejected submission | In Chrome on phone at 150% text, submit the empty **Report a problem** form in [Repair desk](../../features/facilities-repairs/repair-desk/design.json). Making Room optional reduced the visible errors from four to three. The revision diff showed the change. Both [form attempts](../../packages/aura_gallery/lib/src/playground_forms.dart) produced identical checkpoints that passed storage validation and matched. Changing **Reopen repair** from Resolved to Working hid the action on **Loose handle**. The player emitted no step for the missing action, so the [comparison](../../site/lib/playground/journey-panel-review.ts) had nothing to evaluate. |
+| Route an expense claim | In a blank Chrome workspace the designer configured Distance as required for Mileage via **Show when** in the Inspector. [Flow](../../site/lib/playground/flow-actions.ts) listed the field as required without its condition. With numeric Amount and `>500` in **Also matches**, Checks reported “No issues found” across four screens. The browser exercise stopped there. In a separate model test, 499, 500 and 501 all failed the [literal match](../../site/lib/playground/checks.ts). [Preview](../../packages/aura_gallery/lib/src/playground_records.dart) uses the same equality rule. A [maximum total](../../packages/aura_gallery/lib/src/playground_actions.dart) can block a write but cannot route it to a different queue. |
+| Return a claim from two stages | With separate roles, queues, waiting states and histories, giving both decline actions the result Returned caused [decision protection](../../site/lib/playground/checks.ts) to block both. Giving Finance a distinct return status cleared the conflicts. The [engineering handoff](../../site/lib/playground/review-handoff.ts) identified the required reason and history write. The [scoped assistant rule](../../tools/workspace/action-context.ts) reported the status write, guards and confirmation but omitted the answer requirement and history write. |
+| Compare a task across layouts | In memory, one wording change on Repair desk revised four fields across two screens. Switching the queue layout changed one other setting and kept records intact. [History](../../site/lib/playground/revision-panel.ts) displayed a phone-sized preview below the [700 px layout threshold](../../packages/aura_gallery/lib/src/playground_screens.dart). The [paired picker](../../site/lib/playground/decision.ts) offered Start work and Reopen repair and none of the four forms. [Long labels](../../site/lib/playground/studio.ts) turned one button into “Resolve repair for this pay period”. |
+
+**Recommended exercise — Expense claims**
+
+Start with an empty workspace. An employee enters a date, category and amount. Mileage requires distance. A manager reviews every claim. Only amounts above 500 go to Finance for a second review. Either reviewer can return a claim with a reason. The employee corrects and resubmits it. Preserve every decision on the right claim.
+
+1. Make a replay name the failed field and rule, or the unavailable action and affected record. Keep unsubmitted answers private. Remove one required field while another still fails and change a guard so the first action disappears. A fresh reviewer should see each difference and still be able to replay the original.
+2. Give Guided, Inspector, Flow, Preview and proposals the same typed comparisons and staged decisions. Check 499.99, 500 and 500.01. Return the same claim from each stage, correct the amount across the threshold and verify the second claim stays unchanged. Keep self-approval blocked. A scoped rule can describe required input and a history write without revealing any answers.
+3. Compare two pinned versions of the whole task on phone and tablet at 150% text. Use realistic short and long content. A teammate should be able to share a specific step, its two revisions and the decision with engineering. Reuse [fixed review feedback](../../site/lib/playground/review-panel.ts) and the existing Aura layouts.
+
+#### Expense claims from an empty workspace
+
+The [browser exercise](../../tools/workspace/expenses.mjs) starts with the brief above, a new local workspace, a blank design and no rows. Use [Guided](../reference/gallery.md#conditional-answers-and-a-second-review) to create Claims, its list, detail, add and correction forms, then one staged request. Use Employee, Manager and Finance as preview roles. The exercise uses Mileage, Meal and Lodging as sample categories. In both forms, set Amount to Dollars with a minimum of 0.01. Dates use the [Gallery calendar](../../packages/aura_gallery/lib/src/persona.dart). **Flow → Actions** should explain when Distance is required and show where a manager can send a claim. No Expense claims example or imported design is needed.
+
+| Try in Preview | Expected result |
+|---|---|
+| Select Meal, then Mileage. Submit without the required answers. | Only Mileage asks for Distance. Each missing field is listed on the rejected step. |
+| Submit a Mileage claim for 499.99. | The manager can approve or return it. Keep this claim for the record identity check. |
+| Submit another Mileage claim for 500.01. Return it as Manager, correct it to 502.01, forward it and return it as Finance. | Each return requires a reason. Both stages share one history on the second claim. The employee cannot act for either reviewer. |
+| Change the second claim to Lodging and 500.00, then resubmit. | Distance clears. The manager can approve exactly 500 without Finance. The first Mileage claim retains its original distance and history. |
+| Approve a 500.01 Meal. Try a separate employee action that writes the approved state. | Only Finance can finish after the manager forwards it. Checks flags the shortcut and Preview blocks it. |
+
+In independent local reviewer sessions the original phone and tablet recordings each matched all 20 steps at 150% text. Making Distance optional caused step 1 to report a validation difference while Amount and Date still failed. Restricting Submit to Returned made step 3 unavailable because the selected record was in Draft. A [failed step link](../reference/gallery.md#record-a-journey) still opened the first two revisions after the third save. The [separate removal exercise](../../tools/workspace/journey-failures.mjs) covers a missing form, a manual blockage and rejected draft privacy. See [repeatable checks](verification.md#playground-checks).
+
+This covers the first two recommendations. A side-by-side review and decision about two complete alternative journeys remains a separate exercise.
 
 #### Test a change and a handoff
 

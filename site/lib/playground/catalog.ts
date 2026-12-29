@@ -168,20 +168,29 @@ const blocks = [
   'big-number',
   'section-container',
 ];
+export const operators: Record<string, string> = {
+  is: 'Is', not: 'Is not', gt: 'Greater than', gte: 'At least', lt: 'Less than', lte: 'At most',
+};
+const comparison = choice('operator', 'Comparison', 'is', operators);
+const secondComparison = choice('andOperator', 'Second comparison', 'is', operators);
 const where = [
   link('where', 'Only rows where', 'field', 'All rows'),
+  ...additions(comparison),
   field('matches', 'Matches (separate values with |)', '', true),
 ];
 const secondCondition = additions(
   link('andWhere', 'And where', 'field', 'No second condition'),
+  secondComparison,
   field('andMatches', 'Also matches (use |)', '', true),
 );
 // A navigation button's write destination may differ from the record it
 // is acting on. Forms can likewise create a child of the current record.
 const currentConditions = additions(
   link('where', 'Only allow when', 'current-field', 'Always'),
+  comparison,
   field('matches', 'Matches (separate values with |)', '', true),
   link('andWhere', 'And where', 'current-field', 'No second condition'),
+  secondComparison,
   field('andMatches', 'Also matches (use |)', '', true),
 );
 const viewFields = [
@@ -324,11 +333,13 @@ export const components: Record<string, Component> = {
       ...additions(link('reviewQueue', 'Approval queue', 'queue', 'No approval required')),
       ...additions(link('approvalAction', 'Approval action', 'approval', 'Choose the approval action')),
       ...additions(
+        link('routeAction', 'Forward for another review', 'approval', 'Single review'),
         link('reasonAction', 'Decision requiring an answer', 'approval', 'No answer required'),
         link('historyTable', 'Decision history', 'table', 'No history'),
         link('historyParent', 'Save record ID in', 'history-field', 'Choose a field'),
         link('historyResult', 'Save decision in', 'history-field', 'Choose a field'),
         link('historyReason', 'Save answer in', 'history-field', 'Choose a field'),
+        link('historyActor', 'Save reviewer in', 'history-field', 'No reviewer column'),
         field('reasonLabel', 'Required answer label', '', true),
       ),
       field('otherValue', 'Other rows', '', true),

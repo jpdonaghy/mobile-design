@@ -347,7 +347,8 @@ extension _RecordActions on _CanvasState {
         bool Function()? undo;
         final history = _optional(n['historyTable']) != null;
         if (history || prompt != null || _optional(n['historyParent']) != null) {
-          if (_recordLinks.contains((n['historyTable'], n['historyReason'])) ||
+          if (_recordLinks.contains((n['historyTable'], n['historyActor'])) ||
+              _recordLinks.contains((n['historyTable'], n['historyReason'])) ||
               _recordLinks.contains((n['historyTable'], n['historyResult']))) {
             _notice('Keep decision history separate from other record links.');
             return;

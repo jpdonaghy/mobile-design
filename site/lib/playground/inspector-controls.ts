@@ -1,5 +1,6 @@
 // The inspector and operation engine expose the same settings and options.
 // Bindings, ranges and choice values are checked by changeProperty on Apply.
+import { comparisons as comparisonsFor } from './predicates.ts';
 import { fixedRailFields } from './catalog.ts';
 import { adaptiveDetail } from './adaptive-layout.ts';
 import { bindingOptions, bindingTable, entries, isSlot, isSplit, linkable, sourceOf, type Design, type Entry } from './model.ts';
@@ -22,6 +23,14 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
     (!item.children?.length || (item.children.length === 1 && item.children[0]!.type === 'shape'));
   const pinDisabled = !item.pin && !!parent?.children?.some(n => n !== item && n.type === item.type && n.pin);
 
+  function comparisons(key: string) {
+    if (key !== 'operator' && key !== 'andOperator') return;
+    const property = key === 'operator' ? 'where' : 'andWhere';
+    const source = ['modal', 'button'].includes(item.type)
+      ? bindingTable(entry, 'current-field', design, property) : table;
+    return comparisonsFor(source?.fields.find(f => f.id === item[property]));
+  }
+
   function hidden(key: string) {
     return (
       (key === 'availableTo' && (!design.roles?.length || (item.type === 'button' && inForm))) ||
@@ -34,8 +43,8 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
       (item.type === 'argument' && !!item.column && ['answer', 'value'].includes(key)) ||
       (key === 'filterTarget' && !item.filter) ||
       (key === 'toolTarget' && !item.tool) ||
-      (key === 'matches' && !item.where) ||
-      (key === 'andMatches' && !item.andWhere) ||
+      (['operator', 'matches'].includes(key) && !item.where) ||
+      (['andOperator', 'andMatches'].includes(key) && !item.andWhere) ||
       (key === 'whenListsEmpty' &&
         !item.whenListsEmpty && !parent?.children?.some((n) => n.type === 'collection')) ||
       (key === 'descending' && !item.sortBy) ||
@@ -84,11 +93,11 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
           (key === 'reviewQueue' && !item.reviewQueue && (item.effect !== 'set' || item.scope !== 'row' ||
             !bindingOptions(entry, 'queue', design).length)) ||
           (key === 'approvalAction' && !item.approvalAction && (!item.reviewQueue || (!item.checkOverlap && !item.reasonAction))) ||
-          (key === 'reasonAction' && !item.reviewQueue) ||
+          (['reasonAction', 'routeAction'].includes(key) && !item.reviewQueue) ||
           (key === 'historyTable' && !item.historyTable &&
             (item.effect !== 'set' || item.scope !== 'row' || item.pair !== 'none' || !!item.reviewQueue ||
               !design.tables.some(t => t.id !== item.source))) ||
-          (['historyParent', 'historyResult', 'historyReason', 'reasonLabel'].includes(key) && !item.historyTable) ||
+          (['historyParent', 'historyResult', 'historyReason', 'historyActor', 'reasonLabel'].includes(key) && !item.historyTable) ||
           (key === 'undoable' && (item.effect === 'notice' || !!item.historyTable)) ||
           (key === 'minRows' && !item.countTable) ||
           (key === 'ceiling' && !item.limitField) ||
@@ -227,6 +236,8 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
     );
   }
   function unavailable(key: string, value: string) {
+    const options = comparisons(key);
+    if (options) return !Object.hasOwn(options, value);
     if (item.type === 'text' && key === 'format') {
       const field = table?.fields.find(f => f.id === item.column);
       return value !== 'plain' && !!field && field.type !== 'number';
@@ -238,5 +249,5 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
     return false;
   }
 
-  return { table, rowData, writes, hidden, unavailable, pinDisabled };
+  return { table, rowData, writes, hidden, unavailable, comparisons, pinDisabled };
 }

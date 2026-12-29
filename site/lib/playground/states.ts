@@ -1,5 +1,6 @@
 // A state belongs to one field. Follow bindings, never matching text in
 // unrelated fields, headings, success messages or other interface copy.
+import { disjoint } from './predicates.ts';
 import { bindingTable, entries, layouts, sourceOf, type Design, type Entry, type Field } from './model.ts';
 import type { Layer } from './catalog.ts';
 
@@ -28,7 +29,7 @@ export const values = (value: unknown) => String(value ?? '').split('|').map((s)
 export function conflictingConditions(n: Layer) {
   if (!n.where || n.where !== n.andWhere) return false;
   const first = values(n.matches), second = values(n.andMatches);
-  return first.length > 0 && second.length > 0 && !first.some((v) => second.includes(v));
+  return first.length > 0 && second.length > 0 && disjoint(n.operator, n.matches, n.andOperator, n.andMatches);
 }
 export function requireStates(field: Field, ...inputs: string[]) {
   if (!field.states) return;

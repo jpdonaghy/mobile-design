@@ -1,12 +1,13 @@
 // Follow the same screens, IDs, roles, conditions and connections as the
 // map. Candidates explain which rules a change can feed. Only Preview can
 // resolve a particular person's records, selections and service response.
+import { conditionLabel, predicates as rules, disjoint, testCondition } from './predicates.ts';
 import { components, type Layer } from './catalog.ts';
 import { checkDesign, conditionValues, routes } from './checks.ts';
 import { bindingTable, entries, type Design, type Table } from './model.ts';
 import type { Domain } from './provenance.ts';
 
-type Predicate = { table?: string; field: string; values: string[] };
+type Predicate = { table?: string; field: string; operator: unknown; operand: unknown };
 type Write = { table: string; field: string; value: string };
 const choice = (layer: Layer, key: string) =>
   components[layer.type]!.props.find(prop => prop.key === key)?.choices?.[String(layer[key])];
@@ -42,11 +43,10 @@ export function flowActions(design: Design, domain?: Domain) {
       const behavior: string[] = [];
       const table = tableById(local ? item.source : form?.source);
       function guard(n: Layer, source?: Table) {
-        for (const [key, matches] of [['where', 'matches'], ['andWhere', 'andMatches']] as const) {
+        for (const [key, op, matches] of rules) {
           if (!n[key]) continue;
-          const values = conditionValues(n[matches]);
-          conditions.add(field(source, n[key]) + ' is ' + values.map(v => v || 'empty').join(' or '));
-          predicates.push({ table: source?.id, field: String(n[key]), values });
+          conditions.add(field(source, n[key]) + ' ' + conditionLabel(n[op], n[matches]));
+          predicates.push({ table: source?.id, field: String(n[key]), operator: n[op], operand: n[matches] });
         }
       }
       for (const ancestor of parents) {
@@ -101,8 +101,16 @@ export function flowActions(design: Design, domain?: Domain) {
       if (form) {
         const parent = tableById(form.parentSource);
         guard(form, parent ?? table);
-        const questions = entries([form]).map(e => e.item).filter(q => q.type === 'question' && q.writeField);
-        for (const q of questions) if (q.required) conditions.add(q.label + ' required');
+        const fields = entries([form]).filter(e => e.item.type === 'question' && e.item.writeField);
+        const questions = fields.map(e => e.item);
+        for (const { item: q, parents } of fields) {
+          const when = [...parents, q].filter(p => p.showIf).map(p => {
+            const dependency = tree.find(e => e.item.id === p.showIf)?.item.label ?? 'Answer';
+            return dependency + (p.equals ? ' is ' + p.equals : ' has a value');
+          });
+          if (q.required || when.length)
+            conditions.add(q.label + (q.required ? ' required' : ' shown') + (when.length ? ' when ' + when.join(' and ') : ''));
+        }
         const verb = form.writeMode === 'create' ? 'Create' : form.writeMode === 'edit' ? 'Edit' : 'Edit or create';
         effects.push(verb + ' · ' + questions.map(q => field(table, q.writeField)).join(', '));
         if (form.writeMode === 'create') {
@@ -141,11 +149,11 @@ export function followUps(action: FlowAction, actions: FlowAction[]) {
       const same = (other: Write | Predicate) => other.table === guard.table && other.field === guard.field;
       const write = action.writes.find(same);
       if (write) {
-        if (!guard.values.includes(write.value.trim())) return false;
+        if (!testCondition(write.value, guard.operator, guard.operand)) return false;
         follows = true;
       } else {
         const prior = action.predicates.filter(same);
-        if (prior.some(p => !p.values.some(value => guard.values.includes(value)))) return false;
+        if (prior.some(p => disjoint(p.operator, p.operand, guard.operator, guard.operand))) return false;
         // An edit returns to its caller. A condition that still holds after
         // the edit can make a second action possible, such as resubmission.
         if (action.form?.writeMode === 'edit' && next.page === action.page && prior.length &&
