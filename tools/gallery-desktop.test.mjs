@@ -265,6 +265,79 @@ test('home opens Playground and the Schedule course without preloading lessons',
   assert.deepEqual(errors,[]);
 });
 
+test('Playground courses share playback but keep deep links and completion separate', async t => {
+  const { page, root, errors } = await session(t);
+  const requests = new Set();
+  page.on('request', req => { if (req.url().endsWith('.mp4')) requests.add(req.url()); });
+  const course = root + 'playground/design-feature/index.html';
+  const courses = page.getByRole('navigation', { name: 'Courses' });
+  const completed = page.locator('[data-complete]');
+  await page.goto(course + '?lesson=08-review');
+  await page.locator('.tutorial-start:visible').waitFor();
+  assert.equal(await page.locator('[data-lesson]').count(), 30);
+  assert.equal(await page.locator('[data-lesson][aria-current]').getAttribute('data-lesson'), '08-review');
+  assert.equal(await page.locator('.open-editor').evaluate(a => a.href), root + 'playground/index.html?workspace=local');
+  await completed.check();
+  await courses.getByText('Build Schedule').click();
+  await page.locator('[data-tutorial="build-schedule"] .tutorial-start:visible').waitFor();
+  assert.equal(await completed.isChecked(), false);
+  await completed.check();
+  await courses.getByText('Design a feature').click();
+  await page.locator('[data-tutorial="design-feature"] .tutorial-start:visible').waitFor();
+  assert.equal(await completed.isChecked(), false);
+  assert.equal(await page.locator('[data-lesson="08-review"]').evaluate(el => el.classList.contains('finished')), true);
+  assert.equal(requests.size, 0);
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.locator('[data-steps] button').nth(2).click();
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2 && document.querySelectorAll('[data-steps] button')[2].hasAttribute('aria-current'));
+  const video = page.locator('video');
+  assert.deepEqual(await video.evaluate(v => [v.videoWidth, v.videoHeight]), [2880, 1800]);
+  assert.ok(await video.evaluate(v => Math.abs(v.clientHeight - v.clientWidth * v.videoHeight / v.videoWidth) <= 1));
+  assert.equal(requests.size, 1);
+  await page.locator('[data-next]').click();
+  await page.waitForURL(course + '?lesson=02-roles');
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 0);
+  assert.ok([...requests].some(url => url.endsWith('/feature/02-roles.mp4')));
+  assert.deepEqual(errors, []);
+});
+
+test('Design a feature media keeps its capture dimensions, chapter bounds and poster framing', async t => {
+  const { page, root } = await session(t);
+  await page.goto(root + 'playground/design-feature/index.html');
+  const lessons = await page.locator('[data-lesson]').evaluateAll(async buttons => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    const poster = new Image();
+    const results = [];
+    for (const { dataset } of buttons) {
+      const { id, duration, steps } = JSON.parse(dataset.info);
+      poster.src = dataset.media + '.webp';
+      await poster.decode();
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error(id + ' failed to load'));
+        video.src = dataset.media + '.mp4';
+      });
+      results.push({
+        id, duration, steps, actual: video.duration, dimensions: [video.videoWidth, video.videoHeight],
+        posterRatio: poster.naturalWidth / poster.naturalHeight,
+      });
+    }
+    return results;
+  });
+  assert.equal(lessons.length, 30);
+  for (const { id, duration, actual, dimensions, steps, posterRatio } of lessons) {
+    assert.deepEqual(dimensions, [2880, 1800], id);
+    assert.equal(posterRatio, 16 / 10, id);
+    assert.ok(Math.abs(actual - duration) < 0.05, id);
+    assert.ok(steps.length > 0 && steps.every(({ time }, i) =>
+      time >= 0 && time < actual && (!i || time > steps[i - 1].time)), id);
+  }
+});
+
 test('gallery choreography follows the pointer and keyboard without moving the target', async t => {
   const {page,root,errors}=await session(t);
   await page.goto(root+'components/step-indicator/index.html');
@@ -1052,5 +1125,82 @@ test('the Color foundation keeps both pagers independent and continues to the ne
   await page.getByRole('link', { name: /Next foundation/ }).click();
   await page.waitForURL(new URL(nextFoundation.href, root).href);
   await page.locator('[data-exhibit][data-initialized]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('Gallery controls follow Aura while the specimen keeps its own theme', async t => {
+  const {page, root, errors} = await session(t);
+  const visit = path => page.goto(root + path + '/index.html?theme=light&motion=reduced');
+  const dimensions = loc => loc.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [el.offsetHeight, style.borderTopLeftRadius, style.paddingInlineStart];
+  });
+
+  await visit('quality');
+  assert.deepEqual(await dimensions(page.locator('.q-tools select').first()), [48, '14px', '16px']);
+  assert.deepEqual(await dimensions(page.locator('.q-search')), [48, '14px', '16px']);
+
+  await visit('features/schedule/requests');
+  const toggle = page.locator('input[data-callouts]');
+  assert.equal(await toggle.getAttribute('role'), 'switch');
+  const switchSize = () => toggle.evaluate(el => {
+    const thumb = getComputedStyle(el, '::before');
+    return [el.offsetWidth, el.offsetHeight, thumb.width, thumb.translate];
+  });
+  assert.deepEqual(await switchSize(), [42, 25, '19px', '19px']);
+  await toggle.press('Space');
+  assert.deepEqual(await switchSize(), [42, 25, '19px', 'none']);
+  await toggle.press('Enter');
+  assert.ok(await toggle.isChecked());
+
+  await visit('playground');
+  await page.locator('[data-playground][data-aura-ready]').waitFor({timeout: 20000});
+  await page.locator('[data-study]').selectOption('expenses');
+  await page.locator('[data-select=send]').click();
+  const mode = page.locator('.pg-mode');
+  assert.deepEqual(await dimensions(mode), [44, '999px', '3px']);
+  const widths = await mode.locator('button').evaluateAll(nodes => nodes.map(el => el.offsetWidth));
+  assert.ok(Math.max(...widths) - Math.min(...widths) <= 1);
+  const thumb = mode.locator('[data-segment-thumb]');
+  assert.deepEqual(await dimensions(thumb), [38, '999px', '0px']);
+  const glass = await thumb.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.backgroundColor, style.backgroundImage, style.boxShadow];
+  });
+  assert.equal(glass[0], 'rgba(0, 0, 0, 0)');
+  assert.match(glass[1], /linear-gradient.*rgba/);
+  assert.match(glass[2], /inset/);
+  const field = page.locator('[data-form] [data-prop=label] input');
+  assert.deepEqual(await dimensions(field), [40, '14px', '16px']);
+  await field.focus();
+  assert.match(await field.evaluate(el => getComputedStyle(el).boxShadow), /rgb\(240, 242, 246\)/);
+
+  await page.locator('[data-do=journey]').click();
+  const flow = page.locator('[data-journey]');
+  await flow.locator('[name=task]').selectOption('list');
+  const apply = flow.locator('button[type=submit]');
+  assert.deepEqual(await dimensions(apply), [36, '14px', '12px']);
+  assert.equal(await apply.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(240, 242, 246)');
+  const mark = flow.locator('input[type=checkbox]:enabled:visible').first();
+  assert.deepEqual(await dimensions(mark), [22, '6px', '0px']);
+  const rows = flow.locator('.pg-flow-fields label:visible');
+  const rowMetrics = () => rows.evaluateAll(labels => {
+    const first = labels[0].getBoundingClientRect();
+    const next = labels.map(label => label.getBoundingClientRect()).find(rect => rect.top > first.top);
+    return [first.height, next.top - first.bottom];
+  });
+  assert.deepEqual(await rowMetrics(), [48, 0]);
+  await page.setViewportSize({width: 390, height: 844});
+  assert.deepEqual(await rowMetrics(), [48, 0]);
+  await mark.press('Space');
+  assert.ok(await mark.isChecked());
+  assert.deepEqual(await mark.evaluate(el => [
+    getComputedStyle(el).borderWidth, getComputedStyle(el,'::before').width,
+    getComputedStyle(el.closest('label')).outlineWidth,
+  ]), ['2px', '12px', '2px']);
+  await page.emulateMedia({forcedColors:'active'});
+  assert.equal(await mark.evaluate(el => getComputedStyle(el).appearance), 'auto');
+  await mark.press('Space');
+  assert.ok(!(await mark.isChecked()));
   assert.deepEqual(errors, []);
 });

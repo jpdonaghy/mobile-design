@@ -1,10 +1,20 @@
 // Compiled into the workspace's retained local player. No keys, URL data or workspace API.
+import '../../../chrome/tokens/chrome.placeholder.css';
+import '../../styles/aura-tokens.css';
+import '../../styles/chrome-tokens.css';
+import '../../styles/gallery-controls.css';
+import '../../styles/gallery-messages.css';
+import '../../styles/gallery-select.css';
 import '../../styles/playground-decisions.css';
 import { borrowViews } from '../aura-views.ts';
 import { node, type Pair } from './review-builder.ts';
 import type { JourneyRun, Checkpoint, JourneyView } from './journey-contract.ts';
 import { deserialize } from './document.ts';
 import { preview, playback } from './review-preview.ts';
+
+// This document runs independently of the Gallery layout.
+document.documentElement.dataset.chromeTheme = 'dark';
+document.documentElement.dataset.density = 'compact';
 
 async function mountPair(pair: Pair, resize: (height: number) => void) {
   const controller = new AbortController();

@@ -22,6 +22,27 @@
   --chrome-alert: var(--aura-ramp-red-300);
   --chrome-scrim: var(--aura-ramp-cool-neutral-950);
   --chrome-shadow: var(--aura-ramp-black);
+
+  /* Cool dark control roles stay independent of the specimen theme. */
+  --control-primary: var(--aura-ramp-cool-neutral-100);
+  --control-on-primary: var(--aura-ramp-cool-neutral-950);
+  --control-press: var(--aura-ramp-cool-neutral-300);
+  --control-ink: var(--aura-ramp-cool-neutral-100);
+  --control-secondary: var(--aura-ramp-cool-neutral-200);
+  --control-muted: var(--aura-ramp-cool-neutral-300);
+  --control-focus: var(--aura-ramp-cool-neutral-100);
+  --control-border: var(--aura-ramp-cool-neutral-400);
+  --control-line: var(--aura-ramp-cool-neutral-800);
+  --control-ghost: var(--aura-ramp-cool-neutral-700);
+  --control-track: var(--aura-ramp-cool-neutral-900);
+  --control-surface: #1F222D; /* surfaces.surface */
+  --control-hover: color-mix(in srgb, var(--control-ink) calc(100% * var(--aura-hover-mix)), transparent);
+  --control-wash: color-mix(in srgb, var(--control-ink) calc(100% * var(--aura-tint-opacity)), transparent);
+  --control-icon: calc(var(--aura-space-s4) + var(--aura-space-s1) / 2);
+  --control-stroke: calc(var(--aura-space-s1) / 2);
+  --control-button: var(--aura-type-button-small-weight) var(--aura-type-button-small-size) / var(--aura-type-button-small-line) var(--chrome-font);
+  --control-value: var(--aura-type-field-value-weight) var(--aura-type-field-value-size) / var(--aura-type-field-value-line) var(--chrome-font);
+  --chrome-focus-gap: var(--control-stroke);
 }
 
 /*

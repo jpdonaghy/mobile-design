@@ -108,8 +108,16 @@ export function flowActions(design: Design, domain?: Domain) {
             const dependency = tree.find(e => e.item.id === p.showIf)?.item.label ?? 'Answer';
             return dependency + (p.equals ? ' is ' + p.equals : ' has a value');
           });
-          if (q.required || when.length)
-            conditions.add(q.label + (q.required ? ' required' : ' shown') + (when.length ? ' when ' + when.join(' and ') : ''));
+          const applies = when.length ? ' when ' + when.join(' and ') : '';
+          if (q.required || applies)
+            conditions.add(q.label + (q.required ? ' required' : ' shown') + applies);
+          if (q.kind === 'number') {
+            const minimum = String(q.minimum ?? '').trim();
+            const maximum = String(q.maximum ?? '').trim();
+            const bounds = [minimum && 'at least ' + minimum, maximum && 'at most ' + maximum,
+              q.format === 'usd' && 'up to two decimal places'].filter(Boolean);
+            if (bounds.length) conditions.add(q.label + ' · ' + bounds.join(', ') + applies);
+          }
         }
         const verb = form.writeMode === 'create' ? 'Create' : form.writeMode === 'edit' ? 'Edit' : 'Edit or create';
         effects.push(verb + ' · ' + questions.map(q => field(table, q.writeField)).join(', '));

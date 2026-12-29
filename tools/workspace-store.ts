@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { valid, validId, fail, fingerprint, rendererVersion, loadDomain } from './workspace/validation.ts';
 import { listReviews, readReview, createReview, leaveFeedback, type ReviewInput, type FeedbackInput } from './workspace/reviews.ts';
+import { reviewDirectory } from './workspace/review-directory.ts';
 import { runtimeFile, retainRuntime } from './workspace/runtime.ts';
 import { clientAccess } from './workspace/client-access.ts';
 import { localPresence } from './workspace/presence.ts';
@@ -132,6 +133,7 @@ export async function connectWorkspace(settings: Settings) {
       proposals: () => authorized(true, tx => listProposals(tx)),
       proposal: (id: string) => authorized(true, (tx, access) => proposals.detail(tx, access, id)),
       decideProposal: (input: Decision) => authorized(true, (tx, access) => proposals.decide(tx, access, input)),
+      directory: () => authorized(false, reviewDirectory),
       reviews: () => authorized(false, listReviews),
       comparisons: () => authorized(false, tx => listComparisons(tx)),
       comparison: (id: string) => authorized(false, tx => readComparison(tx, id)),

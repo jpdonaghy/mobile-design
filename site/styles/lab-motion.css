@@ -6,17 +6,9 @@
 .ms {
   position: relative;
   /* The bar: a cell is the bar less a gap all round, and the bar's corner holds the cell's. */
-  --ms-bar-h: calc(var(--chrome-space-9) - var(--chrome-space-1));
+  --ms-bar-h: calc(var(--aura-minimum-tap-target) + 2 * var(--ms-bar-gap));
   --ms-bar-gap: var(--chrome-space-1);
   --ms-cell: calc(var(--ms-bar-h) - 2 * var(--ms-bar-gap));
-  --ms-key: var(--chrome-surface-raised);
-  --ms-key-shadow:
-    0 0 0 var(--glass-hairline) color-mix(in srgb, var(--chrome-shadow) 12%, transparent),
-    0 1px 3px color-mix(in srgb, var(--chrome-shadow) 16%, transparent);
-}
-
-:root:is([data-theme='dark'], [data-chrome-theme='dark']) .ms {
-  --ms-key: color-mix(in srgb, var(--chrome-on-inverse) 16%, var(--chrome-surface-raised));
 }
 
 /* ------------------------------------------------------------------- hero */
@@ -95,7 +87,7 @@
 .ms-card__read {
   min-block-size: 1.4em;
   margin: 0;
-  color: var(--glass-ink-faint);
+  color: var(--control-secondary);
   font: var(--gallery-control);
 }
 
@@ -159,9 +151,8 @@
 
 /* On: a key on a solid sheet. */
 .ms-switch[aria-pressed='true'] {
-  background: var(--ms-key);
-  box-shadow: var(--ms-key-shadow);
-  color: var(--chrome-ink);
+  background: var(--control-primary);
+  color: var(--control-on-primary);
 }
 
 .ms-switch:disabled {

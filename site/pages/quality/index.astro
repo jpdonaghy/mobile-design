@@ -31,9 +31,9 @@ import '../../styles/gallery-select.css';
       </div>
       <div data-map></div>
     </section>
-    <p class="q-message" role="status" hidden></p>
-    <p class="q-message" data-editor-warning data-state="review" role="status" hidden></p>
-    <p class="q-message" data-wiki role="status" hidden>The wiki catalog is out of date. Run <code>npm run gallery:sync</code> to check references and refresh it.</p>
+    <p class="q-message gallery-banner" role="status" hidden></p>
+    <p class="q-message gallery-banner" data-editor-warning data-tone="warning" role="status" hidden></p>
+    <p class="q-message gallery-banner" data-wiki data-tone="warning" role="status" hidden>The wiki catalog is out of date. Run <code>npm run gallery:sync</code> to check references and refresh it.</p>
     <section class="q-work" aria-label="Page review">
       <div class="q-controls">
         <aura-segments class="q-tabs glass glass--capsule" role="group" aria-label="Filter by status">

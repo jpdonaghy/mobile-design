@@ -120,7 +120,8 @@ test('local journey comparisons keep independent recordings and step feedback', 
   const other = await record(author, 'other', 'first', 'phone', renderer);
   const id = randomUUID(), pair = { title: 'Which submission?', journeys: [a.id, b.id] };
   // Deliberately review each recording with different display settings.
-  const feedback = (side, step, kind = 'comment') => ({ requestId: randomUUID(), side, step, kind,
+  const feedback = (side, step, kind = 'comment', seen = 0) => ({ requestId: randomUUID(), side, step, kind,
+    ...(kind === 'comment' ? {} : { seen }),
     layout: side ? 'phone' : 'tablet', scale: side ? 1 : 1.5, text: 'Clear next step' });
   const note = feedback(1, 5);
   const before = await exportWorkspace(settings);
@@ -133,6 +134,7 @@ test('local journey comparisons keep independent recordings and step feedback', 
     assert.equal((await reviewer.journeys()).find(j => j.id === a.id).number, 1);
     const { sides, feedback, ...summary } = pinned;
     assert.deepEqual(await reviewer.comparisons(), [summary]);
+    assert.deepEqual((await reviewer.directory()).comparisons, [{ ...summary, decisions: [null, null] }]);
     await assert.rejects(author.createComparison(id, { ...pair, journeys: [b.id, a.id] }), { status: 409 });
     await assert.rejects(author.createComparison(id, { ...pair, title: 'Overwrite' }), { status: 409 });
     await assert.rejects(peer.createComparison(id, pair), { status: 409 });
@@ -179,7 +181,13 @@ test('local journey comparisons keep independent recordings and step feedback', 
     await assert.rejects(reviewer.comparisonFeedback(id, { ...note, step: 1 }), { status: 409 });
     await assert.rejects(author.comparisonFeedback(id, note), { status: 409 });
     await assert.rejects(reviewer.comparisonFeedback(id, feedback(1, 1, 'reject')), { status: 403 });
-    const choices = [feedback(0, 4, 'approve'), feedback(1, 5, 'approve')];
+    for (const kind of ['approve', 'reject']) {
+      const stale = feedback(0, 4, kind);
+      await assert.rejects(author.comparisonFeedback(id, { ...stale, seen: undefined }), { status: 400 });
+      await assert.rejects(author.comparisonFeedback(id, stale),
+        { status: 409, message: 'New feedback arrived. Refresh feedback before deciding.' });
+    }
+    const choices = [feedback(0, 4, 'approve', 1), feedback(1, 5, 'approve', 1)];
     const writers = [author, peer];
     const race = await Promise.allSettled(choices.map((input, i) => writers[i].comparisonFeedback(id, input)));
     assert.equal(race.filter(r => r.status === 'fulfilled').length, 1);
@@ -191,23 +199,28 @@ test('local journey comparisons keep independent recordings and step feedback', 
     assert.equal(result.feedback[1].layout, choices[winner].layout);
     assert.equal(result.feedback[1].scale, choices[winner].scale);
     await assert.rejects(writers[1 - winner].comparisonFeedback(id, choices[winner]), { status: 409 });
-    await assert.rejects(author.comparisonFeedback(id, feedback(1 - winner, 1, 'reject')), { status: 409 });
+    await assert.rejects(author.comparisonFeedback(id, feedback(1 - winner, 1, 'reject', 2)), { status: 409 });
     const another = randomUUID();
     await Promise.all([author.createComparison(another, pair), author.createComparison(another, pair)]);
     await assert.rejects(reviewer.comparisonFeedback(another, note), { status: 409 });
     const reject = feedback(1, 2, 'reject');
     await author.comparisonFeedback(another, reject);
-    await assert.rejects(author.comparisonFeedback(another, feedback(1, 3, 'approve')), { status: 409 });
-    await author.comparisonFeedback(another, feedback(0, 1, 'approve'));
+    await assert.rejects(author.comparisonFeedback(another, feedback(1, 3, 'approve', 1)), { status: 409 });
+    await author.comparisonFeedback(another, feedback(0, 1, 'approve', 1));
     assert.equal((await author.comparisonFeedback(another, reject)).feedback.length, 2);
     const neither = randomUUID();
     await peer.createComparison(neither, pair);
     await peer.comparisonFeedback(neither, feedback(0, 1, 'reject'));
-    const denied = feedback(1, 5, 'reject');
+    const denied = feedback(1, 5, 'reject', 1);
     assert.equal((await peer.comparisonFeedback(neither, denied)).feedback.length, 2);
     await sql`update aura_workspace.membership set member_role = 'reviewer' where identity = 'peer'`;
     await assert.rejects(peer.comparisonFeedback(neither, denied), { status: 403 });
     assert.equal((await peer.comparisonFeedback(neither, feedback(1, 5))).feedback.length, 3);
+    const { comparisons } = await reviewer.directory();
+    assert.deepEqual(comparisons.map(({ decisions, ...item }) => item), await reviewer.comparisons());
+    assert.deepEqual(comparisons.find(c => c.id === id).decisions, winner ? [null, 'approve'] : ['approve', null]);
+    assert.deepEqual(comparisons.find(c => c.id === another).decisions, ['approve', 'reject']);
+    assert.deepEqual(comparisons.find(c => c.id === neither).decisions, ['reject', 'reject']);
   });
 
   await t.test('GET and PUT enforce the local workspace and live grants, including comments after a decision', async () => {
@@ -226,7 +239,11 @@ test('local journey comparisons keep independent recordings and step feedback', 
       return result;
     }
     const read = 'reviews/' + id + '/comparison', write = read + '-feedback';
-    assert.equal((await call('reviews', reader, 200)).comparisons.length, 3);
+    const directory = await call('reviews', reader, 200);
+    assert.equal(directory.comparisons.length, 3);
+    assert.deepEqual(directory.comparisons, (await reviewer.directory()).comparisons);
+    assert.deepEqual(directory.journeys, JSON.parse(JSON.stringify(await reviewer.journeys())));
+    assert.ok(!JSON.stringify(directory).includes(note.text));
     assert.equal((await call(read, reader, 200)).sides[0].revision, a.revision);
     await call(read, writer, 200, pair);
     await call(read, reader, 403, pair);

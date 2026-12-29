@@ -2,6 +2,7 @@
 // directory, environment files or site plugins enter this independent build.
 import { parentPort } from 'node:worker_threads';
 import { build } from 'vite';
+import { galleryIcons } from '../../site/lib/gallery-icons.ts';
 
 const outputs = await build({
   configFile: false, publicDir: false, envFile: false, base: './', logLevel: 'silent',
@@ -17,7 +18,7 @@ for (const { output } of [outputs].flat()) {
     if (item.fileName === 'player.js' && item.type === 'chunk' && !item.imports.length && !item.dynamicImports.length)
       files.set(item.fileName, Buffer.from(item.code));
     else if (item.fileName === 'player.css' && item.type === 'asset')
-      files.set(item.fileName, Buffer.from(item.source));
+      files.set(item.fileName, Buffer.from(galleryIcons('./flutter/assets/fonts/MaterialIcons-Regular.otf') + item.source));
     else throw Error('The review player must be self-contained.');
   }
 }

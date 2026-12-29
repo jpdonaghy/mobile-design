@@ -37,7 +37,6 @@
 .pg [data-history-view] footer { flex-wrap:wrap; }
 .pg [data-history-view] footer small { flex:1; min-width:min(100%,190px); }
 .pg [data-history-view] [data-refresh-history] { color:var(--accent); }
-.pg [data-history-view] footer :is([data-confirm-restore],[data-restore-revision]):enabled { background:#b5dfff; color:#122238; font-weight:500; }
 @media (min-width:761px) and (max-height:820px) {
   .pg .pg-files:has([data-history-view]:not([hidden])) header { padding-top:8px; }
   .pg .pg-files:has([data-history-view]:not([hidden])) > p { margin-block:0 10px; }

@@ -42,7 +42,7 @@
   padding: 4px;
   display: flex;
   box-sizing: border-box;
-  height: var(--chrome-control-h);
+  height: var(--aura-space-segmented-control-track-height);
   align-items: stretch;
   gap: 2px;
 }

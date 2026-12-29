@@ -161,8 +161,8 @@
 }
 
 .doc-body blockquote {
-  padding-inline-start: 16px;
-  border-inline-start: 2px solid var(--chrome-line-strong);
+  padding-inline-start: var(--aura-space-s4);
+  font-style: italic;
   color: var(--chrome-ink-2);
 }
 

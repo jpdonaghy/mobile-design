@@ -29,7 +29,7 @@ export function inspectorSections(root: HTMLElement, signal: AbortSignal) {
   const action = bar.querySelector('button')!;
   const count = bar.querySelector('span')!;
   let groups: HTMLDetailsElement[] = [];
-  let expandAll = false;
+  let expandAll: boolean | undefined;
   const sync = () => {
     action.textContent = groups.every((section) => section.open) ? 'Collapse all' : 'Expand all';
   };
@@ -65,8 +65,10 @@ export function inspectorSections(root: HTMLElement, signal: AbortSignal) {
       if (detail.textContent !== text) detail.textContent = text;
       detail.title = text;
       section.toggleAttribute('data-issues', !!issues);
-      // Keep the current editor open as fields appear or disappear under it.
-      if (changed) section.open = !dense || expandAll || !!issues;
+      // On first selection expose the name without making the designer search
+      // for it. Respect explicit disclosure choices and keep focus through edits.
+      if (changed) section.open = !dense || !!issues ||
+        (expandAll ?? fields.some(field => field.dataset.prop === 'label'));
     }
     sync();
   };

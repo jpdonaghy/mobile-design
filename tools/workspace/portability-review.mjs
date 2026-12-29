@@ -36,7 +36,7 @@ export async function fixedReview(connection) {
   const review = { title: randomUUID(), layout: 'tablet', scale: 1.5, sides };
   await author.createReview(id, review);
   const comment = { requestId: randomUUID(), side: 0, kind: 'comment', text: randomUUID() };
-  const rejection = { requestId: randomUUID(), side: 1, kind: 'reject', text: randomUUID() };
+  const rejection = { requestId: randomUUID(), side: 1, kind: 'reject', seen: 1, text: randomUUID() };
   await reviewer.feedback(id, comment);
   await author.feedback(id, rejection);
   const fixed = await reviewer.review(id);

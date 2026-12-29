@@ -12,7 +12,7 @@ import type { Checkpoint, JourneyView } from './journey-contract.ts';
 import { targetEntry } from './operations.ts';
 import { observeRecord, ruleGuide } from './review-handoff.ts';
 import { domainFor } from './provenance.ts';
-import { button, letter, node, type Pair, type Saved } from './review-builder.ts';
+import { button, letter, node, sideMark, type Pair, type Saved } from './review-builder.ts';
 
 export async function preview(pair: Pair, i: number, signal: AbortSignal) {
   const side = pair.sides[i]!;
@@ -23,7 +23,7 @@ export async function preview(pair: Pair, i: number, signal: AbortSignal) {
   const name = letter(i);
   const view = await playback({
     signal, design, name, domain: side.domain, point: model.point, decision: { model, side },
-    title: name + ' · ' + side.document.name, layout: pair.layout, scale: pair.scale,
+    title: side.document.name, layout: pair.layout, scale: pair.scale,
   });
   return { ...view, model, design, guide };
 }
@@ -60,7 +60,7 @@ export async function playback(options: {
   if (model) {
     stop('Start', model.details.slice(0, 2).join(' · '));
     stop('Action', model.action.label);
-    stop(model.action.operation ? 'Operation' : 'Result', model.result);
+    stop(model.action.operation ? 'Operation' : 'Expected result', model.result);
   }
   const caption = node('div', side && model ? 'Revision ' + side.number + ' · ' + model.page.label : '', 'dr-caption');
   const controls = node('div', '', 'dr-bar');
@@ -115,9 +115,25 @@ export async function playback(options: {
   }, { signal });
   let ready!: (offered: boolean) => void;
   const offered = new Promise<boolean>(resolve => { ready = resolve; });
-  column.append(title);
-  if (model) column.append(caption, journey, context, next);
-  column.append(tip, controls, summary, current, live, commands, frame);
+  if (model) {
+    column.dataset.side = name;
+    const head = node('div', '', 'dr-version-title');
+    head.append(sideMark(name === 'A' ? 0 : 1), title, caption);
+    column.append(head, journey);
+    if (context.textContent || next.textContent) {
+      const detail = node('details', '', 'dr-context');
+      detail.append(node('summary', 'Record and next actions'), context, next);
+      column.append(detail);
+    }
+  } else column.append(title);
+  column.append(tip, controls, summary);
+  if (model) {
+    const player = node('div', '', 'dr-play');
+    const actions = node('div', '', 'dr-controls');
+    actions.append(current, live, commands);
+    player.append(frame, actions);
+    column.append(player);
+  } else column.append(current, live, commands, frame);
 
   // These are the actual enabled callbacks Flutter offered for this visit.
   // A repeat is identified by its stable row, even if the labels are identical.

@@ -1,0 +1,11 @@
+---
+import TutorialCourse from '../../../components/TutorialCourse.astro';
+import lessons from '../../../lib/tutorials/feature.json';
+---
+
+<TutorialCourse course="design-feature" lessons={lessons}>
+  <details class="tutorial-brief">
+    <summary>Expense claims brief for lessons 1–9</summary>
+    <p>Employees submit expense claims with a date, category and amount. Mileage requires distance. Managers review every claim. Claims above $500 require additional Finance approval. Either reviewer can return a claim with a mandatory reason. Employees can correct and resubmit their claims while preserving decision history.</p>
+  </details>
+</TutorialCourse>

@@ -30,8 +30,8 @@ const segmentedControl: Model = {
     const trackY = (H - trackH) / 2;
     const thumbH = trackH - 2 * inset;
     const thumbY = trackY + inset;
-    const trackR = Math.min(env.radius('md'), trackH / 2);
-    const thumbR = Math.min(Math.max(0, env.radius('md') - inset), thumbH / 2);
+    const trackR = trackH / 2;
+    const thumbR = thumbH / 2;
     const chosen = state === 'second' ? 1 : state === 'third' ? 2 : 0;
     /** The segment under the finger: the one after the chosen one. */
     const pressed = state === 'pressed' ? 1 : -1;
@@ -81,7 +81,7 @@ const segmentedControl: Model = {
         dims: [
           { kind: 'h', id: 'track.width', label: 'Width', token: 'full', x1: 0, x2: W, ya: trackY, yb: trackY, edge: trackY, side: 'above' },
           { kind: 'v', id: 'track.height', label: 'Height', y1: trackY, y2: trackY + trackH, xa: W, xb: W, edge: W, side: 'end' },
-          { kind: 'r', id: 'track.corner', label: 'Corner', token: 'radius.md', x: 0, y: trackY, r: trackR },
+          { kind: 'r', id: 'track.corner', label: 'Corner', token: 'radius.pill', x: 0, y: trackY, r: trackR },
         ],
       },
       {
@@ -101,7 +101,7 @@ const segmentedControl: Model = {
           { kind: 'h', id: 'thumb.width', label: 'Width', token: 'one share', x1: thumbX, x2: thumbX + share, ya: thumbY, yb: thumbY, edge: trackY, side: 'above' },
           { kind: 'v', id: 'thumb.height', label: 'Height', y1: thumbY, y2: thumbY + thumbH, xa: thumbX + share, xb: thumbX + share, edge: thumbX + share, side: 'end' },
           { kind: 'v', id: 'thumb.inset', label: 'Inset', y1: thumbY + thumbH, y2: trackY + trackH, xa: thumbX, xb: thumbX, edge: thumbX, side: 'start' },
-          { kind: 'r', id: 'thumb.corner', label: 'Corner', token: 'radius.md - 3', x: thumbX, y: thumbY, r: thumbR },
+          { kind: 'r', id: 'thumb.corner', label: 'Corner', token: 'radius.pill', x: thumbX, y: thumbY, r: thumbR },
         ],
       },
       {

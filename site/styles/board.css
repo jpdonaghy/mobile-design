@@ -18,18 +18,46 @@
   color: var(--chrome-ink-2);
   font: var(--gallery-note);
 }
-.bd-filters { flex-wrap: wrap; box-sizing: border-box; }
-.bd-filters .bd-chip {
-  min-block-size: 0;
-  min-inline-size: var(--chrome-space-6);
-  margin-inline-start: var(--chrome-space-1);
-  padding: 0 var(--chrome-space-1);
-  font: var(--gallery-meta);
-  text-align: center;
-  justify-content: center;
+.bd-filters {
+  --glass-radius: var(--aura-radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--aura-space-s2);
+  padding-inline: var(--aura-space-s2);
+  box-sizing: border-box;
+  max-inline-size: 100%;
 }
-.bd-filters button:disabled { cursor: default; }
-.bd-filters span:not(.bd-chip),
+.bd-filters button {
+  margin-block: calc((var(--aura-touch-target) - var(--aura-minimum-tap-target)) / 2);
+  position: relative;
+}
+.bd-filters button::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc((var(--aura-minimum-tap-target) - var(--aura-touch-target)) / 2);
+}
+.bd-filters span { font: var(--gallery-meta); font-variant-numeric: tabular-nums; }
+.bd-filters button:disabled { cursor: default; opacity: .6; }
+.board .bd-order { margin-block-end: var(--aura-space-s1); }
+.bd-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--aura-touch-target);
+  color: var(--control-secondary);
+  font: var(--gallery-note);
+}
+.bd-results button {
+  min-height: var(--aura-touch-target);
+  font: var(--gallery-control);
+  background: none;
+  border: 0;
+  color: var(--control-primary);
+  cursor: pointer;
+}
+.bd-results button:hover { text-decoration: underline; }
 .bd-layer h3 span {
   margin-inline-start: var(--chrome-space-1);
   font: var(--gallery-note);
@@ -60,17 +88,6 @@
 .bd-chips .bd-chip { padding: var(--chrome-space-2) var(--chrome-space-3); }
 @media (max-width: 40em) {
   .bd-layer { grid-template-columns: minmax(0, 1fr); }
-  .bd-filters {
-    --glass-radius: var(--chrome-radius-lg);
-    --segment-radius: var(--chrome-radius-md);
-    inline-size: 100%;
-    gap: 0;
-  }
-  .board .bd-filters > button {
-    flex: auto;
-    padding-inline: var(--chrome-space-1);
-  }
-  .board .bd-filters span { display: block; width: fit-content; margin: var(--chrome-space-1) auto 0; }
   .board .review-totals {
     flex-wrap: nowrap;
     justify-content: space-between;

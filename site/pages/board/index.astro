@@ -31,14 +31,18 @@ const filters = [
           <h2 id="build-order">Build order</h2>
           <p>Each layer builds on the ones before it.</p>
         </div>
-        <aura-segments class="bd-filters glass glass--capsule" role="group" aria-label="Filter by status">
+        <div class="bd-filters glass glass--panel" role="group" aria-label="Filter by status">
           {filters.map(({ status, label, count }) => (
-            <button type="button" data-filter={status} aria-pressed={status === ''} disabled={!count}>
-              {label} <span class:list={[status && "bd-chip"]} data-status={status || undefined}>{count}</span>
+            <button class="gallery-chip" type="button" data-filter={status} aria-pressed={status === ''} disabled={!count}>
+              {label} <span>{count}</span>
             </button>
           ))}
-        </aura-segments>
+        </div>
       </header>
+      <div class="bd-results">
+        <span role="status" data-results>{every.length} results</span>
+        <button data-clear hidden>Clear</button>
+      </div>
       {groups.map(({ name, specs }) => (
         <section class="bd-layer">
           <h3>{name} <span>{specs.length}</span></h3>

@@ -178,7 +178,9 @@ function setup(): void {
     if (node instanceof HTMLButtonElement) {
       node.type = 'button';
       node.title = on ? 'Turn it off' : 'Turn it back on';
-      node.append(h('span', `bn-call__switch${on ? ' bn-call__switch--on' : ''}`));
+      node.role = 'switch';
+      node.setAttribute('aria-checked', String(on));
+      node.append(h('span', 'bn-call__switch'));
       node.addEventListener('click', () => root!.querySelector<HTMLInputElement>(`input[data-env="${path}"]`)?.click());
     }
     return node;

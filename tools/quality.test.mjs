@@ -182,6 +182,11 @@ test('Chrome filters, inspects, navigates and discards stale measurements', asyn
   await page.route('**/quality/report.json', route => route.fulfill({ json: { ...report, editor } }));
   await page.goto(base + 'quality/index.html?show=all&page=' + dual.id + '&check=performance');
   await page.waitForSelector('[data-editor-warning]');
+  assert.deepEqual(await page.locator('[data-editor-warning]').evaluate(el => {
+    const icon = getComputedStyle(el, '::before');
+    const box = getComputedStyle(el);
+    return [icon.fontFamily, icon.fontSize, box.borderLeftWidth, box.borderRadius, box.backgroundColor];
+  }), ['AuraGlyphs', '22px', '0px', '14px', 'rgb(51, 35, 25)']);
   assert.match(await page.locator('[data-editor-warning]').innerText(), /Shared Playground editor.*JavaScript grew/);
   assert.equal(await page.locator('[data-open]').getAttribute('href'), dual.href);
   assert.equal(await page.getByRole('link', { name: 'Open Playground', exact: true }).count(), 1);
@@ -238,11 +243,22 @@ test('the review pages share the decision count and keep complete chip labels an
     assert.equal(Number(await filter.locator('span').textContent()), await matching.count());
     if (await filter.isDisabled()) continue;
     await filter.click();
+    await filter.hover();
+    assert.deepEqual(await filter.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]),
+      ['rgb(18, 21, 36)', 'rgb(240, 242, 246)']);
     assert.equal(await page.locator('.bd-chips a:visible').count(), await matching.count());
   }
   const selected = await page.locator('[data-filter][aria-pressed=true]').getAttribute('data-filter');
   await page.reload();
   await page.locator(`[data-filter="${selected}"][aria-pressed=true]`).waitFor();
+  const all = page.locator('[data-filter=""]');
+  await all.click();
+  await all.press('ArrowRight');
+  assert.equal(await page.locator('[data-filter][aria-pressed=true]').count(), 1);
+  assert.match(await page.locator('[data-results]').innerText(), new RegExp('^' + await page.locator('.bd-chips a:visible').count() + ' results?'));
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  assert.ok(await all.evaluate(el => document.activeElement === el));
+  assert.equal(await page.locator('.bd-chips a:visible').count(), await chips.count());
   const count = Number(await page.locator('.review-totals a strong').textContent());
   await page.locator('.review-totals a').click();
   await page.waitForURL('**/decide/index.html');

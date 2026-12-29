@@ -47,14 +47,13 @@
 .exhibit a { color:inherit; text-decoration:none; }
 :where(.exhibit) button { font-family:inherit; cursor:pointer; color:inherit; }
 :where(.exhibit) :is(a,button,input):focus-visible {outline:2px solid var(--ex-tone);outline-offset:5px}
-.exhibit .ex-spec { display:inline-flex; align-items:center; gap:9px; padding:0 0 5px; background:none; border:0; border-bottom:1px solid #b3bfce59; font:var(--gallery-label); margin-top:32px; color:#e5ebf9; }
+.exhibit a.ex-spec { display:inline-flex; align-items:center; gap:9px; padding:0 0 5px; background:none; border:0; border-bottom:1px solid #b3bfce59; font:var(--gallery-label); margin-top:32px; color:#e5ebf9; }
 .ex-spec span,.exhibit a:hover,.exhibit .ex-spec:hover { color:var(--ex-tone); }
 .ex-work { min-width:0; width:100%; max-width:860px; margin:auto; }
 .ex-work>div { display:grid; align-items:center; justify-items:center; gap:25px; width:100%; }
 .ex-choices { justify-content:center; border:1px solid #cde2ff30; background:#131929de; box-shadow:inset 0 1px #ffffff0a; }
-.ex-choices button,.ex-play { border:0; background:none; border-radius:100px; padding:8px 18px; font:var(--gallery-control); }
+.ex-choices button { border:0; background:none; padding:8px 18px; font:var(--gallery-control); }
 .ex-choices button:not([aria-pressed=true]):hover { background:#afdcff12; }
-.ex-play { background:linear-gradient(120deg,#c9e9ff28,#d2dfff15); box-shadow:inset 0 1px 1px #dbf4ff38,0 2px 7px #080b174d; color:#fff; }
 .ex-choices button:disabled {opacity:.38;cursor:default}
 .ex-code {display:block; text-align:center; font-variant-numeric:tabular-nums}
 .ex-reference { min-height:auto; align-items:start; background:linear-gradient(#121524ee,#121524f7); padding-block:11vh; border-top:1px solid var(--ex-line); }
@@ -119,10 +118,10 @@
 .ex-glyph-info strong {display:block;font-size:clamp(23px,2.5vw,52px);letter-spacing:-.04em;margin-block:12px 4px;overflow-wrap:anywhere}
 .ex-glyph-info .ex-code {text-align:left;color:var(--ex-tone)}
 .ex-glyph-info .ex-choices {display:flex;width:fit-content;margin-top:22px}
-.ex-glyph-info .ex-spec {margin-top:18px}
-.ex-icon-find {display:flex; align-items:center; width:100%; gap:18px; padding-bottom:12px; border-bottom:1px solid var(--ex-line)}
-.ex-icon-find input { flex:1; min-width:0; color:white; background:none; border:0; font:500 18px/1.5 var(--chrome-font); padding:4px; }
-.ex-icon-find input::placeholder {color:#bdc7dd}
+.ex-glyph-info .ex-spec {display:inline-flex;align-items:center;gap:var(--aura-space-s1);margin-top:var(--aura-space-s4)}
+.ex-icon-find {display:flex; align-items:center; width:100%; gap:var(--aura-space-s3)}
+.ex-icon-find input { flex:1; min-width:0; color:inherit; background:none; border:0; font:inherit; padding:0; outline:none; }
+.ex-icon-find input:focus-visible {outline:none;}
 .ex-icon-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));width:100%;max-height:min(30vh,330px);overflow:auto;gap:5px;scrollbar-color:#617798 transparent;scrollbar-width:thin;align-content:start}
 .ex-icon-grid button {aspect-ratio:1;display:grid;place-items:center;background:#a1c2ef0b;color:#d1dded;border:1px solid transparent;border-radius:12px}
 .ex-icon-grid button:hover,.ex-icon-grid button[aria-pressed=true] {background:#bcdbff1c;border-color:#a5d5fc7a;color:var(--ex-tone)}
@@ -147,8 +146,8 @@
 .ex-overlay-body .ex-frame {width:min(40%,28svh,315px)}
 .ex-overlay-note {width:38%; color:var(--ex-muted)}
 .ex-overlay-note .ex-code {text-align:left; margin-bottom:16px;}
-.ex-overlay-note>div {padding:13px 18px; border-top:1px solid var(--ex-line); color:#919aad}
-.ex-overlay-note>div[data-on] {color:white;background:linear-gradient(90deg,#a7dbff21,transparent);border-left:2px solid var(--ex-tone)}
+.ex-overlay-note>div {display:flex;align-items:center;gap:var(--aura-space-s2);padding:var(--aura-space-s3); border-top:1px solid var(--ex-line); color:#919aad}
+.ex-overlay-note>div[data-on] {color:var(--control-ink);background:var(--control-track);border-radius:var(--aura-radius-md);border-color:transparent}
 .ex-overlay-note p {min-height:4em; font:var(--gallery-body); margin:22px 0 0}
 .ex-axes {display:grid;gap:clamp(10px,2.3vh,26px)}
 .ex-axes span {display:block;margin-bottom:7px;color:var(--ex-muted);font:var(--gallery-kicker)}
@@ -171,7 +170,7 @@
   .ex-hero {padding-top:110px}
 }
 @media (width<650px) {
-  .ex-choices button,.ex-play {padding:8px}
+  .ex-choices button {padding:8px}
   .ex-axes .ex-choices button {padding:6px}
   .ex-work>.ex-themes {flex-wrap:wrap}
   .ex-frame {width:50%}

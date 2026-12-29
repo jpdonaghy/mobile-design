@@ -1,11 +1,8 @@
 ---
 import icons from '../../lib/icons.g.json';
-import { asset } from '../../lib/paths.ts';
 interface Props { id: string }
 const initial = icons.findIndex(i => i.name === 'home');
-const font = asset('flutter/assets/fonts/MaterialIcons-Regular.otf');
 ---
-<style is:inline set:html={`@font-face{font-family:AuraGlyphs;src:url("${font}") format("opentype");font-display:block}`}></style>
 <div class="ex-icons" data-icons>
   <div class="ex-focus-icon">
     <div class="ex-grid-glyph">

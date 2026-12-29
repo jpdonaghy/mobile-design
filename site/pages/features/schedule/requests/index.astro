@@ -145,7 +145,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
 
           <label class="bn-switch bn-switch--lead">
             <span>Callouts</span>
-            <input type="checkbox" data-callouts checked />
+            <input type="checkbox" role="switch" data-callouts checked />
           </label>
           <ul class="bn-key">
             <li class="bn-key__one bn-key__one--role"><b>Role</b> what this person may do</li>
@@ -155,7 +155,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
 
           <label class="bn-switch bn-switch--lead">
             <span>Inspect</span>
-            <input type="checkbox" data-inspect />
+            <input type="checkbox" role="switch" data-inspect />
           </label>
           <ul class="bn-legend" data-legend hidden>
             <li data-standing="mapped">Mapped <b data-count="mapped">0</b></li>
@@ -171,7 +171,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
               MAY.map(([key, label]) => (
                 <label class="bn-switch">
                   <span>{label}</span>
-                  <input type="checkbox" data-env={`may.${key}`} checked />
+                  <input type="checkbox" role="switch" data-env={`may.${key}`} checked />
                 </label>
               ))
             }
@@ -180,8 +180,8 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
           <details class="bn-fold">
             <summary>The server</summary>
             <p class="bn-fold__head">The shift offers</p>
-            <label class="bn-switch"><span>A swap</span><input type="checkbox" data-env="shift.swap" checked /></label>
-            <label class="bn-switch"><span>A cover</span><input type="checkbox" data-env="shift.cover" checked /></label>
+            <label class="bn-switch"><span>A swap</span><input type="checkbox" role="switch" data-env="shift.swap" checked /></label>
+            <label class="bn-switch"><span>A cover</span><input type="checkbox" role="switch" data-env="shift.cover" checked /></label>
             <p class="bn-fold__head">Its rules</p>
             <div class="bn-pick">
               <span>The most that may be asked</span>
@@ -196,7 +196,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
                 }
               </aura-segments>
             </div>
-            <label class="bn-switch"><span>Another team may be searched</span><input type="checkbox" data-env="limit.otherTeam" checked /></label>
+            <label class="bn-switch"><span>Another team may be searched</span><input type="checkbox" role="switch" data-env="limit.otherTeam" checked /></label>
             <div class="bn-pick">
               <span>Lane</span>
               <aura-segments class="bn-seg" role="group" aria-label="Lane">
@@ -237,7 +237,7 @@ const STOPS: Record<Seat, string> = { requester: 'Stops a swap', coworker: 'Stop
                     <b class="bn-num">{id}</b>
                     {gaps[id].name}
                   </span>
-                  <input type="checkbox" data-env={`built.${id}`} checked />
+                  <input type="checkbox" role="switch" data-env={`built.${id}`} checked />
                 </label>
               ))
             }

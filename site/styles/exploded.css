@@ -772,11 +772,13 @@
   max-inline-size: 100%;
 }
 .xv__states {
+  --segment-label: var(--glass-ink);
   --segment-ink: var(--glass-ink);
   --segment-fill: color-mix(in srgb, var(--glass-ink) 13%, transparent);
   --segment-shadow: inset 0 1px 0 #ffffff38, 0 1px 3px #03071d1f;
 }
 .xv__state {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -800,53 +802,17 @@
   outline-offset: -2px;
 }
 
-.xv__pull { gap: 6px; }
+.xv__pull {
+  --control-primary: var(--glass-ink);
+  --control-ghost: color-mix(in srgb, var(--glass-ink) 19%, transparent);
+  gap: 6px;
+}
 .xv__pull input {
-  --xv-track: color-mix(in srgb, currentColor 19%, transparent);
-  --xv-progress: linear-gradient(currentColor, currentColor) left center / var(--xv-position, 100%) 100% no-repeat;
-  --xv-knob-shadow: 0 0 0 2px var(--glass-ink), 0 1px 5px #080d2133;
-  appearance: none;
-  background: transparent;
-  color: var(--glass-ink);
+  --progress: var(--xv-position, 100%);
   inline-size: clamp(106px, 11vw, 168px);
-  block-size: 32px;
   margin: 0;
-  border-radius: 10px;
-  cursor: ew-resize;
-}
-.xv__pull input:dir(rtl) { --xv-progress: linear-gradient(currentColor, currentColor) right center / var(--xv-position, 100%) 100% no-repeat; }
-.xv__pull input::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 3px;
-  background: var(--xv-progress), var(--xv-track);
-}
-.xv__pull input::-moz-range-track {
-  height: 3px;
-  border-radius: 3px;
-  background: var(--xv-progress), var(--xv-track);
-}
-.xv__pull input::-webkit-slider-thumb {
-  appearance: none;
-  width: 11px;
-  height: 11px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: var(--glass-ink);
-  box-shadow: var(--xv-knob-shadow);
-}
-.xv__pull input::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
-  border: none;
-  border-radius: 50%;
-  background: var(--glass-ink);
-  box-shadow: var(--xv-knob-shadow);
-}
-.xv__pull input:is(:hover, :active) {
-  --xv-knob-shadow: 0 0 0 2px var(--glass-ink), 0 0 0 6px color-mix(in srgb, currentColor 12%, transparent);
 }
 @media (forced-colors: active) {
-  .xv__pull input { appearance: auto; }
   .xv__tag[aria-pressed=true], .xv__row[aria-pressed=true] { outline: 2px solid Highlight; }
 }
 @media (max-width: 52em) {

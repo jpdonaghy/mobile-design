@@ -15,6 +15,8 @@ import Presentation from '../components/Presentation.astro';
 // The design system's tokens, on every page: the word's dots can be made of them (lib/palette.ts).
 import '../styles/aura-tokens.css';
 import '../styles/choreography.css';
+import '../styles/gallery-controls.css';
+import '../styles/gallery-messages.css';
 import Masthead from '../../chrome/components/Masthead.astro';
 import SearchField from '../../chrome/components/SearchField.astro';
 import { groups, items } from '../lib/items.ts';
@@ -23,7 +25,8 @@ import { captions } from '../lib/search-captions.ts';
 import { LETTER, RINGS } from '../lib/palette.ts';
 import { fan, LOGO, RAMPS, STEPS } from '../lib/logo-fan.ts';
 import { pickedDots, pickedDotsCss, pickedDotValues } from '../lib/dot-pick.ts';
-import { href } from '../lib/paths.ts';
+import { asset, href } from '../lib/paths.ts';
+import { galleryIcons } from '../lib/gallery-icons.ts';
 import { backdropOf } from '../lib/rotation.ts';
 import type { Hue } from '../lib/hues.ts';
 
@@ -63,6 +66,7 @@ const faces = Object.entries(files).flatMap(([path, url]) => {
 const figtree = Object.values(import.meta.glob<string>('../fonts/open/figtree/*.ttf', { query: '?url', import: 'default', eager: true }))[0];
 const stack = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
 const typeface =
+  galleryIcons(asset('flutter/assets/fonts/MaterialIcons-Regular.otf')) +
   (figtree ? `@font-face{font-family:'Figtree';src:url('${figtree}') format('truetype');font-weight:300 900;font-display:swap}` : '') +
   faces.map(({ url, weight }) => `@font-face{font-family:'Circular';src:url('${url}') format('opentype');font-weight:${weight};font-display:swap}`).join('') +
   (faces.length ? `html:root{--chrome-font:'Circular',${stack}}` : figtree ? `html:root{--chrome-font:'Figtree',${stack}}` : '') +
@@ -224,6 +228,15 @@ const backdrop = backdropOf(Astro.url.pathname);
       import '../lib/preview/phones.js';
       import '../lib/hints.ts';
       import '../../chrome/scripts/segments.ts';
+
+      // Native checkboxes handle Space. Aura switches also toggle with Enter.
+      document.addEventListener('keydown', event => {
+        const input = event.target;
+        if (event.defaultPrevented || event.key !== 'Enter' || !(input instanceof HTMLInputElement) ||
+            !input.matches(':is(.pg-switch,.bn-switch) input[role=switch]')) return;
+        event.preventDefault();
+        if (!event.repeat) input.click();
+      });
     </script>
   </body>
 </html>

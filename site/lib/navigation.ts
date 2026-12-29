@@ -1,7 +1,7 @@
 /** The gallery's own pages. Search, the masthead and the Lab index share these names and routes. */
 export const design = [
   { name: 'Playground', route: 'playground', summary: 'Compose screens and connect data.' },
-  { name: 'Tutorials', route: 'playground/build-schedule', summary: 'Build Schedule in Playground for iPhone and Duo.' },
+  { name: 'Tutorials', route: 'playground/build-schedule', summary: 'Learn Playground with Build Schedule and Design a feature.' },
 ];
 
 export const review = [

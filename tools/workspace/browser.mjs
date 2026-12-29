@@ -55,9 +55,8 @@ test('workspace browser · ' + phase, { timeout: 90000 }, async t => {
     if (response.url().includes('/workspace/') && response.status() >= 400)
       console.error(response.status(), response.url());
   });
-  await page.goto(base + 'index.html' + (phase === 'save' ? '' : link));
+  await page.goto(base + 'index.html' + (phase === 'save' ? '?workspace=local' : link));
   await phone.waitFor({ timeout: 30000 });
-  if (phase === 'save') await files.click();
   await find('[data-workspace-key]').fill(key);
   await find('[data-workspace-key]').press('Enter');
   if (phase === 'save') {
@@ -69,6 +68,22 @@ test('workspace browser · ' + phase, { timeout: 90000 }, async t => {
     await form.locator('[name=feature]').fill('Volunteer visits');
     await form.locator('[name=purpose]').fill('Track visits');
     await form.locator('[name=brief]').fill(brief);
+    assert.ok(await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
+    for (const dismiss of [
+      () => form.locator('[data-cancel-feature]').click(),
+      () => page.keyboard.press('Escape'),
+      () => find('[data-close-library]').click(),
+    ]) {
+      const prompt = page.waitForEvent('dialog').then(async dialog => {
+        const message = dialog.message();
+        await dialog.dismiss();
+        return message;
+      });
+      await dismiss();
+      assert.match(await prompt, /unfinished feature brief/);
+      assert.ok(await form.isVisible());
+      assert.equal(await form.locator('[name=brief]').inputValue(), brief);
+    }
     await form.locator('[data-create-feature]').click();
     await closed();
     assert.deepEqual((await doc()).layers[0].children, []);

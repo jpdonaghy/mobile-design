@@ -65,22 +65,28 @@ export function designReview(root: HTMLElement, visit: (issue: Finding) => void)
       : 'Checks';
     button.ariaLabel = 'Design checks, ' + count + (count === 1 ? ' issue' : ' issues');
   }
-  const annotations: HTMLElement[] = [];
+  // Keep any existing field help when checks refresh or the Inspector switches layers.
+  const annotations: Array<() => void> = [];
   function annotate(id: string, form: HTMLElement, rows: Map<string, HTMLElement>) {
     for (const [key, row] of rows) row.toggleAttribute('data-problem', issues.has(key));
-    for (const hint of annotations) {
-      hint.parentElement?.removeAttribute('data-concern');
-      hint.remove();
-    }
-    annotations.length = 0;
+    while (annotations.length) annotations.pop()!();
     for (const finding of issues.get(id) ?? []) {
       const prop = form.querySelector<HTMLElement>('[data-prop="' + finding.key + '"]');
       if (!prop || prop.hidden) continue;
       prop.dataset.concern = '';
       const hint = el('small', finding.message);
       hint.dataset.checkHint = '';
+      hint.id = 'pg-check-' + annotations.length;
       prop.append(hint);
-      annotations.push(hint);
+      const target = prop.querySelector<HTMLElement>('[role=group], input, select, textarea');
+      const help = target?.getAttribute('aria-describedby');
+      target?.setAttribute('aria-describedby', help ? help + ' ' + hint.id : hint.id);
+      annotations.push(() => {
+        prop.removeAttribute('data-concern');
+        hint.remove();
+        if (help) target?.setAttribute('aria-describedby', help);
+        else target?.removeAttribute('aria-describedby');
+      });
     }
   }
 

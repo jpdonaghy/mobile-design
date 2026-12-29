@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../../theme/theme.dart';
@@ -83,9 +81,7 @@ class AuraSegmentedControl extends StatelessWidget {
 
     final double inset = spacing.segmentedControlInset;
     final double trackHeight = spacing.segmentedControlTrackHeight;
-    // The thumb and each segment's wash share one radius: the track's, less the inset.
-    final double thumbRadius = math.max(0, aura.radii.md - inset);
-    final BorderRadius thumbCorners = BorderRadius.circular(thumbRadius);
+    final BorderRadius pill = BorderRadius.circular(aura.radii.pill);
     final int n = segments.length;
     final int selected = segments.indexWhere((AuraSegmentedControlSegment s) => s.id == value);
     // Start-to-end across the row: -1 is the first segment's slot, 1 the last's.
@@ -95,10 +91,7 @@ class AuraSegmentedControl extends StatelessWidget {
       id: 'track',
       builder: (BuildContext context, bool drawn, Widget child) => DecoratedBox(
         decoration: drawn
-            ? BoxDecoration(
-                color: colors.surfaces.surface2,
-                borderRadius: BorderRadius.circular(aura.radii.md),
-              )
+            ? BoxDecoration(color: colors.surfaces.surface2, borderRadius: pill)
             : const BoxDecoration(),
         child: child,
       ),
@@ -124,7 +117,7 @@ class AuraSegmentedControl extends StatelessWidget {
                             color: colors.hairlines.line,
                             width: spacing.segmentedControlThumbBorder,
                           ),
-                          borderRadius: thumbCorners,
+                          borderRadius: pill,
                           boxShadow: aura.shadows.level1,
                         )
                       : const BoxDecoration(),
@@ -158,11 +151,7 @@ class AuraSegmentedControl extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
-                  AuraFocusRing(
-                    visible: focusVisible,
-                    borderRadius: BorderRadius.circular(aura.radii.md),
-                    child: track,
-                  ),
+                  AuraFocusRing(visible: focusVisible, borderRadius: pill, child: track),
                   // The segments overlay the track, inside its inset, so each share is (W - 2 x inset) / n.
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: inset),
@@ -174,7 +163,7 @@ class AuraSegmentedControl extends StatelessWidget {
                               segment: segment,
                               selected: segment.id == value,
                               height: trackHeight - 2 * inset,
-                              corners: thumbCorners,
+                              corners: pill,
                               onTap: () => onChange(segment.id),
                             ),
                           ),

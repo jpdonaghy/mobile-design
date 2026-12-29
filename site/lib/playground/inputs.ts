@@ -82,6 +82,7 @@ export function editInputs(
       const wrap = el('div');
       const enable = el('input');
       enable.type = 'checkbox';
+      enable.role = 'switch';
       enable.checked = hasNames ? !!p.item.port : true;
       enable.disabled = p.used;
       if (p.used) enable.title = 'In use by a linked composition';

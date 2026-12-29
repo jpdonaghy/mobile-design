@@ -94,6 +94,10 @@ async function design(page) {
   await choose(flow, 'Comparison', 'Greater than');
   await field(flow, 'Compare with').fill('500');
   await field(flow, 'Forward button').fill('Send to Finance');
+  const path = flow.getByRole('list', { name: 'Flow preview' });
+  assert.deepEqual(await path.getByRole('listitem').allInnerTexts().then(rows => rows.map(r => r.replace(/\s+/g, ' '))), [
+    'Employee Submit claim', 'Manager Manager queue', 'Finance Amount greater than 500', 'Outcomes Approved / Returned',
+  ]);
   await apply();
   for (const edit of [true, false]) {
     if (!edit) await get('[data-page="0"]:visible').click();

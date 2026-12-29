@@ -2,13 +2,13 @@ import type postgres from 'postgres';
 import type { JourneyComparison, JourneyComparisonInput, JourneyComparisonSummary, JourneyFeedback }
   from '../../site/lib/playground/journey-comparison-contract.ts';
 import { readJourney } from './journeys.ts';
-import { checkFeedback, checkRetry } from './reviews.ts';
+import { checkFeedback, checkRetry, checkSeen, type FeedbackInput } from './reviews.ts';
 import { validId, valid, fail } from './validation.ts';
 
 type Tx = postgres.TransactionSql;
 type Header = Omit<JourneyComparisonSummary, 'createdAt'> & {createdAt: Date};
 type Event = Omit<JourneyFeedback, 'createdAt'> & {createdAt: Date};
-export type JourneyFeedbackInput = Omit<JourneyFeedback, 'author' | 'createdAt'>;
+export type JourneyFeedbackInput = FeedbackInput & Pick<JourneyFeedback, 'step' | 'layout' | 'scale'>;
 
 export async function listComparisons(tx: Tx, id?: string): Promise<JourneyComparisonSummary[]> {
   const rows = await tx<Header[]>`
@@ -82,6 +82,7 @@ export async function comparisonFeedback(tx: Tx, access: {identity: string; writ
       fail(409, 'This feedback request already refers to a different layout or text size.');
     return result;
   }
+  checkSeen(input, result.feedback);
   if (kind !== 'comment' && result.feedback.some(f => f.kind === 'approve' || (f.side === side && f.kind === 'reject')))
     fail(409, 'This choice is already recorded. Refresh the comparison.');
   const inserted = await tx`insert into aura_workspace.journey_feedback
