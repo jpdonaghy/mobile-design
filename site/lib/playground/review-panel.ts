@@ -4,6 +4,8 @@ import { targetEntry } from './operations.ts';
 import { builder, button, control, errorText, letter, node, type Connection, type Pair } from './review-builder.ts';
 import type { Alternative, FixedReview, ReviewSummary } from './review-contract.ts';
 import type { preview } from './review-preview.ts';
+import { journeyReviews } from './journey-panel-review.ts';
+import type { JourneySummary } from './journey-contract.ts';
 import { walkthrough } from './review-walkthrough.ts';
 
 const when = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -37,10 +39,13 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
   const title = get('h2'), body = get('[data-decision-body]'), message = get('[data-decision-message]');
   let busy = false;
   const note = (text: string) => { message.textContent = text; };
+  let recording = false;
   function mayLeave() {
+    if (recording && !window.confirm('Discard your unsaved journey?')) return false;
     return !body.querySelector('textarea')?.value.trim() || window.confirm('Discard your unsent feedback?');
   }
   function clear() {
+    recording = false;
     body.replaceChildren();
     note('');
     body.scrollTop = 0;
@@ -101,17 +106,32 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     });
   }
   const all = () => button('All reviews', () => { if (mayLeave()) void run(list); });
+  const journeys = journeyReviews({ api, signal, run, screen, all, note,
+    copy: id => copy('Copy journey link', link({ review: 'journey-' + id })),
+    pin: id => { if (!api.current()) setReviewLink('journey-' + id); },
+    unsaved: pending => { recording = pending; },
+  });
   function create() {
     const edit = () => screen('New comparison', all(), form);
     const form = builder(api, pair => void run(() => compare(pair, undefined, edit)), note);
     edit();
   }
   async function list() {
-    const { reviews } = await api.request<{ reviews: ReviewSummary[] }>('workspace', 'reviews');
+    const { reviews, journeys: saved = [] } = await api.request<{ reviews: ReviewSummary[]; journeys?: JourneySummary[] }>('workspace', 'reviews');
     if (signal.aborted) return;
     const items = node('div', '', 'dr-list');
-    if (api.writable()) items.append(button('New comparison', create, 'dr-primary'));
-    if (!reviews.length) items.append(node('div', api.writable()
+    if (api.writable()) {
+      const bar = node('div', '', 'dr-bar');
+      bar.append(button('New comparison', create, 'dr-primary'), button('Record journey', journeys.create));
+      items.append(bar);
+    }
+    for (const journey of saved) {
+      const item = button('', () => void run(() => journeys.open(journey.id)), 'dr-review');
+      item.append(node('strong', journey.title), node('span', 'Journey · ' + journey.layout + ' · ' +
+        journey.author + ' · ' + when(journey.createdAt)));
+      items.append(item);
+    }
+    if (!reviews.length && !saved.length) items.append(node('div', api.writable()
       ? 'Pair two saved actions, try their outcomes and share a fixed review.'
       : 'No fixed reviews yet. Ask an author to save a comparison.'));
     for (const review of reviews) {
@@ -123,6 +143,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     screen('Decision reviews', items);
   }
   async function read(id: string) {
+    if (/^journey-[a-f0-9-]{36}$/i.test(id)) return journeys.open(id.slice(8));
     if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) throw Error('Invalid fixed review link.');
     const review = await api.request<FixedReview>('workspace', path(id));
     await compare(review, review);

@@ -143,7 +143,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     }
   });
 
-  await t.test('a version 1 archive migrates to schema 5 without changing previous data', async () => {
+  await t.test('a version 1 archive migrates to schema 6 without changing previous data', async () => {
     const first = repack(backup, data => {
       data.version = 1;
       data.schema = 3;
@@ -152,6 +152,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
       delete data.tables.review_feedback;
       delete data.tables.proposal;
       delete data.tables.proposal_decision;
+      delete data.tables.journey;
     });
     validateBackup(first);
     assert.throws(() => validateBackup(first.replace(marker, 'Changed')), BackupError);
@@ -162,6 +163,46 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     assert.deepEqual(await upgraded.forIdentity('inspector').history('team', 'repairs'), history);
     assert.deepEqual(await upgraded.forIdentity('local').reviews(), []);
     assert.equal(await exportWorkspace(target) === backup, true);
+  });
+
+  await t.test('version 3 archives retain proposals and upgrade without fabricating journeys', async () => {
+    const third = repack(backup, data => {
+      data.version = 3;
+      data.schema = 5;
+      delete data.tables.journey;
+    });
+    const target = await fresh('legacy_proposals');
+    await importWorkspace(target, third);
+    assert.equal(await exportWorkspace(target), backup);
+  });
+
+  await t.test('a pinned journey keeps its revision and expectations across retry, role change and restore', async () => {
+    const source = await fresh('journeys');
+    const connection = await app(source);
+    const { feature } = await fixedReview(connection);
+    const writer = connection.forIdentity('local'), reviewer = connection.forIdentity('reviewer');
+    const design = 'repair-desk', head = await writer.read(feature, design);
+    const { renderer } = await writer.previewRuntime();
+    const page = head.document.layouts.phone.find(p => p.children?.some(a => a.label === 'Reopen repair'));
+    const action = page.children.find(a => a.label === 'Reopen repair');
+    const step = { actor: '', action: action.id, page: page.id, outcome: 'changed', offered: [], changes: [] };
+    const id = randomUUID(), input = { title: 'Replay work', revision: head.revision, design, feature,
+      layout: 'tablet', scale: 1.5, renderer, steps: [step] };
+    await assert.rejects(reviewer.createJourney(id, input), { status: 403 });
+    await assert.rejects(writer.createJourney(id, { ...input, steps: [{ ...step, action: 'missing' }] }), { status: 422 });
+    await assert.rejects(writer.createJourney(id, { ...input, steps: [{ ...step, draft: 'private' }] }), { status: 422 });
+    const before = await writer.createJourney(id, input);
+    assert.deepEqual(await writer.createJourney(id, input), before);
+    await assert.rejects(writer.createJourney(id, { ...input, title: 'Replaced' }), { status: 409 });
+    await writer.save(feature, design, { revision: head.revision, requestId: randomUUID(),
+      document: { ...head.document, name: 'Changed after recording' } });
+    const archive = await exportWorkspace(source);
+    const restored = await fresh('journey_copy');
+    await importWorkspace(restored, archive);
+    const reader = (await app(restored)).forIdentity('reviewer');
+    assert.equal((await reader.journeys()).length, 1);
+    assert.deepEqual(await reader.journey(id), before);
+    assert.equal(await exportWorkspace(restored), archive);
   });
 
   await t.test('fixed alternatives, reviews, decision attribution and retry IDs survive a restore', async () => {
@@ -181,6 +222,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
       data.schema = 4;
       delete data.tables.proposal;
       delete data.tables.proposal_decision;
+      delete data.tables.journey;
     });
     const earlier = await fresh('legacy_review');
     await importWorkspace(earlier, versionTwo);
@@ -274,7 +316,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     assert.equal((await check`select 1 from pg_namespace where nspname = 'aura_workspace'`).length, 0);
     await sql`alter table aura_workspace.revision add column future text`;
     await assert.rejects(exportWorkspace(settings), /schema has changed/);
-    await sql`insert into aura_workspace.migration values (6)`;
+    await sql`insert into aura_workspace.migration values (7)`;
     await assert.rejects(exportWorkspace(settings), /workspace migrations/);
   });
 });

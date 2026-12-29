@@ -112,7 +112,19 @@
 @media(max-width:640px){.pg-flow [data-map-count] {display:none;}}
 .pg-flow header {justify-content:flex-start;padding-block:15px;}
 .pg-flow header small {color:var(--muted);font-size:13px;margin-inline-start:6px;}
-.pg .pg-flow .pg-zoom {display:flex;margin-left:auto;align-items:center;padding:3px;border-radius:24px;background:#05091155;}
+.pg-flow .pg-flow-modes {background:var(--wash);padding:3px;margin-inline-start:auto;}
+.pg .pg-flow header .pg-flow-modes button {border-radius:24px;padding:6px 14px;font-size:14px;}
+.pg .pg-flow .pg-zoom {display:flex;align-items:center;padding:3px;border-radius:24px;background:#05091155;}
+@media(max-width:750px){
+  .pg-flow header {flex-wrap:wrap;gap:5px;}
+  .pg-flow header [data-map-count] {display:none;}
+}
+@media(max-width:580px){
+  .pg-flow header .pg-flow-modes {margin:0;}
+  .pg-flow header :is(.pg-zoom,.pg-flow-modes) {order:1;}
+  .pg-flow header .pg-zoom,.pg-flow header [data-expand-flow] {margin-inline-start:auto;}
+  .pg-flow header h2 {min-width:60%;}
+}
 .pg .pg-flow .pg-zoom button {width:30px;height:30px;color:var(--soft);font-size:18px;}
 .pg .pg-zoom button[data-fit] {font-size:13px;width:57px;border-radius:18px;}
 .pg-flow footer small {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -145,6 +157,8 @@
 .pg-map strong {font-weight:500;font-size:17px;color:white;display:block;letter-spacing:-.02em;overflow-wrap:anywhere;}
 .pg .pg-map [data-flow-step] {font-size:13px;color:var(--muted);padding-block:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 .pg-map [data-flow-step]::before {content:"";display:inline-block;border:1px solid #90b5df99;width:6px;height:6px;border-radius:50%;margin-right:10px;}
+.pg .pg-map [data-flow-action] {display:flex;color:var(--accent);justify-content:space-between;padding-block:8px;overflow-wrap:anywhere;}
+.pg-map [data-flow-action]::after {content:"›";font-size:18px;line-height:1;}
 .pg .pg-map [data-route] {display:flex;gap:12px;align-items:center;border-top:1px solid #bbceff17;border-radius:0;justify-content:space-between;}
 .pg .pg-map [data-route]:disabled {opacity:.86;}
 .pg-map [data-route]>:is(span,small) {

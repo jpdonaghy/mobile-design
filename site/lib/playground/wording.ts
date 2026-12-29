@@ -12,7 +12,7 @@ const wordingKeys = new Set([
   'records', 'cancel', 'spoken', 'title', 'sub', 'markLabel', 'changeLabel', 'otherLabel', 'optionsLabel',
   'error', 'counter', 'secondary', 'tool', 'prompt', 'cta', 'suffix', 'doneTitle', 'doneSub', 'undoLabel',
   'alternate', 'fallback', 'ask', 'help', 'waiting', 'detailLabel', 'placeholder', 'detail', 'manyLabel',
-  'supporting',
+  'supporting', 'reasonLabel',
 ]);
 
 function displayText(item: Layer, key: string) {

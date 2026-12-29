@@ -2,7 +2,9 @@
 import '../../styles/playground-decisions.css';
 import { borrowViews } from '../aura-views.ts';
 import { node, type Pair } from './review-builder.ts';
-import { preview } from './review-preview.ts';
+import type { JourneyRun, Checkpoint } from './journey-contract.ts';
+import { deserialize } from './document.ts';
+import { preview, playback } from './review-preview.ts';
 
 async function mountPair(pair: Pair, resize: (height: number) => void) {
   const controller = new AbortController();
@@ -29,7 +31,36 @@ async function mountPair(pair: Pair, resize: (height: number) => void) {
   return views;
 }
 
+// A single retained surface uses the same role switcher, record overlay,
+// controls and Flutter callbacks as the two-sided decision player.
+async function mountJourney(run: JourneyRun, resize: (height: number) => void,
+    trace: (step: Checkpoint | null) => void) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  document.body.className = 'pg dr-player';
+  const grid = node('div', '', 'pg-decisions dr-single');
+  grid.dataset.layout = run.layout;
+  document.body.append(grid);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.motion = 'reduced';
+  const observer = new ResizeObserver(() => resize(Math.ceil(grid.getBoundingClientRect().height)));
+  observer.observe(grid);
+  window.addEventListener('pagehide', () => {
+    controller.abort();
+    observer.disconnect();
+  }, { once: true });
+  const view = await playback({ signal, design: deserialize(run.document).design, name: 'journey',
+    title: run.document.name, layout: run.layout, scale: run.scale, trace });
+  grid.append(view.column);
+  // Keep the device and participant picker together. Keyboard alternatives
+  // follow the device so a long list of actions cannot push it offscreen.
+  const frame = grid.querySelector('.dr-frame')!;
+  grid.querySelector('.dr-sim')!.after(frame);
+  await borrowViews([view.host], signal);
+  await view.offered;
+}
+
 declare global {
-  interface Window { mountPair?: typeof mountPair }
+  interface Window { mountPair?: typeof mountPair; mountJourney?: typeof mountJourney }
 }
 window.mountPair = mountPair;
+window.mountJourney = mountJourney;

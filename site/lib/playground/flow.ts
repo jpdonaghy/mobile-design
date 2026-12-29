@@ -1,6 +1,7 @@
 import { components, type Layer } from './catalog.ts';
 import { routes } from './checks.ts';
 import { flowMap } from './flow-map.ts';
+import type { FlowTools } from './flow-action-panel.ts';
 import { bindingOptions, entries, type Design } from './model.ts';
 
 type Route = ReturnType<typeof routes>[number];
@@ -36,6 +37,7 @@ export function showFlow(
   current: string,
   visit: (id: string) => void,
   commit: (layers: Layer[], id: string) => void,
+  tools: Omit<FlowTools, 'edit'>,
 ) {
   const get = <T extends HTMLElement = HTMLElement>(s: string) => dialog.querySelector<T>(s)!;
   const draft = { ...design, layers: structuredClone(design.layers) };
@@ -59,6 +61,23 @@ export function showFlow(
   const extras = new Map<Layer, HTMLSelectElement>();
   const pages = draft.layers;
   const groups = flowColumns(pages, links);
+  const zoomControls = get('.pg-zoom');
+  const modes = document.createElement('aura-segments');
+  modes.className = 'pg-choice pg-flow-modes';
+  modes.role = 'group';
+  modes.ariaLabel = 'Flow view';
+  const routesMode = element('button', 'Map'), actionsMode = element('button', 'Actions');
+  routesMode.ariaPressed = 'true';
+  actionsMode.ariaPressed = 'false';
+  modes.append(routesMode, actionsMode);
+  zoomControls.before(modes);
+  const detail = element('div');
+  detail.className = 'pg-flow-actions';
+  detail.hidden = true;
+  view.after(detail);
+  let pan: [number, number] = [0, 0];
+  let last = design.selected;
+  let disposed = false;
   let active: Route | undefined;
   let allowed: string[] = [];
   let zoom = 1,
@@ -99,6 +118,7 @@ export function showFlow(
     const changed = links.filter((l) => l.target !== original.get(l)).length;
     apply.disabled = !changed;
     destination.hidden = back.hidden = !active;
+    actionsMode.disabled = !!active;
     const connected = links.filter((l) => l.target).length;
     count.textContent =
       pages.length +
@@ -160,6 +180,37 @@ export function showFlow(
     dialog.close();
     visit(id);
   }
+  // Inspect a staged destination without committing it. Switching views
+  // preserves the edit batch, fullscreen mode and the exact manual pan.
+  async function inspect(id: string) {
+    if (active || view.hidden) return;
+    const { actionPanel } = await import('./flow-action-panel.ts');
+    if (disposed || !dialog.open || active || view.hidden) return;
+    pan = [view.scrollLeft, view.scrollTop];
+    view.hidden = zoomControls.hidden = true;
+    detail.hidden = false;
+    routesMode.ariaPressed = 'false';
+    actionsMode.ariaPressed = 'true';
+    if (apply.disabled) status.textContent = 'Follow a possible next action, or try the journey in Preview.';
+    actionPanel(detail, draft, id, current, !apply.disabled, {
+      ...tools, edit: open,
+      inspect(issue) { dialog.close(); tools.inspect(issue); },
+      preview(point) { dialog.close(); tools.preview(point); },
+    }, (selected) => { last = selected; });
+  }
+  function showMap() {
+    if (detail.hidden) return;
+    detail.hidden = true;
+    detail.replaceChildren();
+    view.hidden = zoomControls.hidden = false;
+    routesMode.ariaPressed = 'true';
+    actionsMode.ariaPressed = 'false';
+    refresh();
+    if (!fitted) view.scrollTo(...pan);
+    routesMode.focus();
+  }
+  actionsMode.onclick = () => void inspect(last);
+  routesMode.onclick = showMap;
   columns.replaceChildren();
   for (const group of groups) {
     const column = element('div');
@@ -182,7 +233,17 @@ export function showFlow(
         if (active && event.target === node) connect(active, page.id);
       };
       column.append(node);
-      const parts = entries([page]).filter(
+      const layers = entries([page]);
+      for (const { item } of layers) {
+        if (item.type !== 'record-action') continue;
+        const action = element('button', item.label);
+        action.dataset.flowAction = item.id;
+        action.ariaLabel = item.label;
+        action.title = 'Trace ' + item.label;
+        action.onclick = () => active ? cards.get(page.id)!.click() : void inspect(item.id);
+        node.append(action);
+      }
+      const parts = layers.filter(
         (e) => e.item.operation || ['step', 'list-pane', 'detail-pane'].includes(e.item.type),
       );
       for (const { item } of parts) {
@@ -261,6 +322,7 @@ export function showFlow(
   function toggleFullscreen() {
     diagram.cancel();
     const entering = !dialog.hasAttribute('data-fullscreen');
+    if (view.hidden) return setFullscreen(entering);
     const focus = center();
     const previous = zoom;
     // A larger viewport can clamp a pan near an edge. Remember the original
@@ -290,7 +352,7 @@ export function showFlow(
     }
   }
   function resize() {
-    if (dialog.open && fitted && !view.hasAttribute('data-linking')) fitAll();
+    if (dialog.open && !view.hidden && fitted && !view.hasAttribute('data-linking')) fitAll();
   }
   function step(by: number) {
     fitted = false;
@@ -308,6 +370,9 @@ export function showFlow(
     if (active) {
       event.preventDefault();
       stop();
+    } else if (!detail.hidden) {
+      event.preventDefault();
+      showMap();
     } else if (dialog.hasAttribute('data-fullscreen')) {
       event.preventDefault();
       toggleFullscreen();
@@ -327,6 +392,10 @@ export function showFlow(
     commit(draft.layers, design.selected);
   };
   dialog.onclose = () => {
+    disposed = true;
+    modes.remove();
+    detail.remove();
+    view.hidden = zoomControls.hidden = false;
     if (dialog.open) return;
     window.removeEventListener('resize', resize);
     motion?.cancel();

@@ -449,7 +449,9 @@ export function editTables(
   dialog.showModal();
   if (cell && current?.id === cell.table) {
     const column = current.fields.findIndex((f) => f.id === cell.field);
-    const target = body.querySelector<HTMLInputElement>('[data-cell="' + cell.row + '-' + column + '"]');
+    const target = cell.row === -1
+      ? body.querySelector<HTMLInputElement>('[data-default-value="' + CSS.escape(cell.field) + '"]')
+      : body.querySelector<HTMLInputElement>('[data-cell="' + cell.row + '-' + column + '"]');
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center', inline: 'center' });
     target?.select?.();

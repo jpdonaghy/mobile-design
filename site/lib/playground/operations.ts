@@ -107,6 +107,10 @@ export function changeProperty(current: Design, target: string, key: string, val
   if (node.type === 'modal' && key === 'parentSource' && !value)
     Object.assign(node, { parentKey: '', relation: '', parentProperty: '', parentValue: '' });
   if (node.type === 'modal' && key === 'parentProperty' && !value) node.parentValue = '';
+  if (node.type === 'record-action' && key === 'historyTable') {
+    if (value) node.undoable = false;
+    else node.reasonLabel = '';
+  }
   if (key === 'timing') {
     if (value !== 'after') node.delay = '';
     if (value !== 'planned') node.moment = '';

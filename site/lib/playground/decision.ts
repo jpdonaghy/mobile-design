@@ -11,7 +11,8 @@ import { projectStates, values } from './states.ts';
 import { localHour, rangeText } from './time-ranges.ts';
 
 type Start = { point?: string; row?: string; person?: string };
-export type DecisionSide = Start & { feature: string; id: string; revision: string; action: string };
+type ActionStart = Start & { action: string };
+export type DecisionSide = ActionStart & { feature: string; id: string; revision: string };
 type Option = { action: string; label: string; page: string; starts: (Start & { label: string })[] };
 type Cells = Record<string, string>;
 type RecordRow = { id: string; cells: Cells; number: number };
@@ -168,7 +169,7 @@ function following(entry: Entry, context: Context, record: RecordRow, person?: s
 
 // Present the available starting rows, but leave all execution to Preview.
 // Fixed links and the picker use stable IDs even when captions coincide.
-function* choices(input: Design, base?: Domain, pick?: DecisionSide): Generator<Choice> {
+function* choices(input: Design, base?: Domain, pick?: ActionStart): Generator<Choice> {
   const design = orient(input, false);
   const domain = base && domainFor(base, design);
   const all = entries(design.layers);
@@ -210,7 +211,7 @@ function* choices(input: Design, base?: Domain, pick?: DecisionSide): Generator<
         }
         if (!context || !candidates) continue;
         const { links, rows } = context;
-        const title = (list ? list.nameColumn : page!.titleColumn) || table!.fields.find(f => !links.has(f.id))?.id;
+        const title = String((list ? list.nameColumn : page!.titleColumn) || table!.fields.find(f => !links.has(f.id))?.id || '');
         for (const record of candidates) {
           const { id: row, number, cells } = record;
           if (!list && point && point.start.record?.row !== row) continue;
@@ -257,7 +258,7 @@ export function decisionOptions(design: Design, domain?: Domain): Option[] {
   return [...options.values()];
 }
 
-export function decision(design: Design, side: DecisionSide, domain?: Domain) {
+export function decision(design: Design, side: ActionStart, domain?: Domain) {
   for (const { start, ...choice } of choices(design, domain, side)) {
     if (start.point !== side.point || start.row !== side.row || start.person !== side.person) continue;
     if (!side.point) preparePoint(design, domain, choice.point).run?.close();

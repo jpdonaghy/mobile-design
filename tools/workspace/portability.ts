@@ -7,8 +7,8 @@ import { migrateWorkspace, workspaceDatabase, WorkspaceNotEmpty, type Settings }
 export class BackupError extends Error {}
 
 const format = 'aura-playground-workspace';
-const version = 3;
-const schema = 5;
+const version = 4;
+const schema = 6;
 // Table order follows foreign keys. Only these local names may enter SQL.
 const originalColumns = {
   workspace: ['id', 'singleton'],
@@ -24,12 +24,16 @@ const reviewColumns = {
   review_side: ['review', 'side', 'feature', 'design', 'revision', 'action', 'point', 'row_id', 'person', 'domain_version'],
   review_feedback: ['review', 'request_id', 'side', 'kind', 'message', 'author', 'created_at'],
 };
-const columns = {
+const proposalColumns = {
   ...reviewColumns,
   proposal: ['id', 'workspace_id', 'feature', 'design', 'base_revision', 'request_id', 'request_digest', 'grantor',
     'proposer', 'profile', 'client', 'organization', 'title', 'operations', 'document', 'renderer', 'domain_version', 'created_at'],
   proposal_decision: ['proposal', 'feature', 'design', 'kind', 'request_id', 'request_digest', 'author',
     'previous_revision', 'revision', 'created_at'],
+};
+const columns = {
+  ...proposalColumns,
+  journey: ['id', 'feature', 'design', 'revision', 'title', 'layout', 'scale', 'renderer', 'steps', 'author', 'created_at'],
 };
 type Table = keyof typeof columns;
 type Row = Record<string, string | boolean | number | null>;
@@ -76,7 +80,7 @@ function completeProposals({ revision, proposal_decision: decisions }: Tables) {
 
 // The digest detects accidental damage. Only restore backups you trust.
 function encode(tables: Tables, archiveVersion = version) {
-  const data = { format, version: archiveVersion, schema: archiveVersion === 1 ? 3 : archiveVersion === 2 ? 4 : schema, tables };
+  const data = { format, version: archiveVersion, schema: archiveVersion + 2, tables };
   const sha256 = createHash('sha256').update(JSON.stringify(data)).digest('hex');
   return JSON.stringify({ data, sha256 }) + '\n';
 }
@@ -85,7 +89,7 @@ function decode(text: string) {
   try {
     const { data } = JSON.parse(text);
     const tables: Tables = data.tables;
-    const legacy = (data.version === 1 && data.schema === 3) || (data.version === 2 && data.schema === 4);
+    const legacy = [1, 2, 3].includes(data.version) && data.schema === data.version + 2;
     if (data.format !== format || (!legacy && (data.version !== version || data.schema !== schema)))
       throw new BackupError('Unsupported Playground backup format or schema.');
     if (encode(tables, data.version) !== text || tables.workspace.length !== 1)
@@ -96,9 +100,13 @@ function decode(text: string) {
       if (Object.keys(tables).some(key => !Object.hasOwn(originalColumns, key))) throw Error();
       Object.assign(tables, { review: [], review_side: [], review_feedback: [] });
     }
-    if (legacy) {
+    if (data.version < 3) {
       if (Object.keys(tables).some(key => !Object.hasOwn(reviewColumns, key))) throw Error();
       Object.assign(tables, { proposal: [], proposal_decision: [] });
+    }
+    if (legacy) {
+      if (Object.keys(tables).some(key => !Object.hasOwn(proposalColumns, key))) throw Error();
+      tables.journey = [];
     }
     if (Object.keys(tables).length !== names.length) throw Error();
     for (const name of names) {
@@ -159,6 +167,8 @@ async function snapshot(tx: postgres.TransactionSql) {
       from aura_workspace.proposal order by id`,
     proposal_decision: await tx`select proposal, feature, design, kind, request_id, request_digest, author,
       previous_revision, revision, created_at::text from aura_workspace.proposal_decision order by proposal, kind`,
+    journey: await tx`select id, feature, design, revision, title, layout, scale, renderer, steps::text, author, created_at::text
+      from aura_workspace.journey order by id`,
   };
   if (tables.workspace.length !== 1) throw new BackupError('Missing workspace identity.');
   if (!completePairs(tables)) throw new BackupError('Incomplete review. Backup stopped to avoid losing data.');
@@ -202,6 +212,8 @@ export async function importWorkspace(settings: Settings, text: string): Promise
             source: tx`${row.source!}::text::json`,
             document: tx`${row.document!}::text::json`,
             saved_at: tx`${row.saved_at!}::text::timestamptz`,
+          } : name === 'journey' ? {
+            ...row, steps: tx`${row.steps!}::text::json`, created_at: tx`${row.created_at!}::text::timestamptz`,
           } : name === 'proposal' ? {
             ...row, operations: tx`${row.operations!}::text::json`, document: tx`${row.document!}::text::json`,
             created_at: tx`${row.created_at!}::text::timestamptz`,

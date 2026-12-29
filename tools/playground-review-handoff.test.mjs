@@ -74,3 +74,16 @@ test('A service walkthrough names the simulated conditions and flags the operati
   b.action.reviewed = 'changed';
   assert.match(ruleGuide(b, design, provider).questions.join(' '), /binding/);
 });
+
+test('Handoff includes changed failure, retry, Undo and navigation behaviour for the same write', () => {
+  const design = designFor('facilities-repairs', 'repair-desk');
+  const choice = example(design, 'Reopen repair', 'Loose handle');
+  const guide = patch => ruleGuide({ ...choice, action: { ...choice.action, ...patch } }, design);
+  const first = guide({ response: 'instant', undoable: true, closeAfter: false });
+  const next = guide({ response: 'offline', undoable: false, closeAfter: true });
+  assert.deepEqual(differences(first, next), [
+    ['Response', 'Immediate', 'Offline once'], ['Undo', 'Available', 'Unavailable'],
+    ['After success', 'Stay here', 'Return to caller'],
+  ]);
+  assert.match(next.exercise, /retry/);
+});

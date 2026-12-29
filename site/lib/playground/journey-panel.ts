@@ -123,6 +123,8 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
     status.find((f) => /^status$/i.test(f.name))?.id);
   // A control named "matches" hides the form's native Element.matches().
   text(parent, 'whenMatches', 'Only when it matches (use | for alternatives)');
+  const initialValue = approval && text(parent, 'initialValue', 'Initial value for new records', '', false);
+  if (approval) add(parent, 'p', 'Sets the new row default in Data when a form omits this field. Existing records stay unchanged.');
   const second = pick(parent, 'andWhere', 'And where', [{ id: '', name: 'No second condition' }, ...fields]);
   const extra = text(parent, 'andMatches', 'Also matches (use | for alternatives)');
   extra.disabled = extra.parentElement!.hidden = true;
@@ -156,6 +158,14 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
     text(parent, 'queue', 'Review button and screen', 'Review requests');
     outcomes.push(outcome('approve', 'Value after approval', 'Approved'),
       outcome('decline', 'Value after refusal', 'Declined'));
+    const requireReason = check(parent, 'requireReason', 'Require a reason for declining');
+    const history = add(parent, 'fieldset');
+    history.disabled = history.hidden = true;
+    requireReason.onchange = () => { history.disabled = history.hidden = !requireReason.checked; };
+    add(history, 'legend', 'Decision history');
+    add(history, 'p', 'Save each decision with its record and show the history in details. Approval needs no reason.');
+    text(history, 'reasonLabel', 'Reason label', 'Reason').maxLength = 100;
+    text(history, 'historyName', 'History table', 'Decision history').maxLength = 80;
     const wording = add(parent, 'details');
     add(wording, 'summary', 'Review buttons and empty message');
     const labels = add(wording, 'div');
@@ -165,6 +175,11 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
   }
   const sync = () => {
     const field = fields.find((f) => f.id === property.value);
+    if (initialValue) {
+      initialValue.value = field?.defaultValue ?? '';
+      initialValue.placeholder = 'Leave blank to keep the current default';
+      stateSuggestions(initialValue, field);
+    }
     if (approval) {
       for (const option of second.options) option.disabled = !!option.value && option.value === property.value;
       if (second.value === property.value) {
@@ -219,6 +234,7 @@ export function showJourney(
       const raw = picker ? tables.find((t) => t.id === picker.value)
         : kind === 'detail' ? tables.find((t) => t.id === list?.source) : source;
       const table = raw && content(raw);
+      const roles = [{ id: '', name: 'All preview roles' }, ...(current.roles ?? [])];
       submit.textContent = table ? 'Apply' : 'Set up in Data';
       if (kind === 'create' && source && picker?.value === '@related') {
         submit.textContent = 'Apply';
@@ -227,6 +243,7 @@ export function showJourney(
         text(body, 'fieldName', 'Field name');
         text(body, 'empty', 'Empty message', 'No records yet.', false);
         text(body, 'label', 'Button label', 'Add record');
+        if (current.roles?.length) pick(body, 'availableTo', 'Available to', roles);
         check(body, 'required', 'Require answers', true);
         check(body, 'multiline', 'Allow multiple lines of text', true);
         relatedOptions(body, content(source), page);
@@ -252,7 +269,6 @@ export function showJourney(
       const initial = { list: table.name, detail: 'Details', edit: 'Edit', create: 'Add record', change: '', approval: 'Request approval' };
       text(body, 'label', kind === 'list' ? 'List name' : kind === 'detail' ? 'Screen name' : 'Button label', initial[kind]);
       if (current.roles?.length && !['list', 'detail'].includes(kind)) {
-        const roles = [{ id: '', name: 'All preview roles' }, ...current.roles];
         if (kind === 'approval') {
           // Keep All as a deliberate choice. Role order has no workflow meaning.
           for (const [key, label] of [['availableTo', 'Who can request'], ['reviewer', 'Who can review']] as const) {

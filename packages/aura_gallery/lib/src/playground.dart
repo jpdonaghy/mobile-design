@@ -98,6 +98,36 @@ class _Visit {
 
 class _CanvasState extends State<_Canvas> {
   final _previewActions = PlaygroundActions();
+  _Data? _pendingStep;
+
+  // Only a journey player requests checkpoints. Never export draft fields
+  // or keystrokes. Compare committed rows and the real next enabled actions.
+  void _journeyStep(_Data item, String outcome, {_Data? row, bool inSheet = false}) {
+    if (!_actionBridge || _doc['traceJourney'] != true) return;
+    _pendingStep = {
+      'run': _doc['run'],
+      'action': item['id'],
+      'actor': _doc['participant'] ?? '',
+      'outcome': outcome,
+      'row': ?row?['@row'],
+      'changes': _model.reviewChanges(_doc),
+    };
+    if (inSheet) _finishStep(const []);
+  }
+
+  void _finishStep(List<Map<String, String>> actions) {
+    final step = _pendingStep;
+    _pendingStep = null;
+    if (step == null || step['run'] != _doc['run'] || step['actor'] != (_doc['participant'] ?? '')) return;
+    step['offered'] = [
+      for (final a in actions) {'id': a['id'], 'row': ?a['row']},
+    ];
+    step['page'] = _raised ? _sheetId : _baseId;
+    widget.host.dispatchEvent(
+      web.CustomEvent('aura:journey-step', web.CustomEventInit(detail: jsonEncode(step).toJS)),
+    );
+  }
+
   bool get _actionBridge => _preview && _custom && _doc['actionBridge'] == true;
   void _update(VoidCallback change) {
     _previewActions.invalidate();
@@ -283,6 +313,11 @@ class _CanvasState extends State<_Canvas> {
     };
     final nodes = _walk(_layers).toList();
     _recordLinks = {
+      for (final n in nodes)
+        if (n['type'] == 'record-action' &&
+            _optional(n['historyTable']) != null &&
+            _optional(n['historyParent']) != null)
+          (n['historyTable'] as String, n['historyParent'] as String),
       for (final n in nodes)
         if (n['parentKey'] == '@row' && n['source'] is String && _optional(n['relation']) != null)
           (n['source'] as String, n['relation'] as String),
@@ -544,6 +579,7 @@ class _CanvasState extends State<_Canvas> {
         context,
         run: _doc['run'],
         revision: _model.revision,
+        observed: _pendingStep == null ? null : _finishStep,
         person: _doc['participant'],
         page: _raised ? _sheetId : _baseId,
         publish: (detail) => widget.host.dispatchEvent(
