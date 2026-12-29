@@ -43,7 +43,7 @@ function validate(entries) {
   if (!Array.isArray(entries) || entries.length > 128) error();
   const ids = new Set(), digests = new Set();
   for (const e of entries) {
-    if (!e || Object.keys(e).length !== 5 || !slug(e.id) || ids.has(e.id) ||
+    if (!e || Object.keys(e).length !== (e.proposals === true ? 6 : 5) || !slug(e.id) || ids.has(e.id) ||
         !['local', 'reviewer'].includes(e.identity) || !label(e.organization) || !label(e.client) ||
         typeof e.digest !== 'string' || !/^[a-f0-9]{64}$/.test(e.digest) || digests.has(e.digest)) error();
     ids.add(e.id);
@@ -62,7 +62,7 @@ const writeNew = (path, data) => writeFileSync(path, JSON.stringify(data, null, 
 function manage() {
   const file = outside(process.env.AURA_WORKSPACE_CLIENTS);
   const { positionals, values } = parseArgs({
-    allowPositionals: true, options: { port: { type: 'string', multiple: true } },
+    allowPositionals: true, options: { port: { type: 'string', multiple: true }, proposals: { type: 'boolean' } },
   });
   if (values.port?.length > 1) error();
   const [task, id, identity, organization, client, profile] = positionals;
@@ -71,16 +71,17 @@ function manage() {
   try {
     const entries = existsSync(file) ? registrations(file) : [];
     const index = entries.findIndex(e => e.id === id);
-    if (task === 'remove' && positionals.length === 2 && index !== -1 && !values.port) {
+    if (task === 'remove' && positionals.length === 2 && index !== -1 && !values.port && !values.proposals) {
       entries.splice(index, 1);
     } else if (task === 'register' && positionals.length === 6 && index < 0) {
       const port = Number(values.port?.[0] ?? process.env.AURA_WORKSPACE_PORT ?? (process.env.AURA_WORKSPACE_COPY ? 4331 : 4330));
       const target = outside(profile);
       if (!Number.isInteger(port) || port < 1 || port > 65535 || target === file) error();
       const token = randomBytes(32).toString('base64url');
-      entries.push({ id, identity, organization, client, digest: clientDigest(token) });
+      const scope = values.proposals ? { proposals: true } : {};
+      entries.push({ id, identity, organization, client, digest: clientDigest(token), ...scope });
       validate(entries);
-      writeNew(target, { id, client, token, port });
+      writeNew(target, { id, client, token, port, ...scope });
     } else error();
     const temp = file + '.' + randomUUID();
     writeNew(temp, entries);

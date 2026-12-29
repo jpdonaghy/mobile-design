@@ -1,3 +1,4 @@
+import { sliderStep, textLimit } from './inspector-controls.ts';
 import { components, type Property } from './catalog.ts';
 import { propertyGroups } from './workspace.ts';
 
@@ -104,14 +105,14 @@ function control(type: string, p: Property) {
       field.prepend(output);
       input.min = String(p.min ?? 0);
       if (p.max !== undefined) input.max = String(p.max);
-      input.step = type === 'range-picker' ? '3' : '1';
+      input.step = String(sliderStep(type));
       input.defaultValue = String(p.initial);
     } else {
       input.type = 'text';
       input.defaultValue = p.initial;
       input.placeholder = p.optional ? 'Optional' : p.initial;
       input.autocomplete = 'off';
-      input.maxLength = type === 'segments' ? 24 : 100;
+      input.maxLength = textLimit(type);
     }
     label.append(input);
   }

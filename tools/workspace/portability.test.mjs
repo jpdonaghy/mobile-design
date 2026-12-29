@@ -131,7 +131,9 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
       repack(backup, data => data.version = 1),
       repack(backup, data => data.schema = 3),
       repack(backup, data => { data.version = 1; data.schema = 3; }),
+      repack(backup, data => { data.version = 2; data.schema = 4; }),
       repack(backup, data => delete data.tables.review_feedback),
+      repack(backup, data => delete data.tables.proposal_decision),
       repack(backup, data => data.tables.membership[0].extra = marker),
       repack(backup, data => data.tables.revision[0].document = null),
       repack(backup, data => delete data.tables.revision[0].author),
@@ -141,13 +143,15 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     }
   });
 
-  await t.test('a version 1 archive migrates to schema 4 without changing previous data', async () => {
+  await t.test('a version 1 archive migrates to schema 5 without changing previous data', async () => {
     const first = repack(backup, data => {
       data.version = 1;
       data.schema = 3;
       delete data.tables.review;
       delete data.tables.review_side;
       delete data.tables.review_feedback;
+      delete data.tables.proposal;
+      delete data.tables.proposal_decision;
     });
     validateBackup(first);
     assert.throws(() => validateBackup(first.replace(marker, 'Changed')), BackupError);
@@ -172,6 +176,15 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     });
     const prior = await connection.forIdentity('reviewer').review(id);
     const archive = await exportWorkspace(source);
+    const versionTwo = repack(archive, data => {
+      data.version = 2;
+      data.schema = 4;
+      delete data.tables.proposal;
+      delete data.tables.proposal_decision;
+    });
+    const earlier = await fresh('legacy_review');
+    await importWorkspace(earlier, versionTwo);
+    assert.equal(await exportWorkspace(earlier) === archive, true);
     for (const marker of markers) assert.ok(archive.includes(marker));
     assert.ok(!archive.includes(source.password));
     for (const invalid of [
@@ -261,7 +274,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     assert.equal((await check`select 1 from pg_namespace where nspname = 'aura_workspace'`).length, 0);
     await sql`alter table aura_workspace.revision add column future text`;
     await assert.rejects(exportWorkspace(settings), /schema has changed/);
-    await sql`insert into aura_workspace.migration values (5)`;
+    await sql`insert into aura_workspace.migration values (6)`;
     await assert.rejects(exportWorkspace(settings), /workspace migrations/);
   });
 });

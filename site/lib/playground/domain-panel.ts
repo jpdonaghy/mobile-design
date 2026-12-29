@@ -697,6 +697,7 @@ export function domainPanel(
   }
   return {
     scope,
+    restart,
     show,
     revealSample: () => samples?.reveal(),
     sampleBlock: (operation: string) => sample?.blocked[operation],

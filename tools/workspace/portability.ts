@@ -7,8 +7,8 @@ import { migrateWorkspace, workspaceDatabase, WorkspaceNotEmpty, type Settings }
 export class BackupError extends Error {}
 
 const format = 'aura-playground-workspace';
-const version = 2;
-const schema = 4;
+const version = 3;
+const schema = 5;
 // Table order follows foreign keys. Only these local names may enter SQL.
 const originalColumns = {
   workspace: ['id', 'singleton'],
@@ -18,11 +18,18 @@ const originalColumns = {
   revision: ['feature', 'design', 'name', 'number', 'revision', 'request_id', 'request_digest', 'saved_at',
     'author', 'source', 'domain', 'document', 'checkpoint', 'brief_revision', 'renderer', 'restored_from'],
 };
-const columns = {
+const reviewColumns = {
   ...originalColumns,
   review: ['id', 'title', 'layout', 'scale', 'renderer', 'author', 'created_at'],
   review_side: ['review', 'side', 'feature', 'design', 'revision', 'action', 'point', 'row_id', 'person', 'domain_version'],
   review_feedback: ['review', 'request_id', 'side', 'kind', 'message', 'author', 'created_at'],
+};
+const columns = {
+  ...reviewColumns,
+  proposal: ['id', 'workspace_id', 'feature', 'design', 'base_revision', 'request_id', 'request_digest', 'grantor',
+    'proposer', 'profile', 'client', 'organization', 'title', 'operations', 'document', 'renderer', 'domain_version', 'created_at'],
+  proposal_decision: ['proposal', 'feature', 'design', 'kind', 'request_id', 'request_digest', 'author',
+    'previous_revision', 'revision', 'created_at'],
 };
 type Table = keyof typeof columns;
 type Row = Record<string, string | boolean | number | null>;
@@ -31,6 +38,7 @@ const names = Object.keys(columns) as Table[];
 const nullable: Partial<Record<Table, string[]>> = {
   revision: ['source', 'domain', 'checkpoint', 'brief_revision', 'renderer', 'restored_from'],
   review_side: ['point', 'row_id', 'person'],
+  proposal_decision: ['revision'],
 };
 
 function validField(table: Table, key: string, value: unknown) {
@@ -49,9 +57,26 @@ function completePairs({ review, review_side: sides }: Tables) {
     sides[2 * i + 1]!.review === id && sides[2 * i + 1]!.side === 1);
 }
 
+// A restored decision must continue to identify the author and the
+// consecutive revisions that were actually committed together.
+function completeProposals({ revision, proposal_decision: decisions }: Tables) {
+  const saves = new Map(revision.map(row => [row.revision, row]));
+  const adoptions = new Map(decisions.filter(d => d.kind === 'adopt').map(d => [d.proposal, d]));
+  return decisions.every(event => {
+    if (event.kind === 'decline') return event.revision === null;
+    const before = saves.get(event.previous_revision), after = saves.get(event.revision);
+    if (!before || !after || after.number !== Number(before.number) + 1 ||
+        after.author !== event.author || after.request_id !== event.request_id) return false;
+    if (event.kind === 'adopt') return after.restored_from === null;
+    const adopted = adoptions.get(event.proposal);
+    return event.kind === 'undo' && adopted && event.previous_revision === adopted.revision &&
+      after.restored_from === adopted.previous_revision;
+  });
+}
+
 // The digest detects accidental damage. Only restore backups you trust.
-function encode(tables: Tables, legacy = false) {
-  const data = { format, version: legacy ? 1 : version, schema: legacy ? 3 : schema, tables };
+function encode(tables: Tables, archiveVersion = version) {
+  const data = { format, version: archiveVersion, schema: archiveVersion === 1 ? 3 : archiveVersion === 2 ? 4 : schema, tables };
   const sha256 = createHash('sha256').update(JSON.stringify(data)).digest('hex');
   return JSON.stringify({ data, sha256 }) + '\n';
 }
@@ -60,15 +85,20 @@ function decode(text: string) {
   try {
     const { data } = JSON.parse(text);
     const tables: Tables = data.tables;
-    const legacy = data.version === 1 && data.schema === 3;
+    const legacy = (data.version === 1 && data.schema === 3) || (data.version === 2 && data.schema === 4);
     if (data.format !== format || (!legacy && (data.version !== version || data.schema !== schema)))
       throw new BackupError('Unsupported Playground backup format or schema.');
-    if (encode(tables, legacy) !== text || tables.workspace.length !== 1)
+    if (encode(tables, data.version) !== text || tables.workspace.length !== 1)
       throw Error();
-    // Verify the original bytes first. Version 1 predates fixed reviews.
-    if (legacy) {
+    // Verify original bytes before upgrading. Version 1 predates fixed
+    // reviews. Version 2 predates submitted design proposals.
+    if (data.version === 1) {
       if (Object.keys(tables).some(key => !Object.hasOwn(originalColumns, key))) throw Error();
       Object.assign(tables, { review: [], review_side: [], review_feedback: [] });
+    }
+    if (legacy) {
+      if (Object.keys(tables).some(key => !Object.hasOwn(reviewColumns, key))) throw Error();
+      Object.assign(tables, { proposal: [], proposal_decision: [] });
     }
     if (Object.keys(tables).length !== names.length) throw Error();
     for (const name of names) {
@@ -78,7 +108,7 @@ function decode(text: string) {
             !columns[name].every(key => validField(name, key, row[key]))) throw Error();
       }
     }
-    if (!completePairs(tables)) throw Error();
+    if (!completePairs(tables) || !completeProposals(tables)) throw Error();
     return { tables, legacy };
   } catch (error) {
     // JSON parse errors can contain fragments of private records.
@@ -124,9 +154,15 @@ async function snapshot(tx: postgres.TransactionSql) {
       from aura_workspace.review_side order by review, side`,
     review_feedback: await tx`select review, request_id, side, kind, message, author, created_at::text
       from aura_workspace.review_feedback order by review, created_at, request_id`,
+    proposal: await tx`select id, workspace_id, feature, design, base_revision, request_id, request_digest, grantor,
+      proposer, profile, client, organization, title, operations::text, document::text, renderer, domain_version, created_at::text
+      from aura_workspace.proposal order by id`,
+    proposal_decision: await tx`select proposal, feature, design, kind, request_id, request_digest, author,
+      previous_revision, revision, created_at::text from aura_workspace.proposal_decision order by proposal, kind`,
   };
   if (tables.workspace.length !== 1) throw new BackupError('Missing workspace identity.');
   if (!completePairs(tables)) throw new BackupError('Incomplete review. Backup stopped to avoid losing data.');
+  if (!completeProposals(tables)) throw new BackupError('Incomplete proposal decision. Backup stopped to avoid losing data.');
   return encode(tables);
 }
 
@@ -166,7 +202,10 @@ export async function importWorkspace(settings: Settings, text: string): Promise
             source: tx`${row.source!}::text::json`,
             document: tx`${row.document!}::text::json`,
             saved_at: tx`${row.saved_at!}::text::timestamptz`,
-          } : name === 'review' || name === 'review_feedback'
+          } : name === 'proposal' ? {
+            ...row, operations: tx`${row.operations!}::text::json`, document: tx`${row.document!}::text::json`,
+            created_at: tx`${row.created_at!}::text::timestamptz`,
+          } : name === 'review' || name === 'review_feedback' || name === 'proposal_decision'
             ? { ...row, created_at: tx`${row.created_at!}::text::timestamptz` }
             : row;
           await tx`insert into aura_workspace.${tx(name)} ${tx(values, columns[name])}`;

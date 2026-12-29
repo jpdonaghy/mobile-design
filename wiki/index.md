@@ -19,7 +19,7 @@ Run `npm run wiki -- "scene pick"` from the repository root to search this wiki.
 
 ## Design and implementation
 
-- [Shared Playground workspaces and external assistants](decisions/playground-collaboration.md) — local persistence, recovery, design review and [optional scoped reads](start.md#connect-a-local-reader) through skills and MCP.
+- [Shared Playground workspaces and external assistants](decisions/playground-collaboration.md) — local persistence, recovery, design review [scoped reads](start.md#connect-a-local-reader) and [editable proposals](reference/gallery.md#review-a-design-proposal) through skills and MCP.
 - [Approved component page](decisions/component-page.md) — section order, navigation, animation and lighting.
 - [Domain provenance in Playground](decisions/design-provenance.md) — how designs should trace fields and actions to business schemas, workflow rules, evidence and gaps.
 - [Reading and writing specs](reference/specs.md) — metadata, build order and project scope.

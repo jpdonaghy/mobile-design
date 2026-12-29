@@ -36,6 +36,8 @@ try {
   test('workspace/decisions.mjs');
   test('workspace/client-access.test.mjs');
   test('workspace/sharing.mjs');
+  test('workspace/proposals.test.mjs');
+  test('workspace/proposal-browser.mjs');
   test('workspace/independent.mjs');
 } finally {
   database.stop();
