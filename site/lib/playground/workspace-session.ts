@@ -47,9 +47,9 @@ export function workspaceSession(status: HTMLElement) {
     const result = await response.json().catch(() => null);
     if (local && response.status === 401) remember('');
     if (!response.ok || !result)
-      throw Error(result?.error ?? (local
+      throw Object.assign(Error(result?.error ?? (local
         ? 'Could not reach the local workspace. Check the service and try again.'
-        : 'Could not open this design. Check the branch and link.'));
+        : 'Could not open this design. Check the branch and link.')), { status: response.status });
     return result;
   }
 

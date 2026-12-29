@@ -46,7 +46,7 @@ In a second terminal, run `npm run workspace:key -- author`. Paste the key into 
 
 The [local identity adapter](../tools/workspace/access.mjs) generates `author.key` and `reviewer.key` in `~/.local/share/aura-playground/`. Keep both files private and outside the checkout. Changing the author key makes pending browser drafts unreadable. The terminal commands print the requested key. Keep keys out of links, screenshots, logs and commits. For isolated tests, pass two distinct randomly generated keys through `AURA_WORKSPACE_AUTHOR_KEY` and `AURA_WORKSPACE_REVIEWER_KEY` in the same shell as the service. Use 32 random bytes encoded as base64url.
 
-These are local test identities. A person with access to the same operating system account can obtain both keys. Use fictional records. The [migration](../tools/workspace/002.sql) preserves earlier designs and assigns the original local author and the reviewer access to confirmed work throughout this database.
+These are local test identities. A person with access to the same operating system account can obtain both keys. Use fictional records. The [migration](../tools/workspace/002.sql) preserves earlier designs and assigns the original local author and the reviewer access to confirmed work throughout this database. The [history migration](../tools/workspace/003.sql) keeps existing revisions available and starts recording checkpoint names, brief versions and renderer fingerprints on new saves. Once upgraded, use a checkout that includes this migration.
 
 ## Check it
 

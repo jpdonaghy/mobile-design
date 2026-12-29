@@ -4,7 +4,7 @@
 
 **Owner decision · 2026-12-28.** Build and evaluate Playground entirely locally. Keep it independent of any hosting or AI provider. Revisit [hosting and deployment](#when-to-revisit-hosting) once the complete experience works locally to the owner’s satisfaction.
 
-**Implemented locally · 2026-12-28.** [Milestones 1A through 1C](#phase-1-milestones) share editing operations, persist a feature brief and complete design, and protect unsent edits. [Start a local workspace](../start.md#run-the-local-playground-workspace) to exercise author and reviewer access. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. Revision comparison, restore and external assistants remain planned.
+**Implemented locally · 2026-12-28.** [Milestones 1A through 1D](#phase-1-milestones) share editing operations, persist a feature brief and complete design, protect unsent edits and preserve revision history. [Start a local workspace](../start.md#run-the-local-playground-workspace) to exercise author and reviewer access. The [checkout and static Gallery](../reference/gallery.md#persistence-and-sharing) still work independently. Full database recovery and external assistants remain planned.
 
 ## What a designer should be able to do
 
@@ -55,6 +55,8 @@ The seven [saved designs](../catalog.md#features) at `dfd6527` total 506,000 byt
 **1B** · The [local store](../../tools/workspace-store.ts) keeps the brief with its feature and appends a [complete revision](../../tools/workspace/001.sql) on explicit save. A repeat of the same request returns its original result. A stale save preserves the open edits for a separate copy. The [restart test](../../tools/workspace/browser.mjs) starts from an empty canvas, saves a design and review point, then opens the design and replays the point in a clean profile after both restarts. See [verification](../guides/verification.md#playground-checks).
 
 **1C** · [Local keys](../../tools/workspace/access.mjs) identify the caller. [Database grants](../../tools/workspace/002.sql) govern access to the whole workspace. The store checks grants in each transaction. A tab keeps its key in session storage when available. [Browser recovery](../../site/lib/playground/drafts.ts) encrypts snapshots in IndexedDB using a key derived from the author key and workspace identity. Each open edit has its own slot with its base revision and any unconfirmed request. Keep the same key and browser origin for recovery. [Interruption tests](../../tools/workspace/recovery.mjs) exercise both sides of a commit and [publication checks](../../tools/workspace/publication.mjs) inspect a static build with overlapping public and private identifiers.
+
+**1D** · [Version history](../../site/lib/playground/revision-panel.ts) compares two saved revisions or a revision and the open edits. [Changes](../../site/lib/playground/changes.ts) use the same names as the editor. The [store](../../tools/workspace-store.ts) records the author, optional checkpoint name, [brief snapshot and renderer fingerprint](../../tools/workspace/003.sql) with each new save. Earlier saves keep unknown metadata. Restoring a design checks the latest revision again and appends a new save linked to the chosen source. The feature brief stays current. Undo stays local to the editing session. The [history exercise](../../tools/workspace/history.mjs) tests competing edits, retries and read-only review. Database backups are the separate 1E milestone.
 
 | Step | Evidence required locally |
 |---|---|

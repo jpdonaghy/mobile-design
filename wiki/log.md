@@ -303,3 +303,7 @@ The [local Chrome comparison](../tools/playground-performance.mjs) alternated fi
 ## [2026-12-28] ingest | Playground draft recovery and local access
 
 Implemented [1C](decisions/playground-collaboration.md#phase-1-milestones). [Local author and reviewer keys](start.md#run-the-local-playground-workspace) replace anonymous workspace access. [Recovery](reference/gallery.md#persistence-and-sharing) keeps pending designs in the author’s browser and preserves the base revision and request ID. [Red team checks](guides/verification.md#playground-checks) recovered unnamed work, retried interrupted saves once, kept both sides of a stale edit, verified upgrade and revocation, and found no private markers in a static Gallery built alongside a populated workspace.
+
+## [2026-12-28] ingest | Playground revision history and restore
+
+Implemented [1D](decisions/playground-collaboration.md#phase-1-milestones). [Version history](reference/gallery.md#persistence-and-sharing) compares saved revisions and unsaved edits, with phone and Duo previews and a list of changes. A confirmed restore appends a revision. [Local checks](guides/verification.md#playground-checks) exercised a stale edit saved as a copy, cancelled and competing restores, lost replies, reviewer access, migration and private data exclusion. The [history migration](../tools/workspace/003.sql) preserves earlier saves and records brief versions and renderer fingerprints for new ones.

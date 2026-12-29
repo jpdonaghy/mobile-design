@@ -19,6 +19,7 @@ import '../../styles/devices.css';
 import '../../styles/playground.css';
 import '../../styles/playground-tools.css';
 import '../../styles/playground-library.css';
+import '../../styles/playground-revisions.css';
 import '../../styles/gallery-select.css';
 
 const aliases: Record<string, string> = {
@@ -522,7 +523,9 @@ const design = initial();
         <footer><button type="submit">Unlock workspace</button></footer>
       </form>
       <div class="pg-file-controls" data-workspace-session hidden>
-        <span></span><button data-workspace-lock>Lock this tab</button>
+        <span></span>
+        <button data-open-history hidden>Version history</button>
+        <button data-workspace-lock>Lock this tab</button>
       </div>
       <div class="pg-files-body" data-design-browser>
         <div class="pg-file-controls">
@@ -540,12 +543,45 @@ const design = initial();
         </div>
         <div data-design-list></div>
         <label><span data-name-label>Design name</span><input type="text" data-design-name maxlength="80" autocomplete="off"/></label>
+        <label hidden>Checkpoint name (optional)<input type="text" data-checkpoint-name maxlength="80" autocomplete="off" placeholder="What changed in this save?" /></label>
       </div>
       <footer data-design-footer>
         <button data-return-examples>Examples</button>
         <button data-copy-design>Save as new</button>
         <button data-write-design>Save</button>
       </footer>
+      <div data-history-view hidden>
+        <div class="pg-history-body">
+          <div class="pg-revision-pair">
+            <label>From<select data-history-from></select><small data-from-details></small></label>
+            <label>Compare with<select data-history-to></select><small data-to-details></small></label>
+          </div>
+          <div class="pg-comparison" data-comparison hidden>
+            <section class="pg-revision-art">
+              <label>Screen <small data-render-note></small><select data-history-screen></select></label>
+              <div class="pg-revision-pair">
+                <figure><figcaption data-from-title></figcaption><div data-history-screen-view inert></div></figure>
+                <figure><figcaption data-to-title></figcaption><div data-history-screen-view inert></div></figure>
+              </div>
+            </section>
+            <section class="pg-revision-diff" aria-label="Design changes">
+              <h3 data-change-summary aria-live="polite"></h3>
+              <div data-history-changes tabindex="0" role="region" aria-label="Changes from left to right"></div>
+            </section>
+          </div>
+        </div>
+        <footer data-history-actions>
+          <button data-history-back>Back to designs</button>
+          <small data-restore-hint></small>
+          <button data-refresh-history>Refresh</button>
+          <button data-restore-revision hidden>Restore</button>
+        </footer>
+        <footer data-restore-confirm hidden>
+          <small data-restore-prompt id="pg-restore-prompt"></small>
+          <button data-cancel-restore>Cancel</button>
+          <button data-confirm-restore aria-describedby="pg-restore-prompt">Confirm restore</button>
+        </footer>
+      </div>
       <form data-feature-form hidden>
         <div class="pg-files-body">
           <label>Feature name<input name="feature" maxlength="80" required autocomplete="off" /></label>

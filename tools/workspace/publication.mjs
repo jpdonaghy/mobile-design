@@ -50,8 +50,11 @@ test('publication keeps workspace briefs, designs and submitted review answers o
   assert.ok(change.cells[field.id]);
   change.cells[field.id] = answer;
   await store.createFeature(feature, { name: title, purpose: 'Check the handoff.', brief });
-  const requestId = randomUUID();
-  const { revision } = await store.save(feature, id, { document: draft, revision: null, requestId });
+  const requestId = randomUUID(), checkpoint = randomUUID();
+  const { revision } = await store.save(feature, id, { document: draft, revision: null, requestId, checkpoint });
+  const [entry] = await store.history(feature, id);
+  assert.equal(entry.checkpoint, checkpoint);
+  assert.ok(entry.briefRevision);
   assert.equal((await store.index()).find(f => f.id === feature).brief, brief);
   const saved = await store.read(feature, id);
   assert.deepEqual(saved.document, draft);
@@ -77,7 +80,7 @@ test('publication keeps workspace briefs, designs and submitted review answers o
     cwd: root, encoding: 'utf8', timeout: 90000,
     env: { ...process.env, AURA_WORKSPACE: '1', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true' },
   });
-  const markers = [brief, answer, name, title, requestId, revision, workspaceId,
+  const markers = [brief, answer, name, title, checkpoint, entry.briefRevision, requestId, revision, workspaceId,
     privateFeature, privateDesign, password, authorKey, reviewerKey];
   function check(value, where) {
     for (const marker of markers)

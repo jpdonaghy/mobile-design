@@ -7,7 +7,7 @@ export type Source = {
 };
 export type Draft = {
   slot: string; savedAt: number; feature: string; id: string; revision: string | null;
-  domain?: string; document: Document; original?: Document; requestId?: string; source?: Source;
+  domain?: string; document: Document; original?: Document; requestId?: string; source?: Source; checkpoint?: string;
 };
 type Envelope = { scope: string; slot: string; stamp: string; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer };
 export type ListedDraft = Draft & { stamp: string };

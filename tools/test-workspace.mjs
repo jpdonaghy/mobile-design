@@ -21,6 +21,7 @@ try {
   env.AURA_TEST_PHASE = 'reopen';
   test('workspace/browser.mjs');
   test('workspace/recovery.mjs');
+  test('workspace/history.mjs');
   test('playground-workspace-store.test.mjs');
   test('workspace/publication.mjs');
 } finally {

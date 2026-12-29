@@ -12,6 +12,7 @@ import {
 } from './document.ts';
 import { layer, type Layer } from './catalog.ts';
 import { type Design } from './model.ts';
+import type { revisionPanel } from './revision-panel.ts';
 
 type Feature = {
   id: string; name: string; inDesign?: boolean; purpose?: string; summary?: string; brief?: string;
@@ -47,6 +48,9 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   const newFeature = get('[data-new-feature]');
   const info = get<HTMLElement>('[data-feature-info]');
   const name = get<HTMLInputElement>('[data-design-name]');
+  const checkpointName = get<HTMLInputElement>('[data-checkpoint-name]');
+  const openHistory = get('[data-open-history]');
+  let historyPanel: ReturnType<typeof revisionPanel> | undefined;
   const list = get<HTMLElement>('[data-design-list]');
   const status = get<HTMLElement>('[data-file-note]');
   const picker = get('[data-open-library]'),
@@ -82,7 +86,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     ? gallery?.find((f) => optionValue('library', f.id) === feature.value)
     : index?.features.find((f) => f.id === feature.value);
   const editable = () => !!index?.writable && active?.store === destination();
-  let pending: { signature: string; requestId: string } | undefined;
+  let pending: { signature: string; requestId: string; checkpoint?: string } | undefined;
   const message = (text: string, error = false) => {
     status.textContent = text;
     status.toggleAttribute('data-error', error);
@@ -119,7 +123,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
         const { feature, id, revision, domain } = active;
         void session.protect({
           feature, id, revision, domain, document: doc, original: revision ? active.document : undefined,
-          source: copySource, requestId: restoring?.requestId,
+          source: copySource, requestId: restoring?.requestId, checkpoint: restoring?.checkpoint,
         }, restoring);
       } else {
         if (wasDirty) void session.clear();
@@ -160,9 +164,9 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     copySource = draft?.source;
     pending = draft?.requestId ? {
       signature: JSON.stringify([file.feature + '/' + file.id, {
-        revision: file.revision, document: draft.document, source: draft.source,
+        revision: file.revision, document: draft.document, source: draft.source, checkpoint: draft.checkpoint,
       }]),
-      requestId: draft.requestId,
+      requestId: draft.requestId, checkpoint: draft.checkpoint,
     } : undefined;
     editor.load(content, key(), file.revision, guided, draft ? deserialize(file.document).design : undefined);
     setUrl();
@@ -174,7 +178,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (busy) return;
     busy = true;
     dialog.setAttribute('aria-busy', 'true');
-    name.disabled = true;
+    checkpointName.disabled = name.disabled = true;
     try {
       await work();
     } catch (e) {
@@ -187,7 +191,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     } finally {
       busy = false;
       dialog.removeAttribute('aria-busy');
-      name.disabled = false;
+      checkpointName.disabled = name.disabled = false;
     }
   }
   async function read(id: string) {
@@ -245,12 +249,15 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   function draw() {
     get('[data-design-browser]').hidden = get('[data-design-footer]').hidden = !index;
     account.hidden = !session.connected;
+    openHistory.hidden = true;
     if (!index) return;
     account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Read only';
     drawDrafts();
     const selected = folder();
     const canSave = index.writable && !!selected && !browsingGallery();
     const same = active && selected && optionValue(active.store, active.feature) === feature.value;
+    openHistory.hidden = !same || active?.store !== 'workspace' || !active.revision;
+    checkpointName.parentElement!.hidden = !gallery || !canSave;
     newFeature.hidden = !index.writable;
     info.hidden = !selected?.inDesign;
     info.querySelector('strong')!.textContent = selected?.purpose ?? '';
@@ -301,6 +308,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   }
   function creatingFeature(on: boolean, copying = false) {
     createForm.hidden = !on;
+    account.hidden = on || !session.connected;
     get('[data-design-browser]').hidden = get('[data-design-footer]').hidden = on;
     get('#pg-files-title').textContent = on ? 'New feature' : 'Feature designs';
     if (on) {
@@ -399,12 +407,14 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     location.reload();
   });
   async function show(initial = false, key = session.key) {
+    historyPanel?.reset();
     unlock.hidden = true;
     creatingFeature(false);
     index = undefined;
     draw();
     const direct = initial && params.get('design');
     name.value = active?.document.name ?? get<HTMLSelectElement>('[data-study]').selectedOptions[0]!.text;
+    checkpointName.value = pending?.checkpoint ?? '';
     if (!direct && !dialog.open) dialog.showModal();
     message('Opening collection…');
     const checkout = await request<Index>('library', 'index');
@@ -473,23 +483,25 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     const source = store === 'workspace' && asCopy && active?.revision
       ? { kind: active.store, feature: active.feature, id: active.id, revision: active.revision }
       : (!revision && !asCopy ? copySource : undefined);
-    const body = { branch, revision, document: doc, source };
+    const checkpoint = store === 'workspace' ? checkpointName.value.trim() || undefined : undefined;
+    const body = { branch, revision, document: doc, source, checkpoint };
     const signature = store === 'workspace' ? JSON.stringify([path, body]) : undefined;
     const retry = !!signature && pending?.signature === signature;
     // A copy can appear in the refreshed index after its first response was lost.
     if (asCopy && !retry && folder()?.designs.some((d) => d.id === id))
       throw Error('Choose a different name for the copy.');
-    if (signature && !retry) pending = { signature, requestId: crypto.randomUUID() };
+    if (signature && !retry) pending = { signature, requestId: crypto.randomUUID(), checkpoint };
     message(store === 'workspace' ? 'Saving to workspace…' : 'Saving locally…');
     let stamp: number | undefined;
     if (store === 'workspace') {
       stamp = await session.protect({
-        feature: f, id, revision, document: doc, requestId: pending!.requestId, source,
+        feature: f, id, revision, document: doc, requestId: pending!.requestId, source, checkpoint,
         domain: source?.kind === 'library' ? source.feature : active?.domain,
         original: revision ? active?.document : undefined,
       });
     }
     const result = await request<File>(store, path, { ...body, requestId: pending?.requestId });
+    checkpointName.value = '';
     pending = undefined;
     copySource = undefined;
     if (store === 'workspace') await session.clear(stamp);
@@ -505,12 +517,31 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     }
   }
   picker.onclick = title.onclick = () => run(() => show());
+  openHistory.onclick = () => run(async () => {
+    const file = active;
+    if (!file?.revision || file.store !== 'workspace' || openHistory.hidden) return;
+    if (!historyPanel) {
+      const { revisionPanel } = await import('./revision-panel.ts');
+      if (signal.aborted) return;
+      historyPanel = revisionPanel(dialog, signal, request, message, draw);
+    }
+    const { design, parts, scenarios } = editor.read();
+    const label = index?.writable ? name.value.trim() || file.document.name : file.document.name;
+    const draft = dirty || label !== file.document.name ? serialize(label, design, parts, scenarios) : undefined;
+    await historyPanel.open({
+      path: file.feature + '/' + file.id, name: file.document.name, base: file.revision, draft,
+      restored: result => {
+        if (file !== active || dirty || signal.aborted) return;
+        mount({ ...result, id: file.id, feature: file.feature, store: 'workspace' });
+      },
+    });
+  });
   feature.onchange = draw;
   get('[data-close-library]').onclick = () => {
     if (!busy) dialog.close();
   };
   dialog.oncancel = (e) => {
-    if (busy) e.preventDefault();
+    if (busy || historyPanel?.restoring) e.preventDefault();
   };
   get('[data-return-examples]').onclick = () => {
     if (busy || !leave()) return;
@@ -566,6 +597,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       if (busy || root.querySelector('dialog[open]')) return;
       if ((active?.revision || (active && pending)) && editable()) {
         name.value = active.document.name;
+        checkpointName.value = pending?.checkpoint ?? '';
         feature.value = active.feature;
         void run(() => write(false));
       } else void run(() => show());
@@ -575,7 +607,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   window.addEventListener(
     'beforeunload',
     (e) => {
-      if (!locking && (dirty || (busy && active))) {
+      if (!locking && (dirty || (busy && active) || historyPanel?.restoring)) {
         e.preventDefault();
       }
     },
