@@ -2,6 +2,7 @@ node_modules/
 dist/
 .astro/
 *.zip
+*.aura-workspace
 .DS_Store
 tools/node_modules/
 

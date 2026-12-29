@@ -15,7 +15,7 @@
 
 Run `npm run wiki -- "scene pick"` from the repository root to search this wiki. For a change that spans several areas, start with [what drives the gallery](sources.md).
 
-**Playground workspaces** · [Run a local workspace](start.md#run-the-local-playground-workspace), [start a guided design](reference/gallery.md#guided-design), [save a design](reference/gallery.md#persistence-and-sharing), [inspect Schedule’s domain](reference/gallery.md#review-a-domain-binding), [play a Cover request](reference/gallery.md#play-a-cover-request) or review the [conversion plan](decisions/playground-workspaces.md).
+**Playground workspaces** · [Run a local workspace](start.md#run-the-local-playground-workspace), [back up or restore](start.md#back-up-and-restore-a-local-workspace), [start a guided design](reference/gallery.md#guided-design), [save a design](reference/gallery.md#persistence-and-sharing), [inspect Schedule’s domain](reference/gallery.md#review-a-domain-binding), [play a Cover request](reference/gallery.md#play-a-cover-request) or review the [conversion plan](decisions/playground-workspaces.md).
 
 ## Design and implementation
 

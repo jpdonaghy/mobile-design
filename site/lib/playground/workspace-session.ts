@@ -2,13 +2,14 @@ import { asset } from '../paths.ts';
 import { recovery, type Draft, type ListedDraft } from './drafts.ts';
 
 export type Store = 'workspace' | 'library';
-export type Access = { identity: string; workspaceId: string; writable: boolean };
+export type Access = { identity: string; workspaceId: string; writable: boolean; copyName?: string };
 const tabKey = 'aura.playground.local-access';
 const unavailable = 'Browser recovery unavailable. Save to the workspace.';
 
 export function workspaceSession(status: HTMLElement) {
   let secret = '';
   let workspaceId = '';
+  let copy = '';
   let identity = '';
   let vault: ReturnType<typeof recovery> | undefined;
   let drafts: ListedDraft[] = [];
@@ -67,6 +68,7 @@ export function workspaceSession(status: HTMLElement) {
     }
     remember(key);
     workspaceId = response.workspaceId;
+    copy = response.copyName ? 'Restored copy · ' + response.copyName : '';
     identity = response.identity;
     if (!response.writable) vault = undefined;
     else if (!vault || prior !== key) vault = recovery(workspaceId, identity, key);
@@ -86,7 +88,7 @@ export function workspaceSession(status: HTMLElement) {
 
   function announce(text: string, error = false) {
     status.hidden = !text;
-    status.textContent = text;
+    status.textContent = text && copy ? text + ' · ' + copy : text;
     status.toggleAttribute('data-error', error);
   }
   function begin() {
@@ -132,6 +134,7 @@ export function workspaceSession(status: HTMLElement) {
   return {
     request, connect, announce, begin, protect, clear, discard,
     get key() { return secret; },
+    get copy() { return copy; },
     get warning() { return warning; },
     get drafts() { return drafts.filter(d => d.slot !== slot); },
     get scope() { return workspaceId + ':' + identity; },

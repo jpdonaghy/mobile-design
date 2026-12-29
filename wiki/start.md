@@ -48,6 +48,55 @@ The [local identity adapter](../tools/workspace/access.mjs) generates `author.ke
 
 These are local test identities. A person with access to the same operating system account can obtain both keys. Use fictional records. The [migration](../tools/workspace/002.sql) preserves earlier designs and assigns the original local author and the reviewer access to confirmed work throughout this database. The [history migration](../tools/workspace/003.sql) keeps existing revisions available and starts recording checkpoint names, brief versions and renderer fingerprints on new saves. Once upgraded, use a checkout that includes this migration.
 
+### Back up and restore a local workspace
+
+Save any edits you want to keep and wait for **Saved to workspace**. A [backup](../tools/workspace/backup.mjs) captures the confirmed workspace at one point in time. It includes private briefs, every saved design revision, submitted review answers, checkpoints, copy history, save retries and workspace permissions. Browser drafts, database passwords and local access keys stay on the source machine. The file includes any recorded renderer fingerprints. Keep a compatible checkout and Gallery build to open it.
+
+**Keep the file private.** The archive contains plain text. Its checksum detects damage. Only open backups you trust. Choose a new absolute filename ending in `.aura-workspace` in an existing private folder outside any checkout, on a local filesystem that supports hard links. The command creates an owner-only file and refuses overwrites. Keep a separate local copy if the disk itself is at risk.
+
+#### Local Docker
+
+Leave the original `npm run workspace:local` running. In a second terminal at the project root, run the following commands. Replace `drill` with a new name for each recovery. Use up to 32 lowercase letters, digits or hyphens starting with a letter.
+
+```sh
+mkdir -p -m 700 "$HOME/.local/share/aura-playground/backups"
+file="$HOME/.local/share/aura-playground/backups/first.aura-workspace"
+npm run workspace:backup -- "$file" --local-db
+npm run workspace:restore -- "$file" --local-db --name drill
+npm run workspace:local -- --name drill
+```
+
+The [local runner](../tools/workspace/local-database.mjs) allocates a new PostgreSQL volume. It keeps its ID, password and separate access keys in `~/.local/share/aura-playground/restored/drill/`. Keep that directory private. In another terminal, use `npm run workspace:key -- author --name drill` or `npm run workspace:key -- reviewer --name drill`. To back up the running copy, append `--name drill` to the backup command and use a new file. Ctrl+C stops the copy. Repeat the last command to reopen it.
+
+#### Native PostgreSQL
+
+Use the [source database settings](#run-the-local-playground-workspace). The service can keep running. The same archive works with either local setup.
+
+```sh
+mkdir -p -m 700 "$HOME/.local/share/aura-playground/backups"
+file="$HOME/.local/share/aura-playground/backups/first.aura-workspace"
+npm run workspace:backup -- "$file"
+```
+
+In a separate shell, choose a new empty database on the local PostgreSQL server. For example, the following assumes your local PostgreSQL role can create databases and `createdb` is installed. Supply the target password in `AURA_PG_PASSWORD` through your local environment. Leave the target service stopped until the restore succeeds.
+
+```sh
+file="$HOME/.local/share/aura-playground/backups/first.aura-workspace"
+export AURA_PG_DATABASE=aura_drill
+export AURA_WORKSPACE_COPY=drill
+createdb -h 127.0.0.1 -p "${AURA_PG_PORT:-55432}" -U "${AURA_PG_USER:-aura}" "$AURA_PG_DATABASE"
+npm run workspace:restore -- "$file"
+npm run workspace
+```
+
+Use the same database settings and copy name each time you reopen it. In another terminal use `AURA_WORKSPACE_COPY=drill npm run workspace:key -- author` or substitute `reviewer`. Each new native copy name gets separate key files in `~/.local/share/aura-playground/native/`. Choose a fresh name for each database. The backup and restore commands use the existing Node driver directly.
+
+#### Check the restored workspace
+
+Use a clean browser profile at the address printed by the copy, normally [port 4331](http://127.0.0.1:4331/sub/path/playground/index.html). Keep the source on a different port. Use the same saved link path and query with the new address. Unlock **Feature designs** with the copy’s key and check **Restored copy · drill**. Reopen a [checkpoint and review point](reference/gallery.md#persistence-and-sharing). Confirm that access matches the time of backup. Changes to permissions made after backup need separate review. A test edit in the copy should leave the original unchanged.
+
+[Restore](../tools/workspace/portability.ts) rejects existing workspaces and requires an empty target. It applies the schema, loads the data and compares every saved field before committing. It preserves the workspace ID so original links and revision references keep working. A copy uses separate keys and a different browser origin to isolate pending drafts. Restoring a single design from **Version history** stays within the current database.
+
 ## Check it
 
 See [verification by task](guides/verification.md) for a shorter feedback loop.

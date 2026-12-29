@@ -88,7 +88,8 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
   const editable = () => !!index?.writable && active?.store === destination();
   let pending: { signature: string; requestId: string; checkpoint?: string } | undefined;
   const message = (text: string, error = false) => {
-    status.textContent = text;
+    status.textContent = session.copy && !error && unlock.hidden
+      ? text + ' · ' + session.copy : text;
     status.toggleAttribute('data-error', error);
   };
   function sync(force = false) {
@@ -370,7 +371,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       return;
     }
     const local = document.createElement('optgroup');
-    local.label = 'Local workspace';
+    local.label = session.copy || 'Local workspace';
     for (const f of collection.features) local.append(chooseFeature(f, 'workspace'));
     if (!collection.features.length) {
       const empty = new Option('No workspace features', '');
