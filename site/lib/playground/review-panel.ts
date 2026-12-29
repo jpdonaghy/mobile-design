@@ -4,6 +4,7 @@ import { targetEntry } from './operations.ts';
 import { builder, button, control, errorText, letter, node, type Connection, type Pair } from './review-builder.ts';
 import type { Alternative, FixedReview, ReviewSummary } from './review-contract.ts';
 import type { preview } from './review-preview.ts';
+import { walkthrough } from './review-walkthrough.ts';
 
 const when = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const caption = (pair: Pair | ReviewSummary) =>
@@ -128,6 +129,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
   }
   function feedback(review: FixedReview, views: View[]) {
     const area = node('section', '', 'dr-feedback');
+    const guide = walkthrough(review, views, area, i => write(i, true));
     const timeline = node('ol');
     const form = node('form');
     const settings = node('div', '', 'dr-settings');
@@ -144,17 +146,19 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     }
     side.onchange = choices;
     const text = control(form, 'Comment or decision rationale', node('textarea'));
-    views.forEach((view, i) => {
-      view.controls.append(button('Feedback on ' + letter(i), () => {
-        if (text.value.trim() && side.value && side.value !== String(i)) {
-          note('Finish your feedback or clear the message before switching sides.');
-        } else if (side.value !== String(i)) {
+    function write(i: number, question = false) {
+      if (text.value.trim() && ((side.value && side.value !== String(i)) || (question && kind.value !== 'comment'))) {
+        note('Finish your feedback or clear the message before switching sides.');
+      } else {
+        if (side.value !== String(i)) {
           side.value = String(i);
           choices();
         }
-        text.focus();
-      }));
-    });
+        if (question) kind.value = 'comment';
+      }
+      text.focus();
+    }
+    views.forEach((view, i) => view.controls.append(button('Feedback on ' + letter(i), () => write(i))));
     text.maxLength = 2000;
     text.required = true;
     text.rows = 2;
@@ -163,6 +167,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     function draw(latest: FixedReview) {
       const intent = kind.value;
       review.feedback = latest.feedback;
+      guide.draw();
       timeline.replaceChildren();
       for (const f of review.feedback) {
         const item = node('li');
@@ -198,7 +203,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
       });
     };
     draw(review);
-    return area;
+    return { area, panel: guide.panel };
   }
 
   function inspect(review: FixedReview, views: View[], i: number) {
@@ -278,7 +283,8 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
         if (!api.current()) setReviewLink(fixed.id);
         bar.append(copy('Copy fixed link', link({ review: fixed.id })));
         views.forEach((_, i) => inspect(fixed, views, i));
-        const thread = feedback(fixed, views);
+        const { area: thread, panel } = feedback(fixed, views);
+        frame.before(panel);
         bar.append(button('Give feedback', () => thread.querySelector('select')!.focus()));
         body.append(thread);
       } else {

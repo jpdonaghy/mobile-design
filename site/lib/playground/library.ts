@@ -1,4 +1,6 @@
 import { workspaceSession, type Access, type Store } from './workspace-session.ts';
+import { panelDialog } from './panel-dialog.ts';
+import { workspaceActivity } from './activity.ts';
 import type { ListedDraft, Source } from './drafts.ts';
 import {
   deserialize,
@@ -91,6 +93,10 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     ? gallery?.find((f) => optionValue('library', f.id) === feature.value)
     : index?.features.find((f) => f.id === feature.value);
   const editable = () => !!index?.writable && active?.store === destination();
+  const activity = workspaceActivity(root, signal, session, () =>
+    !locking && active?.store === 'workspace' && active.revision && session.presence
+      ? { path: active.feature + '/' + active.id, revision: active.revision, dirty } : undefined,
+    () => run(reviewChanges));
   let pending: { signature: string; requestId: string; checkpoint?: string } | undefined;
   const message = (text: string, error = false) => {
     status.textContent = session.copy && !error && unlock.hidden
@@ -101,6 +107,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     title.hidden = !active;
     get('[data-study]').hidden = !!active;
     if (!active) {
+      activity.sync();
       session.announce('');
       picker.ariaLabel = 'Feature designs';
       dirty = false;
@@ -137,7 +144,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       }
       last = { ...next, parts: [...next.parts] };
     }
-    title.textContent = active.document.name;
+    if (title.textContent !== active.document.name) title.textContent = active.document.name;
     title.toggleAttribute('data-dirty', dirty);
     title.title =
       active.document.name +
@@ -146,6 +153,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
         gallery ? 'Gallery · Save a copy to edit in your workspace' :
         index?.writable ? 'Saved locally' : 'Read-only build');
     picker.ariaLabel = 'Feature designs' + (dirty ? ', unsaved changes' : '');
+    activity.sync();
   }
   function setUrl() {
     const url = new URL(location.href);
@@ -259,13 +267,16 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     get('[data-open-sharing]').hidden = !session.connected || !index?.writable || !index.sharing;
     get('[data-open-proposals]').hidden = !session.connected || !index?.writable || !index.proposals;
     openHistory.hidden = true;
+    get('[data-compare-edits]').hidden = true;
     if (!index) return;
-    account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Can comment';
+    account.querySelector('span')!.textContent = index.writable
+      ? session.identity === 'collaborator' ? 'Collaborator · Author' : 'Local author' : 'Reviewer · Can comment';
     drawDrafts();
     const selected = folder();
     const canSave = index.writable && !!selected && !browsingGallery();
     const same = active && selected && optionValue(active.store, active.feature) === feature.value;
     openHistory.hidden = !same || active?.store !== 'workspace' || !active.revision;
+    get('[data-compare-edits]').hidden = openHistory.hidden || !session.presence;
     checkpointName.parentElement!.hidden = !gallery || !canSave;
     newFeature.hidden = !index.writable;
     info.hidden = !selected?.inDesign;
@@ -411,7 +422,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     });
   };
   get('[data-workspace-lock]').onclick = () => run(async () => {
-    if (!await session.lock(dirty)) return;
+    if (!await session.lock(dirty, activity.leave)) return;
     locking = true;
     location.reload();
   });
@@ -446,6 +457,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       if (!key) return promptForKey(initial);
       try {
         index = await session.connect<Index & Access>(key);
+        activity.sync(true);
       } catch (error) {
         if (!session.key) promptForKey(initial);
         throw error;
@@ -535,6 +547,52 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
       dialog.close();
     }
   }
+  async function reviewChanges() {
+    const file = active;
+    if (!file?.revision || file.store !== 'workspace' || !session.canRecover) return;
+    const path = file.feature + '/' + file.id;
+    const checkpoint = dialog.open ? checkpointName.value.trim() : pending?.checkpoint;
+    const capture = () => {
+      const { design, parts, scenarios } = editor.read();
+      return serialize(dialog.open ? name.value.trim() : file.document.name, design, parts, scenarios);
+    };
+    const mine = validate(capture());
+    type Entry = { revision: string; number: number; author: string };
+    const [{ combinePanel }, { sameContent }, log] = await Promise.all([
+      import('./combine-panel.ts'), import('./collaboration.ts'),
+      request<{ revisions: Entry[]; writable: boolean }>('workspace', path + '/history'),
+    ]);
+    if (!log.writable) throw Error('Author access is required to combine changes.');
+    const start = log.revisions.find(r => r.revision === file.revision);
+    const head = log.revisions[0];
+    if (!start || !head) throw Error('This design is unavailable.');
+    if (start === head) {
+      activity.sync(true);
+      if (!dialog.open) await show();
+      message('You have the latest revision. Save your edits when ready.');
+      return;
+    }
+    const saved = (r: Entry) => request<File>('workspace', path + '/revisions/' + r.revision);
+    const [base, latest] = await Promise.all([saved(start), saved(head)]);
+    if (signal.aborted || active !== file) return;
+    if (!sameContent(mine, capture())) throw Error('Your edit changed. Review again to include the latest text.');
+    await combinePanel(root, signal, {
+      base: base.document, mine, latest: latest.document, domain: latest.domain,
+      from: start.number, to: head.number, author: head.author, checkpoint,
+      refresh: () => run(reviewChanges),
+      async save(document, requestId) {
+        if (active !== file || !sameContent(mine, capture())) throw Error('Review your open edits again.');
+        const keep = sameContent(document, latest.document);
+        const result = await request<File & { writable?: boolean }>('workspace', path, keep ? undefined :
+          { revision: head.revision, document, requestId, checkpoint: checkpoint || undefined });
+        if (signal.aborted || active !== file) return;
+        if (keep && (!result.writable || result.revision !== head.revision))
+          throw Object.assign(Error('The saved design changed.'), { status: 409 });
+        checkpointName.value = '';
+        mount({ ...result, feature: file.feature, id: file.id, store: 'workspace' });
+      },
+    });
+  }
   async function openDecisions(id?: string) {
     if (!index || !session.connected) return;
     if (!decisions) {
@@ -576,7 +634,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     const current = active?.store === 'workspace' && active.revision
       ? { feature: active.feature, id: active.id, revision: active.revision } : undefined;
     const pendingEdits = () => dirty || !!active && name.value.trim() !== active.document.name || !!checkpointName.value.trim();
-    proposalPanel(get<HTMLDialogElement>('[data-proposal-dialog]'), signal, {
+    proposalPanel(panelDialog(root, 'proposal'), signal, {
       request, features: () => index?.features ?? [], current, dirty: pendingEdits(), enabled: !!index.proposing,
       async open(feature, id, decision) {
         const file = await request<File>('workspace', feature + '/' + id);
@@ -593,7 +651,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (signal.aborted || !dialog.open) return;
     const current = active?.store === 'workspace' && active.revision
       ? { ...active, revision: active.revision, action: editor.read().design.selected } : undefined;
-    sharePanel(get<HTMLDialogElement>('[data-sharing-dialog]'), signal,
+    sharePanel(panelDialog(root, 'sharing'), signal,
       { request, features: () => index?.features ?? [] }, current, dirty);
   });
   reviews.onclick = () => run(() => openDecisions());

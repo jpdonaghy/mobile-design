@@ -29,9 +29,10 @@ test('private client grants · local profiles, explicit previews and fresh autho
   });
 
   const registry = join(folder, 'clients.json'), profile = join(folder, 'profile.json');
-  const key = randomUUID(), viewer = randomUUID();
+  const key = randomUUID(), viewer = randomUUID(), collaborator = randomUUID();
   Object.assign(process.env, await database.ready(), {
     AURA_WORKSPACE: '1', AURA_WORKSPACE_AUTHOR_KEY: key, AURA_WORKSPACE_REVIEWER_KEY: viewer,
+    AURA_WORKSPACE_COLLABORATOR_KEY: collaborator,
     AURA_WORKSPACE_CLIENTS: '', AURA_WORKSPACE_COPY: '', AURA_WORKSPACE_RUNTIME: folder,
     ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
   });
@@ -119,6 +120,17 @@ test('private client grants · local profiles, explicit previews and fresh autho
     assert.deepEqual(await call(read, 200), result.payload);
     return share;
   };
+
+  await t.test('the second author can grant access only during their active membership', async () => {
+    const peer = { authorization: 'Bearer ' + collaborator };
+    await call('sharing', 403, null, peer);
+    await sql`insert into aura_workspace.membership values (${workspaceId}, 'collaborator', 'author')`;
+    const result = await call(preview, 200, input, peer);
+    await call(approve, 200, { preview: result.preview }, peer);
+    await call(read, 200);
+    await sql`delete from aura_workspace.membership where identity = 'collaborator'`;
+    await call(read, 403);
+  });
 
   await t.test('only a current author can preview, approve or revoke', async () => {
     assert.equal((await call('index', 200)).sharing, true);
@@ -211,7 +223,7 @@ test('private client grants · local profiles, explicit previews and fresh autho
   });
 
   await t.test('invalid files, revoked credentials or token rotations terminate access', async () => {
-    for (const secret of [key, viewer, settings.password]) {
+    for (const secret of [key, viewer, collaborator, settings.password]) {
       write({ ...entry, digest: clientDigest(secret) });
       await call('sharing', 503);
     }

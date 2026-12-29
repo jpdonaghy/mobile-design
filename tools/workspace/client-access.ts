@@ -28,7 +28,8 @@ function recipient({ id, identity, organization, client }: Entry): Recipient {
 
 export function clientAccess(file: string | undefined, snapshot: Snapshot, password: string) {
   const pending = new Map<string, Share>(), active = new Map<string, Share>();
-  const reserved = [password, process.env.AURA_WORKSPACE_AUTHOR_KEY, process.env.AURA_WORKSPACE_REVIEWER_KEY]
+  const reserved = [password, process.env.AURA_WORKSPACE_AUTHOR_KEY, process.env.AURA_WORKSPACE_REVIEWER_KEY,
+    process.env.AURA_WORKSPACE_COLLABORATOR_KEY]
     .filter(Boolean).map(clientDigest);
 
   function discard(map: Map<string, Share>, id: string) {
@@ -48,7 +49,7 @@ export function clientAccess(file: string | undefined, snapshot: Snapshot, passw
     // a fresh or changed membership even if a removed identity is added back.
     const members = await tx<Member[]>`
       select workspace_id as "workspaceId", identity, member_role as role, xmin::text as version
-      from aura_workspace.membership where identity in ('local', 'reviewer') order by identity for share`;
+      from aura_workspace.membership order by identity for share`;
     const member = (identity: string) => members.find(m => m.identity === identity);
     let entries: Entry[];
     try {

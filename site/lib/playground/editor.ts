@@ -17,6 +17,8 @@ import { domainPanel } from './domain-panel.ts';
 import { designLibrary } from './library.ts';
 import { exercises } from './exercises.ts';
 import { adaptiveStage, profileFromUrl, family, type Profile } from './viewport.ts';
+import { panelDialog } from './panel-dialog.ts';
+import { setWideLayout, wideControls } from './adaptive-layout.ts';
 import { duoStage } from './duo.ts';
 import { blank, example, withDuo, type Study } from './examples.ts';
 import { linkedSources, inputs, outsideSource } from './compositions.ts';
@@ -135,12 +137,22 @@ function edit(root: HTMLElement) {
   const addScreen = get<HTMLSelectElement>('[data-new-page]');
   const nav = get('[data-screens-nav]');
   const duoTarget = get<HTMLSelectElement>('[data-duo-target]');
+  const wideLayout = wideControls(get('[data-wide-layouts]'));
   const navigator = layerSearch(root, signal, () => history.current, () => tree(), (id) => {
     focus = '';
     choose(id);
     rows.get(id)?.querySelector<HTMLButtonElement>('[data-select]')?.focus({ preventScroll: true });
   });
   const search = navigator.input;
+  get('[data-open-wording]').onclick = async () => {
+    const { showWording } = await import('./wording-panel.ts');
+    if (signal.aborted || mode !== 'design' || document.querySelector('dialog[open]')) return;
+    history.end();
+    showWording(panelDialog(root, 'wording'), () => history.current, study, search.value, next => {
+      navigator.clear();
+      commitDesign(next);
+    });
+  };
   const compare = get<HTMLSelectElement>('[data-compare]');
   const references: { label: string; scene: string }[] = JSON.parse(compare.dataset.references!);
   const workspaces = new Map<
@@ -269,7 +281,7 @@ function edit(root: HTMLElement) {
     if (studyPicker.title !== title) studyPicker.title = title;
     get('.pg-pages').hidden = multi || split;
     nav.hidden = addScreen.hidden = !multi;
-    search.hidden = !multi || (history.current.layers.length < 5 && tree().length < 24);
+    search.hidden = !multi;
     if (!multi) navigator.clear();
     if (search.hidden) search.value = '';
     if (addScreen.dataset.split !== String(split)) {
@@ -282,10 +294,12 @@ function edit(root: HTMLElement) {
     }
     const current = history.current.layers[index]!;
     const layouts = history.current.alternate?.layers ?? [];
+    const screenSelected = history.current.selected === current.id;
+    wideLayout(history.current, mode === 'design' && !split && multi && screenSelected);
     duoTarget.parentElement!.hidden =
       split ||
       !multi ||
-      !!selected().parents.length ||
+      !screenSelected ||
       (!layouts.some((p) => p.children?.length) && layouts.length < 2 && current.duo === undefined);
     if (!duoTarget.parentElement!.hidden) {
       const opts = layouts.map((p) => [p.label, p.id] as const);
@@ -302,7 +316,7 @@ function edit(root: HTMLElement) {
       }
       duoTarget.value = String(current.duo ?? '@auto');
     }
-    compare.parentElement!.hidden = split || !multi || !refs.length || !!selected().parents.length;
+    compare.parentElement!.hidden = split || !multi || !refs.length || !screenSelected;
     if (multi) {
       const labels = history.current.layers.map((n) => n.label);
       if (nav.dataset.pages !== JSON.stringify(labels)) {
@@ -323,7 +337,7 @@ function edit(root: HTMLElement) {
           }),
         );
       }
-      navigator.filter();
+      if (search.value) navigator.filter();
       const source = files.active ? 'library' : study;
       if (compare.dataset.example !== source) {
         compare.dataset.example = source;
@@ -682,6 +696,17 @@ function edit(root: HTMLElement) {
         if (!button.hidden) count++;
       }
       first.hidden = !count;
+    }
+    // Read both scroll positions after updating the tree so the navigator
+    // and selected layer share one layout calculation.
+    if (!nav.hidden && nav.hasAttribute('data-list') && shown !== current.item.id) {
+      const pageButton = nav.querySelector<HTMLElement>('[aria-pressed=true]');
+      if (
+        pageButton &&
+        (pageButton.offsetTop < nav.scrollTop ||
+          pageButton.offsetTop + pageButton.offsetHeight > nav.scrollTop + nav.clientHeight)
+      )
+        nav.scrollTop = pageButton.offsetTop - (nav.clientHeight - pageButton.offsetHeight) / 2;
     }
     const branch = rows.get(active);
     if (!branch || stack.hidden) return;
@@ -1098,20 +1123,13 @@ function edit(root: HTMLElement) {
     }
     root.toggleAttribute('data-preview', mode !== 'design');
     root.toggleAttribute('data-original', ref);
-    for (const panel of root.querySelectorAll<HTMLElement>('.pg-panel')) panel.inert = mode !== 'design';
+    for (const panel of root.querySelectorAll<HTMLElement>('.pg-panel')) {
+      if (panel.inert !== (mode !== 'design')) panel.inert = mode !== 'design';
+    }
     for (const button of root.querySelectorAll<HTMLElement>('[data-mode-set]'))
       setPressed(button, button.dataset.modeSet === mode);
     for (const button of root.querySelectorAll<HTMLElement>('[data-page]'))
       setPressed(button, Number(button.dataset.page) === pageIndex);
-    if (!nav.hidden && nav.hasAttribute('data-list') && shown !== current.item.id) {
-      const active = nav.querySelector<HTMLElement>('[aria-pressed=true]');
-      if (
-        active &&
-        (active.offsetTop < nav.scrollTop ||
-          active.offsetTop + active.offsetHeight > nav.scrollTop + nav.clientHeight)
-      )
-        nav.scrollTop = active.offsetTop - (nav.clientHeight - active.offsetHeight) / 2;
-    }
     for (const button of root.querySelectorAll<HTMLElement>('[data-scale]'))
       setPressed(button, Number(button.dataset.scale) === scale);
     setPressed(action('compact'), compact);
@@ -1451,6 +1469,14 @@ function edit(root: HTMLElement) {
       if (data.resize && mode === 'preview' && !split) return changeDevice(false, data.resize as Profile);
       if (mode !== 'design') return;
       if (data.layoutSwitch !== undefined) return changeDevice(!split, 'duo');
+      if (data.tryLayout) {
+        launchPage = history.current.layers.findIndex(p => p.id === data.tryLayout);
+        if (launchPage < 0 || split) return;
+        profile = 'ipad';
+        switchMode('preview', true);
+        get('[data-mode-set=design]').focus({ preventScroll: true });
+        return;
+      }
       if (data.device)
         return changeDevice(data.device === 'duo' && prefersSplit(history.current), data.device as Profile);
       if (data.page !== undefined) return changePage(Number(data.page));
@@ -1515,6 +1541,8 @@ function edit(root: HTMLElement) {
       if (!(select instanceof HTMLSelectElement) || mode !== 'design') return;
       if (select === studyPicker) return switchStudy(select.value as Study);
       if (select === duoTarget) return update('duo', select.value);
+      if (select.dataset.wideLayout)
+        return commitDesign(setWideLayout(history.current, select.dataset.wideLayout, select.value === 'beside'));
       if (select === addScreen && select.value) {
         if ((select.value === 'split') !== split) return;
         navigator.clear();

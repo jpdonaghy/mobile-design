@@ -1,0 +1,16 @@
+.pg .pg-files.pg-combine {width:min(720px,94vw);}
+.pg-combine .pg-files-body {display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.pg-combine .pg-files-body :is(h3,p) {margin:0;color:var(--soft);}
+.pg-combine .pg-files-body summary {cursor:pointer;color:var(--accent);padding-block:4px;}
+.pg-combine .pg-files-body h4 {font-weight:500;margin:8px 0;}
+.pg .pg-combine fieldset {border:1px solid var(--line);border-radius:15px;min-width:0;padding:10px 14px;}
+.pg-combine fieldset legend {padding-inline:6px;color:var(--soft);}
+.pg .pg-combine fieldset label {cursor:pointer;display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 8px;align-items:center;margin:4px 0;padding:10px;border-radius:11px;background:var(--wash);}
+.pg .pg-combine fieldset label:has(:checked) {box-shadow:inset 0 0 0 1px var(--accent);}
+.pg .pg-combine fieldset input {width:16px;height:16px;appearance:auto;accent-color:var(--accent);padding:0;}
+.pg-combine fieldset span {grid-column:2;white-space:pre-wrap;}
+.pg-combine fieldset strong {font-weight:500;color:var(--soft);}
+.pg .pg-combine footer {flex-wrap:wrap;}
+.pg-combine footer span {flex:1 1 240px;color:var(--muted);font-size:14px;}
+.pg .pg-combine footer button:last-child {background:#b5dfff;color:#122238;font-weight:500;}
+.pg .pg-combine button:disabled {opacity:.55;cursor:default;}

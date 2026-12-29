@@ -282,7 +282,7 @@ export function showJourney(
         syncTitle();
         title.onchange = syncTitle;
       }
-      if (kind === 'detail') check(body, 'beside', 'Show details beside the list on wide screens');
+      if (kind === 'detail' && page.type === 'board') check(body, 'beside', 'Show details beside the list on wide screens');
       if (kind === 'list') {
         searchScope(body, true);
         text(body, 'empty', 'Empty message', 'No records yet.');

@@ -5251,9 +5251,12 @@ test('Equipment reservations clears hidden iPad details and searches the display
   assert.ok(await button('Withdraw request').isVisible());
   await page.keyboard.type(' missing');
   await page.waitForTimeout(350);
-  assert.match(await stage.ariaSnapshot(), /Select a record/);
+  assert.match(await stage.ariaSnapshot(), /No matching offers/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Select a record/);
   assert.ok(await button('Withdraw request').isHidden());
   await press('Clear search');
+  assert.match(await stage.ariaSnapshot(), /Select a record/);
+  assert.ok(await button('Withdraw request').isHidden());
   assert.ok(await search.evaluate((e) => e.matches(':focus')));
   await page.keyboard.type('un');
   await page.waitForTimeout(250);
@@ -5403,10 +5406,12 @@ test('Facilities repairs clears a filtered iPad detail after a write and retains
   await press(/Leaking tap/);
   await press('Start work');
   await button('Assign repair').waitFor({ state: 'hidden' });
-  assert.match(await stage.ariaSnapshot(), /No matches[\s\S]*Select a record/);
+  assert.match(await stage.ariaSnapshot(), /No matches/);
+  assert.doesNotMatch(await stage.ariaSnapshot(), /Select a record/);
   assert.ok(await button('Open').isVisible());
   await press('Working');
-  assert.match(await stage.ariaSnapshot(), /Leaking tap[\s\S]*Broken light/);
+  assert.match(await stage.ariaSnapshot(), /Leaking tap[\s\S]*Broken light[\s\S]*Select a record/);
+  assert.ok(await button('Assign repair').isHidden());
 });
 
 test('guided date and time fields update the same local range in a list, form and detail', async (t) => {

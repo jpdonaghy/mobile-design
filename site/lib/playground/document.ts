@@ -309,6 +309,11 @@ function records(layers: Layer[], tables: Table[], storing: boolean) {
   }
 }
 
+export function documentVersion({ roles, points, tables }: Pick<Document, 'roles' | 'points' | 'tables'>): Document['version'] {
+  return roles?.length || points?.some(p => p.records) ? 4 :
+    tables.some(t => t.fields.some(f => f.states)) ? 3 : points?.length ? 2 : 1;
+}
+
 export function serialize(name: string, design: Design, saved: Layer[], scenarios: Scenario[]): Document {
   const { layers: phone, alternate, tables } = structuredClone(orient(design, false));
   const split = alternate!.layers,
@@ -316,15 +321,14 @@ export function serialize(name: string, design: Design, saved: Layer[], scenario
   for (const table of tables) table.rowIds ??= table.rows.map((_, i) => 'row-' + (i + 1));
   for (const tree of [phone, split, parts]) records(tree, tables, true);
   projectStates({ layers: phone, selected: '', alternate, tables }, parts, true);
+  const stored = tables.map(({ rowIds, rows, ...t }) => ({
+    ...t, rows: rows.map((cells, i) => ({ id: rowIds![i]!, cells })),
+  }));
   return {
-    version: design.roles?.length || design.points?.some((p) => p.records) ? 4 :
-      tables.some((t) => t.fields.some((f) => f.states)) ? 3 : design.points?.length ? 2 : 1,
+    version: documentVersion({ roles: design.roles, points: design.points, tables: stored }),
     name,
     layouts: { phone, split },
-    tables: tables.map(({ rowIds, rows, ...t }) => ({
-      ...t,
-      rows: rows.map((cells, i) => ({ id: rowIds![i]!, cells })),
-    })),
+    tables: stored,
     parts,
     scenarios: structuredClone(scenarios),
     ...(design.roles?.length ? { roles: structuredClone(design.roles) } : {}),

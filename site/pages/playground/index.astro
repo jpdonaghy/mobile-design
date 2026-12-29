@@ -19,6 +19,7 @@ import '../../styles/devices.css';
 import '../../styles/playground.css';
 import '../../styles/playground-tools.css';
 import '../../styles/playground-library.css';
+import '../../styles/playground-wording.css';
 import '../../styles/playground-revisions.css';
 import '../../styles/gallery-select.css';
 
@@ -187,9 +188,16 @@ const design = initial();
         <select data-new-page hidden aria-label="Add screen" title="Add screen"><option value="">＋ Screen</option><option value="split" hidden>Split layout</option><option value="board">Screen</option><option value="sheet">Sheet</option><option value="full-page">Full-screen modal</option><option value="modal">Multi-step form</option><option value="record-form">Record form</option></select>
       </div>
       <span data-draft-status hidden role="status"></span>
+      <div data-activity hidden>
+        <span role="status"></span>
+        <button hidden aria-haspopup="dialog"></button>
+      </div>
       <button class="pg-quiet" data-return-review hidden aria-haspopup="dialog">Back to review</button>
       <button data-layout-switch hidden class="pg-quiet">Edit split layout</button>
-      <input type="search" data-screen-search aria-label="Find screens and layers" placeholder="Find screens and layers" autocomplete="off" spellcheck="false" hidden/>
+      <div class="pg-screen-search">
+        <input type="search" data-screen-search aria-label="Find screens and layers" placeholder="Find screens and layers" autocomplete="off" spellcheck="false" hidden/>
+        <button data-open-wording aria-haspopup="dialog" aria-label="Find and replace" class="pg-data"><span>Find and</span> Replace</button>
+      </div>
       <aura-segments class="pg-screens pg-choice" data-screens-nav hidden role="group" aria-label="Screens"></aura-segments>
       <aura-segments role="group" aria-label="Time off screen"  class="pg-choice pg-pages">
          {timeOff.screens.map(({label, scene}, i) =>
@@ -377,6 +385,7 @@ const design = initial();
           <div></div>
           <button data-do="change-sample">Change sample<Fragment set:html={icon('m9 5 7 7-7 7')}/></button>
         </div>
+        <div data-wide-layouts hidden></div>
         <label class="pg-compare" hidden>Duo layout<select data-duo-target></select></label>
         <label class="pg-compare" hidden>Compare with<select data-compare
           data-references={JSON.stringify(allScenes().map(({id,name}) => ({scene:id,label:name})))}></select></label>
@@ -519,22 +528,36 @@ const design = initial();
       <div data-decision-message role="status"></div>
       <div data-decision-body></div>
     </dialog>
-    <dialog class="pg-review pg-decisions pg-proposals" data-proposal-dialog aria-labelledby="pg-proposal-title">
-      <header>
-        <h2 id="pg-proposal-title" tabindex="-1">Proposals</h2>
-        <button data-close-proposals aria-label="Close proposals"><Fragment set:html={icon(art.close)}/></button>
-      </header>
-      <div data-decision-message role="status"></div>
-      <div data-decision-body></div>
-    </dialog>
-    <dialog class="pg-review pg-decisions pg-sharing" data-sharing-dialog aria-labelledby="pg-sharing-title">
-      <header>
-        <h2 id="pg-sharing-title" tabindex="-1">Share an action</h2>
-        <button data-close-sharing aria-label="Close sharing"><Fragment set:html={icon(art.close)}/></button>
-      </header>
-      <div data-decision-message role="status"></div>
-      <div data-decision-body></div>
-    </dialog>
+    <template data-dialog="proposal">
+      <dialog class="pg-review pg-decisions pg-proposals" data-proposal-dialog aria-labelledby="pg-proposal-title">
+        <header>
+          <h2 id="pg-proposal-title" tabindex="-1">Proposals</h2>
+          <button data-close-proposals aria-label="Close proposals"><Fragment set:html={icon(art.close)}/></button>
+        </header>
+        <div data-decision-message role="status"></div>
+        <div data-decision-body></div>
+      </dialog>
+    </template>
+    <template data-dialog="sharing">
+      <dialog class="pg-review pg-decisions pg-sharing" data-sharing-dialog aria-labelledby="pg-sharing-title">
+        <header>
+          <h2 id="pg-sharing-title" tabindex="-1">Share an action</h2>
+          <button data-close-sharing aria-label="Close sharing"><Fragment set:html={icon(art.close)}/></button>
+        </header>
+        <div data-decision-message role="status"></div>
+        <div data-decision-body></div>
+      </dialog>
+    </template>
+    <template data-dialog="combine">
+      <dialog class="pg-review pg-files pg-combine" data-combine-dialog aria-labelledby="pg-combine-title">
+        <header>
+          <h2 id="pg-combine-title" tabindex="-1">Review changes</h2>
+          <button data-close-combine aria-label="Close changes"><Fragment set:html={icon(art.close)}/></button>
+        </header>
+        <div class="pg-files-body"></div>
+        <footer></footer>
+      </dialog>
+    </template>
     <dialog class="pg-review pg-files" data-library-dialog aria-labelledby="pg-files-title">
       <header>
         <h2 id="pg-files-title">Feature designs</h2>
@@ -551,6 +574,7 @@ const design = initial();
       <div class="pg-file-controls" data-workspace-session hidden>
         <span></span>
         <button data-open-history hidden>Version history</button>
+        <button data-compare-edits hidden>Review changes</button>
         <button data-open-reviews hidden>Compare &amp; review</button>
         <button data-open-sharing hidden>Share an action</button>
         <button data-open-proposals hidden>Proposals</button>
@@ -631,6 +655,32 @@ const design = initial();
         </footer>
       </form>
     </dialog>
+    <template data-dialog="wording">
+      <dialog class="pg-review pg-wording" data-wording-dialog aria-labelledby="pg-wording-title" aria-describedby="pg-wording-help">
+        <header>
+          <h2 id="pg-wording-title">Find and replace</h2>
+          <button aria-label="Close" data-close-wording><Fragment set:html={icon(art.close)}/></button>
+        </header>
+        <p id="pg-wording-help">Change screen names and display text in this design. Data, rules and connections stay the same. Undo reverses the whole edit.</p>
+        <div class="pg-input-list">
+          <div>
+            <label>Find text<input data-find-text type="text" maxlength="100" autocomplete="off" autofocus/></label>
+            <label>Replace with<input data-new-text type="text" maxlength="100" autocomplete="off"/></label>
+          </div>
+        </div>
+        <div class="pg-wording-options">
+          <label><input data-match-case type="checkbox"/>Match case</label>
+          <label><input data-whole-word type="checkbox"/>Whole words</label>
+          <label><input data-all-wording type="checkbox"/>Select all</label>
+        </div>
+        <div class="pg-findings" data-wording-list></div>
+        <footer>
+          <small role="status"></small>
+          <button data-close-wording>Cancel</button>
+          <button data-apply-wording disabled>Replace selected</button>
+        </footer>
+      </dialog>
+    </template>
     <dialog class="pg-review pg-inputs" data-input-dialog aria-labelledby="pg-input-title" aria-describedby="pg-input-help">
       <header>
         <h2 id="pg-input-title"><Fragment set:html={icon(art.inputs)}/><span></span></h2>

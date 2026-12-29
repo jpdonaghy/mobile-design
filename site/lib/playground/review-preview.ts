@@ -8,18 +8,22 @@ import type { ReviewPoint } from './points.ts';
 import { outsideSource } from './compositions.ts';
 import type { CapturedVisit } from './record-review.ts';
 import { targetEntry } from './operations.ts';
+import { observeRecord, ruleGuide } from './review-handoff.ts';
+import { domainFor } from './provenance.ts';
 import { button, letter, node, type Pair, type Saved } from './review-builder.ts';
 
 export async function preview(pair: Pair, i: number, signal: AbortSignal) {
   const side = pair.sides[i]!;
   const design = deserialize(side.document).design;
-  const model = decision(design, side, await loadDomain(side.domain));
+  const domain = await loadDomain(side.domain);
+  const model = decision(design, side, domain);
+  const guide = ruleGuide(model, design, domain && domainFor(domain, design));
   const name = letter(i);
   const view = await playback({
     signal, design, name, domain: side.domain, point: model.point, decision: { model, side },
     title: name + ' · ' + side.document.name, layout: pair.layout, scale: pair.scale,
   });
-  return { ...view, model, design };
+  return { ...view, model, design, guide };
 }
 
 // A proposal may add a whole journey, including a first screen with no
@@ -90,6 +94,8 @@ async function playback(options: {
   const tip = node('div', point?.hint ?? '', 'dr-caption');
   const current = node('strong', '', 'dr-outcome');
   current.role = 'status';
+  const observation = node('div', '', 'dr-outcome');
+  observation.role = 'status';
   // Ask Preview for its real overlay. A blocked, cancelled or failed change
   // must never be described as the outcome just because a button was pressed.
   const record = side?.row ?? point?.start.record?.row;
@@ -98,7 +104,8 @@ async function playback(options: {
   const rowIndex = table?.rowIds?.indexOf(record ?? '') ?? -1;
   host.addEventListener('aura:current-point', e => {
     const visit: CapturedVisit = JSON.parse((e as CustomEvent<string>).detail);
-    if (!field || !record || visit.error) return;
+    if (!field || !record || visit.error || !('run' in panel.session) || visit.run !== panel.session.run) return;
+    if (model) observation.textContent = observeRecord(visit, model, record, !!commands.querySelector('[data-reviewed]'));
     const change = visit.changes.find(c => c.table === table?.id && c.row === record);
     const value = change && !change.cells ? 'Removed' : change?.cells?.[field.id] ?? table?.rows[rowIndex]?.[field.id];
     current.textContent = 'Now · ' + field.name + ' · ' + (value || 'Empty');
@@ -150,12 +157,20 @@ async function playback(options: {
       else commands.append(item);
     }
     ready(!!commands.querySelector('[data-reviewed]'));
-    if (field && !data.dialog) host.dispatchEvent(new Event('aura:request-point'));
+    if (field) {
+      observation.textContent = '';
+      if (!data.dialog) host.dispatchEvent(new Event('aura:request-point'));
+    }
     if (focused) (commands.querySelector('button') ?? resetButton).focus({ preventScroll: true });
   }, { signal });
 
   let started = false;
-  const panel = domainPanel(column, signal, { refresh });
+  const panel = domainPanel(column, signal, {
+    refresh,
+    observed(id, accepted, message) {
+      if (side?.action === id) observation.textContent = (accepted ? 'Simulation accepted' : 'Simulation stopped') + ' · ' + message;
+    },
+  });
   function refresh() {
     if (signal.aborted) return;
     const view = panel.display(design, design, entry, 'preview', false);
@@ -169,6 +184,11 @@ async function playback(options: {
   }
   function reset() {
     current.textContent = '';
+    observation.textContent = '';
+    // The next Flutter frame publishes fresh callbacks for this run. A
+    // keyboard user may already be at the next walkthrough step.
+    commands.replaceChildren();
+    live.textContent = 'Loading available actions…';
     if (point) panel.play(point);
     else panel.restart();
     started = true;
@@ -187,5 +207,5 @@ async function playback(options: {
   refresh();
   await panel.ready;
   if (!signal.aborted) reset();
-  return { column, host, controls, offered };
+  return { column, host, controls, offered, observation, reset };
 }
