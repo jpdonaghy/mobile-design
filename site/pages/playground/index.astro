@@ -519,6 +519,14 @@ const design = initial();
       <div data-decision-message role="status"></div>
       <div data-decision-body></div>
     </dialog>
+    <dialog class="pg-review pg-decisions pg-proposals" data-proposal-dialog aria-labelledby="pg-proposal-title">
+      <header>
+        <h2 id="pg-proposal-title" tabindex="-1">Proposals</h2>
+        <button data-close-proposals aria-label="Close proposals"><Fragment set:html={icon(art.close)}/></button>
+      </header>
+      <div data-decision-message role="status"></div>
+      <div data-decision-body></div>
+    </dialog>
     <dialog class="pg-review pg-decisions pg-sharing" data-sharing-dialog aria-labelledby="pg-sharing-title">
       <header>
         <h2 id="pg-sharing-title" tabindex="-1">Share an action</h2>
@@ -545,6 +553,7 @@ const design = initial();
         <button data-open-history hidden>Version history</button>
         <button data-open-reviews hidden>Compare &amp; review</button>
         <button data-open-sharing hidden>Share an action</button>
+        <button data-open-proposals hidden>Proposals</button>
         <button data-workspace-lock>Lock this tab</button>
       </div>
       <div class="pg-files-body" data-design-browser>

@@ -323,3 +323,7 @@ Added [paired previews](reference/gallery.md#compare-a-decision), revision-speci
 ## [2026-12-29] ingest | Scoped Playground reads
 
 Added [local reader setup](start.md#connect-a-local-reader), portable skills and read-only discovery, saved-action inspection and checks. Authors [preview and approve](reference/gallery.md#share-an-action) a time-limited disclosure. Recorded [red team results](decisions/playground-collaboration.md#3-give-an-external-assistant-scoped-read-access) and [verification](guides/verification.md#playground-checks) for public sources, membership changes, fresh clients and revocation.
+
+## [2026-12-29] ingest | Human review of external design proposals
+
+Added [proposal setup](start.md#connect-a-local-proposal-client), [comparison, adoption and Undo](reference/gallery.md#review-a-design-proposal) and [archive version 3](start.md#back-up-and-restore-a-local-workspace). Recorded the [reading-room exercise](decisions/playground-collaboration.md#local-proposal-exercise--2026-12-29) and [verification steps](guides/verification.md#playground-checks) for isolated edits, approval, competing changes and revocation.

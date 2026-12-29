@@ -237,7 +237,13 @@ export default function playgroundLibrary() {
           const preview = privateRoute && path === 'reviews/preview/runtime';
           const sharing = privateRoute && path === 'sharing';
           const share = privateRoute && path.match(/^sharing\/access\/(preview|approve|revoke|read)$/)?.[1];
-          if (!match && !create && !history && !review && !listReviews && !preview &&
+          const inbox = privateRoute && path === 'proposals';
+          const permit = privateRoute && path.match(/^proposals\/access\/(index|preview|approve|revoke)$/)?.[1];
+          const detail = privateRoute && path.match(/^proposals\/([\da-fA-F-]+)\/inspect$/)?.[1];
+          const decide = privateRoute && path === 'proposals/actions/decide';
+          const external = privateRoute && path === 'proposals/client/draft';
+          const proposal = inbox || permit || detail || decide || external;
+          if (!proposal && !match && !create && !history && !review && !listReviews && !preview &&
               !sharing && !share && path !== 'index') return next();
           const [, feature, id, action, revision] = match ?? create ?? history ?? [];
           const send = (status, data) => {
@@ -247,8 +253,23 @@ export default function playgroundLibrary() {
           try {
             let target, access;
             if (privateRoute) {
-              // A client credential has one route and one result. Never pass it
-              // to browser authentication or disclose why a read was denied.
+              // Separate client credentials from browser authentication.
+              // Only an approved proposal profile may work on an alternative.
+              if (external) {
+                if (workspace?.sharingEnabled && sameOrigin && req.headers['x-aura-design'] === '1' &&
+                    !req.headers.origin && !req.headers['sec-fetch-site'] && req.method === 'POST' && req.url === url &&
+                    req.headers['content-type'] === 'application/json') {
+                  try {
+                    return send(200, await workspace.propose(req.headers, await bodyOf(req)));
+                  } catch (e) {
+                    // Only the public operation interpreter may supply repair advice.
+                    if (e.operationError === true) return send(422, { error: e.message });
+                    if (e.status === 409) return send(409, { error: 'Check your current draft and request ID.' });
+                    if ([400, 413, 422].includes(e.status)) return send(400, { error: 'Check operation limits and arguments.' });
+                  }
+                }
+                return send(403, { error: 'No proposal access.' });
+              }
               if (share === 'read') {
                 if (workspace?.sharingEnabled && sameOrigin && req.headers['x-aura-design'] === '1' &&
                     !req.headers.origin && !req.headers['sec-fetch-site'] && req.method === 'GET' && req.url === url &&
@@ -268,7 +289,7 @@ export default function playgroundLibrary() {
               access = await target.access();
               if (process.env.AURA_WORKSPACE_COPY) access.copyName = process.env.AURA_WORKSPACE_COPY;
               const expected = req.headers['x-aura-workspace'];
-              if ((expected || share) && access.workspaceId !== expected)
+              if ((expected || share || proposal) && access.workspaceId !== expected)
                 return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
               // The store checks current membership again in the same transaction
               // as the write. Reviewers may comment but cannot record decisions.
@@ -280,9 +301,22 @@ export default function playgroundLibrary() {
               target = designStore(process.cwd(), schema.validate);
             }
             if (req.method === 'GET') {
+              if (inbox) return send(200, await target.proposals());
+              if (detail) return send(200, await target.proposal(detail));
+              if (permit === 'index') return send(200, await target.proposalAccess());
+              if (proposal) return send(405, { error: 'Open Proposals in Playground.' });
               if (sharing) return send(200, await target.sharing());
               if (share) return send(405, { error: 'Manage access from Playground.' });
-              if (privateRoute && path === 'index' && workspace.sharingEnabled && access.writable) access.sharing = true;
+              if (privateRoute && path === 'index' && access.writable) {
+                // Registry problems must never prevent ordinary design and recovery.
+                if (workspace.sharingEnabled) {
+                  try {
+                    if ((await target.sharing()).recipients.length) access.sharing = true;
+                    if ((await target.proposalAccess()).recipients.length) access.proposing = true;
+                  } catch { /* Keep private client permissions off. */ }
+                }
+                if (access.proposing || await target.hasProposals()) access.proposals = true;
+              }
               if (create) return send(405, { error: 'Use the library to create a feature.' });
               if (listReviews) return send(200, { reviews: await target.reviews(), ...access });
               if (preview) return send(200, { ...await target.previewRuntime(), ...access });
@@ -299,7 +333,7 @@ export default function playgroundLibrary() {
               return send(200, { ...result, branch, writable: !!branch && local });
             }
             if (
-              (!feature && !review && !share) ||
+              (!feature && !review && !share && !permit && !decide) ||
               req.method !== 'PUT' ||
               !local || (workspace && !privateRoute) ||
               req.headers.origin !== ownOrigin ||
@@ -307,6 +341,14 @@ export default function playgroundLibrary() {
               req.headers['x-aura-design'] !== '1'
             )
               return send(403, { error: 'Save from the local Gallery.' });
+            if (decide) return send(200, await target.decideProposal(await bodyOf(req)));
+            if (permit) {
+              if (permit === 'index') return send(405, { error: 'Open Proposals in Playground.' });
+              const input = await bodyOf(req);
+              if (permit === 'preview') return send(200, await target.previewProposal(input));
+              if (permit === 'approve') return send(200, await target.permitProposal(input));
+              return send(200, await target.revokeProposal(input));
+            }
             if (share) {
               const input = await bodyOf(req);
               if (share === 'preview') return send(200, await target.previewShare(input));

@@ -21,19 +21,22 @@ function timelineEntry(id: () => string, title = '', subtitle = '') {
   ]);
 }
 
-export function tableDraft(current: Design, id: () => string, target = current.selected, searchAll = false) {
+// Named resources let a later edit target a freshly created list in the same batch.
+type ListIds = { collection: string; table: string; title: string; detail: string; status: string };
+
+export function tableDraft(current: Design, id: () => string, target = current.selected, searchAll = false, ids?: ListIds) {
   const design = structuredClone(current);
   const entry = targetEntry(design, target);
   const name = setupFor(design, entry);
   if (!name) return;
   design.selected = target;
   const taken = new Set(design.tables.map((t) => t.name.trim().toLowerCase()));
-  const table: Table = { id: id(), name, fields: [], rows: [{}] };
+  const table: Table = { id: ids?.table ?? id(), name, fields: [], rows: [{}] };
   for (let i = 2; taken.has(table.name.toLowerCase()); i++) table.name = name + ' ' + i;
   const item = entry.item;
   item.source = table.id;
   if (item.type === 'collection') {
-    const title = id(), detail = id(), status = id();
+    const title = ids?.title ?? id(), detail = ids?.detail ?? id(), status = ids?.status ?? id();
     table.fields = [
       { id: title, name: 'Name', type: 'text' },
       { id: detail, name: 'Detail', type: 'text' },
@@ -71,13 +74,13 @@ export function tableDraft(current: Design, id: () => string, target = current.s
   return { design, table };
 }
 
-export function listDraft(current: Design, id: () => string, target = current.selected, searchAll = false) {
+export function listDraft(current: Design, id: () => string, target = current.selected, searchAll = false, ids?: ListIds) {
   const selected = targetEntry(current, target);
-  if (selected.item.type === 'collection' && setupFor(current, selected)) return tableDraft(current, id, target, searchAll);
+  if (selected.item.type === 'collection' && setupFor(current, selected)) return tableDraft(current, id, target, searchAll, ids);
   const page = selected.parents[0] ?? selected.item;
-  const list = layer('collection', id());
+  const list = layer('collection', ids?.collection ?? id());
   if (!canInsert(current, targetEntry(current, page.id), list)) return;
   const draft = { ...current, layers: structuredClone(current.layers) };
   placeInDraft(draft, page.id, list, 'guided');
-  return tableDraft(draft, id, list.id, searchAll);
+  return tableDraft(draft, id, list.id, searchAll, ids);
 }

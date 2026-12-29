@@ -53,7 +53,7 @@ These are local test identities. A person with access to the same operating syst
 
 ### Connect a local reader
 
-This optional integration is for local exercises with fictional records. Use the ordinary editor and reviews when policy disallows connections or transfers. Keep workspace credentials out of host settings. A host can retain shared data or forward it to a model. Only connect an approved local host with the required data controls. The [read-only server](../tools/mcp/server.ts) uses stdio and has no model account, provider SDK, database connection or remote transport.
+This optional integration is for local exercises with fictional records. Use the ordinary editor and reviews when policy disallows connections or transfers. Keep workspace credentials out of host settings. A host can retain shared data or forward it to a model. Only connect an approved local host with the required data controls. The [local MCP server](../tools/mcp/server.ts) uses stdio and has no model account, provider SDK, database connection or remote transport.
 
 **Public only.** Install the tools dependencies with `npm ci --prefix tools`. In an approved MCP host launch `node` with the absolute path to `tools/mcp/server.ts` as its argument. For manual use at the root the equivalent is `npm run --silent mcp`. Leave `AURA_MCP_PROFILE` unset. Use a trusted local checkout with Git and a reviewed local `main` branch. The [reference reader](../tools/mcp/reference.ts) pins that revision at startup. It reads catalogued specifications from Git and withholds picker results if the installed sources differ. Restart after updating. Missing provenance disables those lookups. Neither this process nor the host needs a workspace for discovery.
 
@@ -75,9 +75,23 @@ The same registry works with `npm run workspace` and native local PostgreSQL. In
 
 Registration alone grants no design access. The author must [preview and approve one action](reference/gallery.md#share-an-action). Then `aura_action` with no arguments or `aura://workspace/action` returns the approved fields. To retire the client, revoke any share, run `npm run workspace:client -- remove design-reader` with the same registry and remove that host profile securely. Starting without the registry disables sharing. Restarting the service clears all pending and active grants. Restoring a backup requires a fresh grant.
 
+### Connect a local proposal client
+
+Follow the [local reader setup](#connect-a-local-reader) for the checkout, private directory, registry, role verification and host restrictions. With a verified local test client and the same registry, issue a **separate** profile. The proposal flag belongs on registration. Changing an existing reader's settings cannot give it proposal rights.
+
+```sh
+folder="$HOME/.local/share/aura-playground/clients"
+export AURA_WORKSPACE_CLIENTS="$folder/clients.json"
+npm run workspace:client -- register local-proposer reviewer Local demo-mcp "$folder/proposer.json" --proposals --port 4330
+```
+
+Set the host's actual MCP initialization name in place of `demo-mcp`. Start the updated workspace with this registry and run the stdio server with `AURA_MCP_PROFILE` set to that new file. Reopen **Feature designs** after changing registrations. If policy prohibits disclosing a full design, keep working manually or use a permitted [single-action read](reference/gallery.md#share-an-action). Proposal access can disclose all sample rows and captured values **in the selected design**. Use fictional records.
+
+An author must [preview and approve access](reference/gallery.md#review-a-design-proposal). The [proposal tools](../tools/mcp/proposal-tools.ts) can inspect that draft, apply bounded operations and submit one alternative. MCP cannot issue permissions, write to the original, decide a proposal, edit a spec or undo a decision. To retire a profile revoke access and run `npm run workspace:client -- remove local-proposer` with the same registry. Remove the retired profile securely.
+
 ### Back up and restore a local workspace
 
-Save any edits you want to keep and wait for **Saved to workspace**. A [backup](../tools/workspace/backup.mjs) captures the confirmed workspace at one point in time. It includes private briefs, every saved design revision, submitted review answers, checkpoints, copy history, save retries, workspace permissions, fixed reviews, comments and decisions. Browser drafts, database passwords and local access keys stay on the source machine. Archive version 2 uses schema 4. The restore tool also accepts version 1 from schema 3.
+Save any edits you want to keep and wait for **Saved to workspace**. A [backup](../tools/workspace/backup.mjs) captures the confirmed workspace at one point in time. It includes private briefs, every saved design revision, submitted review answers, checkpoints, copy history, save retries, workspace permissions, fixed reviews, comments and decisions. Browser drafts, database passwords and local access keys stay on the source machine. Archive version 3 uses schema 5. It includes submitted alternatives, operations, attribution and human decisions. Unsubmitted drafts, permits, profiles and registration credentials stay out. Start the updated workspace service to migrate a database before exporting it. You can also restore archives from version 1 (schema 3) or version 2 (schema 4) directly into a fresh database. Restored history is available without connecting an assistant. A restored pending proposal cannot be adopted using a previous permission.
 
 **Keep the original player files.** Each [fixed review](reference/gallery.md#compare-a-decision) references the exact local player, Flutter build and domain logic in `~/.local/share/aura-playground/runtimes/`. The [service](../tools/workspace/runtime.ts) shares identical files between versions and keeps them indefinitely. For recovery preserve that directory separately from the data archive in trusted local storage. If you set `AURA_WORKSPACE_RUNTIME`, keep that absolute directory outside the checkout and use it again after restore. Local recovery copies share this directory by default. The database archive contains only the references. The player checks its files before replay and the service refuses missing or damaged versions. Never install executable files from an untrusted backup.
 

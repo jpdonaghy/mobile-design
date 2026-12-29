@@ -1,7 +1,7 @@
 // Exercise the real Gallery build against a populated, disposable workspace.
 // Only the temporary checkout gets the new example and live feature page.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync,
@@ -28,12 +28,20 @@ function checkout(root) {
     symlinkSync(resolve(name), join(root, name), 'dir');
 }
 
-test('publication keeps workspace briefs, designs, submitted answers and fixed reviews out of the Gallery', async t => {
+test('publication keeps workspace briefs, designs, submitted answers, proposals and fixed reviews out of the Gallery', async t => {
   const { AURA_TEST_PG_PORT: port, AURA_PG_USER: username, AURA_PG_DATABASE: database,
     AURA_PG_PASSWORD: password, AURA_WORKSPACE_AUTHOR_KEY: authorKey,
     AURA_WORKSPACE_REVIEWER_KEY: reviewerKey } = process.env;
   assert.ok(port && port === process.env.AURA_PG_PORT && username && database && password && authorKey && reviewerKey,
     'Run npm run workspace:test with its disposable database.');
+  const credentials = mkdtempSync(join(tmpdir(), 'aura-publication-access-'));
+  t.after(() => rmSync(credentials, { recursive: true, force: true }));
+  const profile = join(credentials, 'host.json'), registry = join(credentials, 'registry.json');
+  process.env.AURA_WORKSPACE_CLIENTS = registry;
+  const client = randomUUID(), organization = randomUUID();
+  execFileSync(process.execPath, ['tools/workspace/client.mjs', 'register', 'private-host',
+    'reviewer', organization, client, profile, '--proposals']);
+  const { token } = JSON.parse(readFileSync(profile, 'utf8'));
   const connection = await connectWorkspace({ port: Number(port), username, database, password });
   t.after(() => connection.close());
   const store = connection.forIdentity('local');
@@ -66,6 +74,18 @@ test('publication keeps workspace briefs, designs, submitted answers and fixed r
   await store.createFeature(privateFeature, { name: title, purpose: 'Check unpublished paths.', brief });
   await store.save(privateFeature, privateDesign, { document: draft, revision: null, requestId: randomUUID() });
 
+  const permit = await store.previewProposal({ feature, id, revision, recipient: 'private-host', minutes: 5 });
+  await store.permitProposal({ preview: permit.preview });
+  const headers = { 'x-aura-client': client, 'x-aura-client-id': 'private-host', authorization: 'Bearer ' + token };
+  const initial = await connection.propose(headers, { action: 'inspect' });
+  const layer = 'page-' + randomUUID(), proposalTitle = randomUUID();
+  const applied = await connection.propose(headers, {
+    action: 'apply', requestId: randomUUID(), draft: initial.draft, operations: [{ op: 'screen', type: 'board', id: layer }],
+  });
+  const proposal = await connection.propose(headers, {
+    action: 'submit', draft: applied.draft, title: proposalTitle, requestId: randomUUID(),
+  });
+  assert.equal((await store.proposal(proposal.proposal)).title, proposalTitle);
   const root = mkdtempSync(join(tmpdir(), 'aura-publication-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   checkout(root);
@@ -78,13 +98,13 @@ test('publication keeps workspace briefs, designs, submitted answers and fixed r
   writeFileSync(join(folder, id, 'design.json'), JSON.stringify({ ...original, name: 'Public example' }));
   const library = designStore(root);
   const expected = library.index();
-  const profile = randomUUID(), registry = randomUUID();
   const result = spawnSync('npm', ['run', 'build'], {
     cwd: root, encoding: 'utf8', timeout: 90000,
     env: { ...process.env, AURA_WORKSPACE: '1', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
-      AURA_WORKSPACE_CLIENTS: join(tmpdir(), registry), AURA_MCP_PROFILE: join(tmpdir(), profile) },
+      AURA_WORKSPACE_CLIENTS: registry, AURA_MCP_PROFILE: profile },
   });
-  const markers = [profile, registry, brief, answer, name, title, checkpoint, entry.briefRevision, requestId, revision, workspaceId,
+  const markers = [credentials, profile, registry, client, organization, token, proposalTitle, proposal.proposal, layer,
+    brief, answer, name, title, checkpoint, entry.briefRevision, requestId, revision, workspaceId,
     privateFeature, privateDesign, review.feature, ...review.markers, password, authorKey, reviewerKey];
   function check(value, where) {
     for (const marker of markers)

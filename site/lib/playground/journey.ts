@@ -40,7 +40,7 @@ export function proposal(current: Design, task: Task, data: FormData, id: () => 
 }
 
 type FlowOptions = { fields?: string[]; [key: string]: string | string[] | boolean | undefined };
-export function buildFlow(current: Design, target: string, task: Task, data: FlowOptions, id: () => string) {
+export function buildFlow(current: Design, target: string, task: Task, data: FlowOptions, id: () => string, rootId?: string) {
   const design = structuredClone(current);
   const { page, list, origin, tables, tasks, source } = contextFor(design, target);
   if (!tasks.includes(task)) throw Error('Select the screen or collection again.');
@@ -96,12 +96,12 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
     const title = column('title');
     const children = rows(title);
     if (data.search) children.unshift(layer('filters', id(), { searchField: data.search === 'all' ? '' : title }));
-    design.selected = append(page, layer('collection', id(), {
+    design.selected = append(page, layer('collection', rootId ?? id(), {
       label, source: table.id, nameColumn: title, empty: value('empty'), noMatch: value('noMatch'),
     }, children)).id;
   } else if (task === 'detail' && list) {
     const title = column('title');
-    const detail = screenInDraft(design, layer('full-page', id(), {
+    const detail = screenInDraft(design, layer('full-page', rootId ?? id(), {
       label, title: label, source: table.id, titleColumn: title, record: table.rows.length ? '1' : '',
     }, fields.filter((f) => f.id !== title).map((f) =>
       layer('definition-row', id(), { label: f.name, column: f.id, value: '', wrapValue: f.type === 'text' }))));
@@ -109,7 +109,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
     design.selected = detail.id;
   } else if (task === 'edit' || task === 'create') {
     if (!fields.length) throw Error('Choose at least one field to enter.');
-    const form = screenInDraft(design, recordForm(id()));
+    const form = screenInDraft(design, recordForm(rootId ?? id()));
     Object.assign(form, { label, source: table.id, writeMode: task, toast: required('toast'), ...access() });
     if (task === 'create' && (newChild || data.related)) {
       if (!source || source === table) throw Error('Choose a separate table for the related records.');
@@ -184,7 +184,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
     const andWhere = value('andWhere') ? column('andWhere') : '';
     const andMatches = andWhere ? required('andMatches') : '';
     if (andWhere) requireStates(table.fields.find((f) => f.id === andWhere)!, andMatches);
-    const action = layer('record-action', id(), {
+    const action = layer('record-action', rootId ?? id(), {
       label, source: table.id, property, where: property, matches, setValue,
       ...access(),
       andWhere, andMatches,

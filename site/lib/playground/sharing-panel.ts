@@ -12,9 +12,19 @@ const fields: Record<ContextField, string> = {
   evidence: 'Evidence and source revisions',
   checks: 'Action checks',
 };
-const who = (r: Recipient) => [r.identity, r.organization, r.client, r.id].join(' · ');
-const until = (iso: string) => new Date(iso).toLocaleTimeString();
+export const who = (r: Recipient) => [r.identity, r.organization, r.client, r.id].join(' · ');
+export const until = (iso: string) => new Date(iso).toLocaleTimeString();
 const warning = 'Revoking access or letting it expire stops future reads. It cannot recall data already read.';
+
+export function exactPayload(data: unknown, title = 'View exact JSON') {
+  // Show directional formatting controls explicitly in the lossless JSON view.
+  const code = node('pre', JSON.stringify(data, null, 2).replace(/\p{Bidi_Control}/gu,
+    c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+  code.tabIndex = 0;
+  const exact = node('details');
+  exact.append(node('summary', title), code);
+  return exact;
+}
 
 const describe = (label: ShareLabel) => [label.design, 'Revision ' + label.number, label.action, label.start].join(' · ');
 
@@ -197,14 +207,8 @@ export function sharePanel(dialog: HTMLDialogElement, signal: AbortSignal,
         fields: checked('fields') as ContextField[], columns: checked('columns') };
       void run(async () => {
         const data = await api.request<SharePreview>('workspace', 'sharing/access/preview', input);
-        // Show directional formatting controls explicitly in the lossless JSON view.
-        const code = node('pre', JSON.stringify(data.payload, null, 2).replace(/\p{Bidi_Control}/gu,
-          c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
-        code.tabIndex = 0;
-        const exact = node('details');
-        exact.append(node('summary', 'View exact JSON'), code);
         const outgoing = node('section', '', 'pg-outgoing');
-        outgoing.append(node('h3', 'Data the client can read'), values(data.payload), exact);
+        outgoing.append(node('h3', 'Data the client can read'), values(data.payload), exactPayload(data.payload));
         const actions = node('div', '', 'dr-bar');
         const approve = button('Allow read access', () => run(async () => {
           const grant = await api.request<Grant>('workspace', 'sharing/access/approve', { preview: data.preview });

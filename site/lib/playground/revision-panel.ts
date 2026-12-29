@@ -50,7 +50,7 @@ function renderDuo(box: HTMLElement, design: Design, id: string, signal: AbortSi
   signal.addEventListener('abort', () => fit.disconnect(), { once: true });
 }
 
-function renderScreens(root: HTMLElement, before: Document, after: Document, note: string) {
+export function renderScreens(root: HTMLElement, before: Document, after: Document, note: string) {
   const select = root.querySelector<HTMLSelectElement>('[data-history-screen]')!;
   const boxes = [...root.querySelectorAll<HTMLElement>('[data-history-screen-view]')];
   const caption = root.querySelector<HTMLElement>('[data-render-note]')!;
@@ -111,6 +111,26 @@ function renderScreens(root: HTMLElement, before: Document, after: Document, not
     clear();
     select.onchange = null;
   };
+}
+
+export function renderChanges(changes: HTMLElement, before: Document, after: Document) {
+  const diff = designChanges(before, after);
+  const fragment = document.createDocumentFragment();
+  for (const [area, entries] of Object.entries(Object.groupBy(diff, item => item.area))) {
+    fragment.append(element('h4', area));
+    for (const change of entries!) {
+      const row = element('div', '');
+      row.className = 'pg-history-change';
+      const values = element('div', '');
+      values.append(element('span', change.before), element('span', '→'), element('span', change.after));
+      row.append(element('strong', change.path), values);
+      fragment.append(row);
+    }
+  }
+  if (!diff.length) fragment.append(element('small', 'These versions have the same design content.'));
+  changes.replaceChildren(fragment);
+  changes.scrollTop = 0;
+  return diff.length + (diff.length === 1 ? ' change' : ' changes');
 }
 
 export function revisionPanel(
@@ -191,23 +211,7 @@ export function revisionPanel(
       const first = read(a);
       const [before, after] = await Promise.all([first, b ? (b === a ? first : read(b)) : current.draft!]);
       if (run !== generation) return;
-      const diff = designChanges(before, after);
-      const fragment = document.createDocumentFragment();
-      for (const [area, entries] of Object.entries(Object.groupBy(diff, item => item.area))) {
-        fragment.append(element('h4', area));
-        for (const change of entries!) {
-          const row = element('div', '');
-          row.className = 'pg-history-change';
-          const values = element('div', '');
-          values.append(element('span', change.before), element('span', '→'), element('span', change.after));
-          row.append(element('strong', change.path), values);
-          fragment.append(row);
-        }
-      }
-      if (!diff.length) fragment.append(element('small', 'These versions have the same design content.'));
-      changes.append(fragment);
-      changes.scrollTop = 0;
-      get('[data-change-summary]').textContent = diff.length + (diff.length === 1 ? ' change' : ' changes');
+      get('[data-change-summary]').textContent = renderChanges(changes, before, after);
       get('[data-from-title]').textContent = title(a);
       get('[data-to-title]').textContent = title(b);
       comparison.hidden = false;

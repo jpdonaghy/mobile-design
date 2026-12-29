@@ -9,7 +9,9 @@ import { valid, validId, fail, fingerprint, rendererVersion, loadDomain } from '
 import { listReviews, readReview, createReview, leaveFeedback, type ReviewInput, type FeedbackInput } from './workspace/reviews.ts';
 import { runtimeFile, retainRuntime } from './workspace/runtime.ts';
 import { clientAccess } from './workspace/client-access.ts';
+import { listProposals, proposalStore } from './workspace/proposals.ts';
 import type { ShareRequest } from '../site/lib/playground/context-contract.ts';
+import type { ClientRequest, Decision, PermitRequest, Submission } from '../site/lib/playground/proposal-contract.ts';
 import { designStore } from './design-store.mjs';
 import { deserialize, format, limit, validSlug, validate, type Document } from '../site/lib/playground/document.ts';
 import { designFindings } from '../site/lib/playground/findings.ts';
@@ -32,7 +34,7 @@ const stale = () => fail(409, 'This design changed. Reopen it or save a separate
 export class WorkspaceNotEmpty extends Error {}
 
 export async function migrateWorkspace(tx: postgres.TransactionSql, fresh = false) {
-  const migrations = ['001.sql', '002.sql', '003.sql', '004.sql'];
+  const migrations = ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql'];
   // Editors and restores serialize on the same lock. During restore this
   // transaction also owns the data load, so nobody sees the seed grants.
   await tx`select pg_advisory_xact_lock(418593706)`;
@@ -90,6 +92,7 @@ export async function connectWorkspace(settings: Settings) {
   }
 
   const clients = clientAccess(process.env.AURA_WORKSPACE_CLIENTS, snapshot, settings.password);
+  const proposals = proposalStore({ canPropose: clients.canPropose, snapshot, save, restore });
   function forIdentity(identity: string) {
     function authorized<T>(write: boolean, run: (tx: postgres.TransactionSql, access: Access) => Promise<T>) {
       return sql.begin(async tx => {
@@ -111,6 +114,15 @@ export async function connectWorkspace(settings: Settings) {
       previewShare: (input: ShareRequest) => authorized(true, (tx, access) => clients.preview(tx, access, input)),
       approveShare: (input: { preview: string }) => authorized(true, (tx, access) => clients.approve(tx, access, input)),
       revokeShare: (input: { id: string }) => authorized(true, (tx, access) => clients.revoke(tx, access, input)),
+      proposalAccess: () => authorized(true, clients.proposalAccess),
+      previewProposal: (input: PermitRequest) => authorized(true, (tx, access) => clients.previewProposal(tx, access, input)),
+      permitProposal: (input: { preview: string }) => authorized(true, (tx, access) => clients.permitProposal(tx, access, input)),
+      revokeProposal: (input: { id: string }) => authorized(true, (tx, access) => clients.revokeProposal(tx, access, input)),
+      hasProposals: () => authorized(true, async tx =>
+        (await tx`select 1 from aura_workspace.proposal limit 1`).length > 0),
+      proposals: () => authorized(true, tx => listProposals(tx)),
+      proposal: (id: string) => authorized(true, (tx, access) => proposals.detail(tx, access, id)),
+      decideProposal: (input: Decision) => authorized(true, (tx, access) => proposals.decide(tx, access, input)),
       reviews: () => authorized(false, listReviews),
       previewRuntime: () => authorized(true, retainRuntime),
       review: (id: string) => authorized(false, tx => readReview(tx, id)),
@@ -173,16 +185,18 @@ export async function connectWorkspace(settings: Settings) {
     return row;
   }
 
-  async function restore(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Restore) {
+  async function restore(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Restore,
+      decision?: string) {
     if (!validSlug(feature) || !validSlug(id) || !validId(input?.requestId) ||
         !validId(input.revision) || !validId(input.restoreFrom) ||
         Object.keys(input).some(key => !['revision', 'restoreFrom', 'requestId'].includes(key)))
       fail(400, 'Invalid restore request.');
     const digest = fingerprint(['restore', feature, id, input.revision, input.restoreFrom]);
-    return append(tx, author, feature, id, input, digest);
+    return append(tx, author, feature, id, input, digest, decision);
   }
 
-  async function save(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Save) {
+  async function save(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Save,
+      decision?: string) {
     if (!validSlug(feature) || !validSlug(id) || !validId(input?.requestId) ||
         !(input.revision === null || validId(input.revision)) || 'restoreFrom' in input)
       fail(400, 'Invalid design or save request.');
@@ -207,12 +221,14 @@ export async function connectWorkspace(settings: Settings) {
     if (Buffer.byteLength(body) > limit) fail(413, 'This design exceeds the 1 MiB save limit.');
     // Preserve the 1B/1C signature for retries of ordinary saves.
     const digest = fingerprint([feature, id, revision, source, body, ...(checkpoint ? [checkpoint] : [])]);
-    return append(tx, author, feature, id, { requestId, revision, source, document, checkpoint, body }, digest);
+    return append(tx, author, feature, id, { requestId, revision, source, document, checkpoint, body }, digest, decision);
   }
 
   async function append(tx: postgres.TransactionSql, author: string, feature: string, id: string,
-      input: (Save & { body: string }) | Restore, digest: string) {
+      input: (Save & { body: string }) | Restore, digest: string, decision?: string) {
     const { requestId, revision } = input;
+    // An ordinary save or restore cannot double as a proposal decision.
+    if (decision) digest = fingerprint(['proposal', decision, digest]);
     const renderer = rendererVersion();
     // Lock the parent, which exists even on the first save. Reading the
     // head after acquiring the lock makes creation and updates race-safe.
@@ -279,6 +295,8 @@ export async function connectWorkspace(settings: Settings) {
 
   return {
     forIdentity, runtimeFile, sharingEnabled: clients.enabled,
+    propose: (headers: IncomingHttpHeaders, input: ClientRequest) =>
+      sql.begin(tx => clients.propose(tx, headers, input, (submission: Submission) => proposals.submit(tx, submission))),
     readContext: (headers: IncomingHttpHeaders) => sql.begin(tx => clients.read(tx, headers)),
     close() {
       clients.close();

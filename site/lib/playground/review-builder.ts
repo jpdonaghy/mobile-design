@@ -39,19 +39,8 @@ export const path = (side: { feature: string; id: string }) => side.feature + '/
 export type Saved = DecisionSide & { document: Document; number: number; domain?: string };
 export type Pair = Omit<Comparison, 'sides'> & { sides: [Saved, Saved] };
 
-export function alternative(api: Pick<Connection, 'request' | 'features'>, initial?: string, selection?: {
-  revision?: string; action?: string; change(saved?: Saved): void;
-}) {
-  const group = node('fieldset');
-  const legend = node('legend');
-  group.append(legend);
+export function savedDesign(api: Pick<Connection, 'features'>, group: HTMLElement) {
   const designs = control(group, 'Saved design', node('select'));
-  const revisions = control(group, 'Revision', node('select'));
-  const actions = control(group, 'Action', node('select'));
-  const starts = control(group, 'Start from', node('select'));
-  const preview = node('div', '', 'dr-record');
-  preview.setAttribute('aria-live', 'polite');
-  group.append(preview);
   designs.add(new Option('Choose a design…', ''));
   for (const feature of api.features()) {
     const opt = node('optgroup');
@@ -59,6 +48,30 @@ export function alternative(api: Pick<Connection, 'request' | 'features'>, initi
     for (const d of feature.designs) if (!d.invalid) opt.append(new Option(d.name, feature.id + '/' + d.id));
     if (opt.childElementCount) designs.append(opt);
   }
+  return designs;
+}
+
+export async function savedRevisions(api: Pick<Connection, 'request'>, base: string) {
+  const { revisions } = await api.request<{ revisions: { revision: string; number: number; checkpoint: string | null }[] }>(
+    'workspace', base + '/history');
+  const options = revisions.map(({ number, checkpoint, revision }, i) =>
+    new Option(['Revision ' + number, checkpoint, !i && 'Latest'].filter(Boolean).join(' · '), revision));
+  return { revisions, options };
+}
+
+export function alternative(api: Pick<Connection, 'request' | 'features'>, initial?: string, selection?: {
+  revision?: string; action?: string; change(saved?: Saved): void;
+}) {
+  const group = node('fieldset');
+  const legend = node('legend');
+  group.append(legend);
+  const designs = savedDesign(api, group);
+  const revisions = control(group, 'Revision', node('select'));
+  const actions = control(group, 'Action', node('select'));
+  const starts = control(group, 'Start from', node('select'));
+  const preview = node('div', '', 'dr-record');
+  preview.setAttribute('aria-live', 'polite');
+  group.append(preview);
   let version = 0;
   let selected: Saved | undefined;
   const reset = (message: string, ...inputs: HTMLSelectElement[]) => {
@@ -77,12 +90,9 @@ export function alternative(api: Pick<Connection, 'request' | 'features'>, initi
     const base = designs.value;
     const [feature, id] = base.split('/') as [string, string];
     try {
-      const history = await api.request<{ revisions: { revision: string; number: number; checkpoint: string | null }[] }>(
-        'workspace', base + '/history');
+      const history = await savedRevisions(api, base);
       if (version !== serial) return;
-      history.revisions.forEach(({ number, checkpoint, revision }, i) => {
-        revisions.add(new Option(['Revision ' + number, checkpoint, !i && 'Latest'].filter(Boolean).join(' · '), revision));
-      });
+      revisions.append(...history.options);
       revisions.disabled = false;
       if (selection && base === initial && selection.revision) revisions.value = selection.revision;
       async function loadActions() {

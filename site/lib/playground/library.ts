@@ -19,7 +19,7 @@ type Feature = {
   id: string; name: string; inDesign?: boolean; purpose?: string; summary?: string; brief?: string;
   designs: { id: string; name: string; invalid?: boolean }[];
 };
-type Index = { features: Feature[]; branch?: string; writable: boolean; workspace?: boolean; sharing?: boolean };
+type Index = { features: Feature[]; branch?: string; writable: boolean; workspace?: boolean; sharing?: boolean; proposing?: boolean; proposals?: boolean };
 type File = {
   store: Store; feature: string; id: string; revision: string | null; document: Document;
   branch?: string; domain?: string;
@@ -257,6 +257,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     account.hidden = !session.connected;
     reviews.hidden = !session.connected || !index;
     get('[data-open-sharing]').hidden = !session.connected || !index?.writable || !index.sharing;
+    get('[data-open-proposals]').hidden = !session.connected || !index?.writable || !index.proposals;
     openHistory.hidden = true;
     if (!index) return;
     account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Can comment';
@@ -568,6 +569,24 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     dialog.close();
     await decisions.open(id);
   }
+  get('[data-open-proposals]').onclick = () => run(async () => {
+    if (!session.connected || !index?.writable || !index.proposals) return;
+    const { proposalPanel } = await import('./proposal-panel.ts');
+    if (signal.aborted || !dialog.open) return;
+    const current = active?.store === 'workspace' && active.revision
+      ? { feature: active.feature, id: active.id, revision: active.revision } : undefined;
+    const pendingEdits = () => dirty || !!active && name.value.trim() !== active.document.name || !!checkpointName.value.trim();
+    proposalPanel(get<HTMLDialogElement>('[data-proposal-dialog]'), signal, {
+      request, features: () => index?.features ?? [], current, dirty: pendingEdits(), enabled: !!index.proposing,
+      async open(feature, id, decision) {
+        const file = await request<File>('workspace', feature + '/' + id);
+        if (signal.aborted || pendingEdits()) return;
+        mount({ ...file, store: 'workspace', feature, id });
+        if (decision.state === 'adopted' && file.revision === decision.revision)
+          session.announce('Proposal adopted. To undo, open Feature designs → Proposals → Past decisions.');
+      },
+    });
+  });
   get('[data-open-sharing]').onclick = () => run(async () => {
     if (!session.connected || !index?.writable || !index.sharing) return;
     const { sharePanel } = await import('./sharing-panel.ts');

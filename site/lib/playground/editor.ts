@@ -5,7 +5,6 @@ import {
   layerName,
   components,
   composable,
-  fixedRailFields,
   layer,
   newStep,
   pinned,
@@ -29,6 +28,7 @@ import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
 import { layerSearch } from './layer-search.ts';
+import { inspectorControls } from './inspector-controls.ts';
 import { inspectorPanels } from './inspector-panels.ts';
 import { inspectorSections } from './inspector-sections.ts';
 import { recommend } from './workspace.ts';
@@ -939,18 +939,14 @@ function edit(root: HTMLElement) {
         !block.accepts.some((type) => canInsert(history.current, entry, candidate(type)))
       );
     if (inside.disabled && split) inside.hidden = true;
-    const table =
-      history.current.tables.find((t) => t.id === item.sumSource) ?? sourceOf(entry, history.current.tables);
-    const inherited = parents.some((n) => n.repeat);
-    const rowData = inherited || !!table;
+    const { table, rowData, writes, hidden, unavailable, pinDisabled } =
+      inspectorControls(history.current, entry, study, domain.sampleRecord?.page);
     const collection = [...parents, item].findLast((part) => part.type === 'collection');
     const sample = collection && domain.sampleTables?.find((t) => t.id === collection.source);
     const notice = get('[data-no-sample-rows]');
     notice.hidden = !sample || !collection || sample.rows.some((row) => inScope(collection, row));
     if (!notice.hidden) notice.querySelector('div')!.textContent =
       'No rows match “' + collection!.label + '” in this sample.';
-    const inForm = pageOf(entry).type === 'modal';
-    const writes = item.type === 'button' && item.action === 'submit' && pageOf(entry).adapter === 'absence';
     const hasData =
       rowData ||
       'sumSource' in item ||
@@ -991,230 +987,27 @@ function edit(root: HTMLElement) {
       get('[data-saved-note]').textContent = '';
       get('[data-inspector]').scrollTop = 0;
     }
-    const canWeight =
-      item.repeat &&
-      item.direction === 'row' &&
-      (!item.children?.length || (item.children.length === 1 && item.children[0]!.type === 'shape'));
     const stateFields = stateBindings(entry, history.current);
     for (const prop of form.querySelectorAll<HTMLElement>('[data-prop]')) {
       const key = prop.dataset.prop!;
       // Show new controls on older files without writing a default on open.
       const setting = item[key] ?? block.props.find((p) => p.key === key)?.initial ?? '';
-      prop.hidden =
-        (key === 'availableTo' && (!history.current.roles?.length || (item.type === 'button' && inForm))) ||
-        (['button', 'modal'].includes(item.type) && ['where', 'andWhere'].includes(key) &&
-          !item[key] && (!bindingTable(entry, 'current-field', history.current, key) ||
-            (key === 'andWhere' && !item.where))) ||
-        (key === 'record' && domain.sampleRecord?.page === item.id) ||
-        (key === 'underStatus' && item.children?.some((n) => n.type === 'top-nav') === true) ||
-        (key === 'reusable' && !linkable(item)) ||
-        (item.type === 'argument' && !!item.column && ['answer', 'value'].includes(key)) ||
-        (key === 'filterTarget' && !item.filter) ||
-        (key === 'toolTarget' && !item.tool) ||
-        (key === 'matches' && !item.where) ||
-        (key === 'andMatches' && !item.andWhere) ||
-        (key === 'whenListsEmpty' &&
-          !item.whenListsEmpty && !parent?.children?.some((n) => n.type === 'collection')) ||
-        (key === 'descending' && !item.sortBy) ||
-        (item.type === 'modal' && key === 'source' && !!item.adapter) ||
-        (key === 'writeMode' && (!item.source || !!item.adapter)) ||
-        (item.type === 'modal' && (
-          (key === 'parentSource' && !item.parentSource && (!item.source || !!item.adapter || item.writeMode !== 'create')) ||
-          (['relation', 'parentKey', 'parentProperty'].includes(key) && !item.parentSource) ||
-          (key === 'parentValue' && !item.parentProperty))) ||
-        (item.type === 'modal' && ['titleColumn', 'subtitleColumn'].includes(key) &&
-          (!item.source || !!item.adapter || (item.writeMode === 'create' && !item.parentSource))) ||
-        (item.type === 'question' && key === 'writeField' && !pageOf(entry).source) ||
-        (item.type === 'collection' &&
-          ((key === 'choiceCount' && item.interaction !== 'selected') ||
-            (key === 'listHeading' && item.presentation === 'names') ||
-            (['target', 'beside'].includes(key) && item.interaction !== 'open') ||
-            (['limitFrom', 'instructions', 'singleHint', 'countLabel', 'hiddenLabel', 'limitLabel'].includes(
-              key,
-            ) &&
-              item.interaction !== 'multiple') ||
-            (['failure', 'limitFrom', 'emptyDetail', 'otherDetail'].includes(key) && !pageOf(entry).source) ||
-            (['singleHint', 'limitLabel'].includes(key) && !item.limitFrom) ||
-            (key === 'relation' && !pageOf(entry).source) ||
-            (['parentKey', 'singleMatch'].includes(key) && !item.relation))) ||
-        (item.type === 'filters' &&
-          ((key === 'allLabel' && (!item.facet || !!item.segmented)) ||
-            (key === 'segmented' && !item.facet) ||
-            ([
-              'calendarAnchor',
-              'calendarTitle',
-              'calendarWork',
-              'markedLabel',
-              'anchorLabel',
-              'availableLabel',
-            ].includes(key) &&
-              !item.calendarDate) ||
-            (['refineBy', 'firstGroup'].includes(key) && (!item.segmented || !item.facet)) ||
-            (key === 'refineLabel' && (!item.segmented || !item.refineBy)) ||
-            (['label', 'searchField'].includes(key) && !item.searchable))) ||
-        (item.type === 'rollup' && key === 'unitCost' && !item.factorTable) ||
-        (item.type === 'record-action' &&
-          ((['setValue', 'property'].includes(key) && !['set', 'exclusive'].includes(String(item.effect))) ||
-            (key === 'otherValue' && item.effect !== 'exclusive') ||
-            (key === 'messageField' && item.effect !== 'notice') ||
-            (key === 'reviewQueue' && !item.reviewQueue && (item.effect !== 'set' || item.scope !== 'row' ||
-              !bindingOptions(entry, 'queue', history.current).length)) ||
-            (key === 'approvalAction' && (!item.reviewQueue || !item.checkOverlap)) ||
-            (key === 'undoable' && item.effect === 'notice') ||
-            (key === 'minRows' && !item.countTable) ||
-            (key === 'ceiling' && !item.limitField) ||
-            (key === 'blocked' &&
-              !item.limitField &&
-              !item.countTable &&
-              !item.checkOverlap &&
-              item.pair === 'none') ||
-            (['dayField', 'startField', 'endField', 'statusField', 'reserved', 'overlapGroup', 'overlapLabel'].includes(key) &&
-              !item.checkOverlap) ||
-            (key.startsWith('pair') &&
-              (item.effect !== 'set' ||
-                item.scope !== 'row' ||
-                (key !== 'pair' && item.pair === 'none'))))) ||
-        (key === 'port' && !parents.some((p) => p.type === 'card' || p.type === 'layout')) ||
-        (key === 'elevation' &&
-          item.type === 'instance' &&
-          find(String(item.template))?.item.type !== 'card') ||
-        (key === 'equals' && !item.showIf) ||
-        (key === 'showIf' &&
-          item.type === 'step' &&
-          (index === 0 || index === parent!.children!.length - 1)) ||
-        (key === 'bind' && study !== 'time-off') ||
-        (item.type === 'definition-row' && key === 'answer' && (!!item.column || item.bind !== 'literal')) ||
-        (item.type === 'question' &&
-          ((['multiline', 'maxChars'].includes(key) && item.kind !== 'text') ||
-            (['minimum', 'maximum', 'format'].includes(key) && item.kind !== 'number') ||
-            (['source', 'option'].includes(key) && item.kind !== 'select') ||
-            (key === 'options' && !['choices', 'attachment'].includes(String(item.kind))) ||
-            (key === 'prompt' && (item.kind === 'choices' || item.kind === 'time')))) ||
-        (item.type === 'transition' &&
-          ((key === 'delay' && item.timing !== 'after') ||
-            (key === 'moment' && item.timing !== 'planned'))) ||
-        (item.type === 'badge' &&
-          ['positiveMatch', 'negativeMatch'].includes(key) &&
-          (!item.column || !!item.follow)) ||
-        (item.type === 'milestones' && key === 'stopColumn' && item.layout !== 'segments') ||
-        (item.type === 'milestones' && key === 'upcoming' && (item.layout === 'segments' || !!item.stepColumn)) ||
-        (item.type === 'milestones' &&
-          key === 'completed' &&
-          (!!item.stepColumn || (item.layout !== 'segments' && !!item.upcoming))) ||
-        (item.type === 'week-strip' &&
-          ((key === 'markLabel' && !item.markedDate) ||
-            (['optionDate', 'optionsLabel'].includes(key) && !item.optionTable) ||
-            (key === 'otherLabel' && !item.optionTable && !item.otherDate) ||
-            (key === 'changeLabel' && item.highlight === 'none'))) ||
-        (item.type === 'badge' && item.follow && ['tone', 'label', 'column'].includes(key)) ||
-        (item.type === 'big-value' &&
-          ((['fromHour', 'toHour', 'subtract'].includes(key) && item.metric !== 'difference') ||
-            (key === 'seconds' && item.metric !== 'elapsed'))) ||
-        (item.type === 'milestone' && ['offset', 'duration'].includes(key) && !item.clock) ||
-        (item.type === 'quick-link' &&
-          ((key === 'count' && !!item.column) ||
-            (!item.source && ['where', 'matches', 'countRows', 'manyTarget'].includes(key)) ||
-            (!!item.source && ['count', 'column'].includes(key)))) ||
-        (['sheet-header', 'full-page'].includes(item.type) && key === 'sub' && !!item.subtitleColumn) ||
-        (key === 'appendLength' && (!item.clock || !item.duration)) ||
-        (key === 'threshold' && !['duration', 'end'].includes(String(item.when))) ||
-        (split && key === 'hideFlagged') ||
-        (item.type === 'banner' &&
-          ((key === 'operationError' && parent?.type !== 'full-page' && !item.operationError) ||
-            (item.operationError && ['titleColumn', 'message', 'column', 'toneColumn', 'showWith'].includes(key)) ||
-            (!item.operationError && ((key === 'message' && !!item.column) || (key === 'label' && !!item.titleColumn))))) ||
-        (item.type === 'event-step' && key === 'status' && !!item.column) ||
-        (item.type === 'fact' && key === 'value' && !!item.column) ||
-        (['sumDate', 'sumStart', 'sumEnd', 'portion'].includes(key) && !item.sumSource) ||
-        (key === 'amount' && !!item.sumSource) ||
-        (key === 'railStatus' && !item.rail) ||
-        (['dateFrom', 'dateTo', 'record', 'caption', 'badgeColumn'].includes(key) &&
-          !item.source &&
-          item.type !== 'sheet-header') ||
-        (key === 'height' && item.type !== 'sheet') ||
-        (item.type === 'sequence-rail' &&
-          ((fixedRailFields.includes(key) && !!item.source) ||
-            (key === 'pin' && !item.pin && parent?.type !== 'board'))) ||
-        (item.type === 'timeline' &&
-          ((['filterMode', 'alternate'].includes(key) && !item.segments) ||
-            (key === 'flagValue' && !item.flag))) ||
-        (item.type === 'entry-value' && ['until', 'otherwise'].includes(key) && item.format !== 'duration') ||
-        (item.type === 'text' &&
-          ((key === 'format' && !item.column && item.format === 'plain') ||
-            (key === 'quote' && (!item.column || item.format !== 'plain')) ||
-            (key === 'prefix' && (!item.column || item.format !== 'clock')) ||
-            (key === 'until' && (!item.column || !['span', 'duration'].includes(String(item.format)))) ||
-            (['fallback', 'mutedFallback'].includes(key) && !item.column))) ||
-        (item.type === 'sheet-actions' &&
-          ((key === 'counter' && item.behavior !== 'confirm') ||
-            (key === 'clearField' && item.behavior !== 'save') ||
-            (['copyFrom', 'copyTo', 'clock', 'toast'].includes(key) && !item.secondary))) ||
-        (item.type === 'action-row' &&
-          ((key === 'settled' && !!item.settledField) ||
-            (key === 'settledField' && !rowData) ||
-            (['settledField', 'settled', 'doneTitle', 'doneSub', 'undoLabel'].includes(key) &&
-              item.action !== 'confirm') ||
-            (key === 'suffix' && !item.sumSource) ||
-            (key === 'target' && (item.action === 'none' || study === 'time-off')))) ||
-        (item.type === 'timeline-entry' &&
-          ['target', 'alternateTarget', 'requires', 'hideUnavailable'].includes(key) &&
-          !item.tappable) ||
-        (key === 'hideUnavailable' && !item.requires) ||
-        (key === 'weight' && !canWeight) ||
-        (key === 'gap' && !!item.weight && !!canWeight) ||
-        (key === 'hug' && parent?.direction !== 'row') ||
-        (key === 'repeat' &&
-          (parents.some((p) => p.type === 'collection') ||
-            entries(item.children ?? []).some((e) => e.item.type === 'collection') ||
-            inherited ||
-            entries(item.children ?? []).some((e) => e.item.repeat || e.item.type === 'timeline'))) ||
-        (key === 'alignTop' && item.direction !== 'row') ||
-        (key === 'scope' && item.type === 'layout' && !item.repeat) ||
-        (['termColumn', 'column'].includes(key) && !rowData && !isSlot(item)) ||
-        (key === 'label' && !!item.termColumn) ||
-        (['value', 'bind'].includes(key) && item.type === 'definition-row' && !!item.column) ||
-        (key === 'label' &&
-          !!item.column &&
-          ['text', 'badge', 'section-header', 'alert'].includes(item.type)) ||
-        (key === 'value' && !!item.column && item.type === 'progress-ring') ||
-        (key === 'suffix' && item.type === 'text' && !item.column) ||
-        (['suffix', 'detailLabel'].includes(key) && item.type === 'select-field' && !item.detail) ||
-        (key === 'matchTone' && !item.match) ||
-        (item.type === 'button' &&
-          ((['supporting', 'leading'].includes(key) && item.variant !== 'row') ||
-            (['icon', 'size', 'full'].includes(key) && item.variant === 'row') ||
-            (['placement', 'whenChosen', 'manyLabel'].includes(key) && pageOf(entry).type !== 'full-page') ||
-            (key === 'manyLabel' && item.whenChosen !== 'some') ||
-            (!!item.operation && key === 'navigation') ||
-            (key === 'action' && !inForm) ||
-            (key === 'navigation' && (inForm || study === 'time-off')) ||
-            (key === 'target' && !item.operation && !inForm && item.navigation !== 'open') ||
-            (key === 'guard' && (!inForm || !['next', 'submit'].includes(String(item.action)))) ||
-            (key === 'target' && (study === 'time-off' || (inForm && item.action !== 'submit'))) ||
-            ((key === 'source' || key.startsWith('write') || key === 'statusLabel') && !writes) ||
-            (key === 'statusLabel' && !item.writeStatus))) ||
-        (key === 'value' && item.type === 'definition-row' && item.bind !== 'literal') ||
-        (key === 'waiting' && !item.after);
+      prop.hidden = hidden(key);
       const link = prop.querySelector<HTMLSelectElement>('select[data-bind]');
       if (link && !prop.hidden) linkSelect(link, entry, key);
       const choice = prop.querySelector<HTMLSelectElement>('select[data-choice]');
       if (choice) {
         choice.value = String(setting);
-        if (item.type === 'text' && key === 'format') {
-          const field = table?.fields.find((f) => f.id === item.column);
-          for (const option of choice.options)
-            option.disabled = option.value !== 'plain' && !!field && field.type !== 'number';
-        }
+        if (item.type === 'text' && key === 'format')
+          for (const option of choice.options) option.disabled = unavailable(key, option.value);
         if (item.type === 'button' && key === 'action')
-          for (const option of choice.options)
-            if (option.value === 'skip') option.hidden = pageOf(entry).adapter !== 'absence';
-            else if (option.value === 'remove') option.hidden = !pageOf(entry).source;
+          for (const option of choice.options) option.hidden = unavailable(key, option.value);
       }
       const input = prop.querySelector('input');
       if (input) {
         if (input.type === 'text') stateSuggestions(input, stateFields.get(key));
         if (key === 'pin' && item.type === 'sequence-rail') {
-          input.disabled = !item.pin && !!parent?.children?.some((n) => n !== item && n.type === item.type && n.pin);
+          input.disabled = pinDisabled;
           prop.title = input.disabled ? 'Only one rail can be pinned to a screen.' : '';
         }
         if (input.type === 'checkbox') input.checked = !!setting;
