@@ -145,12 +145,22 @@ export async function createReview(tx: Tx, author: string, id: string, input: Re
   return readReview(tx, id);
 }
 
-export async function leaveFeedback(tx: Tx, access: {identity: string; writable: boolean}, id: string, input: FeedbackInput): Promise<FixedReview> {
-  const author = access.identity;
+export function checkFeedback(access: {writable: boolean}, input: FeedbackInput, journey = false) {
   if (!access.writable && input?.kind !== 'comment') fail(403, 'Only an author can approve or reject an alternative.');
-  if (!only(input, ['requestId', 'kind', 'side', 'text']) || !validId(input.requestId) ||
+  if (!only(input, ['requestId', 'kind', 'side', 'text', ...(journey ? ['step', 'layout', 'scale'] : [])]) || !validId(input.requestId) ||
       ![0, 1].includes(input.side) || !['comment', 'approve', 'reject'].includes(input.kind) || !valid(input.text, 2000))
     fail(400, 'Choose a side and enter a comment or reason of up to 2,000 characters.');
+}
+
+export function checkRetry(prior: (Feedback & {step?: number}) | undefined, author: string, input: FeedbackInput & {step?: number}) {
+  if (!prior || prior.author !== author || prior.side !== input.side || prior.step !== input.step ||
+      prior.kind !== input.kind || prior.text !== input.text.trim())
+    fail(409, 'This decision or feedback request is already recorded. Refresh the review.');
+}
+
+export async function leaveFeedback(tx: Tx, access: {identity: string; writable: boolean}, id: string, input: FeedbackInput): Promise<FixedReview> {
+  const author = access.identity;
+  checkFeedback(access, input);
   const { requestId, side, kind } = input;
   const text = input.text.trim();
   const result = await resolveReview(tx, id);
@@ -159,10 +169,6 @@ export async function leaveFeedback(tx: Tx, access: {identity: string; writable:
     values (${id}, ${requestId}, ${side}, ${kind}, ${text}, ${author})
     on conflict do nothing returning request_id`;
   const feedback = await thread(tx, id);
-  if (!inserted.length) {
-    const prior = feedback.find(f => f.requestId === requestId.toLowerCase());
-    if (!prior || prior.author !== author || prior.side !== side || prior.kind !== kind || prior.text !== text)
-      fail(409, 'This decision or feedback request is already recorded. Refresh the review.');
-  }
+  if (!inserted.length) checkRetry(feedback.find(f => f.requestId === requestId.toLowerCase()), author, input);
   return { ...result, feedback };
 }

@@ -7,8 +7,8 @@ import { migrateWorkspace, workspaceDatabase, WorkspaceNotEmpty, type Settings }
 export class BackupError extends Error {}
 
 const format = 'aura-playground-workspace';
-const version = 4;
-const schema = 6;
+const version = 5;
+const schema = 7;
 // Table order follows foreign keys. Only these local names may enter SQL.
 const originalColumns = {
   workspace: ['id', 'singleton'],
@@ -31,9 +31,14 @@ const proposalColumns = {
   proposal_decision: ['proposal', 'feature', 'design', 'kind', 'request_id', 'request_digest', 'author',
     'previous_revision', 'revision', 'created_at'],
 };
-const columns = {
+const journeyColumns = {
   ...proposalColumns,
   journey: ['id', 'feature', 'design', 'revision', 'title', 'layout', 'scale', 'renderer', 'steps', 'author', 'created_at'],
+};
+const columns = {
+  ...journeyColumns,
+  journey_comparison: ['id', 'title', 'journey_a', 'journey_b', 'author', 'created_at'],
+  journey_feedback: ['comparison', 'request_id', 'side', 'step', 'layout', 'scale', 'kind', 'message', 'author', 'created_at'],
 };
 type Table = keyof typeof columns;
 type Row = Record<string, string | boolean | number | null>;
@@ -47,9 +52,10 @@ const nullable: Partial<Record<Table, string[]>> = {
 
 function validField(table: Table, key: string, value: unknown) {
   if (key === 'singleton') return value === true;
-  if (key === 'number') return Number.isSafeInteger(value) && Number(value) > 0;
+  if (key === 'number' || key === 'step') return Number.isSafeInteger(value) && Number(value) > 0;
   if (key === 'side') return value === 0 || value === 1;
   if (key === 'scale') return value === 100 || value === 150;
+  if (table === 'journey_feedback' && key === 'layout') return value === 'phone' || value === 'tablet';
   if (value === null) return nullable[table]?.includes(key);
   return typeof value === 'string' && value.isWellFormed() && !value.includes('\0');
 }
@@ -59,6 +65,38 @@ function completePairs({ review, review_side: sides }: Tables) {
   return sides.length === 2 * review.length && review.every(({ id }, i) =>
     sides[2 * i]!.review === id && sides[2 * i]!.side === 0 &&
     sides[2 * i + 1]!.review === id && sides[2 * i + 1]!.side === 1);
+}
+
+// Feedback uses the original step number on the selected recording. Do
+// not accept a valid step from the other side, even after a fresh restore.
+function completeComparisons({ journey, journey_comparison, journey_feedback }: Tables) {
+  const recordings = new Map(journey.map(j => [j.id, j]));
+  const pairs = new Map(journey_comparison.map(pair => [pair.id, pair]));
+  for (const pair of journey_comparison) {
+    const a = recordings.get(pair.journey_a), b = recordings.get(pair.journey_b);
+    if (!a || !b || a === b || a.feature !== b.feature) return false;
+  }
+  const counts = new Map<Row, number>();
+  const chosen = new Set<Row>();
+  const decided = new Map<Row, Set<number>>();
+  return journey_feedback.every(event => {
+    const pair = pairs.get(event.comparison);
+    if (!pair) return false;
+    const side = recordings.get(event.side === 0 ? pair.journey_a : pair.journey_b);
+    if (!side) return false;
+    if (!counts.has(side)) {
+      const steps = JSON.parse(String(side.steps));
+      if (!Array.isArray(steps)) return false;
+      counts.set(side, steps.length);
+    }
+    if (Number(event.step) > counts.get(side)!) return false;
+    if (event.kind === 'comment') return true;
+    const prior = decided.get(pair) ?? new Set<number>();
+    if (chosen.has(pair) || prior.has(Number(event.side))) return false;
+    decided.set(pair, prior.add(Number(event.side)));
+    if (event.kind === 'approve') chosen.add(pair);
+    return true;
+  });
 }
 
 // A restored decision must continue to identify the author and the
@@ -89,7 +127,7 @@ function decode(text: string) {
   try {
     const { data } = JSON.parse(text);
     const tables: Tables = data.tables;
-    const legacy = [1, 2, 3].includes(data.version) && data.schema === data.version + 2;
+    const legacy = [1, 2, 3, 4].includes(data.version) && data.schema === data.version + 2;
     if (data.format !== format || (!legacy && (data.version !== version || data.schema !== schema)))
       throw new BackupError('Unsupported Playground backup format or schema.');
     if (encode(tables, data.version) !== text || tables.workspace.length !== 1)
@@ -104,9 +142,13 @@ function decode(text: string) {
       if (Object.keys(tables).some(key => !Object.hasOwn(reviewColumns, key))) throw Error();
       Object.assign(tables, { proposal: [], proposal_decision: [] });
     }
-    if (legacy) {
+    if (data.version < 4) {
       if (Object.keys(tables).some(key => !Object.hasOwn(proposalColumns, key))) throw Error();
       tables.journey = [];
+    }
+    if (legacy) {
+      if (Object.keys(tables).some(key => !Object.hasOwn(journeyColumns, key))) throw Error();
+      Object.assign(tables, { journey_comparison: [], journey_feedback: [] });
     }
     if (Object.keys(tables).length !== names.length) throw Error();
     for (const name of names) {
@@ -116,7 +158,7 @@ function decode(text: string) {
             !columns[name].every(key => validField(name, key, row[key]))) throw Error();
       }
     }
-    if (!completePairs(tables) || !completeProposals(tables)) throw Error();
+    if (!completePairs(tables) || !completeProposals(tables) || !completeComparisons(tables)) throw Error();
     return { tables, legacy };
   } catch (error) {
     // JSON parse errors can contain fragments of private records.
@@ -169,9 +211,14 @@ async function snapshot(tx: postgres.TransactionSql) {
       previous_revision, revision, created_at::text from aura_workspace.proposal_decision order by proposal, kind`,
     journey: await tx`select id, feature, design, revision, title, layout, scale, renderer, steps::text, author, created_at::text
       from aura_workspace.journey order by id`,
+    journey_comparison: await tx`select id, title, journey_a, journey_b, author, created_at::text
+      from aura_workspace.journey_comparison order by id`,
+    journey_feedback: await tx`select comparison, request_id, side, step, layout, scale, kind, message, author, created_at::text
+      from aura_workspace.journey_feedback order by comparison, created_at, request_id`,
   };
   if (tables.workspace.length !== 1) throw new BackupError('Missing workspace identity.');
   if (!completePairs(tables)) throw new BackupError('Incomplete review. Backup stopped to avoid losing data.');
+  if (!completeComparisons(tables)) throw new BackupError('Incomplete journey comparison. Backup stopped to avoid losing data.');
   if (!completeProposals(tables)) throw new BackupError('Incomplete proposal decision. Backup stopped to avoid losing data.');
   return encode(tables);
 }
@@ -217,7 +264,7 @@ export async function importWorkspace(settings: Settings, text: string): Promise
           } : name === 'proposal' ? {
             ...row, operations: tx`${row.operations!}::text::json`, document: tx`${row.document!}::text::json`,
             created_at: tx`${row.created_at!}::text::timestamptz`,
-          } : name === 'review' || name === 'review_feedback' || name === 'proposal_decision'
+          } : 'created_at' in row
             ? { ...row, created_at: tx`${row.created_at!}::text::timestamptz` }
             : row;
           await tx`insert into aura_workspace.${tx(name)} ${tx(values, columns[name])}`;

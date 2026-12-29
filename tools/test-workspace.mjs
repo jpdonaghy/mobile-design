@@ -33,6 +33,7 @@ try {
   test('workspace/publication.mjs');
   test('workspace/portability.test.mjs');
   test('workspace/reviews.test.mjs');
+  test('workspace/journey-comparisons.test.mjs');
   test('workspace/decisions.mjs');
   test('workspace/client-access.test.mjs');
   test('workspace/sharing.mjs');
@@ -42,6 +43,7 @@ try {
   test('workspace/visitors.mjs');
   test('workspace/journey-failures.mjs');
   test('workspace/expenses.mjs');
+  test('workspace/expense-comparison.mjs');
   test('workspace/collaboration.mjs');
   test('playground-adaptive.browser.mjs');
   test('workspace/independent.mjs');

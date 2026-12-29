@@ -137,7 +137,7 @@ async function design(page) {
   await button(map, 'Cancel').click();
 }
 
-async function exercise(page, scope, role, tablet, stopAt) {
+async function claimPreview(page, scope, role) {
   await button(scope, 'Enable accessibility').press('Enter');
   const stage = scope.getByRole('group', { name: 'Playground', exact: true });
   const snapshot = () => stage.ariaSnapshot();
@@ -203,6 +203,11 @@ async function exercise(page, scope, role, tablet, stopAt) {
     await button(stage, action).waitFor({ state: 'hidden' });
     assert.match(await snapshot(), /No requests waiting/);
   };
+  return { stage, snapshot, press, type, setDate, select, show, manager, decide };
+}
+
+async function exercise(page, scope, role, tablet, stopAt) {
+  const { stage, snapshot, press, type, setDate, select, show, manager, decide } = await claimPreview(page, scope, role);
   const finance = async amount => {
     await decide('Send to Finance');
     await role('Employee');
@@ -338,9 +343,7 @@ async function shortcut(page) {
 
 const reviews = page => page.locator('[data-decision-dialog]');
 
-async function runPinned(page, layout, stopAt) {
-  const panel = reviews(page);
-  const frame = panel.frameLocator('iframe');
+async function previewFrame(page, frame, layout) {
   const host = frame.locator('[data-aura-ready]');
   await host.waitFor({ timeout: 25000 });
   assert.equal(await host.getAttribute('data-screen'), layout === 'tablet' ? '1152x864' : '360x720');
@@ -349,18 +352,29 @@ async function runPinned(page, layout, stopAt) {
     await frame.getByRole('combobox', { name: 'Participant journey' }).selectOption({ label });
     await page.waitForTimeout(300);
   };
+  return role;
+}
+
+async function runPinned(page, layout, stopAt) {
+  const frame = reviews(page).frameLocator('iframe');
+  const role = await previewFrame(page, frame, layout);
   await exercise(page, frame, role, layout === 'tablet', stopAt);
 }
 
-async function record(page, layout) {
+async function startRecording(page, layout, name) {
   await button(page, 'Feature designs').click();
   await button(page, 'Compare & review').click();
   const panel = reviews(page);
   await button(panel, 'Record journey').click();
-  await field(panel, 'Journey name').fill('Claim approvals and returns · ' + layout);
+  await field(panel, 'Journey name').fill(name);
   await panel.getByLabel('Layout').selectOption(layout);
   await panel.getByLabel('Text size').selectOption('1.5');
   await button(panel, 'Start recording').click();
+  return panel;
+}
+
+async function record(page, layout) {
+  const panel = await startRecording(page, layout, 'Claim approvals and returns · ' + layout);
   await runPinned(page, layout);
   await panel.getByText('20 steps recorded').waitFor();
   const log = panel.getByRole('list', { name: 'Journey steps' });
@@ -380,9 +394,7 @@ async function record(page, layout) {
   return link;
 }
 
-async function review(page, layout, link, key) {
-  await page.goto(link);
-  await unlock(page, key);
+async function review(page, layout) {
   const panel = reviews(page);
   await runPinned(page, layout);
   await panel.getByText('All 20 steps matched').waitFor();
@@ -434,7 +446,7 @@ async function guardRevision(page) {
   await saveRevision(page);
 }
 
-test('Expense claims · review, return and resubmit from an empty workspace', { timeout: 350000 }, async t => {
+async function expenseWorkspace(t) {
   const runtime = mkdtempSync(join(tmpdir(), 'aura-expense-'));
   const database = localDatabase(randomUUID());
   let server, browser;
@@ -474,26 +486,36 @@ test('Expense claims · review, return and resubmit from an empty workspace', { 
   await page.locator('[data-open-library]').click();
   await unlock(page, author);
   await design(page);
+  const newParticipant = async (link, key) => {
+    const fresh = await instance.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+    await fresh.grantPermissions(['clipboard-write', 'clipboard-read'], { origin });
+    const participant = await fresh.newPage();
+    await monitor(participant);
+    assert.equal(new URL(link).origin, origin);
+    await participant.goto(link);
+    await unlock(participant, key);
+    return participant;
+  };
+  return { page, newParticipant, author, reviewer, errors };
+}
+
+export { expenseWorkspace, button, field, choose, claimPreview, previewFrame, reviews, startRecording, saveRevision };
+
+if (import.meta.main) test('Expense claims · review, return and resubmit from an empty workspace', { timeout: 350000 }, async t => {
+  const { page, newParticipant, reviewer, errors } = await expenseWorkspace(t);
   await shortcut(page);
   const links = { phone: await record(page, 'phone'), tablet: await record(page, 'tablet') };
   await revise(page);
   let report;
   for (const [layout, link] of Object.entries(links)) {
-    const fresh = await instance.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
-    await fresh.grantPermissions(['clipboard-write', 'clipboard-read'], { origin });
-    const engineer = await fresh.newPage();
-    await monitor(engineer);
-    report = await review(engineer, layout, link, reviewer);
-    await fresh.close();
+    const engineer = await newParticipant(link, reviewer);
+    report = await review(engineer, layout);
+    await engineer.context().close();
   }
 
   // A shared report must still point at revision 2 after another save.
   await guardRevision(page);
-  const fresh = await instance.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
-  const engineer = await fresh.newPage();
-  await monitor(engineer);
-  await engineer.goto(report);
-  await unlock(engineer, reviewer);
+  const engineer = await newParticipant(report, reviewer);
   const panel = reviews(engineer);
   await panel.getByText('Reported step 1 · validation').waitFor();
   await panel.getByText('Recorded on revision 1 · Tested on revision 2').waitFor();
@@ -505,6 +527,6 @@ test('Expense claims · review, return and resubmit from an empty workspace', { 
   await button(panel, 'Replay pinned journey').click();
   await panel.getByText('Revision 1 · tablet · 150% text').waitFor();
   await panel.getByText('Step 1 of 20').waitFor();
-  await fresh.close();
+  await engineer.context().close();
   assert.deepEqual(errors, []);
 });

@@ -1,0 +1,33 @@
+.pg-review.pg-decisions:has(.dr-comparison) { width:min(1280px,96vw); }
+.dr-comparison { display:grid; gap:14px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.dr-comparison .dr-guide { gap:10px; }
+.dr-comparison :is(article,.dr-live,.dr-evidence) { min-width:0; }
+.dr-comparison .dr-live { display:grid; align-content:start; gap:6px; }
+.dr-comparison :is(article,.dr-live) > .dr-bar { justify-content:space-between; }
+.dr-comparison .dr-live > .dr-caption { min-height:2.8em; }
+.dr-comparison .dr-runs { align-items:start; }
+.dr-comparison .dr-step-nav { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; }
+.dr-comparison .dr-step-nav .dr-bar { padding-block:3px; }
+.dr-comparison .dr-bar > strong { flex:1 1 12rem; }
+.dr-comparison .dr-feedback li button { text-align:start; justify-self:start; }
+.dr-comparison :is(small,summary,.dr-differences) { line-height:1.45; }
+.dr-comparison .dr-differences { max-height:16svh; overflow:auto; color:var(--soft); font-size:14px; }
+.dr-comparison .dr-evidence[open] { max-height:32svh; overflow:auto; }
+.dr-comparison :is(summary,article > strong) { font-size:14px; }
+.dr-comparison summary { cursor:pointer; color:var(--accent); }
+.dr-comparison details small { margin-top:6px; }
+.dr-comparison pre { margin:8px 0; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; }
+.dr-comparison > form.dr-bar { align-items:end; }
+.dr-comparison > form.dr-bar small { flex:1 1 16rem; align-self:center; }
+.dr-comparison .dr-guide > .dr-bar select { width:auto; max-width:100%; }
+.dr-comparison article > details[open] + small { display:none; }
+.dr-comparison > .dr-bar .dr-evidence[open] { flex-basis:100%; }
+.dr-comparison .dr-replay-issues:empty { display:none; }
+.dr-comparison .dr-replay-issues { display:grid; gap:12px; }
+.dr-comparison .dr-reported { display:grid; justify-items:start; gap:5px; }
+.dr-comparison .dr-feedback li button { white-space:normal; text-align:start; }
+.pg .pg-decisions [data-decision-body] .dr-comparison button:disabled { opacity:.55; cursor:default; }
+@media (max-width:730px) {
+  .dr-comparison .dr-step-nav { grid-template-columns:minmax(0,1fr); }
+  .dr-comparison .dr-feedback li button { max-width:100%; }
+}

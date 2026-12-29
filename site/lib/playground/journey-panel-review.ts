@@ -1,4 +1,5 @@
 import { button, control, node, savedDesign, savedRevisions, type Connection } from './review-builder.ts';
+import { journeyPlayer } from './journey-player.ts';
 import { designChanges } from './changes.ts';
 import { diagnose, explain } from './journey-summary.ts';
 import type { Document } from './document.ts';
@@ -86,9 +87,7 @@ export function journeyReviews(host: Host) {
     list.setAttribute('aria-label', 'Journey steps');
     const instructions = node('div', '', 'dr-trace');
     const grid = node('div', '', 'dr-journey');
-    const frame = node('iframe');
-    frame.title = 'Journey preview';
-    frame.referrerPolicy = 'no-referrer';
+    const { frame, start } = journeyPlayer('Journey preview', data, observe, current => { view = current; });
     const info = node('details');
     info.append(node('summary', 'Versions'), node('small', 'Design · ' + revision),
       node('small', 'Player · ' + renderer));
@@ -226,29 +225,11 @@ export function journeyReviews(host: Host) {
     }
     instructions.append(list, tools, info);
     grid.append(frame, instructions);
-    if (!/^\/[\w/-]*\/runtime\/[a-f0-9]{64}\/player\.html$/.test(data.player) ||
-        new URL(data.player, location.origin).origin !== location.origin) throw Error('Invalid journey player.');
-    const loaded = new Promise<void>(resolve => { frame.onload = () => resolve(); });
-    frame.src = data.player;
     screen(title, bar, grid);
     render();
     note('Starting Preview…');
-    let timer = 0;
-    try {
-      const mount = async () => {
-        await loaded;
-        const start = frame.contentWindow?.mountJourney;
-        if (!start) throw Error('The retained player is unavailable. Check the local runtime.');
-        await start({ document: data.document, number: data.number, player: data.player, renderer,
-          revision, layout, scale }, height => { frame.style.height = height + 'px'; }, observe, current => { view = current; });
-      };
-      await Promise.race([mount(), new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(Error('Unable to open Preview. Check the saved player.')), 20000);
-      })]);
-      note('');
-    } finally {
-      window.clearTimeout(timer);
-    }
+    await start();
+    note('');
   }
   return { open, create };
 }

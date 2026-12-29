@@ -4,16 +4,17 @@ import { targetEntry } from './operations.ts';
 import { builder, button, control, errorText, letter, node, type Connection, type Pair } from './review-builder.ts';
 import type { Alternative, FixedReview, ReviewSummary } from './review-contract.ts';
 import type { preview } from './review-preview.ts';
+import { reviewFeedback, when } from './review-feedback.ts';
+import { journeyComparisons } from './journey-comparison-panel.ts';
+import type { JourneyComparisonSummary } from './journey-comparison-contract.ts';
 import { journeyReviews } from './journey-panel-review.ts';
 import type { FailureLink, JourneySummary } from './journey-contract.ts';
 import { walkthrough } from './review-walkthrough.ts';
 
-const when = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const caption = (pair: Pair | ReviewSummary) =>
   (pair.layout === 'phone' ? 'Phone' : 'Tablet') + ' · ' + pair.scale * 100 + '% text';
 const path = (id: string) => 'reviews/' + id + '/fixed';
 const credit = (item: ReviewSummary) => item.author + ' · ' + when(item.createdAt);
-const tag = { comment: 'Comment', approve: 'Approved', reject: 'Rejected' };
 type View = Awaited<ReturnType<typeof preview>>;
 
 function link(params: Record<string, string>) {
@@ -57,12 +58,13 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     title.focus({ preventScroll: true });
   }
   dialog.oncancel = e => { if (busy || !mayLeave()) e.preventDefault(); };
-  get('[data-close-decisions]').onclick = () => { if (!busy && mayLeave()) dialog.close(); };
-  function setReviewLink(id?: string, failure?: FailureLink) {
+  const close = dialog.querySelector<HTMLButtonElement>('[data-close-decisions]')!;
+  close.onclick = () => { if (!busy && mayLeave()) dialog.close(); };
+  function setReviewLink(id?: string, failure?: FailureLink | Record<string, string>) {
     const url = new URL(location.href);
     if (id) history.replaceState(history.state, '', link({ review: id, ...failure }));
     else if (url.searchParams.has('review')) {
-      for (const key of ['review','step','pinned','compared','layout','issue']) url.searchParams.delete(key);
+      for (const key of ['review','step','pinned','compared','layout','issue','side','left','right','scale']) url.searchParams.delete(key);
       history.replaceState(history.state, '', url);
     }
   }
@@ -74,7 +76,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
 
   async function run(work: () => Promise<void>) {
     if (busy || signal.aborted) return;
-    busy = true;
+    close.disabled = busy = true;
     const active = document.activeElement;
     body.inert = true;
     note('Opening…');
@@ -84,7 +86,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     } catch (e) {
       note(errorText(e));
     } finally {
-      busy = false;
+      close.disabled = busy = false;
       body.inert = false;
       if (dialog.open && active instanceof HTMLElement && body.contains(active)) active.focus({ preventScroll: true });
     }
@@ -112,19 +114,32 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     pin: (id, failure) => { if (!api.current()) setReviewLink('journey-' + id, failure); },
     unsaved: pending => { recording = pending; },
   });
+  const pairs = journeyComparisons({ api, run, screen, signal, note, all, link,
+    pin: params => {
+      if (!api.current()) history.replaceState(history.state, '', link(params));
+    },
+  });
   function create() {
     const edit = () => screen('New comparison', all(), form);
     const form = builder(api, pair => void run(() => compare(pair, undefined, edit)), note);
     edit();
   }
   async function list() {
-    const { reviews, journeys: saved = [] } = await api.request<{ reviews: ReviewSummary[]; journeys?: JourneySummary[] }>('workspace', 'reviews');
+    const { reviews, journeys: saved = [], comparisons = [] } = await api.request<{
+      reviews: ReviewSummary[]; journeys?: JourneySummary[]; comparisons?: JourneyComparisonSummary[];
+    }>('workspace', 'reviews');
     if (signal.aborted) return;
     const items = node('div', '', 'dr-list');
     if (api.writable()) {
       const bar = node('div', '', 'dr-bar');
-      bar.append(button('New comparison', create, 'dr-primary'), button('Record journey', journeys.create));
+      bar.append(button('New comparison', create, 'dr-primary'), button('Record journey', journeys.create),
+        button('Compare journeys', () => pairs.create(saved, journeys.create)));
       items.append(bar);
+    }
+    for (const pair of comparisons) {
+      const item = button('', () => void run(() => pairs.open(pair.id)), 'dr-review');
+      item.append(node('strong', pair.title), node('span', 'Journey comparison · ' + pair.author + ' · ' + when(pair.createdAt)));
+      items.append(item);
     }
     for (const journey of saved) {
       const item = button('', () => void run(() => journeys.open(journey.id)), 'dr-review');
@@ -132,7 +147,7 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
         journey.author + ' · ' + when(journey.createdAt)));
       items.append(item);
     }
-    if (!reviews.length && !saved.length) items.append(node('div', api.writable()
+    if (!comparisons.length && !reviews.length && !saved.length) items.append(node('div', api.writable()
       ? 'Pair two saved actions, try their outcomes and share a fixed review.'
       : 'No fixed reviews yet. Ask an author to save a comparison.'));
     for (const review of reviews) {
@@ -144,87 +159,18 @@ export function reviewPanel(root: HTMLElement, signal: AbortSignal, api: Connect
     screen('Decision reviews', items);
   }
   async function read(id: string) {
+    if (/^pair-[a-f0-9-]{36}$/i.test(id)) return pairs.open(id.slice(5), new URLSearchParams(location.search));
     if (/^journey-[a-f0-9-]{36}$/i.test(id)) return journeys.open(id.slice(8), new URLSearchParams(location.search));
     if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) throw Error('Invalid fixed review link.');
     const review = await api.request<FixedReview>('workspace', path(id));
     await compare(review, review);
   }
   function feedback(review: FixedReview, views: View[]) {
-    const area = node('section', '', 'dr-feedback');
-    const guide = walkthrough(review, views, area, i => write(i, true));
-    const timeline = node('ol');
-    const form = node('form');
-    const settings = node('div', '', 'dr-settings');
-    const side = control(settings, 'Reviewed action', node('select'));
     const anchor = (i: number) => letter(i) + ' · ' + views[i]!.model.action.label + ' · Revision ' + review.sides[i]!.number;
-    side.add(new Option('Choose an action…', ''));
-    side.required = true;
-    views.forEach((_, i) => side.add(new Option(anchor(i), String(i))));
-    const kind = control(settings, 'Feedback', node('select'));
-    function choices() {
-      kind.replaceChildren(new Option('Comment', 'comment'));
-      const closed = !side.value || review.feedback.some(f => f.side === Number(side.value) && f.kind !== 'comment');
-      if (api.writable() && !closed) kind.append(new Option('Approve', 'approve'), new Option('Reject', 'reject'));
-    }
-    side.onchange = choices;
-    const text = control(form, 'Comment or decision rationale', node('textarea'));
-    function write(i: number, question = false) {
-      if (text.value.trim() && ((side.value && side.value !== String(i)) || (question && kind.value !== 'comment'))) {
-        note('Finish your feedback or clear the message before switching sides.');
-      } else {
-        if (side.value !== String(i)) {
-          side.value = String(i);
-          choices();
-        }
-        if (question) kind.value = 'comment';
-      }
-      text.focus();
-    }
+    const { area, write } = reviewFeedback({ api, run, note }, review, anchor, () => guide.draw());
+    const guide = walkthrough(review, views, area, i => write(i, true));
     views.forEach((view, i) => view.controls.append(button('Feedback on ' + letter(i), () => write(i))));
-    text.maxLength = 2000;
-    text.required = true;
-    text.rows = 2;
-    form.prepend(settings);
-    form.append(node('button', 'Post feedback', 'dr-primary'));
-    function draw(latest: FixedReview) {
-      const intent = kind.value;
-      review.feedback = latest.feedback;
-      guide.draw();
-      timeline.replaceChildren();
-      for (const f of review.feedback) {
-        const item = node('li');
-        item.append(node('strong', tag[f.kind] + ' · ' + anchor(f.side)), node('div', f.text),
-          node('small', f.author + ' · ' + when(f.createdAt)));
-        timeline.append(item);
-      }
-      choices();
-      if ([...kind.options].some(o => o.value === intent)) kind.value = intent;
-    }
-    const bar = node('div', '', 'dr-bar');
-    bar.append(node('h3', 'Feedback'), button('Refresh feedback', () => void run(async () => {
-      draw(await api.request<FixedReview>('workspace', path(review.id)));
-      note('Feedback updated.');
-    })));
-    area.append(bar, node('div', 'Decisions are final for this reviewed action and revision only.', 'dr-caption'), timeline, form);
-    let pending: { requestId: string; key: string } | undefined;
-    form.onsubmit = e => {
-      e.preventDefault();
-      if (!text.value.trim()) return note('Write a comment or explain your decision.');
-      if (!side.value) return note('Choose which reviewed action this is about.');
-      const input = { side: Number(side.value), kind: kind.value, text: text.value.trim() };
-      const key = JSON.stringify(input);
-      if (pending?.key !== key) pending = { requestId: crypto.randomUUID(), key };
-      const requestId = pending.requestId;
-      void run(async () => {
-        draw(await api.request<FixedReview>('workspace', 'reviews/' + review.id + '/feedback', { ...input, requestId }));
-        pending = undefined;
-        text.value = '';
-        side.value = '';
-        choices();
-        note('Feedback saved for ' + anchor(input.side) + '.');
-      });
-    };
-    draw(review);
+    guide.draw();
     return { area, panel: guide.panel };
   }
 

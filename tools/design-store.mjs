@@ -232,7 +232,7 @@ export default function playgroundLibrary() {
             : null;
           // Three segments keep ordinary designs under a feature called
           // "reviews" accessible through the two-segment library route.
-          const review = privateRoute ? path.match(/^reviews\/([\da-fA-F-]+)\/(fixed|feedback|journey)$/) : null;
+          const review = privateRoute ? path.match(/^reviews\/([\da-fA-F-]+)\/(fixed|feedback|journey|comparison|comparison-feedback)$/) : null;
           const listReviews = privateRoute && path === 'reviews';
           const preview = privateRoute && path === 'reviews/preview/runtime';
           const sharing = privateRoute && path === 'sharing';
@@ -293,7 +293,7 @@ export default function playgroundLibrary() {
                 return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
               // The store checks current membership again in the same transaction
               // as the write. Reviewers may comment but cannot record decisions.
-              if (req.method !== 'GET' && !access.writable && review?.[2] !== 'feedback')
+              if (req.method !== 'GET' && !access.writable && !['feedback', 'comparison-feedback'].includes(review?.[2]))
                 return send(403, { error: 'This workspace is read only for this identity.' });
             } else {
               // Use Astro's live runner so checkout validation sees catalog edits.
@@ -319,9 +319,11 @@ export default function playgroundLibrary() {
                 if (access.proposing || await target.hasProposals()) access.proposals = true;
               }
               if (create) return send(405, { error: 'Use the library to create a feature.' });
-              if (listReviews) return send(200, { reviews: await target.reviews(), journeys: await target.journeys(), ...access });
+              if (listReviews) return send(200, { reviews: await target.reviews(), journeys: await target.journeys(),
+                comparisons: await target.comparisons(), ...access });
               if (preview) return send(200, { ...await target.previewRuntime(), ...access });
               if (review) {
+                if (review[2] === 'comparison') return send(200, { ...await target.comparison(review[1]), ...access });
                 if (review[2] === 'journey') return send(200, { ...await target.journey(review[1]), ...access });
                 if (review[2] !== 'fixed') return send(405, { error: 'Open the fixed review for its feedback.' });
                 return send(200, { ...await target.review(review[1]), ...access });
@@ -360,6 +362,8 @@ export default function playgroundLibrary() {
             }
             if (review) {
               const input = await bodyOf(req);
+              if (review[2] === 'comparison') return send(200, { ...await target.createComparison(review[1], input), ...access });
+              if (review[2] === 'comparison-feedback') return send(200, { ...await target.comparisonFeedback(review[1], input), ...access });
               if (review[2] === 'journey') return send(200, { ...await target.createJourney(review[1], input), ...access });
               const result = review[2] === 'fixed'
                 ? await target.createReview(review[1], input)
