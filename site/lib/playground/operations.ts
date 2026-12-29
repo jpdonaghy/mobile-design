@@ -70,6 +70,12 @@ export function addScreen(current: Design, type: string, id: string) {
   return draft;
 }
 
+// Keep the generated question in sync. Preserve an author's own wording.
+export function renameInDraft(node: Layer, label: string) {
+  if (node.type === 'record-action' && node.confirm === node.label + '?') node.confirm = label + '?';
+  node.label = label;
+}
+
 export function changeProperty(current: Design, target: string, key: string, value: Value) {
   const draft = layerDraft(current, target);
   const entry = targetEntry(draft, target);
@@ -84,7 +90,8 @@ export function changeProperty(current: Design, target: string, key: string, val
     throw Error('Choose an available component setting.');
   if (prop?.binding && value && !bindingOptions(entry, prop.binding, draft, key).some((o) => o.id === value))
     throw Error('Choose an available connection for ' + prop.name + '.');
-  if (key === 'duo' && value === '@auto') delete node.duo;
+  if (key === 'label') renameInDraft(node, String(value));
+  else if (key === 'duo' && value === '@auto') delete node.duo;
   else node[key] = value;
   if (key === 'direction' && value === 'row' && node.children?.some((child) => !accepts(entry, child)))
     throw Error('Some children need a column layout.');

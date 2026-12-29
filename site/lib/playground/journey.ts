@@ -1,4 +1,4 @@
-import { requireStates } from './states.ts';
+import { conflictingConditions, requireStates } from './states.ts';
 // A guided edit proposes regular layers and connections. Only Apply changes
 // the editor's document. A later edit never depends on how they were added.
 import { components, layer, recordForm, type Layer } from './catalog.ts';
@@ -95,7 +95,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
   if (task === 'list') {
     const title = column('title');
     const children = rows(title);
-    if (data.search) children.unshift(layer('filters', id(), { searchField: title }));
+    if (data.search) children.unshift(layer('filters', id(), { searchField: data.search === 'all' ? '' : title }));
     design.selected = append(page, layer('collection', id(), {
       label, source: table.id, nameColumn: title, empty: value('empty'), noMatch: value('noMatch'),
     }, children)).id;
@@ -191,6 +191,8 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       toast: required('toast'), response,
       confirm: value('confirm'), undoable: !!data.undoable,
     });
+    if (conflictingConditions(action))
+      throw Error('No record can match both conditions. Use | for alternatives or choose another field.');
     if (data.overlap) {
       const start = column('startField'), end = column('endField');
       if (start === end || [start, end].some((key) =>
@@ -219,13 +221,15 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
           andWhere: String(action.andWhere), andMatches: String(action.andMatches), variant,
           confirm: name + '?', toast: result, undoable: false,
         });
-      const queue = required('queue');
-      const approve = decision('Approve', yes, 'primary');
+      const queue = required('queue'), title = column('title');
+      const accept = value('approveLabel') || 'Approve', reject = value('declineLabel') || 'Decline';
+      if (accept.toLowerCase() === reject.toLowerCase()) throw Error('Give each decision a different button label.');
+      const approve = decision(accept, yes, 'primary');
       const inbox = screenInDraft(design, layer('full-page', id(), { label: queue, title: queue }, [
         layer('collection', id(), {
-          label: queue, source: table.id, where: property, matches: setValue,
-          andWhere: String(action.andWhere), andMatches: String(action.andMatches), empty: 'No requests waiting.',
-        }, [...rows(column('title')), approve, decision('Decline', no, 'ghost')]),
+          label: queue, source: table.id, nameColumn: title, where: property, matches: setValue,
+          andWhere: String(action.andWhere), andMatches: String(action.andMatches), empty: value('empty') || 'No requests waiting.',
+        }, [...rows(title), approve, decision(reject, no, 'ghost')]),
       ]));
       action.reviewQueue = inbox.children![0]!.id;
       if (action.checkOverlap) action.approvalAction = approve.id;

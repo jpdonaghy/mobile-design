@@ -157,13 +157,20 @@ function describe(doc: Document) {
       for (const [key, value] of Object.entries(object)) {
         if (value === undefined || (!prefix && key === 'id')) continue;
         const id = prefix + '/' + key;
-        const label = path(title, words(key));
+        const label = prefix === '/start' && key === 'page' ? 'Screen'
+          : prefix === '/start' && key === 'person' ? 'Viewing as'
+          : prefix === '/records' && key === 'trail' ? 'Return path'
+          : path(title, words(key));
         if (key === 'answers' || key === 'conditions') {
           const questions = key === 'answers' ? all.filter(e => e.parents[0] === layer && e.item.type === 'question') : [];
           for (const [field, answer] of Object.entries(value as Record<string, string>)) {
             const question = questions.find(e => e.item.writeField === field);
             add(id + '/' + field, answer, path(label, question ? layerName(question.item) : words(field)));
           }
+        } else if (prefix === '/records' && (key === 'data' || key === 'rules')) {
+          // A recapture can change which records and rules were reviewed.
+          // Compare the stamps but keep machine values out of the history.
+          add(id, value, key === 'data' ? 'Reviewed data' : 'Reviewed workflow', 'Captured', false);
         } else if (key === 'changes' && prefix === '/records') {
           // A submitted answer belongs to a specific row. A change to a
           // different row earlier in the list must not move that answer.
@@ -171,13 +178,13 @@ function describe(doc: Document) {
             const { table, row, cells } = change;
             const name = path(byTable.get(table)?.name ?? 'Missing table', rowName(table, row));
             const key = id + '/' + table + '/' + row;
-            add(key, !!cells, path(name, 'Row retained'));
+            add(key, !!cells, path(name, 'Row retained'), undefined, !cells);
             for (const [field, answer] of Object.entries(cells ?? {}))
               add(key + '/' + field, answer, path(name, byTable.get(table)?.fields.find(f => f.id === field)?.name ?? 'Field'),
                 cell(table, field, answer));
           }
         } else if (Array.isArray(value)) value.forEach((step, i) => visit(step, id + '/' + i, label + ' ' + (i + 1), table));
-        else if (value && typeof value === 'object') visit(value, id, label, table);
+        else if (value && typeof value === 'object') visit(value, id, id === '/records' ? '' : label, table);
         else {
           let text;
           if (['page', 'under', 'button', 'action', 'list', 'target'].includes(key)) text = labels.get(value) ?? 'Missing layer';
@@ -192,7 +199,7 @@ function describe(doc: Document) {
             text = stateName(byTable.get(table)?.fields.find(f => f.id === field), value);
           }
           if (key === 'table') text = byTable.get(value)?.name ?? 'Missing table';
-          add(id, value, label, text);
+          add(id, value, label, text, id !== '/name');
         }
       }
     }
@@ -218,7 +225,8 @@ function positions(items: Map<string, Item>, other: Map<string, Item>) {
 }
 function summary(item: Item | undefined) {
   if (!item) return '—';
-  return [...item.details.values()].filter(d => d.summary).map(d => d.label + ' · ' + d.text).join(' · ') || item.path;
+  const separator = item.area === 'Review points' ? '\n' : ' · ';
+  return [...item.details.values()].filter(d => d.summary).map(d => d.label + ' · ' + d.text).join(separator) || item.path;
 }
 
 export function designChanges(before: Document, after: Document): Change[] {
@@ -242,7 +250,9 @@ export function designChanges(before: Document, after: Document): Change[] {
     for (const key of new Set([...old.details.keys(), ...next.details.keys()])) {
       const previous = old.details.get(key), current = next.details.get(key);
       if (previous?.value === current?.value) continue;
-      report((current ?? previous)!.label, previous?.text ?? '—', current?.text ?? '—');
+      if (id.startsWith('point/') && ['/records/data', '/records/rules'].includes(key) && previous && current)
+        report(current.label, 'Previous capture', 'Updated capture');
+      else report((current ?? previous)!.label, previous?.text ?? '—', current?.text ?? '—');
     }
   }
   return changes;

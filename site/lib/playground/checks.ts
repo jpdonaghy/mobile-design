@@ -1,6 +1,6 @@
 import { outsideSource } from './compositions.ts';
 import { localHour } from './time-ranges.ts';
-import { stateBindings, values } from './states.ts';
+import { conflictingConditions, stateBindings, values } from './states.ts';
 import { components, layerName, type Layer } from './catalog.ts';
 import {
   bindingOptions,
@@ -319,6 +319,8 @@ export function checkDesign(design: Design): Finding[] {
       if (key === 'setValue' && values(n[key]).length !== 1)
         report(key, 'Choose one new state.');
     }
+    if (conflictingConditions(n))
+      report('andMatches', 'No record can match both conditions on this field. Use | for alternatives or choose another field.');
     if (['button', 'modal'].includes(n.type)) {
       const target = pages.get(String(n.target));
       if (n.type === 'button' && n.navigation === 'open' && n.availableTo && target?.availableTo &&
@@ -579,12 +581,16 @@ export function checkDesign(design: Design): Finding[] {
           const seen = new Set([design.layers[0]!.id]);
           for (const screen of seen) for (const { page, entry, target } of navigation) {
             const next = pages.get(target);
-            if (page.id === screen && next && visible(entry.item) && visible(next)) seen.add(target);
+            const link = entry.item;
+            if (link.type === 'button' && link.state !== 'enabled') continue;
+            if (page.id === screen && next && visible(link) && visible(next)) seen.add(target);
           }
           return review && seen.has(review.id) && new Set(decisions.filter(visible).map((d) => d.setValue)).size >= 2;
         });
         if (n.effect !== 'set' || n.scope !== 'row' || !waiting || !accepts(queue))
           report('reviewQueue', 'The request must enter the approval queue. Check the new value and both filters.');
+        else if (queue.scenario === 'empty')
+          report('reviewQueue', 'The approval queue always shows its empty state. Set the collection to Ready to see requests.');
         else if (outcomes.has(waiting) || outcomes.size < 2)
           report('reviewQueue', 'The approval queue needs two different decisions for the waiting state.');
         else if (!reachable)

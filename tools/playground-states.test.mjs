@@ -114,6 +114,20 @@ test('An approval needs a reachable queue, a post-write match and the specific a
   queue.andWhere = request.andWhere = property;
   queue.andMatches = request.andMatches = value;
   assert.deepEqual(issues(), []);
+  for (const state of ['loading', 'disabled']) {
+    link.state = state;
+    assert.ok(issues().includes('reviewQueue'));
+  }
+  home.children.push({ ...link, id: 'alternate-route', state: 'enabled' });
+  assert.deepEqual(issues(), []);
+  home.children.pop();
+  link.state = 'enabled';
+  queue.scenario = 'empty';
+  assert.ok(issues().includes('reviewQueue'));
+  for (const scenario of ['offline', 'failed', 'loading', 'ready']) {
+    queue.scenario = scenario;
+    assert.deepEqual(issues(), []);
+  }
   link.availableTo = design.roles[0].id;
   assert.ok(issues().includes('reviewQueue'));
   link.availableTo = design.roles[1].id;

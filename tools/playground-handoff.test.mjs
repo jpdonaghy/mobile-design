@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { checkDesign } from '../site/lib/playground/checks.ts';
 import { deserialize, serialize, validate } from '../site/lib/playground/document.ts';
-import { entries } from '../site/lib/playground/model.ts';
+import { designFindings } from '../site/lib/playground/findings.ts';
+import { entries, orient } from '../site/lib/playground/model.ts';
 import { preparePoint, pointFindings } from '../site/lib/playground/points.ts';
 import { captureRecords } from '../site/lib/playground/record-review.ts';
 import { applyStateNames } from '../site/lib/playground/states.ts';
@@ -31,6 +32,9 @@ test('Version 4 keeps a committed example apart from the original records and re
     (d) => d.version = 3,
     (d) => d.roles[1].id = d.roles[0].id,
     (d) => d.roles[1].name = d.roles[0].name.toUpperCase(),
+    (d) => d.points[0].records.rules = 'v3:12345678',
+    (d) => d.points[0].records.rules = 'v2:invalid',
+    (d) => d.points[0].records.data = 'v2:12345678',
     (d) => d.points[0].records.changes[0].row = 'preview:-1',
     (d) => d.points[0].records.changes[0].cells = { key: 1 },
     (d) => d.points[0].records.changes.push(d.points[0].records.changes[0]),
@@ -42,6 +46,67 @@ test('Version 4 keeps a committed example apart from the original records and re
     const file = desk();
     breakFile(file);
     assert.throws(() => validate(file));
+  }
+});
+
+test('Phone role checks still use the same roster while editing Duo', () => {
+  const { design } = deserialize(desk());
+  const duo = orient(design, true);
+  assert.deepEqual(designFindings(duo, []), []);
+  const queue = design.layers[2].children[0];
+  queue.children.find((n) => n.type === 'record-action').availableTo = design.roles[0].id;
+  assert.ok(designFindings(duo, []).some((f) => f.key === 'reviewQueue' && f.split === false));
+});
+
+test('A queue of authored records cannot silently switch which offer is pending', () => {
+  const { design } = deserialize(desk());
+  const table = design.tables[0];
+  const [home, , queue] = design.layers;
+  const list = queue.children[0];
+  const [first, second] = table.rows.filter((r) => r[list.andWhere] === list.andMatches);
+  first[list.where] = list.matches;
+  const point = (page, trail) => ({
+    id: page.id, name: page.label, actions: [], steps: [],
+    ...captureRecords(design, { page: page.id, actor: design.roles[1].id, run: 1,
+      changes: [], attempts: [], filters: [], trail }),
+  });
+  design.points = [point(queue, [{ page: home.id }]), point(home, [])];
+  const saved = serialize('Two offers', design, [], []);
+  saved.tables[0].rows.reverse();
+  const reordered = deserialize(saved).design;
+  assert.deepEqual(pointFindings(reordered), []);
+  assert.deepEqual(open(reordered).review.changes, []);
+  [first[list.where], second[list.where]] = [second[list.where], first[list.where]];
+  for (const p of design.points)
+    assert.throws(() => preparePoint(design, undefined, p), /reviewed data changed/);
+});
+
+test('New handoffs check the visited exit, button availability and record bindings', () => {
+  const { design } = deserialize(desk());
+  const [home, details, inbox] = design.layers;
+  const link = home.children.find((n) => n.target === inbox.id);
+  const title = inbox.children[0].children[0];
+  const original = design.points[0];
+  const visit = { ...open(design).review, page: inbox.id, actor: original.start.person, run: 1 };
+  const point = { ...original, ...captureRecords(design, visit) };
+  assert.match(point.records.rules, /^v2:/);
+  const replay = () => preparePoint(design, undefined, point);
+  // The unvisited detail also uses this table. Its exit and label are independent.
+  details.closeTarget = home.id;
+  link.label = 'See requests';
+  design.roles[1].name = 'Team lead';
+  assert.doesNotThrow(replay);
+  for (const [layer, key, value] of [
+    [inbox, 'closeTarget', details.id],
+    [link, 'state', 'disabled'],
+    [link, 'state', 'loading'],
+    [title, 'column', inbox.children[0].where],
+  ]) {
+    const previous = layer[key];
+    layer[key] = value;
+    assert.throws(replay, /workflow changed/);
+    assert.doesNotThrow(() => open(design)); // Unversioned points keep their previous coverage.
+    layer[key] = previous;
   }
 });
 

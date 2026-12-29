@@ -42,6 +42,8 @@ After installing both sets of packages and building the Gallery above, choose on
 
 Open [Playground on this machine](http://127.0.0.1:4330/sub/path/playground/index.html) or the printed address. Set `AURA_WORKSPACE_PORT` to choose another port. Use the same address and browser profile when returning to a draft.
 
+When updating Playground, restart the workspace service from the same checkout as the browser app. The browser can pick up a new [design format](../site/lib/playground/document.ts) while a running service still validates the old one. If the service rejects a newly captured point, keep the tab open, check for **Saved in this browser**, restart on the same port and retry. After a reload, use **Browser drafts → Recover**.
+
 In a second terminal, run `npm run workspace:key -- author`. Paste the key into **Feature designs → Local access key**. To test read-only access, open a separate browser profile and use `npm run workspace:key -- reviewer`. Choose **Lock this tab** in the folder when finished. See [saving and recovery](reference/gallery.md#persistence-and-sharing).
 
 The [local identity adapter](../tools/workspace/access.mjs) generates `author.key` and `reviewer.key` in `~/.local/share/aura-playground/`. Keep both files private and outside the checkout. Changing the author key makes pending browser drafts unreadable. The terminal commands print the requested key. Keep keys out of links, screenshots, logs and commits. For isolated tests, pass two distinct randomly generated keys through `AURA_WORKSPACE_AUTHOR_KEY` and `AURA_WORKSPACE_REVIEWER_KEY` in the same shell as the service. Use 32 random bytes encoded as base64url.

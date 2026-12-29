@@ -311,3 +311,7 @@ Implemented [1D](decisions/playground-collaboration.md#phase-1-milestones). [Ver
 ## [2026-12-28] ingest | Local Playground backup and recovery
 
 Implemented [1E](decisions/playground-collaboration.md#phase-1-milestones). [Local commands](start.md#back-up-and-restore-a-local-workspace) export a consistent snapshot of confirmed work, then apply migrations and restore it to a separate empty database. Named recovery copies have separate keys and a visible label. [Red team checks](guides/verification.md#playground-checks) exercised damaged files, concurrent writes, revoked access, clean-profile replay, independent editing and byte-identical re-export after restore.
+
+## [2026-12-28] ingest | Independent Playground feature design
+
+Ran [1F](decisions/playground-collaboration.md#independent-design-exercise) from an unseen food rescue brief and empty local workspaces. Improved guided decisions, role and condition checks, row identification, [point saving and replay](reference/gallery.md#review-points) and history descriptions. Added a [browser exercise](guides/verification.md#playground-checks) that hands a copied link to a fresh reviewer after restarting the service and database.

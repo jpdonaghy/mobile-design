@@ -24,7 +24,7 @@ import { linkedSources, inputs, outsideSource } from './compositions.ts';
 import { editInputs } from './inputs.ts';
 import { componentPicker } from './picker.ts';
 import { bodyPart, screenGuide } from './screen-guide.ts';
-import { addScreen as createScreen, changeProperty, insertLayer } from './operations.ts';
+import { addScreen as createScreen, changeProperty, insertLayer, renameInDraft } from './operations.ts';
 import { canvasTools } from './canvas.ts';
 import { showFlow } from './flow.ts';
 import { stateStudio, supportsState } from './studio.ts';
@@ -1366,7 +1366,7 @@ function edit(root: HTMLElement) {
       // across undo steps and check the graph after the typing burst.
       const active = pageOf(selected());
       const copy = structuredClone(active);
-      entries([copy]).find((e) => e.item.id === item.id)!.item.label = String(value);
+      renameInDraft(entries([copy]).find((e) => e.item.id === item.id)!.item, String(value));
       const layers = history.current.layers.map((p) => (p === active ? copy : p));
       history.change({ ...history.current, layers }, group);
       editingLabel = true;

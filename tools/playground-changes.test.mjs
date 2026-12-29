@@ -132,6 +132,11 @@ test('review changes show actual answers and action attempts even when an answer
   assert.ok(handoff.some(c => c.path.endsWith('Parent record') && c.before.includes('Leaking tap')));
   const added = edit(desk(), d => { d.points.pop(); });
   assert.match(added[0].before, /Reserve projector/);
+  assert.doesNotMatch(added[0].before, /Records \/ (Data|Rules)|\b[a-f0-9]{8}\b/);
+  const recapture = edit(desk(), d => { d.points[0].records.rules = 'v2:12345678'; });
+  assert.equal(recapture.length, 1);
+  assert.match(recapture[0].path, /Reviewed workflow/);
+  assert.equal(recapture[0].after, 'Updated capture');
   assert.doesNotMatch(JSON.stringify([handoff, added]), /added-|@state:|[a-f0-9]{8}-[a-f0-9]{4}-/);
 });
 
