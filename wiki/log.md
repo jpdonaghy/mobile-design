@@ -347,3 +347,7 @@ Recorded the [post-merge assessment](guides/features.md#feature-readiness-after-
 ## [2026-12-29] ingest | Expense claims and journey diagnostics
 
 Recorded the [blank-workspace exercise](guides/features.md#expense-claims-from-an-empty-workspace), [conditional questions and staged approvals](reference/gallery.md#conditional-answers-and-a-second-review), [failed step links](reference/gallery.md#record-a-journey) and [local verification](guides/verification.md#playground-checks). The two review stages use shared record history and the replay checks failed fields without saving drafts.
+
+## [2026-12-29] ingest | Whole-journey comparison and handoff
+
+Added [comparing two saved journeys](reference/gallery.md#compare-two-journeys), the [Expense claims comparison](guides/features.md#compare-expense-claims) and [repeatable checks](guides/verification.md#playground-checks). Recorded why [feedback follows the original step and view](decisions/playground-collaboration.md#compare-complete-tasks--2026-12-29) and how [version 5 backups](start.md#back-up-and-restore-a-local-workspace) preserve the decision.

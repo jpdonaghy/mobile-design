@@ -143,7 +143,20 @@ The [browser exercise](../../tools/workspace/expenses.mjs) starts with the brief
 
 In independent local reviewer sessions the original phone and tablet recordings each matched all 20 steps at 150% text. Making Distance optional caused step 1 to report a validation difference while Amount and Date still failed. Restricting Submit to Returned made step 3 unavailable because the selected record was in Draft. A [failed step link](../reference/gallery.md#record-a-journey) still opened the first two revisions after the third save. The [separate removal exercise](../../tools/workspace/journey-failures.mjs) covers a missing form, a manual blockage and rejected draft privacy. See [repeatable checks](verification.md#playground-checks).
 
-This covers the first two recommendations. A side-by-side review and decision about two complete alternative journeys remains a separate exercise.
+The [side-by-side exercise](#compare-expense-claims) covers the third recommendation.
+
+#### Compare Expense claims
+
+The [second exercise](../../tools/workspace/expense-comparison.mjs) starts from the same written brief with an empty local workspace and no authored records. The question for review is how to help employees correct a returned mileage claim. Use [Compare journeys](../reference/gallery.md#compare-two-journeys) after recording both revisions on phone at 150% text.
+
+- **A · Compact** uses a short manager note and keeps the list beside the details on tablet.
+- **B · Guided** adds guidance to Distance, explains why the manager returned the claim and uses the full screen for details on tablet. An extra rejected submission before entering the category makes this a ten-step recording alongside A’s nine steps. The approval threshold and reviewer roles stay the same.
+
+**Recorded evidence.** Check that the extra rejection appears only in B. A’s step 5 and B’s step 6 are the manager returning the claim. Expand both to read the different reasons. The correction and Finance approval should still line up. The [model tests](../../tools/playground-journey-comparison.test.mjs) also cover inserted retries, changed thresholds and subsequent claims.
+
+**Live replay.** Both runs matched the original phone recordings. At tablet size and 150% text, the split view in A also offered **Add claim** at steps 3, 6 and 7. All nine steps were checked. The underlying writes and selected records agreed. B matched all ten steps. This is a visible difference between the layouts that the reviewer can weigh against the convenience of the list.
+
+**Handoff.** Open B’s step 6 as a fresh reviewer, comment on the space available for the return reason and have the author choose B with a rationale. In this exercise the guidance and room for the correction were more useful than keeping the list visible. This choice applies only to the disposable exercise. After a third save, check that an engineer can still open the two original revisions, the decision and the tablet view. The [verification instructions](verification.md#playground-checks) cover a repeat run.
 
 #### Test a change and a handoff
 

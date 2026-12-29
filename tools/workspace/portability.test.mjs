@@ -143,7 +143,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     }
   });
 
-  await t.test('a version 1 archive migrates to schema 6 without changing previous data', async () => {
+  await t.test('a version 1 archive migrates to schema 7 without changing previous data', async () => {
     const first = repack(backup, data => {
       data.version = 1;
       data.schema = 3;
@@ -153,6 +153,8 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
       delete data.tables.proposal;
       delete data.tables.proposal_decision;
       delete data.tables.journey;
+      delete data.tables.journey_comparison;
+      delete data.tables.journey_feedback;
     });
     validateBackup(first);
     assert.throws(() => validateBackup(first.replace(marker, 'Changed')), BackupError);
@@ -170,6 +172,8 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
       data.version = 3;
       data.schema = 5;
       delete data.tables.journey;
+      delete data.tables.journey_comparison;
+      delete data.tables.journey_feedback;
     });
     const target = await fresh('legacy_proposals');
     await importWorkspace(target, third);
@@ -223,6 +227,8 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
       delete data.tables.proposal;
       delete data.tables.proposal_decision;
       delete data.tables.journey;
+      delete data.tables.journey_comparison;
+      delete data.tables.journey_feedback;
     });
     const earlier = await fresh('legacy_review');
     await importWorkspace(earlier, versionTwo);
@@ -316,7 +322,7 @@ test('workspace portability on a disposable local PostgreSQL cluster', async t =
     assert.equal((await check`select 1 from pg_namespace where nspname = 'aura_workspace'`).length, 0);
     await sql`alter table aura_workspace.revision add column future text`;
     await assert.rejects(exportWorkspace(settings), /schema has changed/);
-    await sql`insert into aura_workspace.migration values (7)`;
+    await sql`insert into aura_workspace.migration select max(version) + 1 from aura_workspace.migration`;
     await assert.rejects(exportWorkspace(settings), /workspace migrations/);
   });
 });

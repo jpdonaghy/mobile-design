@@ -25,7 +25,7 @@ export type JourneySpec = {
   layout: 'phone' | 'tablet'; scale: 1 | 1.5; steps: Checkpoint[];
 };
 export type JourneySummary = Omit<JourneySpec, 'steps' | 'renderer'> & {
-  id: string; author: string; createdAt: string;
+  id: string; author: string; createdAt: string; number?: number;
 };
 export type JourneyRun = Pick<JourneySpec, 'layout' | 'scale' | 'renderer' | 'revision'> & {
   number: number; document: Document; player: string;

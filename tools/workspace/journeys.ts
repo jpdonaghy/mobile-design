@@ -73,8 +73,9 @@ export function checkSteps(steps: Checkpoint[], document: Document) {
 }
 
 export async function listJourneys(tx: Tx) {
-  return tx<JourneySummary[]>`select id, feature, design, revision, title, layout, scale / 100.0::float8 as scale,
-    author, created_at as "createdAt" from aura_workspace.journey order by created_at desc, id`;
+  return tx<JourneySummary[]>`select j.id, j.feature, j.design, j.revision, r.number, j.title, j.layout,
+    j.scale / 100.0::float8 as scale, j.author, j.created_at as "createdAt" from aura_workspace.journey j
+    join aura_workspace.revision r using (feature, design, revision) order by j.created_at desc, j.id`;
 }
 
 type Stored = JourneySpec & JourneySummary & { document: Document; number: number };

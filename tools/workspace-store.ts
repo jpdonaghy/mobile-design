@@ -1,4 +1,6 @@
 import { createJourney, listJourneys, readJourney } from './workspace/journeys.ts';
+import { comparisonFeedback, createComparison, listComparisons, readComparison, type JourneyFeedbackInput } from './workspace/journey-comparisons.ts';
+import type { JourneyComparisonInput } from '../site/lib/playground/journey-comparison-contract.ts';
 import type { JourneySpec } from '../site/lib/playground/journey-contract.ts';
 // The local service authenticates each caller. The store resolves current
 // workspace permissions independently for every operation.
@@ -38,7 +40,7 @@ const stale = () => fail(409, 'This design changed. Reopen it or save a separate
 export class WorkspaceNotEmpty extends Error {}
 
 export async function migrateWorkspace(tx: postgres.TransactionSql, fresh = false) {
-  const migrations = ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql'];
+  const migrations = ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql', '007.sql'];
   // Editors and restores serialize on the same lock. During restore this
   // transaction also owns the data load, so nobody sees the seed grants.
   await tx`select pg_advisory_xact_lock(418593706)`;
@@ -131,6 +133,12 @@ export async function connectWorkspace(settings: Settings) {
       proposal: (id: string) => authorized(true, (tx, access) => proposals.detail(tx, access, id)),
       decideProposal: (input: Decision) => authorized(true, (tx, access) => proposals.decide(tx, access, input)),
       reviews: () => authorized(false, listReviews),
+      comparisons: () => authorized(false, tx => listComparisons(tx)),
+      comparison: (id: string) => authorized(false, tx => readComparison(tx, id)),
+      createComparison: (id: string, input: JourneyComparisonInput) =>
+        authorized(true, tx => createComparison(tx, identity, id, input)),
+      comparisonFeedback: (id: string, input: JourneyFeedbackInput) =>
+        authorized(false, (tx, access) => comparisonFeedback(tx, access, id, input)),
       journeys: () => authorized(false, listJourneys),
       journey: (id: string) => authorized(false, tx => readJourney(tx, id)),
       createJourney: (id: string, input: JourneySpec) => authorized(true, tx => createJourney(tx, identity, id, input)),
