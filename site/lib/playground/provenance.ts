@@ -14,6 +14,13 @@ export type Source = {
   how?: string;
   revision: string;
 };
+// Derived facts describe a transformation. The observation belongs to the
+// underlying source, both in the inspector and in the approved evidence.
+export function observationSource(domain: Domain, fact: string) {
+  const upstream = domain.sources[fact]?.inputs?.[0];
+  const id = upstream ?? fact;
+  return { upstream, source: Object.hasOwn(domain.sources, id) ? domain.sources[id] : undefined };
+}
 export type Operation = {
   name: string;
   facts: string[];

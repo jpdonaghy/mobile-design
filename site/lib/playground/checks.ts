@@ -114,6 +114,7 @@ const parts = (value: unknown) =>
   text(value)
     .split('|')
     .map((s) => s.trim());
+export { parts as conditionValues };
 const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
 export const inScope = (n: Layer, row: Record<string, string>) =>
   (!n.where || parts(n.matches).includes(text(row[String(n.where)]))) &&

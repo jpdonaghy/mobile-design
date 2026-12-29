@@ -19,7 +19,7 @@ type Feature = {
   id: string; name: string; inDesign?: boolean; purpose?: string; summary?: string; brief?: string;
   designs: { id: string; name: string; invalid?: boolean }[];
 };
-type Index = { features: Feature[]; branch?: string; writable: boolean; workspace?: boolean };
+type Index = { features: Feature[]; branch?: string; writable: boolean; workspace?: boolean; sharing?: boolean };
 type File = {
   store: Store; feature: string; id: string; revision: string | null; document: Document;
   branch?: string; domain?: string;
@@ -256,6 +256,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     get('[data-design-browser]').hidden = get('[data-design-footer]').hidden = !index;
     account.hidden = !session.connected;
     reviews.hidden = !session.connected || !index;
+    get('[data-open-sharing]').hidden = !session.connected || !index?.writable || !index.sharing;
     openHistory.hidden = true;
     if (!index) return;
     account.querySelector('span')!.textContent = index.writable ? 'Local author' : 'Reviewer · Can comment';
@@ -567,6 +568,15 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     dialog.close();
     await decisions.open(id);
   }
+  get('[data-open-sharing]').onclick = () => run(async () => {
+    if (!session.connected || !index?.writable || !index.sharing) return;
+    const { sharePanel } = await import('./sharing-panel.ts');
+    if (signal.aborted || !dialog.open) return;
+    const current = active?.store === 'workspace' && active.revision
+      ? { ...active, revision: active.revision, action: editor.read().design.selected } : undefined;
+    sharePanel(get<HTMLDialogElement>('[data-sharing-dialog]'), signal,
+      { request, features: () => index?.features ?? [] }, current, dirty);
+  });
   reviews.onclick = () => run(() => openDecisions());
   picker.onclick = title.onclick = () => run(() => show());
   openHistory.onclick = () => run(async () => {

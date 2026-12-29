@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["workspace-store.ts", "workspace/portability.ts"],
+  "include": ["workspace-store.ts", "workspace/portability.ts", "mcp/server.ts"],
   "exclude": ["node_modules"]
 }

@@ -2,7 +2,7 @@
 // A side names an action, never its caption or screen position.
 import type { Layer } from './catalog.ts';
 import { checkDesign, inScope } from './checks.ts';
-import { cellIssue, entries, orient, recordLinks, type Design, type Entry, type Table } from './model.ts';
+import { cellIssue, entries, layouts, orient, recordLinks, type Design, type Entry, type Table } from './model.ts';
 import { changeProperty, targetEntry } from './operations.ts';
 import { preparePoint, visitAt, type ReviewPoint } from './points.ts';
 import { domainFor, type Domain } from './provenance.ts';
@@ -29,9 +29,21 @@ const cell = (row: Cells, key: unknown) => (row[String(key)] ?? '').trim();
 const localAction = (item: Layer) => item.type === 'record-action' && item.scope === 'row' &&
   item.effect === 'set' && item.pair === 'none';
 
+// Only direct cells can be granted independently. A range reads two
+// other fields and an automatic link identifies a different record.
+export function decisionColumns(design: Design, action: string) {
+  const item = entries(orient(design, false).layers).find(e => e.item.id === action)?.item;
+  if (!item || !localAction(item)) return [];
+  const table = design.tables.find(t => t.id === item.source);
+  if (!table) return [];
+  const links = recordLinks(layouts(design).flatMap(layout => entries(layout.layers)), table);
+  return table.fields.filter(f => !links.has(f.id) && !f.timeRange && !f.fact)
+    .map(({ id, name }) => ({ id, name }));
+}
+
 // Review changes are sparse. A detail opened via a point may show a newly
 // created row or a changed state absent from the authored table.
-function records(table: Table, review?: VisitData): RecordRow[] {
+export function decisionRecords(table: Table, review?: VisitData): RecordRow[] {
   const rows = new Map(table.rowIds?.map((id, i) => [id, { id, number: i + 1, cells: table.rows[i]! }]));
   let number = table.rows.length;
   for (const { table: source, row, cells } of review?.changes ?? []) {
@@ -78,7 +90,7 @@ function occupiesSpace(list: Layer, context: Context, parent?: RecordRow) {
   if (list.singleMatch && list.relation && key) return true;
   const table = context.design.tables.find(t => t.id === list.source);
   if (!table) return false;
-  const rows = table === context.table ? context.rows : records(table, context.visit);
+  const rows = table === context.table ? context.rows : decisionRecords(table, context.visit);
   return rows.some(r => inScope(list, r.cells) && (!list.relation || (key && cell(r.cells, list.relation) === key)));
 }
 
@@ -182,8 +194,8 @@ function* choices(input: Design, base?: Domain, pick?: DecisionSide): Generator<
       prepared?.run?.close();
       const visit = prepared?.review;
       const outerTable = list && point?.start.record && design.tables.find(t => t.id === point.start.record?.table);
-      const outer = outerTable && records(outerTable, visit).find(r => r.id === point?.start.record?.row);
-      const context = table && { design, table, rows: records(table, visit), links: recordLinks(all, table), visit };
+      const outer = outerTable && decisionRecords(outerTable, visit).find(r => r.id === point?.start.record?.row);
+      const context = table && { design, table, rows: decisionRecords(table, visit), links: recordLinks(all, table), visit };
       const candidates = context && (list ? queueRows(list, context) : context.rows);
       for (const { id: person } of roles) {
         if (!visible(action, person)) continue;

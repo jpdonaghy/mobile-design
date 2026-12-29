@@ -17,7 +17,7 @@ import { fixedReview } from './portability-review.mjs';
 
 function checkout(root) {
   for (const name of ['astro.config.mjs', 'tsconfig.json', 'package.json', 'package-lock.json',
-    'site', 'specs', 'tools', 'features', 'wiki', 'chrome', 'tokens', 'node_modules']) {
+    'site', 'specs', 'skills', 'tools', 'features', 'wiki', 'chrome', 'tokens', 'node_modules']) {
     // Astro resolves its own components by real path. Give it a private module tree.
     cpSync(name, join(root, name), {
       recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE,
@@ -78,11 +78,13 @@ test('publication keeps workspace briefs, designs, submitted answers and fixed r
   writeFileSync(join(folder, id, 'design.json'), JSON.stringify({ ...original, name: 'Public example' }));
   const library = designStore(root);
   const expected = library.index();
+  const profile = randomUUID(), registry = randomUUID();
   const result = spawnSync('npm', ['run', 'build'], {
     cwd: root, encoding: 'utf8', timeout: 90000,
-    env: { ...process.env, AURA_WORKSPACE: '1', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true' },
+    env: { ...process.env, AURA_WORKSPACE: '1', ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true',
+      AURA_WORKSPACE_CLIENTS: join(tmpdir(), registry), AURA_MCP_PROFILE: join(tmpdir(), profile) },
   });
-  const markers = [brief, answer, name, title, checkpoint, entry.briefRevision, requestId, revision, workspaceId,
+  const markers = [profile, registry, brief, answer, name, title, checkpoint, entry.briefRevision, requestId, revision, workspaceId,
     privateFeature, privateDesign, review.feature, ...review.markers, password, authorKey, reviewerKey];
   function check(value, where) {
     for (const marker of markers)

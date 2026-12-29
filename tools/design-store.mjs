@@ -235,7 +235,10 @@ export default function playgroundLibrary() {
           const review = privateRoute ? path.match(/^reviews\/([\da-fA-F-]+)\/(fixed|feedback)$/) : null;
           const listReviews = privateRoute && path === 'reviews';
           const preview = privateRoute && path === 'reviews/preview/runtime';
-          if (!match && !create && !history && !review && !listReviews && !preview && path !== 'index') return next();
+          const sharing = privateRoute && path === 'sharing';
+          const share = privateRoute && path.match(/^sharing\/access\/(preview|approve|revoke|read)$/)?.[1];
+          if (!match && !create && !history && !review && !listReviews && !preview &&
+              !sharing && !share && path !== 'index') return next();
           const [, feature, id, action, revision] = match ?? create ?? history ?? [];
           const send = (status, data) => {
             res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -244,6 +247,18 @@ export default function playgroundLibrary() {
           try {
             let target, access;
             if (privateRoute) {
+              // A client credential has one route and one result. Never pass it
+              // to browser authentication or disclose why a read was denied.
+              if (share === 'read') {
+                if (workspace?.sharingEnabled && sameOrigin && req.headers['x-aura-design'] === '1' &&
+                    !req.headers.origin && !req.headers['sec-fetch-site'] && req.method === 'GET' && req.url === url &&
+                    !req.headers['transfer-encoding'] && !Number(req.headers['content-length'])) {
+                  try {
+                    return send(200, await workspace.readContext(req.headers));
+                  } catch {}
+                }
+                return send(403, { error: 'No active share.' });
+              }
               if (!workspace) return send(404, { error: 'Start the local workspace to open this design.' });
               if (!sameOrigin || req.headers['x-aura-design'] !== '1')
                 return send(403, { error: 'Open the workspace on this computer.' });
@@ -253,7 +268,7 @@ export default function playgroundLibrary() {
               access = await target.access();
               if (process.env.AURA_WORKSPACE_COPY) access.copyName = process.env.AURA_WORKSPACE_COPY;
               const expected = req.headers['x-aura-workspace'];
-              if (expected && access.workspaceId !== expected)
+              if ((expected || share) && access.workspaceId !== expected)
                 return send(409, { error: 'A different workspace is running. Reconnect to the original workspace.' });
               // The store checks current membership again in the same transaction
               // as the write. Reviewers may comment but cannot record decisions.
@@ -265,6 +280,9 @@ export default function playgroundLibrary() {
               target = designStore(process.cwd(), schema.validate);
             }
             if (req.method === 'GET') {
+              if (sharing) return send(200, await target.sharing());
+              if (share) return send(405, { error: 'Manage access from Playground.' });
+              if (privateRoute && path === 'index' && workspace.sharingEnabled && access.writable) access.sharing = true;
               if (create) return send(405, { error: 'Use the library to create a feature.' });
               if (listReviews) return send(200, { reviews: await target.reviews(), ...access });
               if (preview) return send(200, { ...await target.previewRuntime(), ...access });
@@ -281,7 +299,7 @@ export default function playgroundLibrary() {
               return send(200, { ...result, branch, writable: !!branch && local });
             }
             if (
-              (!feature && !review) ||
+              (!feature && !review && !share) ||
               req.method !== 'PUT' ||
               !local || (workspace && !privateRoute) ||
               req.headers.origin !== ownOrigin ||
@@ -289,6 +307,12 @@ export default function playgroundLibrary() {
               req.headers['x-aura-design'] !== '1'
             )
               return send(403, { error: 'Save from the local Gallery.' });
+            if (share) {
+              const input = await bodyOf(req);
+              if (share === 'preview') return send(200, await target.previewShare(input));
+              if (share === 'approve') return send(200, await target.approveShare(input));
+              return send(200, await target.revokeShare(input));
+            }
             if (review) {
               const input = await bodyOf(req);
               const result = review[2] === 'fixed'

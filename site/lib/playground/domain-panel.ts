@@ -1,5 +1,6 @@
 import {
   availableSources,
+  observationSource,
   domainFor,
   mapSource,
   bindings,
@@ -316,8 +317,8 @@ export function domainPanel(
         line('Unverified', 'Source unavailable · ' + fact, 'warning');
         continue;
       }
-      const upstream = source.inputs?.[0];
-      const seen = (upstream ? domain.sources[upstream] : source)?.seen[sim.service] ?? 'unchecked';
+      const { upstream, source: observed } = observationSource(domain, fact);
+      const seen = observed?.seen[sim.service] ?? 'unchecked';
       line(fact, source.meaning);
       if (source.how) line('Derived', source.how + ' From ' + source.inputs!.join(', '));
       if (active && sim.missing[fact]) line('Blocked', sim.missing[fact]!, 'warning');
