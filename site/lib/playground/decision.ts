@@ -1,6 +1,7 @@
 // Both the picker and the workspace service resolve the very same choices.
 // A side names an action, never its caption or screen position.
 import type { Layer } from './catalog.ts';
+import { testCondition } from './predicates.ts';
 import { checkDesign, inScope } from './checks.ts';
 import { cellIssue, entries, layouts, orient, recordLinks, type Design, type Entry, type Table } from './model.ts';
 import { changeProperty, targetEntry } from './operations.ts';
@@ -162,7 +163,7 @@ function following(entry: Entry, context: Context, record: RecordRow, person?: s
     const target = design.layers.find(p => p.id === item.target);
     if (!target || !visible(target, person) || target.type !== 'modal' ||
         (target.parentSource || target.source) !== table.id || !inScope(target, after)) return [];
-    const specific = [item, target].some(n => n.where === entry.item.property && n.matches === entry.item.setValue);
+    const specific = [item, target].some(n => n.where === entry.item.property && testCondition(entry.item.setValue, n.operator, n.matches));
     return [{ label: item.label, priority: specific ? 1 : inScope(item, row) && inScope(target, row) ? 3 : 2 }];
   }).sort((a, b) => a.priority - b.priority).map(a => a.label);
 }
@@ -289,7 +290,7 @@ function ruleIdentity(design: Design, target: string) {
   const keys = Object.keys(action).filter(k =>
     !['label', 'toast', 'blocked', 'overlapLabel', 'variant', 'confirm'].includes(k)).sort();
   const guards = entry.parents.map(p => [p.id, p.source, p.repeat, p.scope, p.showWith, p.whenListsEmpty,
-    p.where, p.matches, p.andWhere, p.andMatches, p.availableTo, p.interaction, p.scenario]);
+    p.where, p.operator ?? 'is', p.matches, p.andWhere, p.andOperator ?? 'is', p.andMatches, p.availableTo, p.interaction, p.scenario]);
   return JSON.stringify([guards, !!action.confirm,
     keys.map(k => [k, action[k]])]);
 }
@@ -319,8 +320,8 @@ export function adoptRule(current: Design, base: Design, target: string, other: 
   if (!result || cellIssue(field, result) || (mappedValue && !field.states))
     throw Error('Choose the matching state in the current design.');
   if (action.setValue === result) throw Error('This action already uses that result.');
-  if ((action.where === field.id && values(action.matches).includes(result)) ||
-      (action.andWhere === field.id && values(action.andMatches).includes(result)))
+  if ((action.where === field.id && testCondition(result, action.operator, action.matches)) ||
+      (action.andWhere === field.id && testCondition(result, action.andOperator, action.andMatches)))
     throw Error('The new result must move the record out of its starting state.');
   const draft = changeProperty(phone, target, 'setValue', result);
   const prior = checkDesign(phone);

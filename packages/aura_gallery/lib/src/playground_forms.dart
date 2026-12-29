@@ -172,40 +172,47 @@ extension _Forms on _CanvasState {
       ? _options(n).map((o) => o.value).toList()
       : (n['options'] as String).split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
 
-  String? _issue(_Data q) {
+  ({String rule, String message})? _issue(_Data q) {
     final v = _forms.read(q['id']).trim();
-    if (v.isEmpty) return q['required'] == true ? 'Required' : null;
-    if (q['kind'] == 'date' && _dateValue(v) == null) return 'Choose a date';
-    if (q['kind'] == 'time' && _timeValue(v) == null) return 'Enter a time';
+    if (v.isEmpty) return q['required'] == true ? (rule: 'required', message: 'Required') : null;
+    if (q['kind'] == 'date' && _dateValue(v) == null) return (rule: 'date', message: 'Choose a date');
+    if (q['kind'] == 'time' && _timeValue(v) == null) return (rule: 'time', message: 'Enter a time');
     if (q['kind'] == 'number') {
       final n = double.tryParse(v);
       if (n == null || !n.isFinite || !RegExp(r'^-?(?:\d+\.?\d*|\.\d+)$').hasMatch(v)) {
-        return 'Enter a number';
+        return (rule: 'number', message: 'Enter a number');
       }
       final min = _number(q, 'minimum'), max = _number(q, 'maximum');
-      if (min != null && n < min) return 'Enter at least $min';
-      if (max != null && n > max) return 'Enter no more than $max';
+      if (min != null && n < min) return (rule: 'minimum', message: 'Enter at least $min');
+      if (max != null && n > max) return (rule: 'maximum', message: 'Enter no more than $max');
       if (q['format'] == 'usd') {
-        if (v.contains('.') && v.split('.').last.length > 2) return 'Use up to two decimal places';
+        if (v.contains('.') && v.split('.').last.length > 2) {
+          return (rule: 'precision', message: 'Use up to two decimal places');
+        }
         // Above 2^46 adjacent doubles are more than one cent apart.
-        if (n.abs() >= 0x400000000000) return 'Enter a smaller amount';
+        if (n.abs() >= 0x400000000000) return (rule: 'amountRange', message: 'Enter a smaller amount');
       }
     }
     if (['choices', 'select', 'attachment'].contains(q['kind']) && !_optionsFor(q).contains(v)) {
-      return 'Choose an available option';
+      return (rule: 'option', message: 'Choose an available option');
     }
     return null;
   }
 
-  bool _valid(_Data step) => _children(step)
-      .where(_forms.visible)
-      .every(
-        (q) => q['type'] == 'question'
-            ? _issue(q) == null
-            : q['type'] != 'field-shell' ||
-                  q['required'] != true ||
-                  _values[_children(q).first['key']] != null,
-      );
+  Iterable<Map<String, String>> _issues(_Data step) sync* {
+    for (final q in _children(step).where(_forms.visible)) {
+      if (q['type'] == 'question') {
+        final issue = _issue(q);
+        if (issue != null) yield {'field': q['id'], 'rule': issue.rule};
+      } else if (q['type'] == 'field-shell' &&
+          q['required'] == true &&
+          _values[_children(q).first['key']] == null) {
+        yield {'field': q['id'], 'rule': 'required'};
+      }
+    }
+  }
+
+  bool _valid(_Data step) => _issues(step).isEmpty;
 
   bool _canContinue(_Data button) {
     if (!_preview || (_custom && _node(_baseId)?['type'] != 'modal')) return true;
@@ -235,7 +242,7 @@ extension _Forms on _CanvasState {
     _missed = invalid != -1;
     if (_missed) {
       _step = invalid;
-      _journeyStep(form, 'invalid');
+      _journeyStep(form, 'invalid', row: _picks[form['id']], issues: _issues(steps[invalid]));
       return;
     }
     if (submit) {
@@ -283,6 +290,14 @@ extension _Forms on _CanvasState {
           if (_cell(row, start).isEmpty && _cell(row, end).isEmpty) continue;
           if (!_validTimeRange(row, range.value)) {
             final name = fields.firstWhere((f) => f['id'] == range.key.$2)['name'];
+            _journeyStep(
+              form,
+              'invalid',
+              row: _picks[form['id']],
+              issues: [
+                {'field': range.key.$2, 'rule': 'timeRange'},
+              ],
+            );
             _notice('Choose a start and a later end on the same day for $name.');
             return;
           }
@@ -299,7 +314,10 @@ extension _Forms on _CanvasState {
           _model.save(form['source'], index, changes);
         }
       }
-      if (_optional(form['source']) != null) _journeyStep(form, 'saved');
+      if (_optional(form['source']) != null && _doc['traceJourney'] == true) {
+        final saved = _picks[form['id']] ?? _rows(form['source']).lastOrNull;
+        _journeyStep(form, 'saved', row: saved);
+      }
       _forms.finish(form, apply: true);
       final target = button?['target'];
       _popPage();
@@ -324,7 +342,7 @@ extension _Forms on _CanvasState {
     final issue = _issue(q);
     final error = _state(q) == 'error' || ((_missed || value.isNotEmpty) && issue != null);
     void change(String v) => _update(() => _forms.set(_form, id, v));
-    final errorText = error ? (_optional(q['error']) ?? issue ?? 'Required') : null;
+    final errorText = error ? (_optional(q['error']) ?? issue?.message ?? 'Required') : null;
     if (kind == 'choices' && options.length == 2) {
       AuraBinaryChoiceOption<String> choice(String option) =>
           AuraBinaryChoiceOption(value: option, label: option);

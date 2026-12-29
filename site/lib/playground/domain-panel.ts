@@ -736,7 +736,7 @@ export function domainPanel(
         run: generation,
         boardRevision,
         participant: person,
-        ...(!domain && document.roles ? { page: 0 } : {}),
+        ...(!domain && document.roles ? { page: 0, participantName: document.roles.find(r => r.id === person)?.name } : {}),
         ...(reviewVisit ? { review: reviewVisit } : {}),
         ...(sim?.entity && preview ? { entity: sim.entity, entityPage: pageId } : {}),
         ...(dismiss ? { dismissVisit: true } : {}),

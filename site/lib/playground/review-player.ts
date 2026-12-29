@@ -2,7 +2,7 @@
 import '../../styles/playground-decisions.css';
 import { borrowViews } from '../aura-views.ts';
 import { node, type Pair } from './review-builder.ts';
-import type { JourneyRun, Checkpoint } from './journey-contract.ts';
+import type { JourneyRun, Checkpoint, JourneyView } from './journey-contract.ts';
 import { deserialize } from './document.ts';
 import { preview, playback } from './review-preview.ts';
 
@@ -34,7 +34,7 @@ async function mountPair(pair: Pair, resize: (height: number) => void) {
 // A single retained surface uses the same role switcher, record overlay,
 // controls and Flutter callbacks as the two-sided decision player.
 async function mountJourney(run: JourneyRun, resize: (height: number) => void,
-    trace: (step: Checkpoint | null) => void) {
+    trace: (step: Checkpoint | null) => void, observeView?: (view: JourneyView) => void) {
   const controller = new AbortController();
   const { signal } = controller;
   document.body.className = 'pg dr-player';
@@ -49,7 +49,7 @@ async function mountJourney(run: JourneyRun, resize: (height: number) => void,
     observer.disconnect();
   }, { once: true });
   const view = await playback({ signal, design: deserialize(run.document).design, name: 'journey',
-    title: run.document.name, layout: run.layout, scale: run.scale, trace });
+    title: run.document.name, layout: run.layout, scale: run.scale, trace, view: observeView });
   grid.append(view.column);
   // Keep the device and participant picker together. Keyboard alternatives
   // follow the device so a long list of actions cannot push it offscreen.

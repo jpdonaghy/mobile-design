@@ -1,8 +1,9 @@
 import { button, control, node, savedDesign, savedRevisions, type Connection } from './review-builder.ts';
 import { designChanges } from './changes.ts';
-import { explain } from './journey-summary.ts';
+import { diagnose, explain } from './journey-summary.ts';
 import type { Document } from './document.ts';
-import { journeyLimit, journeyBytes, mismatch, type Checkpoint, type JourneyRun,
+import { journeyLimit, journeyBytes, mismatch, readFailure, type Checkpoint, type JourneyRun,
+  type JourneyView, type Difference, type FailureLink,
   type FixedJourney, type JourneySpec } from './journey-contract.ts';
 
 const route = (id: string) => 'reviews/' + id + '/journey';
@@ -13,16 +14,17 @@ type Host = {
   run: (operation: () => Promise<void>) => Promise<void>;
   note: (text: string) => void;
   all: () => HTMLElement;
-  copy: (id: string) => HTMLElement;
-  pin: (id: string) => void;
+  copy: (id: string, failure?: FailureLink) => HTMLElement;
+  pin: (id: string, failure?: FailureLink) => void;
   unsaved: (pending: boolean) => void;
 };
 
 export function journeyReviews(host: Host) {
   const { api, run, screen, all, note, signal } = host;
-  async function latest(path: string) {
+  async function savedRevision(path: string, requested?: string) {
     const { revisions } = await savedRevisions(api, path);
-    const head = revisions[0];
+    const head = requested ? revisions.find(r => r.revision === requested) : revisions[0];
+    if (requested && !head) throw Error('The compared revision is unavailable for this design.');
     if (!head) throw Error('Choose a saved design.');
     const { document, domain, revision } = await api.request<{ document: Document; domain?: string; revision: string }>(
       'workspace', path + '/revisions/' + head.revision);
@@ -56,7 +58,7 @@ export function journeyReviews(host: Host) {
       if (!title) return note('Name this journey.');
       void run(async () => {
         const [feature, design] = designs.value.split('/') as [string, string];
-        const saved = await latest(designs.value);
+        const saved = await savedRevision(designs.value);
         const runtime = await api.request<{ player: string; renderer: string }>('workspace', 'reviews/preview/runtime');
         await play({ ...saved, ...runtime, title, feature, design, layout: layout.value as JourneyRun['layout'],
           scale: Number(scale.value) as JourneyRun['scale'] });
@@ -65,14 +67,16 @@ export function journeyReviews(host: Host) {
     screen('Record journey', all(), form);
   }
 
-  async function open(id: string, useLatest = false) {
+  async function open(id: string, mode?: 'latest' | URLSearchParams) {
     const fixed = await api.request<FixedJourney>('workspace', route(id));
-    const saved = useLatest ? await latest(fixed.feature + '/' + fixed.design) : {};
-    await play({ ...fixed, ...saved }, fixed);
-    host.pin(id);
+    const report = mode instanceof URLSearchParams ? readFailure(mode, fixed) : undefined;
+    const saved = mode === 'latest' || (report && report.compared !== fixed.revision)
+      ? await savedRevision(fixed.feature + '/' + fixed.design, report?.compared) : {};
+    await play({ ...fixed, ...saved, layout: report?.layout ?? fixed.layout }, fixed, report);
+    host.pin(id, report);
   }
 
-  async function play(data: JourneyRun & Pick<JourneySpec,'feature'|'design'|'title'>, fixed?: FixedJourney) {
+  async function play(data: JourneyRun & Pick<JourneySpec,'feature'|'design'|'title'>, fixed?: FixedJourney, report?: FailureLink) {
     if (signal.aborted) return;
     const { feature, design, title, layout, scale, revision, renderer } = data;
     const bar = node('div', '', 'dr-bar');
@@ -97,6 +101,13 @@ export function journeyReviews(host: Host) {
     const expected = fixed?.steps;
     const describe = explain(data.document);
     const describeExpected = fixed ? explain(fixed.document) : describe;
+    const diagnosis = diagnose(data.document);
+    let view: JourneyView | undefined;
+    const tools = node('div', '', 'dr-bar');
+    const blocked = button('I can’t continue', () => {
+      const details = view ? diagnosis.current(view) : [];
+      fail('action unavailable', ['The reviewer could not finish this step.', ...details]);
+    });
     let failed = false;
     let pending: { data: string; id: string } | undefined;
     const save = button('Save journey', () => void run(async () => {
@@ -112,8 +123,8 @@ export function journeyReviews(host: Host) {
     }), 'dr-primary');
     save.disabled = true;
     if (fixed) {
-      bar.append(host.copy(fixed.id), button('Replay pinned journey', () => void run(() => play(fixed, fixed))),
-        button('Try latest revision', () => void run(() => open(fixed.id, true))));
+      bar.append(host.copy(fixed.id), button('Replay pinned journey', () => void run(() => open(fixed.id))),
+        button('Try latest revision', () => void run(() => open(fixed.id, 'latest'))));
       const other = layout === 'phone' ? 'tablet' : 'phone';
       bar.append(button('Restart on ' + other, () => void run(() => play({ ...data, layout: other }, fixed))));
     } else bar.append(save);
@@ -122,11 +133,27 @@ export function journeyReviews(host: Host) {
       item.append(node('strong', label), ...lines.map(line => node('small', line)));
       return item;
     };
+    function fail(issue: Difference, observed: string[]) {
+      if (!fixed || failed) return;
+      failed = true;
+      const step = String(steps.length + 1);
+      status.textContent = 'Step ' + step + ' differs · ' + issue;
+      const actual = node('div');
+      actual.dataset.different = '';
+      actual.append(node('strong', 'Observed'), ...observed.map(line => node('small', line)));
+      const item = list.querySelector<HTMLElement>('[aria-current]')!;
+      item.prepend(node('small', 'Expected'));
+      item.append(actual);
+      list.scrollTop = item.offsetTop;
+      tools.replaceChildren(host.copy(fixed.id, { step, pinned: fixed.revision, compared: revision, layout, issue }),
+        node('small', 'Revision ' + fixed.number + ' → ' + data.number + ' · Workspace access required'));
+    }
     function render() {
       const total = steps.length;
       const count = expected?.length;
       status.textContent = !count ? total + (total === 1 ? ' step recorded' : ' steps recorded') :
-        total === count ? 'All ' + count + ' steps matched' : 'Step ' + (total + 1) + ' of ' + count;
+        total === count ? (count === 1 ? '1 step matched' : 'All ' + count + ' steps matched') :
+          'Step ' + (total + 1) + ' of ' + count;
       list.replaceChildren(...(expected ?? steps).map((step, i, all) => {
         const item = row(describeExpected(step, all[i - 1]));
         if (i < total && expected) item.dataset.matched = '';
@@ -137,11 +164,18 @@ export function journeyReviews(host: Host) {
       if (active) list.scrollTop = active.offsetTop;
       save.disabled = !total;
       if (!fixed) host.unsaved(!!total);
+      const next = expected?.[total];
+      tools.replaceChildren(...(next ? [blocked] : []));
+      if (next && fixed?.revision !== revision) {
+        const reason = diagnosis.blocked(next, steps.at(-1));
+        if (reason) fail('action unavailable', [reason]);
+      }
     }
     function observe(step: Checkpoint | null) {
       if (signal.aborted || !frame.isConnected) return;
       if (!step) {
         failed = false;
+        view = undefined;
         steps.length = 0;
         render();
         return;
@@ -151,12 +185,16 @@ export function journeyReviews(host: Host) {
       if (expected && !want) return;
       const problem = want && mismatch(want, step);
       if (problem) {
-        status.textContent = 'Step ' + (steps.length + 1) + ' differs · ' + problem;
-        const actual = node('div');
-        actual.append(node('strong', 'Observed'), ...describe(step, steps.at(-1)).map(line => node('small', line)));
-        actual.dataset.different = '';
-        list.querySelector('[aria-current]')?.append(actual);
-        failed = true;
+        const lines = describe(step, steps.at(-1));
+        if (problem === 'available actions') {
+          for (const action of want.offered) {
+            if (step.offered.some(a => a.id === action.id && a.row === action.row)) continue;
+            const missing = { ...want, action: action.id, row: action.row };
+            const reason = diagnosis.blocked(missing, step);
+            lines.push('Missing · ' + describeExpected(missing, want)[0] + (reason ? ' · ' + reason : ''));
+          }
+        }
+        fail(problem, lines);
         return;
       }
       steps.push(structuredClone(step));
@@ -169,6 +207,16 @@ export function journeyReviews(host: Host) {
       render();
     }
     instructions.append(status, prompt);
+    if (report && fixed) {
+      const i = Number(report.step) - 1;
+      const summary = node('section', '', 'dr-reported');
+      const want = fixed.steps[i]!;
+      summary.append(node('strong', 'Reported step ' + report.step + ' · ' + report.issue),
+        node('small', 'Recorded on revision ' + fixed.number + ' · Tested on revision ' + data.number),
+        node('small', describeExpected(want, fixed.steps[i - 1])[0]),
+        node('small', 'Replay from step 1 to verify this report.'));
+      instructions.append(summary);
+    }
     if (fixed && fixed.revision !== revision) {
       const changes = designChanges(fixed.document, data.document);
       const details = node('details');
@@ -176,7 +224,7 @@ export function journeyReviews(host: Host) {
         ...changes.map(c => node('small', [c.path, c.before + ' → ' + c.after].join(' · '))));
       instructions.append(details);
     }
-    instructions.append(list, info);
+    instructions.append(list, tools, info);
     grid.append(frame, instructions);
     if (!/^\/[\w/-]*\/runtime\/[a-f0-9]{64}\/player\.html$/.test(data.player) ||
         new URL(data.player, location.origin).origin !== location.origin) throw Error('Invalid journey player.');
@@ -192,7 +240,7 @@ export function journeyReviews(host: Host) {
         const start = frame.contentWindow?.mountJourney;
         if (!start) throw Error('The retained player is unavailable. Check the local runtime.');
         await start({ document: data.document, number: data.number, player: data.player, renderer,
-          revision, layout, scale }, height => { frame.style.height = height + 'px'; }, observe);
+          revision, layout, scale }, height => { frame.style.height = height + 'px'; }, observe, current => { view = current; });
       };
       await Promise.race([mount(), new Promise<never>((_, reject) => {
         timer = window.setTimeout(() => reject(Error('Unable to open Preview. Check the saved player.')), 20000);

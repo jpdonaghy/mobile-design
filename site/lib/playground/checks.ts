@@ -1,3 +1,4 @@
+import { alternatives, comparisons, conditionError, opposite, predicates, testCondition } from './predicates.ts';
 import { outsideSource } from './compositions.ts';
 import { localHour } from './time-ranges.ts';
 import { conflictingConditions, stateBindings, values } from './states.ts';
@@ -110,15 +111,11 @@ export type Finding = {
   standalone?: boolean;
 };
 const text = (value: unknown) => String(value ?? '').trim();
-const parts = (value: unknown) =>
-  text(value)
-    .split('|')
-    .map((s) => s.trim());
+const parts = alternatives;
 export { parts as conditionValues };
 const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
 export const inScope = (n: Layer, row: Record<string, string>) =>
-  (!n.where || parts(n.matches).includes(text(row[String(n.where)]))) &&
-  (!n.andWhere || parts(n.andMatches).includes(text(row[String(n.andWhere)])));
+  predicates.every(([key, op, value]) => !n[key] || testCondition(row[String(n[key])], n[op], n[value]));
 
 function relationship(
   n: Layer,
@@ -285,7 +282,7 @@ export function routes(design: Design, all = entries(design.layers)) {
 export function decisionConflicts(design: Design, all = entries(design.layers)): Finding[] {
   const logs = all.filter(({ item: n }) => n.type === 'record-action' && n.historyTable);
   const requests = all.filter(({ item: n }) => n.type === 'record-action' &&
-    (n.reasonAction || (n.reviewQueue && logs.some(e => e.parents.some(p => p.id === n.reviewQueue)))));
+    (n.routeAction || n.reasonAction || (n.reviewQueue && logs.some(e => e.parents.some(p => p.id === n.reviewQueue)))));
   if (!logs.length && !requests.length) return [];
   const histories = new Set(logs.map(e => e.item.historyTable));
   const issues = new Map<string, Finding>();
@@ -299,25 +296,59 @@ export function decisionConflicts(design: Design, all = entries(design.layers)):
       stop(item, 'source', 'Only decisions can add to history. Choose a different table for edits or removal.');
   }
   const byId = new Map(all.map(e => [e.item.id, e.item]));
+  // Only the explicitly linked queues may share a result. Independent
+  // actions that happen to spell "Approved" the same way remain blocked.
+  const linked = new Set(requests.map(e => e.item.routeAction).filter(Boolean));
   for (const { item: request } of requests) {
+    const route = byId.get(String(request.routeAction));
+    if (linked.has(request.id) && !request.routeAction) continue;
+    const field = request.property, source = request.source;
+    const table = design.tables.find(t => t.id === source);
+    const outcomes: Layer[] = [];
+    const roles = new Set([request.availableTo]);
     const reject = byId.get(String(request.reasonAction));
     const approve = byId.get(String(request.approvalAction));
-    const field = request.property, source = request.source;
-    // Disconnecting a binding leaves its former decision in the queue.
-    // Keep protecting both outcomes while the designer repairs that link.
-    const queued = logs.filter(e => e.parents.some(p => p.id === request.reviewQueue)).map(e => e.item);
-    const outcomes = [...new Set([reject, approve, ...queued].filter((d): d is Layer => d?.type === 'record-action'))];
-    const valid = outcomes.length === 2 && approve && reject && queued.includes(approve) && queued.includes(reject) && !!text(reject?.reasonLabel) && !text(approve?.reasonLabel) &&
-      !!reject?.historyTable && text(reject.setValue) !== text(approve?.setValue) && outcomes.every(d =>
+    const sameLog = (d: Layer) => reject?.historyTable &&
+      ['historyTable', 'historyParent', 'historyResult', 'historyReason', 'historyActor']
+        .every(k => (d[k] || '') === (reject[k] || ''));
+    function stage(entry: Layer, forward?: Layer) {
+      const yes = byId.get(String(entry.approvalAction)), no = byId.get(String(entry.reasonAction));
+      const queued = logs.filter(e => e.parents.some(p => p.id === entry.reviewQueue)).map(e => e.item);
+      const group = [...new Set([no, yes, forward, ...queued].filter((d): d is Layer => d?.type === 'record-action'))];
+      outcomes.push(...group);
+      if (!yes || !no || group.length !== (forward ? 3 : 2) || !text(no.reasonLabel) || text(yes.reasonLabel) ||
+          !text(entry.setValue) || text(yes.setValue) === text(no.setValue)) return false;
+      if (design.roles?.length && (!request.availableTo || !yes.availableTo || roles.has(yes.availableTo))) return false;
+      roles.add(yes.availableTo);
+      return group.every(d => queued.includes(d) && sameLog(d) && d.availableTo === yes.availableTo &&
         d.effect === 'set' && d.scope === 'row' && d.pair === 'none' && !d.undoable &&
-        d.source === source && d.property === field && d.where === field &&
-        parts(d.matches).every(value => value === text(request.setValue)) &&
-        text(d.setValue) !== text(request.setValue) &&
-        (!design.roles?.length || (request.availableTo && d.availableTo && d.availableTo !== request.availableTo)) &&
-        ['availableTo', 'historyTable', 'historyParent', 'historyResult', 'historyReason'].every(k => d[k] === reject[k]));
+        d.source === source && d.property === field && d.where === field && (d.operator ?? 'is') === 'is' &&
+        text(d.matches) === text(entry.setValue) && text(d.setValue) && text(d.setValue) !== text(entry.setValue));
+    }
+    let valid = stage(request, route);
+    if (request.routeAction) {
+      const key = route?.andWhere, selector = table?.fields.find(f => f.id === key);
+      const second = route && stage(route);
+      const finalYes = byId.get(String(route?.approvalAction)), finalNo = byId.get(String(route?.reasonAction));
+      const complementary = route && selector && key !== field && !request.andWhere &&
+        approve?.andWhere === key && (approve?.andOperator ?? 'is') === opposite(route.andOperator) &&
+        text(approve?.andMatches) === text(route.andMatches) && text(route.andMatches) &&
+        !text(route.andMatches).includes('|') && !conditionError(selector, route.andOperator, route.andMatches);
+      valid = !!(valid && second && complementary && !route.routeAction && !route.reasonLabel && route.historyActor &&
+        request.where === field && (request.operator ?? 'is') === 'is' && request.effect === 'set' &&
+        request.scope === 'row' && request.pair === 'none' && roles.size === 3 &&
+        [...roles].every(id => design.roles?.some(r => r.id === id)) && !reject?.andWhere && !finalYes?.andWhere && !finalNo?.andWhere &&
+        finalYes?.setValue === approve?.setValue && finalNo?.setValue === reject?.setValue &&
+        new Set([request.setValue, route.setValue, approve?.setValue, reject?.setValue].map(text)).size === 4 &&
+        [request, route, approve].every(d => d && !testCondition(d.setValue, request.operator, request.matches)));
+      if (route && !complementary) stop(route, 'andMatches', 'Use opposite comparisons on the same field and value for approval and forwarding.');
+    }
     if (!valid) {
-      for (const d of outcomes) stop(d, 'historyTable', 'Check the approval pair, waiting state, roles and linked history.');
-      stop(request, 'reasonAction', 'Connect the required answer and approval to two decisions for the same waiting state.');
+      for (const d of outcomes) if (!issues.has(d.id))
+        stop(d, 'historyTable', 'Check the approval pair, waiting state, roles and linked history.');
+      stop(request, request.routeAction ? 'routeAction' : 'reasonAction', request.routeAction
+        ? 'Check both queues, three different roles, complementary routes and a shared decision history.'
+        : 'Connect the required answer and approval to two decisions for the same waiting state.');
     }
     const results = new Set(outcomes.map(d => text(d.setValue)).filter(Boolean));
     const status = design.tables.find(t => t.id === source)?.fields.find(f => f.id === field);
@@ -337,6 +368,17 @@ export function decisionConflicts(design: Design, all = entries(design.layers)):
     for (const item of writers) {
       if (outcomes.includes(item)) continue;
       const form = item.type === 'modal';
+      // A change to the routing field after submission can invalidate a
+      // pending decision, or turn a final result into one needing review.
+      if (route?.andWhere && item.source === source && (
+        (form && item.writeMode === 'edit' && entries([item]).some(e => e.item.writeField === route.andWhere)) ||
+        (!form && item.property === route.andWhere && ['set', 'exclusive'].includes(String(item.effect)))
+      )) {
+        const editable = predicates.some(([key, op, value]) => item[key] === field &&
+          (item[op] ?? 'is') === 'is' && parts(item[value]).every(v => testCondition(v, request.operator, request.matches)));
+        if (!editable || (!form && item.scope !== 'row'))
+          stop(item, 'where', 'Only allow edits to the review condition before submission or after a return.');
+      }
       const parent = form && item.parentSource === source && item.parentProperty === field && results.has(text(item.parentValue));
       const extra = item.historyTable && item.historyTable === reject?.historyTable;
       if (writesOutcome(item) || parent || extra) stop(item, form ? 'source' : 'setValue',
@@ -386,6 +428,17 @@ export function checkDesign(design: Design): Finding[] {
         '. Choose a listed state or rename it everywhere in Data → States.');
       if (key === 'setValue' && values(n[key]).length !== 1)
         report(key, 'Choose one new state.');
+    }
+    for (const [key, op, value] of predicates) {
+      if (!n[key]) continue;
+      const kind = ['modal', 'button'].includes(n.type) ? 'current-field' : 'field';
+      const column = bindingTable(e, kind, design, key)?.fields.find(f => f.id === n[key]);
+      if (column && !Object.hasOwn(comparisons(column), String(n[op] ?? 'is')))
+        report(op, 'Choose a comparison available for ' + column.name + '.');
+      else if (column && !column.states) {
+        const issue = conditionError(column, n[op], n[value]);
+        if (issue) report(value, issue);
+      }
     }
     if (conflictingConditions(n))
       report('andMatches', 'No record can match both conditions on this field. Use | for alternatives or choose another field.');
@@ -631,26 +684,26 @@ export function checkDesign(design: Design): Finding[] {
     // A pure set that can only write its current value must not masquerade
     // as a successful transition. Paired writes and logging have other effects.
     const writes = n.effect === 'set' && n.pair === 'none' && !!n.property;
-    if (writes && !n.historyTable && ([['where', 'matches'], ['andWhere', 'andMatches']] as const).some(([key, values]) =>
-      n[key] === n.property && parts(n[values]).every(v => v === text(n.setValue))))
+    if (writes && !n.historyTable && predicates.some(([key, op, values]) =>
+      (n[op] ?? 'is') === 'is' && n[key] === n.property && parts(n[values]).every(v => v === text(n.setValue))))
       report('setValue', 'This action always writes the current value. Choose a different result or change the condition.');
-    const historyKeys = ['historyParent', 'historyResult', 'historyReason'];
+    const historyKeys = ['historyParent', 'historyResult', 'historyReason', ...(n.historyActor ? ['historyActor'] : [])];
     if (n.historyTable || text(n.reasonLabel) || historyKeys.some(key => n[key])) {
       const log = design.tables.find(t => t.id === n.historyTable);
       if (!writes || n.scope !== 'row' || n.undoable || !text(n.setValue))
         report('historyTable', 'Record decisions on one row with a single result and no Undo.');
       if (!log || log === table) report('historyTable', 'Choose a separate table for decision history.');
-      else if (new Set(historyKeys.map(key => n[key])).size !== 3 || historyKeys.some(key =>
+      else if (new Set(historyKeys.map(key => n[key])).size !== historyKeys.length || historyKeys.some(key =>
         !log.fields.some(f => f.id === n[key] && f.type === 'text' && !f.states && !f.timeRange)))
-        report('historyParent', 'Choose three different plain text fields for the record ID, result and answer.');
+        report('historyParent', 'Choose different plain text fields for the record ID, result, answer and any reviewer.');
     }
     if (n.reviewQueue) {
       const state = table.fields.find(f => f.id === n.property);
       const initial = text(state?.defaultValue);
-      if (state && n.property === n.where && !parts(n.matches).includes(initial) &&
+      if (state && !n.historyTable && n.property === n.where && !testCondition(initial, n.operator, n.matches) &&
         !all.some(({ item }) => item.type === 'record-action' && item !== n && item.source === n.source &&
           item.property === n.property && item.effect === 'set' && item.setValue !== initial &&
-          (!item.where || item.where !== n.property || parts(item.matches).includes(initial)))) {
+          (!item.where || item.where !== n.property || testCondition(initial, item.operator, item.matches)))) {
         for (const form of design.layers) {
           if (form.type !== 'modal' || form.source !== n.source || form.writeMode !== 'create' ||
               entries([form]).some(({ item }) => item.writeField === n.property)) continue;
@@ -667,10 +720,12 @@ export function checkDesign(design: Design): Finding[] {
         // A second predicate copied onto the queue is evaluated *after*
         // the request has changed the record's state.
         const accepts = (item: Layer) =>
-          item.source === n.source && item.where === n.property && parts(item.matches).includes(waiting) &&
+          item.source === n.source && item.where === n.property && testCondition(waiting, item.operator, item.matches) &&
           (!item.andWhere || (item.andWhere === n.property
-            ? parts(item.andMatches).includes(waiting)
-            : item.andWhere === n.andWhere && parts(n.andMatches).every((v) => parts(item.andMatches).includes(v))));
+            ? testCondition(waiting, item.andOperator, item.andMatches)
+            : !!n.routeAction && (item.id === n.approvalAction || item.id === n.routeAction) ||
+              (item.andWhere === n.andWhere && (item.andOperator ?? 'is') === (n.andOperator ?? 'is') &&
+                parts(n.andMatches).every(v => parts(item.andMatches).includes(v)))));
         const decisions = entries([queue]).map((entry) => entry.item)
           .filter((action) => action.type === 'record-action' && action.effect === 'set' &&
             action.scope === 'row' && action.property === n.property && accepts(action));

@@ -40,6 +40,8 @@ try {
   test('workspace/proposal-browser.mjs');
   test('workspace/wording.mjs');
   test('workspace/visitors.mjs');
+  test('workspace/journey-failures.mjs');
+  test('workspace/expenses.mjs');
   test('workspace/collaboration.mjs');
   test('playground-adaptive.browser.mjs');
   test('workspace/independent.mjs');

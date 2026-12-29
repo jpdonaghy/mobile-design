@@ -2,10 +2,12 @@ import { conflictingConditions, requireStates } from './states.ts';
 // A guided edit proposes regular layers and connections. Only Apply changes
 // the editor's document. A later edit never depends on how they were added.
 import { components, layer, recordForm, type Layer } from './catalog.ts';
-import { entries, recordLinks, rowIdentity, screenLimit, type Design, type Table } from './model.ts';
+import { cellIssue, entries, recordLinks, rowIdentity, screenLimit, type Design, type Field, type Table } from './model.ts';
 import { placeInDraft, screenInDraft, targetEntry } from './operations.ts';
+import { conditionError, opposite } from './predicates.ts';
 
 export type Task = 'list' | 'detail' | 'create' | 'edit' | 'change' | 'approval';
+export const secondReviewFields = ['secondReviewer', 'secondQueue', 'secondWaiting', 'routeField', 'routeOperator', 'routeValue'];
 
 export function contextFor(design: Design, target = design.selected) {
   const all = entries(design.layers);
@@ -57,6 +59,13 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
   const required = (key: string) => {
     if (!value(key)) throw Error('Fill in the required fields.');
     return value(key);
+  };
+  const comparison = (key: string, field: Field, matches: string) => {
+    const operator = value(key) || 'is';
+    const error = conditionError(field, operator, matches);
+    if (error) throw Error(error);
+    requireStates(field, matches);
+    return operator;
   };
   const newChild = task === 'create' && value('table') === '@related';
   function createChildTable(): Table {
@@ -150,10 +159,27 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
         throw Error('Choose a field on the current record.');
       form.where = guard.id;
       form.matches = required('allowMatches');
-      requireStates(guard, form.matches);
+      form.operator = comparison('allowOperator', guard, form.matches);
     }
     const step = form.children![0]!.children![0]!;
     step.ask = label;
+    // A question can only depend on an earlier answer in this form. Put
+    // the dependent question just after its answer if the table puts it first.
+    const conditional = value('conditionalField');
+    if (data.conditional || conditional || data.conditionalOn || data.conditionalMatches) {
+      const target = fields.find(f => f.id === conditional);
+      const trigger = fields.find(f => f.id === value('conditionalOn'));
+      if (!target || !trigger || trigger === target)
+        throw Error('Choose two different fields from Fields to enter.');
+      const answer = required('conditionalMatches');
+      const issue = cellIssue(trigger, answer);
+      if (issue) throw Error('Answer matches needs ' + issue + '.');
+      if (fields.indexOf(target) < fields.indexOf(trigger)) {
+        fields.splice(fields.indexOf(target), 1);
+        fields.splice(fields.indexOf(trigger) + 1, 0, target);
+      }
+    }
+    let triggerId = '';
     for (const f of fields) {
       const question = layer('question', id(), {
         label: f.name, kind: f.type, writeField: f.id, required: !!data.required,
@@ -161,6 +187,10 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       });
       if (f.states) Object.assign(question, {
         kind: 'choices', options: f.states.map((s) => s.name).join('|'), multiline: false,
+      });
+      if (f.id === value('conditionalOn')) triggerId = question.id;
+      if (f.id === conditional) Object.assign(question, {
+        showIf: triggerId, equals: value('conditionalMatches'), required: true,
       });
       if (entries([form]).length >= screenLimit) throw Error('Choose fewer form fields.');
       placeInDraft(design, step.id, question);
@@ -184,11 +214,12 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       throw Error('Choose an available response.');
     const andWhere = value('andWhere') ? column('andWhere') : '';
     const andMatches = andWhere ? required('andMatches') : '';
-    if (andWhere) requireStates(table.fields.find((f) => f.id === andWhere)!, andMatches);
+    const andOperator = andWhere ? comparison('andOperator', table.fields.find(f => f.id === andWhere)!, andMatches) : 'is';
+    const condition = { andWhere, andOperator, andMatches };
     const action = layer('record-action', rootId ?? id(), {
       label, source: table.id, property, where: property, matches, setValue,
       ...access(),
-      andWhere, andMatches,
+      ...condition,
       toast: required('toast'), response,
       confirm: value('confirm'), undoable: !!data.undoable,
     });
@@ -201,6 +232,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
         throw Error('Choose two different number or time fields for start and end.');
       const occupied = required('reserved').split('|').map((v) => v.trim());
       const needed = task === 'approval' ? [setValue, required('approve')] : [setValue];
+      if (value('secondWaiting')) needed.push(value('secondWaiting'));
       if (!needed.every((v) => occupied.includes(v)))
         throw Error('Include ' + needed.join(' and ') + ' in Occupied values.');
       Object.assign(action, {
@@ -215,11 +247,11 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       const yes = required('approve'), no = required('decline');
       if (new Set([yes, no, setValue]).size !== 3 || [yes,no].some((v) => v.includes('|')))
         throw Error('Pending and both results need distinct single values.');
-      const decision = (name: string, result: string, variant: string) =>
+      const decision = (name: string, result: string, variant: string, second = false) =>
         layer('record-action', id(), {
-          label: name, source: table.id, property, where: property, matches: setValue, setValue: result,
-          ...access('reviewer'),
-          andWhere: String(action.andWhere), andMatches: String(action.andMatches), variant,
+          label: name, source: table.id, property, where: property, variant,
+          matches: second ? required('secondWaiting') : setValue, setValue: result,
+          ...access(second ? 'secondReviewer' : 'reviewer'), ...condition,
           confirm: name + '?', toast: result, undoable: false,
         });
       const queue = required('queue'), title = column('title');
@@ -229,6 +261,39 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       // Retain generated IDs for replay of existing proposal commands.
       const inboxId = id(), listId = id(), columns = rows(title);
       const decline = decision(reject, no, 'ghost');
+      const staged = data.staged || data.routeLabel || secondReviewFields.some(key => data[key] !== undefined);
+      const secondReview = () => {
+        if (andWhere) throw Error('Clear And where before adding a second approval.');
+        if (!value('reasonLabel')) throw Error('Require a reason for declining to save both reviews in the same history.');
+        if (!value('routeOperator')) throw Error('Choose a comparison for the second approval.');
+        const roles = [required('availableTo'), required('reviewer'), required('secondReviewer')];
+        if (new Set(roles).size !== 3) throw Error('Choose a different role for the requester and each reviewer.');
+        const waiting = required('secondWaiting');
+        if ([setValue, yes, no, ...from].includes(waiting) || waiting.includes('|'))
+          throw Error('Give the second review its own waiting value.');
+        requireStates(field, waiting);
+        const name = required('secondQueue');
+        if (name.toLowerCase() === queue.toLowerCase()) throw Error('Give each review screen a different name.');
+        const routeLabel = value('routeLabel') || 'Forward for approval';
+        if ([accept, reject].some(label => label.toLowerCase() === routeLabel.toLowerCase()))
+          throw Error('Give the forward button a different label from both decisions.');
+        const route = column('routeField'), operand = required('routeValue');
+        if (route === property) throw Error('Choose another field for the second approval condition.');
+        if (operand.includes('|')) throw Error('Compare with a single value.');
+        const operator = comparison('routeOperator', table.fields.find(f => f.id === route)!, operand);
+        const forward = decision(routeLabel, waiting, 'primary');
+        // The first review always permits a return. Its two affirmative
+        // actions are complementary, including the threshold itself.
+        Object.assign(approve, { andWhere: route, andOperator: opposite(operator), andMatches: operand });
+        Object.assign(forward, { andWhere: route, andOperator: operator, andMatches: operand });
+        action.routeAction = forward.id;
+        const approveNext = decision(accept, yes, 'primary', true);
+        const declineNext = decision(reject, no, 'ghost', true);
+        forward.approvalAction = approveNext.id;
+        forward.reasonAction = declineNext.id;
+        return { name, forward, approveNext, declineNext };
+      };
+      const next = staged ? secondReview() : undefined;
       const initial = value('initialValue');
       if (initial && initial !== field.defaultValue) {
         if (initial.includes('|') || !from.includes(initial))
@@ -253,10 +318,18 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
         ] };
         const historyResult = history.fields[0]!.id, historyReason = history.fields[1]!.id;
         const historyParent = history.fields[2]!.id;
+        const actor: Field | undefined = next && { id: id(), name: 'Reviewer', type: 'text' };
+        if (actor) history.fields.push(actor);
         design.tables.push(history);
         table.rowIds ??= table.rows.map(() => id());
-        for (const outcome of [approve, decline])
-          Object.assign(outcome, { historyTable: history.id, historyParent, historyResult, historyReason });
+        const outcomes = [approve, decline];
+        if (next) {
+          outcomes.push(next.forward, next.approveNext, next.declineNext);
+          next.declineNext.reasonLabel = reason;
+        }
+        for (const outcome of outcomes)
+          Object.assign(outcome, { historyTable: history.id, historyParent, historyResult, historyReason,
+            ...(actor && { historyActor: actor.id }) });
         decline.reasonLabel = reason;
         action.reasonAction = decline.id;
         action.approvalAction = approve.id;
@@ -265,18 +338,23 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
           nameColumn: historyResult, listHeading: name, empty: 'No decisions yet.',
         }, [
           layer('text', id(), { column: historyResult, style: 'strong' }),
+          ...(actor ? [layer('text', id(), { column: actor.id, muted: true })] : []),
           layer('text', id(), { column: historyReason, showWith: historyReason, muted: true }),
         ]));
       }
-      const inbox = screenInDraft(design, layer('full-page', inboxId, { label: queue, title: queue }, [
-        layer('collection', listId, {
-          label: queue, source: table.id, nameColumn: title, where: property, matches: setValue,
-          andWhere: String(action.andWhere), andMatches: String(action.andMatches), empty: value('empty') || 'No requests waiting.',
-        }, [...columns, approve, decline]),
-      ]));
-      action.reviewQueue = inbox.children![0]!.id;
+      const addQueue = (request: Layer, name: string, reviewer: string, screenId: string, collectionId: string, children: Layer[]) => {
+        const inbox = screenInDraft(design, layer('full-page', screenId, { label: name, title: name }, [
+          layer('collection', collectionId, {
+            label: name, source: table.id, nameColumn: title, where: property, matches: String(request.setValue),
+            ...condition, empty: value('empty') || 'No requests waiting.',
+          }, children),
+        ]));
+        request.reviewQueue = collectionId;
+        append(origin.parents[0]!, layer('button', id(), { label: name, target: inbox.id, ...access(reviewer) }));
+      };
+      addQueue(action, queue, 'reviewer', inboxId, listId, [...columns, approve, ...(next ? [next.forward] : []), decline]);
+      if (next) addQueue(next.forward, next.name, 'secondReviewer', id(), id(), [...rows(title), next.approveNext, next.declineNext]);
       if (action.checkOverlap) action.approvalAction = approve.id;
-      append(origin.parents[0]!, layer('button', id(), { label: queue, target: inbox.id, ...access('reviewer') }));
     }
   }
   return design;

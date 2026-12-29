@@ -1,9 +1,10 @@
 // Work on a proposed tree. The editor owns focus and undo. These operations
 // use stable layer IDs and never infer the target from the active selection.
 import { components, layer, newForm, recordForm, type Layer, type Value } from './catalog.ts';
+import { comparisons, opposite } from './predicates.ts';
 import { reviewConnections } from './checks.ts';
 import {
-  accepts, bindingOptions, bounds, canInsert, duplicate, entries, isSplit, layouts,
+  accepts, bindingOptions, bindingTable, bounds, canInsert, duplicate, entries, isSplit, layouts,
   reconcile, screenLimit, type Design, type Entry,
 } from './model.ts';
 import { screenIndex } from './screen-guide.ts';
@@ -93,6 +94,27 @@ export function changeProperty(current: Design, target: string, key: string, val
   if (key === 'label') renameInDraft(node, String(value));
   else if (key === 'duo' && value === '@auto') delete node.duo;
   else node[key] = value;
+  if (key === 'where' || key === 'andWhere') {
+    const op = key === 'where' ? 'operator' : 'andOperator';
+    const kind = ['modal', 'button'].includes(node.type) ? 'current-field' : 'field';
+    const field = bindingTable(entry, kind, draft, key)?.fields.find(f => f.id === value);
+    if (node[op] && !Object.hasOwn(comparisons(field), String(node[op]))) node[op] = 'is';
+  }
+  // The linked pair partitions one review queue. Edit the cutoff on
+  // either action in the same undo step, leaving unrelated filters alone.
+  if (node.type === 'record-action' && ['andWhere', 'andOperator', 'andMatches'].includes(key)) {
+    const all = entries(draft.layers);
+    const parent = all.find(({ item: n }) => n.routeAction &&
+      (n.routeAction === target || n.approvalAction === target))?.item;
+    if (parent) {
+      const id = parent.routeAction === target ? parent.approvalAction : parent.routeAction;
+      const pair = all.find(e => e.item.id === id)?.item;
+      if (pair && pair !== node && pair.type === 'record-action') {
+        if (key !== 'andOperator') pair[key] = value;
+        if (key !== 'andMatches') pair.andOperator = opposite(node.andOperator);
+      }
+    }
+  }
   if (key === 'direction' && value === 'row' && node.children?.some((child) => !accepts(entry, child)))
     throw Error('Some children need a column layout.');
   if (key === 'repeat' && value && (entry.parents.some((n) => n.repeat || n.type === 'collection') ||

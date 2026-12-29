@@ -1,5 +1,6 @@
 // Resolve one saved choice on the server. The picker, inspection and
 // replay contain useful context for authors that is private by default.
+import { predicates } from '../../site/lib/playground/predicates.ts';
 import { conditionValues } from '../../site/lib/playground/checks.ts';
 import type { ContextField, Payload, Scope, ShareLabel } from '../../site/lib/playground/context-contract.ts';
 import { decision, decisionColumns, decisionRecords } from '../../site/lib/playground/decision.ts';
@@ -41,8 +42,12 @@ function recordRule(design: Design, { action }: Choice) {
     if (!field) throw Error();
     return field.name;
   };
-  const conditions = [[action.where, action.matches], [action.andWhere, action.andMatches]]
-    .flatMap(([id, allowed]) => id ? [{ field: name(id), oneOf: conditionValues(allowed) }] : []);
+  const conditions = predicates.filter(([field]) => action[field]).map(([field, op, value]) => ({
+    field: name(action[field]),
+    ...(action[op] && action[op] !== 'is'
+      ? { comparison: action[op], values: conditionValues(action[value]) }
+      : { oneOf: conditionValues(action[value]) }),
+  }));
   return {
     kind: 'Set a value on one record',
     conditions,
@@ -52,6 +57,12 @@ function recordRule(design: Design, { action }: Choice) {
       ...(action.overlapGroup && { group: name(action.overlapGroup) }),
       status: name(action.statusField), occupied: values(action.reserved),
     } }),
+    // Describe obligations without exposing any answers, role names,
+    // associated records, history IDs or unselected wording.
+    ...(action.historyTable && { decision: {
+      requiresReason: !!action.reasonLabel, appendsHistory: true, recordsReviewer: !!action.historyActor,
+    } }),
+    ...(action.routeAction && { conditionalReview: true }),
     requiresConfirmation: !!action.confirm,
     requiresApproval: !!action.reviewQueue,
     roleRestricted: !!action.availableTo,

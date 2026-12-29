@@ -8,6 +8,7 @@ import { entries, sourceOf, type Design } from './model.ts';
 import type { ReviewPoint } from './points.ts';
 import { outsideSource } from './compositions.ts';
 import type { CapturedVisit } from './record-review.ts';
+import type { Checkpoint, JourneyView } from './journey-contract.ts';
 import { targetEntry } from './operations.ts';
 import { observeRecord, ruleGuide } from './review-handoff.ts';
 import { domainFor } from './provenance.ts';
@@ -36,7 +37,8 @@ export function playDesign(document: Document, domain: string | undefined, title
 }
 
 export async function playback(options: {
-  signal: AbortSignal; design: Design; name: string; trace?: (step: import('./journey-contract.ts').Checkpoint | null) => void; domain?: string; point?: ReviewPoint; title: string;
+  signal: AbortSignal; design: Design; name: string; trace?: (step: Checkpoint | null) => void;
+  view?: (view: JourneyView) => void; domain?: string; point?: ReviewPoint; title: string;
   layout: Pair['layout']; scale: Pair['scale']; decision?: { model: ReturnType<typeof decision>; side: Saved };
 }) {
   const { signal, design, name, domain, point } = options;
@@ -121,12 +123,14 @@ export async function playback(options: {
   // A repeat is identified by its stable row, even if the labels are identical.
   type Command = { id: string; row?: string; label: string; token: string };
   host.addEventListener('aura:preview-actions', event => {
-    const data: { run: number; page: string; person?: string; dialog?: string; actions: Command[] } =
+    const data: { run: number; page: string; row?: string; person?: string; dialog?: string; actions: Command[] } =
       JSON.parse((event as CustomEvent<string>).detail);
     const session = panel.session;
     if (!('run' in session) || data.run !== session.run) return;
     const focused = commands.contains(document.activeElement);
     const actions = data.actions;
+    options.view?.({ page: data.page, row: data.row, actor: data.person ?? '',
+      offered: actions.map(({ id, row }) => ({ id, row })) });
     live.textContent = data.dialog || (actions.length ? 'Available now' : 'Explore the preview or reset to try again.');
     commands.replaceChildren();
     for (const action of actions) {

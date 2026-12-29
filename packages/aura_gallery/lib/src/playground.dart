@@ -102,13 +102,25 @@ class _CanvasState extends State<_Canvas> {
 
   // Only a journey player requests checkpoints. Never export draft fields
   // or keystrokes. Compare committed rows and the real next enabled actions.
-  void _journeyStep(_Data item, String outcome, {_Data? row, bool inSheet = false}) {
+  void _journeyStep(
+    _Data item,
+    String outcome, {
+    _Data? row,
+    bool inSheet = false,
+    Iterable<Map<String, String>>? issues,
+  }) {
     if (!_actionBridge || _doc['traceJourney'] != true) return;
+    if (inSheet && outcome == 'invalid') {
+      issues = [
+        {'field': item['historyReason'], 'rule': 'required'},
+      ];
+    }
     _pendingStep = {
       'run': _doc['run'],
       'action': item['id'],
       'actor': _doc['participant'] ?? '',
       'outcome': outcome,
+      'issues': ?issues?.toList(),
       'row': ?row?['@row'],
       'changes': _model.reviewChanges(_doc),
     };
@@ -582,6 +594,7 @@ class _CanvasState extends State<_Canvas> {
         observed: _pendingStep == null ? null : _finishStep,
         person: _doc['participant'],
         page: _raised ? _sheetId : _baseId,
+        row: _doc['traceJourney'] == true ? (_picks[_raised ? _sheetId : _baseId]?['@row']) : null,
         publish: (detail) => widget.host.dispatchEvent(
           web.CustomEvent('aura:preview-actions', web.CustomEventInit(detail: detail.toJS)),
         ),

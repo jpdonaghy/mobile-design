@@ -3,6 +3,7 @@ import { entries, recordLinks, rowIdentity, type Design, type Table } from './mo
 import type { Layer } from './catalog.ts';
 import { listDraft } from './table-setup.ts';
 import { stateSuggestions } from './states.ts';
+import { comparisons } from './predicates.ts';
 
 const names: Record<Task, string> = {
   list: 'Show a list', detail: 'Open details', create: 'Create a record',
@@ -53,6 +54,47 @@ function fieldList(parent: HTMLElement, table: Table, form: boolean, all: boolea
   }
   if (form && !group.querySelector('input')) add(group, 'p', 'Add an editable field in Data first.');
 }
+function conditionalQuestion(parent: HTMLElement, table: Table) {
+  if (table.fields.length < 2) return;
+  const enabled = check(parent, 'conditional', 'Require a field conditionally');
+  const group = add(parent, 'fieldset');
+  add(group, 'legend', 'Conditional answer');
+  add(group, 'p', 'Choose two fields from Fields to enter. The required field appears when the other answer matches. A hidden answer saves as blank.');
+  const target = pick(group, 'conditionalField', 'Field to require', []);
+  const trigger = pick(group, 'conditionalOn', 'When answer to', []);
+  target.required = trigger.required = true;
+  const operand = text(group, 'conditionalMatches', 'Answer matches');
+  const sync = () => {
+    group.disabled = group.hidden = !enabled.checked;
+    if (!enabled.checked) return;
+    const selected = new Set([...parent.querySelectorAll<HTMLInputElement>('[name=fields]:checked:not(:disabled)')].map(input => input.value));
+    for (const select of [target, trigger]) {
+      const old = select.value;
+      const choices = table.fields.filter(f => selected.has(f.id) && (select !== trigger || f.id !== target.value));
+      select.replaceChildren(new Option('Choose a field…', ''), ...choices.map(f => new Option(f.name, f.id)));
+      if (choices.some(f => f.id === old)) select.value = old;
+    }
+    stateSuggestions(operand, table.fields.find(f => f.id === trigger.value));
+  };
+  // The parent is reused when the table changes. Keep listeners on the
+  // current controls so detached fields do not follow the new table.
+  for (const control of parent.querySelectorAll('[name=fields], [name=relation], [name=related]'))
+    control.addEventListener('change', sync);
+  enabled.onchange = target.onchange = trigger.onchange = sync;
+  sync();
+}
+
+function comparison(parent: HTMLElement, table: Table, field: HTMLSelectElement, name: string, label: string) {
+  const operator = pick(parent, name, label, []);
+  const sync = () => {
+    const choices = comparisons(table.fields.find(f => f.id === field.value));
+    operator.replaceChildren(...Object.entries(choices).map(([id, name]) => new Option(name, id)));
+    if (name === 'routeOperator' && choices.gt) operator.value = 'gt';
+    operator.disabled = operator.parentElement!.hidden = !field.value;
+  };
+  field.addEventListener('change', sync);
+  sync();
+}
 function interval(parent: HTMLElement, table: Table) {
   const enabled = check(parent, 'overlap', 'Block overlapping intervals');
   const box = add(parent, 'fieldset');
@@ -76,7 +118,8 @@ function formConditions(parent: HTMLElement, table: Table) {
   add(group, 'legend', 'Access to this form');
   add(group, 'p', 'Hide the button and prevent saving unless the selected record matches.');
   const field = pick(group, 'allowField', 'Only allow when', [{ id: '', name: 'Always' }, ...table.fields]);
-  const matches = text(group, 'allowMatches', 'Matches (use | for alternatives)');
+  comparison(group, table, field, 'allowOperator', 'Comparison');
+  const matches = text(group, 'allowMatches', 'Matches (use | with Is or Is not)');
   const sync = () => {
     matches.disabled = matches.parentElement!.hidden = !field.value;
     stateSuggestions(matches, table.fields.find((f) => f.id === field.value));
@@ -115,28 +158,31 @@ function relatedOptions(body: HTMLElement, source: Table, page: Layer, child?: T
   property.onchange = sync;
   sync();
 }
-function transition(parent: HTMLElement, table: Table, approval: boolean) {
+function transition(parent: HTMLElement, table: Table, approval: boolean, roles: Choice[]) {
   const fields = table.fields;
   const status = fields.filter((f) => f.type === 'text');
   if (!status.length) add(parent, 'p', 'Add a text field in Data for the current state first.');
-  const property = pick(parent, 'property', 'Field to update', status, status.find((f) => f.states)?.id ??
-    status.find((f) => /^status$/i.test(f.name))?.id);
+  const property = pick(parent, 'property', 'Field to update', status, status.find((f) => /^status$/i.test(f.name))?.id ??
+    status.find((f) => f.states)?.id);
   // A control named "matches" hides the form's native Element.matches().
   text(parent, 'whenMatches', 'Only when it matches (use | for alternatives)');
   const initialValue = approval && text(parent, 'initialValue', 'Initial value for new records', '', false);
   if (approval) add(parent, 'p', 'Sets the new row default in Data when a form omits this field. Existing records stay unchanged.');
-  const second = pick(parent, 'andWhere', 'And where', [{ id: '', name: 'No second condition' }, ...fields]);
-  const extra = text(parent, 'andMatches', 'Also matches (use | for alternatives)');
+  const conditions = add(parent, 'fieldset');
+  add(conditions, 'legend', 'Additional condition');
+  const second = pick(conditions, 'andWhere', 'And where', [{ id: '', name: 'No second condition' }, ...fields]);
+  comparison(conditions, table, second, 'andOperator', 'Second comparison');
+  const extra = text(conditions, 'andMatches', 'Also matches (use | with Is or Is not)');
   extra.disabled = extra.parentElement!.hidden = true;
   second.onchange = () => {
     extra.disabled = extra.parentElement!.hidden = !second.value;
     stateSuggestions(extra, fields.find((f) => f.id === second.value));
   };
   // A single result must be a declared state when the field has a dictionary.
-  function outcome(key: string, label: string, initial: string) {
-    const group = add(parent, 'div');
+  function outcome(key: string, label: string, initial: string, container = parent) {
+    const group = add(container, 'div');
     return (field?: Table['fields'][number]) => {
-      const prior = group.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')?.value ?? initial;
+      const prior = group.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')?.value || initial;
       group.replaceChildren();
       if (!field?.states) return text(group, key, label, prior);
       const choices = field.states.map((s) => ({ id: s.name, name: s.name }));
@@ -153,8 +199,9 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
   ]);
   if (!approval) check(parent, 'undoable', 'Offer Undo');
   interval(parent, table);
+  const selectors: HTMLSelectElement[] = [];
   if (approval) {
-    add(parent, 'p', 'The review button opens a list of waiting records from the original screen. Both decisions run in the same Preview session.');
+    add(parent, 'p', 'Review buttons open lists of waiting records from the original screen.');
     text(parent, 'queue', 'Review button and screen', 'Review requests');
     outcomes.push(outcome('approve', 'Value after approval', 'Approved'),
       outcome('decline', 'Value after refusal', 'Declined'));
@@ -166,6 +213,42 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
     add(history, 'p', 'Save each decision with its record and show the history in details. Approval needs no reason.');
     text(history, 'reasonLabel', 'Reason label', 'Reason').maxLength = 100;
     text(history, 'historyName', 'History table', 'Decision history').maxLength = 80;
+    const staged = check(parent, 'staged', 'Add a second approval');
+    if (roles.length < 3) {
+      staged.disabled = true;
+      add(parent, 'p', 'Set up three Preview roles in Data for a requester and two reviewers.');
+    } else {
+      const notice = add(parent, 'p', 'Clear “And where” before adding a second approval.');
+      notice.hidden = true;
+      second.addEventListener('change', () => {
+        staged.disabled = !!second.value;
+        notice.hidden = !second.value;
+      });
+    }
+    const stage = add(parent, 'fieldset');
+    stage.disabled = stage.hidden = true;
+    add(stage, 'legend', 'Second approval');
+    add(stage, 'p', 'The first reviewer forwards matching records and approves the rest. Either reviewer can return a record with a reason. History shows who made each decision.');
+    pick(stage, 'secondReviewer', 'Second reviewer', [{ id: '', name: 'Choose a role…' }, ...roles]).required = true;
+    text(stage, 'secondQueue', 'Second review screen', 'Second review');
+    outcomes.push(outcome('secondWaiting', 'Second waiting value', 'Awaiting second review', stage));
+    const routeField = pick(stage, 'routeField', 'Second approval when',
+      [{ id: '', name: 'Choose a field…' }, ...fields], fields.find(f => f.type === 'number')?.id);
+    selectors.push(second, routeField);
+    routeField.required = true;
+    comparison(stage, table, routeField, 'routeOperator', 'Comparison');
+    const operand = text(stage, 'routeValue', 'Compare with');
+    routeField.onchange = () => stateSuggestions(operand, fields.find(f => f.id === routeField.value));
+    text(stage, 'routeLabel', 'Forward button', 'Forward for approval');
+    let previousReason = false;
+    staged.onchange = () => {
+      stage.disabled = stage.hidden = !staged.checked;
+      conditions.hidden = conditions.disabled = staged.checked;
+      if (staged.checked) previousReason = requireReason.checked;
+      requireReason.checked = staged.checked || previousReason;
+      requireReason.disabled = staged.checked;
+      history.disabled = history.hidden = !requireReason.checked;
+    };
     const wording = add(parent, 'details');
     add(wording, 'summary', 'Review buttons and empty message');
     const labels = add(wording, 'div');
@@ -180,11 +263,12 @@ function transition(parent: HTMLElement, table: Table, approval: boolean) {
       initialValue.placeholder = 'Leave blank to keep the current default';
       stateSuggestions(initialValue, field);
     }
-    if (approval) {
-      for (const option of second.options) option.disabled = !!option.value && option.value === property.value;
-      if (second.value === property.value) {
-        second.value = extra.value = '';
-        second.dispatchEvent(new Event('change'));
+    for (const select of selectors) {
+      for (const option of select.options) option.disabled = !!option.value && option.value === property.value;
+      if (select.value && select.value === property.value) {
+        select.value = '';
+        if (select === second) extra.value = '';
+        select.dispatchEvent(new Event('change'));
       }
     }
     for (const render of outcomes) render(field);
@@ -278,13 +362,14 @@ export function showJourney(
           }
         } else pick(body, 'availableTo', 'Available to', roles);
       }
-      if (kind === 'change' || kind === 'approval') transition(body, table, kind === 'approval');
+      if (kind === 'change' || kind === 'approval') transition(body, table, kind === 'approval', current.roles ?? []);
       if (inputs) {
         fieldList(body, table, true, false);
         check(body, 'required', 'Require answers');
         check(body, 'multiline', 'Allow multiple lines of text');
         if (kind === 'edit') formConditions(body, table);
         if (kind === 'create' && source && source !== raw) relatedOptions(body, content(source), page, raw);
+        conditionalQuestion(body, table);
         text(body, 'toast', 'Success message', 'Saved');
       } else if (kind !== 'change') {
         const title = pick(body, 'title', 'Title field', table.fields, String(list?.nameColumn || origin?.item.nameColumn || ''));

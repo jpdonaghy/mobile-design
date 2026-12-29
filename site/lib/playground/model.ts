@@ -409,7 +409,7 @@ function optionsFor(e: Entry, kind: string, design: Design, key: string) {
   if (kind === 'history-field') {
     const target = bindingTable(e, kind, design, key);
     if (!target) return [];
-    const used = ['historyParent', 'historyResult', 'historyReason'].filter(k => k !== key).map(k => e.item[k]);
+    const used = ['historyParent', 'historyResult', 'historyReason', 'historyActor'].filter(k => k !== key).map(k => e.item[k]);
     const links = recordLinks(entries(design.layers), target);
     return target.fields.filter(f => f.type === 'text' && !f.states && !f.timeRange && !f.fact &&
       !used.includes(f.id) && (!links.has(f.id) || (key === 'historyParent' && links.get(f.id) === e.item.source)));

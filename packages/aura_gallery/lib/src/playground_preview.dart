@@ -56,6 +56,7 @@ class PlaygroundActions {
     int revision = 0,
     required String? page,
     required String? person,
+    String? row,
     required ValueChanged<String> publish,
     ValueChanged<List<Map<String, String>>>? observed,
   }) {
@@ -122,7 +123,14 @@ class PlaygroundActions {
         current.navigator?.overlay?.context.visitChildElements(findDialog);
       }
       if (current.isCurrent) observed?.call(entries);
-      final payload = {'run': run, 'page': page, 'person': ?person, 'dialog': ?dialog, 'actions': entries};
+      final payload = {
+        'run': run,
+        'page': page,
+        'row': ?row,
+        'person': ?person,
+        'dialog': ?dialog,
+        'actions': entries,
+      };
       // A write can leave exactly the same actions enabled. Refresh the
       // result and retire the old handles even when the labels did not move.
       final signature = jsonEncode([revision, payload]);

@@ -7,6 +7,37 @@ import 'persona.dart';
 
 typedef PlaygroundRow = Map<String, dynamic>;
 
+// The same local, fixed-width date/time and decimal syntax as the editor.
+// An absent answer never takes a negative or ordered branch.
+final _decimal = RegExp(r'^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$');
+final _clockTime = RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$');
+bool matchesCondition(String actual, String? comparison, String raw) {
+  final value = raw.trim();
+  if (comparison == null || comparison == 'is' || comparison == 'not') {
+    final matched = value.split('|').any((part) => part.trim() == actual);
+    return comparison == 'not' ? actual.isNotEmpty && !matched : matched;
+  }
+  if (actual.isEmpty || value.isEmpty) return false;
+  bool day(String s) => DateTime.tryParse(s)?.toIso8601String().split('T').first == s;
+  final num diff;
+  if (_decimal.hasMatch(actual) && _decimal.hasMatch(value)) {
+    final a = double.tryParse(actual), b = double.tryParse(value);
+    if (a == null || b == null || !a.isFinite || !b.isFinite) return false;
+    diff = a - b;
+  } else if ((_clockTime.hasMatch(actual) && _clockTime.hasMatch(value)) || (day(actual) && day(value))) {
+    diff = actual.compareTo(value);
+  } else {
+    return false;
+  }
+  return switch (comparison) {
+    'gt' => diff > 0,
+    'gte' => diff >= 0,
+    'lt' => diff < 0,
+    'lte' => diff <= 0,
+    _ => false,
+  };
+}
+
 class PlaygroundData {
   static String _date(DateTime day) => day.toIso8601String().split('T').first;
   static List<String> _window(String caption, List<DateTime> dates, [String status = '']) => [
@@ -181,9 +212,21 @@ class PlaygroundData {
     final fields = table is String
         ? (_table(document, table)?['fields'] as List?)?.cast<PlaygroundRow>()
         : null;
-    final keys = {action['historyParent'], action['historyResult'], action['historyReason']};
+    final reviewer = action['historyActor'];
+    final hasReviewer = reviewer is String && reviewer.isNotEmpty;
+    final actor = document['participantName'];
+    if (hasReviewer &&
+        (actor is! String || actor.trim().isEmpty || document['participant'] != action['availableTo'])) {
+      return 'Check the reviewer role in Design.';
+    }
+    final keys = {
+      action['historyParent'],
+      action['historyResult'],
+      action['historyReason'],
+      if (hasReviewer) reviewer,
+    };
     if (fields == null ||
-        keys.length != 3 ||
+        keys.length != (hasReviewer ? 4 : 3) ||
         keys.any(
           (key) =>
               key is! String ||
@@ -213,7 +256,11 @@ class PlaygroundData {
         'parentValue': action['setValue'],
       },
       parent,
-      {action['historyResult']: action['setValue'], action['historyReason']: reason.trim()},
+      {
+        action['historyResult']: action['setValue'],
+        action['historyReason']: reason.trim(),
+        if (hasReviewer) reviewer: actor,
+      },
     );
   }
 

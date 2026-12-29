@@ -1020,12 +1020,18 @@ function edit(root: HTMLElement) {
         choice.value = String(setting);
         if (item.type === 'text' && key === 'format')
           for (const option of choice.options) option.disabled = unavailable(key, option.value);
-        if (item.type === 'button' && key === 'action')
+        if ((item.type === 'button' && key === 'action') || key === 'operator' || key === 'andOperator')
           for (const option of choice.options) option.hidden = unavailable(key, option.value);
       }
       const input = prop.querySelector('input');
       if (input) {
         if (input.type === 'text') stateSuggestions(input, stateFields.get(key));
+        if (key === 'matches' || key === 'andMatches') {
+          const op = item[key === 'matches' ? 'operator' : 'andOperator'];
+          const label = input.labels?.[0]?.firstChild;
+          if (label) label.textContent = op && !['is', 'not'].includes(String(op))
+            ? 'Compare with' : block.props.find(p => p.key === key)!.name;
+        }
         if (key === 'pin' && item.type === 'sequence-rail') {
           input.disabled = pinDisabled;
           prop.title = input.disabled ? 'Only one rail can be pinned to a screen.' : '';
