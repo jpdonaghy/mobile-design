@@ -91,6 +91,38 @@ function boot(): Promise<GalleryApp> {
   return engine;
 }
 
+function attach(app: GalleryApp, host: HTMLElement) {
+  if (views.has(host) || !host.isConnected) return;
+  const reused = spare.pop();
+  const surface = reused ?? document.createElement('div');
+  surface.dataset.auraSurface = '';
+  host.removeAttribute('data-aura-ready');
+  host.removeAttribute('data-lit');
+  host.append(surface);
+  views.set(host, surface);
+  if (!reused) app.addView({ hostElement: surface });
+}
+
+function release(host: HTMLElement) {
+  const surface = views.get(host);
+  if (!surface) return;
+  views.delete(host);
+  surface.remove();
+  spare.push(surface);
+}
+
+/** A dialog can borrow live surfaces without restarting the page's lazy views. */
+export async function borrowViews(hosts: HTMLElement[], signal: AbortSignal) {
+  const app = await boot();
+  if (signal.aborted) return;
+  for (const host of hosts) attach(app, host);
+  syncViews();
+  signal.addEventListener('abort', () => {
+    for (const host of hosts) release(host);
+    syncViews();
+  }, { once: true });
+}
+
 async function mount(): Promise<void> {
   const hosts = [...document.querySelectorAll<HTMLElement>('[data-aura-view]:is([data-specimen], [data-scene])')];
   if (!hosts.length) return;
@@ -103,17 +135,7 @@ async function mount(): Promise<void> {
   }
   // Navigation may have overtaken the engine startup.
   if (!hosts.some((host) => host.isConnected)) return;
-  function add(host: HTMLElement) {
-    if (views.has(host) || !host.isConnected) return;
-    const reused = spare.pop();
-    const surface = reused ?? document.createElement('div');
-    surface.dataset.auraSurface = '';
-    host.removeAttribute('data-aura-ready');
-    host.removeAttribute('data-lit');
-    host.append(surface);
-    views.set(host, surface);
-    if (!reused) app.addView({ hostElement: surface });
-  }
+  const add = (host: HTMLElement) => attach(app, host);
   nearby?.disconnect();
   const waiting = new Map<Element, HTMLElement[]>();
   const chapters = document.querySelector('.phone-view');
@@ -211,14 +233,12 @@ document.addEventListener('astro:before-swap', (event) => {
   headWatch?.disconnect();
   nearby?.disconnect();
   nearby = undefined;
-  for (const [host, surface] of views) {
-    surface.remove();
-    spare.push(surface);
+  for (const host of views.keys()) {
+    release(host);
     // A departing view may still have a frame callback pending. Keep
     // its outgoing host from retaining the entire document subtree.
     host.remove();
   }
-  views.clear();
   syncViews();
   if (incoming) carry(incoming);
 });

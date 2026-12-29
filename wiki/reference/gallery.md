@@ -356,13 +356,20 @@ Open **Feature designs** with the folder above Layers. Check where you are savin
 3. Reopen the design from **Local workspace** or use its link on this machine with the same service and database. The link includes `workspace=local`. Renaming a design keeps its link. A link to a [review point](#review-points) uses the same workspace. There is no publication or sync to another computer.
 4. If a reply is lost, retry the unchanged save. If another tab saved first, use **Save a copy** with a new name to keep your edits before reopening the other version. To start from a Gallery example, open it under **Gallery · Read only** and choose **Copy to workspace** or select an existing local feature. The copy keeps its source revision and has independent records.
 
+**Compare and restore revisions**
+
+1. Every confirmed workspace save creates a revision. To mark a milestone, open **Feature designs**, fill in **Checkpoint name** and choose **Save**. A checkpoint name leaves the design name and link unchanged.
+2. With a saved design open, choose **Feature designs → Version history**. Pick the revisions under **From** and **Compare with**. With unsaved changes the current workspace revision appears beside **Your unsaved edits**. To keep competing work, choose **Back to designs**, enter a different design name and use **Save a copy**.
+3. Choose a phone screen or Duo layout to see both versions using the current renderer. The list covers changes throughout the design, including data, roles, scenarios and review points. Older saves may have no record of the original renderer or brief.
+4. To restore, first save any open edits. Choose the earlier revision under **From** and the latest under **Compare with**. Check the changes and confirm the restore. This appends the earlier design as a new revision and keeps every intervening save. It leaves the feature brief alone. If someone saved meanwhile, choose **Refresh** and compare again. If the reply was lost, retry the same confirmation.
+
 **Recover work after an interruption**
 
 Open the same local workspace, address and browser profile. Unlock with the original author key. In **Feature designs**, choose the feature and look under **Browser drafts**. Choose **Recover** to open the draft for editing or **Discard** to remove that recovery copy. Closing the recovery prompt leaves the confirmed design open. Review links always play confirmed work. **Lock this tab** clears the tab’s access key and leaves protected drafts available after unlocking.
 
 An unconfirmed save may already have reached PostgreSQL. Retry with Cmd/Ctrl+S to reuse the request. If a newer revision blocks your save, give the draft its own name and choose **Save a copy**. Unsaved design changes are protected after they reach the editor, including before the first named save. Text in open dialogs, uncaptured Preview actions and edits to disposable examples stay outside recovery. If recovery is unavailable, save explicitly before leaving. Clearing site data removes local drafts. Confirmed designs stay in PostgreSQL.
 
-The reviewer key opens confirmed briefs, designs and review points read-only. Changes tried in Preview stay local to the session. Preview participants do not confer workspace permissions.
+The reviewer key opens confirmed briefs, designs, version history and review points read-only. Changes tried in Preview stay local to the session. Preview participants do not confer workspace permissions.
 
 **Maintain examples in a checkout**
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import postgres from 'postgres';
 import { designStore } from './design-store.mjs';
 import { connectWorkspace } from './workspace-store.ts';
@@ -20,6 +20,7 @@ const brief = {
 };
 const featureId = () => 'test-' + randomUUID();
 const write = (document, revision = null) => ({ document, revision, requestId: randomUUID() });
+const restore = (revision, restoreFrom) => ({ revision, restoreFrom, requestId: randomUUID() });
 
 function loans() {
   const { design, table } = listDraft(withDuo(blank('document'), 'document'), randomUUID);
@@ -96,6 +97,9 @@ test('local PostgreSQL workspace', {
       await assert.rejects(stranger.access(), denied);
       await assert.rejects(stranger.index(), denied);
       await assert.rejects(stranger.read(feature, 'private'), denied);
+      await assert.rejects(stranger.read(feature, 'private', saved.revision), denied);
+      await assert.rejects(stranger.history(feature, 'private'), denied);
+      await assert.rejects(stranger.restore(feature, 'private', restore(randomUUID(), saved.revision)), denied);
       await assert.rejects(stranger.read(featureId(), 'absent'), denied);
       await assert.rejects(stranger.createFeature(feature, brief), denied);
       await assert.rejects(stranger.save(feature, 'private', body), denied);
@@ -147,6 +151,12 @@ test('local PostgreSQL workspace', {
       assert.equal((await author.index())[0].brief, brief.brief);
       assert.deepEqual((await author.read(feature, 'legacy')).document, body.document);
       assert.equal((await author.save(feature, 'legacy', body)).revision, revision);
+      const [legacy] = await author.history(feature, 'legacy');
+      assert.equal(legacy.revision, revision);
+      assert.equal(legacy.checkpoint, null);
+      assert.equal(legacy.restoredFrom, null);
+      assert.equal(legacy.briefRevision, null);
+      assert.equal(legacy.renderer, null);
       const peer = connection.forIdentity('peer');
       await assert.rejects(peer.access(), { status: 403 });
       await sql`insert into aura_workspace.membership values (${workspaceId}, 'peer', 'author')`;
@@ -155,17 +165,27 @@ test('local PostgreSQL workspace', {
       const next = await peer.save(feature, 'legacy', attempt);
       const history = await sql`select author from aura_workspace.revision order by number`;
       assert.deepEqual(history.map(row => row.author), ['local', 'peer']);
+      const bringBack = restore(next.revision, revision);
+      const restored = await author.restore(feature, 'legacy', bringBack);
+      assert.deepEqual(restored.document, body.document);
+      await assert.rejects(peer.restore(feature, 'legacy', bringBack), { status: 409 });
+      assert.deepEqual((await peer.history(feature, 'legacy')).map(row => row.author), ['local', 'peer', 'local']);
       await sql`update aura_workspace.membership set member_role = 'reviewer' where identity = 'peer'`;
       await assert.rejects(peer.save(feature, 'legacy', attempt), { status: 403 });
-      assert.equal((await peer.read(feature, 'legacy')).revision, next.revision);
+      await assert.rejects(peer.restore(feature, 'legacy', restore(restored.revision, revision)), { status: 403 });
+      assert.equal((await peer.read(feature, 'legacy')).revision, restored.revision);
+      assert.equal((await peer.read(feature, 'legacy', next.revision)).revision, next.revision);
       await sql`delete from aura_workspace.membership where identity = 'local'`;
       await assert.rejects(author.index(), { status: 403 });
       await assert.rejects(author.read(feature, 'legacy'), { status: 403 });
+      await assert.rejects(author.history(feature, 'legacy'), { status: 403 });
+      await assert.rejects(author.restore(feature, 'legacy', bringBack), { status: 403 });
       await assert.rejects(author.save(feature, 'legacy', body), { status: 403 });
       await connection.close();
       connection = await connectWorkspace(target);
       await assert.rejects(connection.forIdentity('local').access(), { status: 403 });
       assert.equal((await connection.forIdentity('reviewer').access()).workspaceId, workspaceId);
+      assert.deepEqual((await connection.forIdentity('reviewer').history(feature, 'legacy')).at(-1), legacy);
     } finally {
       await connection?.close();
       await sql.end();
@@ -245,6 +265,138 @@ test('local PostgreSQL workspace', {
     assert.notEqual(current.revision, start.revision);
     assert.equal((await save(store, edits[winner])).revision, current.revision);
     assert.equal((await store.read(feature, 'race')).revision, current.revision);
+    assert.deepEqual((await peer.history(feature, 'race')).map(r => r.revision), [current.revision, start.revision]);
+  });
+
+  await t.test('restoring a named checkpoint appends the exact design and keeps all intervening work', async t => {
+    const reviewer = await connect('reviewer');
+    t.after(() => reviewer.close());
+    const id = 'checkpoints';
+    const initial = library.read('schedule', 'requests');
+    const source = { kind: 'library', feature: 'schedule', id: 'requests', revision: initial.revision };
+    const first = { ...write(initial.document), source, checkpoint: '  Ready for review  ' };
+    const seed = await store.save(feature, id, first);
+    const retry = await store.save(feature, id, { ...first, checkpoint: first.checkpoint.trim() });
+    assert.deepEqual(retry, seed);
+    await assert.rejects(store.save(feature, id, { ...first, checkpoint: 'Different' }), { status: 409 });
+    const draft = structuredClone(seed.document);
+    draft.name = 'Edited after review';
+    draft.layouts.phone[0].label = 'A different screen name';
+    const second = await store.save(feature, id, write(draft, seed.revision));
+    const request = restore(second.revision, seed.revision);
+    await assert.rejects(reviewer.restore(feature, id, request), { status: 403 });
+    const restored = await store.restore(feature, id, request);
+    assert.notEqual(restored.revision, seed.revision);
+    assert.notEqual(restored.revision, second.revision);
+    assert.deepEqual(restored, { ...seed, revision: restored.revision });
+    assert.equal(format(restored.document), format(initial.document));
+    assert.deepEqual(await reviewer.read(feature, id), restored);
+    assert.deepEqual(await reviewer.read(feature, id, seed.revision), seed);
+    assert.deepEqual(await reviewer.read(feature, id, second.revision), second);
+    const versions = await reviewer.history(feature, id);
+    assert.deepEqual(versions.map(r => r.number), [3, 2, 1]);
+    assert.deepEqual(versions.map(r => r.revision), [restored.revision, second.revision, seed.revision]);
+    assert.deepEqual(versions.map(r => r.restoredFrom), [seed.revision, null, null]);
+    assert.deepEqual(versions.map(r => r.checkpoint), [null, null, first.checkpoint.trim()]);
+    assert.deepEqual(versions.map(r => r.name), [seed.document.name, draft.name, seed.document.name]);
+    const bundle = 'site/public/flutter/main.dart.js';
+    const renderer = existsSync(bundle) ? createHash('sha256').update(readFileSync(bundle)).digest('hex') : null;
+    for (const row of versions) {
+      assert.deepEqual(Object.keys(row).sort(), ['author', 'briefRevision', 'checkpoint', 'name', 'number',
+        'renderer', 'restoredFrom', 'revision', 'savedAt']);
+      assert.equal(row.author, 'local');
+      assert.equal(row.savedAt, new Date(row.savedAt).toISOString());
+      assert.equal(row.renderer, renderer);
+      assert.match(row.briefRevision, /^[0-9a-f]{64}$/);
+      assert.equal(row.briefRevision, versions[0].briefRevision);
+    }
+    const sql = postgres(config);
+    t.after(() => sql.end());
+    const rows = await sql`select name, purpose, brief from aura_workspace.brief_revision
+      where feature = ${feature} and revision = ${versions[0].briefRevision}`;
+    assert.equal(rows.length, 1);
+    assert.deepEqual(rows[0], brief);
+    const next = await store.save(feature, id, write(draft, restored.revision));
+    const peer = await connect();
+    t.after(() => peer.close());
+    // Simulate a lost restore reply followed by a later edit and a reconnect.
+    assert.deepEqual(await peer.restore(feature, id, request), restored);
+    assert.deepEqual(await peer.read(feature, id), next);
+    assert.deepEqual((await peer.history(feature, id)).slice(1), versions);
+  });
+
+  await t.test('history and restore reject foreign revisions, malformed checkpoints and supplied snapshots', async () => {
+    const id = 'wrong-scope';
+    for (const checkpoint of ['', ' ', 'x'.repeat(81), 'x\0', '\ud800', 0, null, {}]) {
+      await assert.rejects(store.save(feature, id, { ...write(loans()), checkpoint }), { status: 400 });
+    }
+    await assert.rejects(store.history(feature, id), { status: 404 });
+    const first = await store.save(feature, id, write(loans()));
+    const edit = write({ ...first.document, name: 'Latest' }, first.revision);
+    const latest = await store.save(feature, id, edit);
+    const other = featureId();
+    await store.createFeature(other, brief);
+    const foreignFeature = await store.save(other, id, write(loans()));
+    const foreignDesign = await store.save(feature, 'neighbour', write(loans()));
+    for (const revision of [foreignFeature.revision, foreignDesign.revision, randomUUID()]) {
+      await assert.rejects(store.read(feature, id, revision), { status: 404 });
+      await assert.rejects(store.restore(feature, id, restore(latest.revision, revision)), { status: 404 });
+    }
+    for (const revision of [null, '', 1, '1234', [first.revision]]) {
+      await assert.rejects(store.read(feature, id, revision), { status: 400 });
+      await assert.rejects(store.restore(feature, id, restore(latest.revision, revision)), { status: 400 });
+      await assert.rejects(store.restore(feature, id, restore(revision, first.revision)), { status: 400 });
+    }
+    const request = restore(latest.revision, first.revision);
+    await assert.rejects(store.restore(feature, id, { ...request, document: loans() }), { status: 400 });
+    await assert.rejects(store.restore(feature, id, { ...request, requestId: edit.requestId }), { status: 409 });
+    await assert.rejects(store.restore(feature, id, restore(latest.revision, latest.revision)), { status: 409 });
+    await assert.rejects(store.restore(feature, id, restore(first.revision, latest.revision)), { status: 409 });
+    assert.equal((await store.history(feature, id)).length, 2);
+    assert.deepEqual(await store.read(feature, id), latest);
+  });
+
+  await t.test('a save racing a restore has one winner and duplicate restores append exactly once', async t => {
+    const peer = await connect();
+    t.after(() => peer.close());
+    const id = 'restore-race';
+    const seed = await store.save(feature, id, write(loans()));
+    const current = await store.save(feature, id, write({ ...seed.document, name: 'Original' }, seed.revision));
+    const request = restore(current.revision, seed.revision);
+    const competing = write({ ...seed.document, name: 'Concurrent edit' }, current.revision);
+    const race = await Promise.allSettled([
+      store.restore(feature, id, request), peer.save(feature, id, competing),
+    ]);
+    const winners = race.filter(r => r.status === 'fulfilled');
+    assert.equal(winners.length, 1);
+    assert.equal(race.find(r => r.status === 'rejected').reason.status, 409);
+    const latest = winners[0].value;
+    assert.deepEqual(await store.read(feature, id), latest);
+    const again = restore(latest.revision, current.revision);
+    const [one, two] = await Promise.all([
+      store.restore(feature, id, again), peer.restore(feature, id, again),
+    ]);
+    assert.deepEqual(one, two);
+    assert.deepEqual(one.document, current.document);
+    assert.deepEqual((await peer.history(feature, id)).map(r => r.revision),
+      [one.revision, latest.revision, current.revision, seed.revision]);
+    await assert.rejects(store.restore(feature, id, { ...again, restoreFrom: seed.revision }), { status: 409 });
+  });
+
+  await t.test('an incompatible earlier format stays in history without replacing the current design', async t => {
+    const sql = postgres(config);
+    t.after(() => sql.end());
+    const id = 'incompatible';
+    const revision = randomUUID();
+    const legacy = format({ ...loans(), version: 0 });
+    await sql`insert into aura_workspace.revision
+      (feature, design, name, number, revision, request_id, request_digest, author, document)
+      values (${feature}, ${id}, 'Loans', 1, ${revision}, ${randomUUID()}, 'legacy', 'local', ${legacy}::text::json)`;
+    const head = await store.save(feature, id, write(loans(), revision));
+    await assert.rejects(store.read(feature, id, revision), { status: 422 });
+    await assert.rejects(store.restore(feature, id, restore(head.revision, revision)), { status: 422 });
+    assert.deepEqual(await store.read(feature, id), head);
+    assert.deepEqual((await store.history(feature, id)).map(r => r.revision), [head.revision, revision]);
   });
 
   await t.test('copies keep their source revision and a stale tab can fork from its own known revision', async () => {

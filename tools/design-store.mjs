@@ -209,8 +209,11 @@ export default function playgroundLibrary() {
           const path = route[2];
           const match = path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)$/);
           const create = path.match(/^features\/([a-z0-9-]+)\/new$/);
-          if (!match && !create && path !== 'index') return next();
-          const [, feature, id] = match ?? create ?? [];
+          const history = privateRoute
+            ? path.match(/^([a-z0-9-]+)\/([a-z0-9-]+)\/(history|restore|revisions\/([a-z0-9-]+))$/)
+            : null;
+          if (!match && !create && !history && path !== 'index') return next();
+          const [, feature, id, action, revision] = match ?? create ?? history ?? [];
           const send = (status, data) => {
             res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
             res.end(JSON.stringify(data));
@@ -243,7 +246,9 @@ export default function playgroundLibrary() {
             }
             if (req.method === 'GET') {
               if (create) return send(405, { error: 'Use the library to create a feature.' });
-              const result = feature ? await target.read(feature, id) : { features: await target.index() };
+              if (action === 'restore') return send(405, { error: 'Restore through design history.' });
+              if (action === 'history') return send(200, { revisions: await target.history(feature, id), ...access });
+              const result = feature ? await target.read(feature, id, revision) : { features: await target.index() };
               if (privateRoute) return send(200, { ...result, ...access });
               if (workspace) return send(200, { ...result, writable: false, workspace: local });
               const branch = target.branch();
@@ -259,6 +264,8 @@ export default function playgroundLibrary() {
             )
               return send(403, { error: 'Save from the local Gallery.' });
             if (create) return send(201, await target.createFeature(feature, await bodyOf(req)));
+            if (action === 'restore') return send(200, await target.restore(feature, id, await bodyOf(req)));
+            if (history) return send(405, { error: 'Saved revisions are read only.' });
             return send(200, await target.save(feature, id, await bodyOf(req)));
           } catch (e) {
             if (privateRoute && !e.status)

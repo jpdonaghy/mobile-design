@@ -1,7 +1,7 @@
 // The local service authenticates each caller. The store resolves current
 // workspace permissions independently for every operation.
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
@@ -13,12 +13,36 @@ type Settings = { port: number; database: string; username: string; password: st
 type Access = { workspaceId: string; identity: string; writable: boolean };
 type Brief = { name: string; purpose: string; brief: string };
 type Source = { kind: 'workspace' | 'library'; feature: string; id: string; revision: string };
-type Save = { document: Document; revision: string | null; requestId: string; source?: Source };
+type Save = { document: Document; revision: string | null; requestId: string; source?: Source; checkpoint?: string };
+type Restore = { revision: string; restoreFrom: string; requestId: string };
+type Revision = {
+  revision: string; number: number; name: string; author: string; savedAt: Date;
+  checkpoint: string | null; restoredFrom: string | null; briefRevision: string | null; renderer: string | null;
+};
 type Snapshot = {
   document: Document; revision: string; source: Source | null; domain: string | null;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validId = (s: unknown): s is string => typeof s === 'string' && uuid.test(s);
 const valid = (s: unknown, max: number) => typeof s === 'string' && s.trim() && s.length <= max && !s.includes('\0') && s.isWellFormed();
+const fingerprint = (values: unknown[]) => createHash('sha256').update(JSON.stringify(values)).digest('hex');
+
+// Match the served Flutter bundle ID in flutter-state.mjs. The Gallery can
+// be rebuilt while a workspace is running. Saves must also work without it.
+let rendererCache: { stamp: string; hash: string } | undefined;
+function rendererVersion() {
+  const bundle = resolve('site/public/flutter/main.dart.js');
+  try {
+    const stat = statSync(bundle, { throwIfNoEntry: false });
+    if (!stat?.isFile()) return null;
+    const stamp = [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join('/');
+    if (rendererCache?.stamp !== stamp)
+      rendererCache = { stamp, hash: createHash('sha256').update(readFileSync(bundle)).digest('hex') };
+    return rendererCache.hash;
+  } catch {
+    return null;
+  }
+}
 
 function fail(status: number, message: string): never {
   throw Object.assign(new Error(message), { status });
@@ -26,7 +50,7 @@ function fail(status: number, message: string): never {
 const stale = () => fail(409, 'This design changed. Reopen it or save a separate copy.');
 
 async function migrate(sql: postgres.Sql) {
-  const migrations = ['001.sql', '002.sql'];
+  const migrations = ['001.sql', '002.sql', '003.sql'];
   await sql.begin(async tx => {
     // Two editors may start against a fresh database at the same time.
     await tx`select pg_advisory_xact_lock(418593706)`;
@@ -46,11 +70,16 @@ async function inspect(row: Snapshot) {
   const { document, revision, domain, source } = row;
   const path = domain && validSlug(domain) && resolve('features', domain, 'domain.ts');
   const provider = path && existsSync(path) ? (await import(pathToFileURL(path).href)).domain : undefined;
-  const { design, scenarios } = deserialize(document);
+  let content: ReturnType<typeof deserialize>;
+  try {
+    content = deserialize(document);
+  } catch {
+    fail(422, 'This revision cannot be opened with the current Gallery. Check the design format.');
+  }
   return {
     document, revision,
     ...(source && { source }), ...(domain && { domain }),
-    findings: designFindings(design, scenarios, provider),
+    findings: designFindings(content.design, content.scenarios, provider),
   };
 }
 
@@ -85,10 +114,14 @@ export async function connectWorkspace({ port, database, username, password }: S
     return {
       access: () => authorized(false, async (_, access) => access),
       index: () => authorized(false, index),
-      read: (feature: string, id: string) => authorized(false, tx => read(tx, feature, id)),
+      history: (feature: string, id: string) => authorized(false, tx => history(tx, feature, id)),
+      read: (feature: string, id: string, revision?: string) =>
+        authorized(false, async tx => inspect(await snapshot(tx, feature, id, revision))),
       createFeature: (id: string, input: Brief) => authorized(true, tx => createFeature(tx, id, input)),
       save: (feature: string, id: string, input: Save) =>
         authorized(true, (tx, access) => save(tx, access.identity, feature, id, input)),
+      restore: (feature: string, id: string, input: Restore) =>
+        authorized(true, (tx, access) => restore(tx, access.identity, feature, id, input)),
     };
   }
 
@@ -114,20 +147,46 @@ export async function connectWorkspace({ port, database, username, password }: S
     return { id, name, purpose, brief, inDesign: true, designs: [] };
   }
 
-  async function read(tx: postgres.TransactionSql, feature: string, id: string) {
+  async function history(tx: postgres.TransactionSql, feature: string, id: string) {
     if (!validSlug(feature) || !validSlug(id)) fail(400, 'Invalid design link.');
+    const rows = await tx<Revision[]>`
+      select revision, number, name, author, saved_at as "savedAt", checkpoint,
+        restored_from as "restoredFrom", brief_revision as "briefRevision", renderer
+      from aura_workspace.revision
+      where feature = ${feature} and design = ${id} order by number desc`;
+    if (!rows.length) fail(404, 'Design not found in this workspace.');
+    return rows.map(row => ({ ...row, savedAt: row.savedAt.toISOString() }));
+  }
+
+  async function snapshot(tx: postgres.TransactionSql, feature: string, id: string, revision?: string) {
+    if (!validSlug(feature) || !validSlug(id) || (revision !== undefined && !validId(revision)))
+      fail(400, 'Invalid design link.');
     const [row] = await tx<Snapshot[]>`select document, revision, domain, source from aura_workspace.revision
-      where feature = ${feature} and design = ${id} order by number desc limit 1`;
-    if (!row) fail(404, 'Design not found in this workspace.');
-    return inspect(row);
+      where feature = ${feature} and design = ${id}
+      ${revision ? tx`and revision = ${revision}` : tx``}
+      order by number desc limit 1`;
+    if (!row) fail(404, revision ? 'Revision not found for this design.' : 'Design not found in this workspace.');
+    return row;
+  }
+
+  async function restore(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Restore) {
+    if (!validSlug(feature) || !validSlug(id) || !validId(input?.requestId) ||
+        !validId(input.revision) || !validId(input.restoreFrom) ||
+        Object.keys(input).some(key => !['revision', 'restoreFrom', 'requestId'].includes(key)))
+      fail(400, 'Invalid restore request.');
+    const digest = fingerprint(['restore', feature, id, input.revision, input.restoreFrom]);
+    return append(tx, author, feature, id, input, digest);
   }
 
   async function save(tx: postgres.TransactionSql, author: string, feature: string, id: string, input: Save) {
-    if (!validSlug(feature) || !validSlug(id) || typeof input?.requestId !== 'string' ||
-        !uuid.test(input.requestId) || !(input.revision === null ||
-          (typeof input.revision === 'string' && uuid.test(input.revision))))
+    if (!validSlug(feature) || !validSlug(id) || !validId(input?.requestId) ||
+        !(input.revision === null || validId(input.revision)) || 'restoreFrom' in input)
       fail(400, 'Invalid design or save request.');
     const { requestId, revision, source } = input;
+    if (input.checkpoint !== undefined &&
+        (typeof input.checkpoint !== 'string' || !valid(input.checkpoint.trim(), 80)))
+      fail(400, 'Give the checkpoint a name of up to 80 characters.');
+    const checkpoint = input.checkpoint?.trim();
     if (source !== undefined && (!source || revision !== null ||
         Object.keys(source).some(k => !['kind', 'feature', 'id', 'revision'].includes(k)) ||
         !['library', 'workspace'].includes(source.kind) || !validSlug(source.feature) ||
@@ -142,12 +201,20 @@ export async function connectWorkspace({ port, database, username, password }: S
     if (!valid(document.name, 80)) fail(400, 'Give the design a valid name.');
     const body = format(document);
     if (Buffer.byteLength(body) > limit) fail(413, 'This design exceeds the 1 MiB save limit.');
-    const digest = createHash('sha256').update(JSON.stringify([feature, id, revision, source, body])).digest('hex');
+    // Preserve the 1B/1C signature for retries of ordinary saves.
+    const digest = fingerprint([feature, id, revision, source, body, ...(checkpoint ? [checkpoint] : [])]);
+    return append(tx, author, feature, id, { requestId, revision, source, document, checkpoint, body }, digest);
+  }
 
+  async function append(tx: postgres.TransactionSql, author: string, feature: string, id: string,
+      input: (Save & { body: string }) | Restore, digest: string) {
+    const { requestId, revision } = input;
+    const renderer = rendererVersion();
     // Lock the parent, which exists even on the first save. Reading the
     // head after acquiring the lock makes creation and updates race-safe.
-    const parent = await tx`select id from aura_workspace.feature where id = ${feature} for update`;
-    if (!parent.length) fail(404, 'Feature not found in this workspace.');
+    const [parent] = await tx<Brief[]>`select name, purpose, brief from aura_workspace.feature
+      where id = ${feature} for update`;
+    if (!parent) fail(404, 'Feature not found in this workspace.');
     const [retry] = await tx<(Snapshot & { author: string; request_digest: string })[]>`
       select * from aura_workspace.revision where request_id = ${requestId}`;
     if (retry) {
@@ -157,9 +224,21 @@ export async function connectWorkspace({ port, database, username, password }: S
     const [previous] = await tx<{ number: number; revision: string; source: Source | null; domain: string | null }[]>`
       select number, revision, source, domain from aura_workspace.revision
       where feature = ${feature} and design = ${id} order by number desc limit 1`;
-    if ((previous?.revision ?? null) !== revision) stale();
+    if ((previous?.revision ?? null) !== revision) {
+      if ('restoreFrom' in input) fail(409, 'This design changed. Refresh history before restoring.');
+      if (revision) fail(409, 'This design changed. Open Version history to compare your edits or save a copy.');
+      stale();
+    }
 
-    let domain = previous?.domain ?? null;
+    // Only the server can supply the original document, domain and provenance.
+    const restored = 'restoreFrom' in input;
+    if (restored && input.restoreFrom.toLowerCase() === revision)
+      fail(409, 'That revision is already current.');
+    const earlier = restored ? await snapshot(tx, feature, id, input.restoreFrom) : undefined;
+    const document = restored ? earlier!.document : input.document;
+    const source = restored ? undefined : input.source;
+    const checkpoint = restored ? null : input.checkpoint ?? null;
+    let domain = earlier ? earlier.domain : previous?.domain ?? null;
     if (source?.kind === 'library') {
       const original = designStore().read(source.feature, source.id);
       if (original.revision !== source.revision) stale();
@@ -174,14 +253,21 @@ export async function connectWorkspace({ port, database, username, password }: S
       if (original.revision !== source.revision) stale();
       domain = original.domain;
     }
-    const lineage = previous?.source ?? source ?? null;
+    const lineage = earlier ? earlier.source : previous?.source ?? source ?? null;
     const next = randomUUID();
     const result = await inspect({ document, revision: next, source: lineage, domain });
+    const briefRevision = fingerprint([feature, parent.name, parent.purpose, parent.brief]);
+    await tx`insert into aura_workspace.brief_revision (feature, revision, name, purpose, brief)
+      values (${feature}, ${briefRevision}, ${parent.name}, ${parent.purpose}, ${parent.brief})
+      on conflict do nothing`;
     const inserted = await tx`
       insert into aura_workspace.revision
-        (feature, design, name, number, revision, request_id, request_digest, author, source, domain, document)
+        (feature, design, name, number, revision, request_id, request_digest, author, source, domain, document,
+         checkpoint, restored_from, brief_revision, renderer, saved_at)
       values (${feature}, ${id}, ${document.name}, ${(previous?.number ?? 0) + 1}, ${next}, ${requestId}, ${digest},
-        ${author}, ${lineage ? JSON.stringify(lineage) : null}::text::json, ${domain}, ${body}::text::json)
+        ${author}, ${lineage ? JSON.stringify(lineage) : null}::text::json, ${domain},
+        ${restored ? format(document) : input.body}::text::json,
+        ${checkpoint}, ${earlier?.revision ?? null}, ${briefRevision}, ${renderer}, clock_timestamp())
       on conflict (request_id) do nothing returning revision`;
     if (!inserted.length) fail(409, 'This save request was already used.');
     return result;
