@@ -80,7 +80,12 @@ extension _Flow on _CanvasState {
           _notice('Choose a destination table, date and option field for Submit in Design.');
           return;
         }
-        if (_model.submit(_values, button, _answer('duration'))) {
+        if (_values['from'] != null && _values['kind'] != null) {
+          final issue = _model.submit(_doc, _values, button, _answer('duration'));
+          if (issue != null) {
+            _notice(issue);
+            return;
+          }
           _forms.finish(_form, apply: true);
           _newest = GlobalKey();
           _announce = true;

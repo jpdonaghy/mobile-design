@@ -1,3 +1,4 @@
+import { dollarFields, fieldProblems } from './calculations.ts';
 import { alternatives, comparisons, conditionError, opposite, predicates, testCondition } from './predicates.ts';
 import { outsideSource } from './compositions.ts';
 import { localHour } from './time-ranges.ts';
@@ -7,6 +8,7 @@ import {
   bindingOptions,
   bindingTable,
   cellIssue,
+  decimal,
   entries,
   rowIdentity,
   sourceOf,
@@ -22,7 +24,7 @@ export function protectsRule(layer: Layer, key: string) {
     (layer.type === 'modal' && (key === 'parentSource' || key === 'parentProperty')) ||
     layer.type === 'argument' ||
     key === 'template' ||
-    ['where', 'andWhere', 'relation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
+    ['where', 'andWhere', 'relation', 'countRelation', 'parentKey', 'showIf', 'limitFrom', 'maxChars', 'multipleFrom', 'failure'].includes(
       key,
     ) ||
     key.startsWith('write')
@@ -113,7 +115,7 @@ export type Finding = {
 const text = (value: unknown) => String(value ?? '').trim();
 const parts = alternatives;
 export { parts as conditionValues };
-const numeric = (value: unknown) => text(value) !== '' && Number.isFinite(Number(value));
+const numeric = (value: unknown) => decimal.test(text(value)) && Number.isFinite(Number(value));
 export const inScope = (n: Layer, row: Record<string, string>) =>
   predicates.every(([key, op, value]) => !n[key] || testCondition(row[String(n[key])], n[op], n[value]));
 
@@ -393,7 +395,10 @@ export function checkDesign(design: Design): Finding[] {
   const byId = new Map(all.map(({ item }) => [item.id, item]));
   const pages = new Map(design.layers.map((n) => [n.id, n]));
   const links = new Map(design.layers.map((n) => [n.id, new Set<string>()]));
+  const money = dollarFields(design);
   const findings = decisionConflicts(design, all);
+  for (const { message, ...cell } of fieldProblems(design))
+    findings.push({ id: design.layers[0]?.id ?? '', key: 'data', path: 'Data', message, cell });
   const navigation = routes(design, all);
   for (const { entry, page, key, target } of navigation) {
     if (!target) continue;
@@ -436,7 +441,7 @@ export function checkDesign(design: Design): Finding[] {
       if (column && !Object.hasOwn(comparisons(column), String(n[op] ?? 'is')))
         report(op, 'Choose a comparison available for ' + column.name + '.');
       else if (column && !column.states) {
-        const issue = conditionError(column, n[op], n[value]);
+        const issue = conditionError(money.has(column) ? { ...column, money: true } : column, n[op], n[value]);
         if (issue) report(value, issue);
       }
     }
@@ -593,8 +598,10 @@ export function checkDesign(design: Design): Finding[] {
     if (n.type === 'transition' && !n.nextState)
       report('nextState', 'Choose the state to enter after this action.');
     if (n.type === 'question') {
-      if (n.kind === 'date' || n.kind === 'time') {
-        const issue = cellIssue({ id: n.id, name: n.label, type: n.kind }, text(n.initial));
+      if (n.kind === 'date' || n.kind === 'time' || n.kind === 'number') {
+        const bound = table?.fields.find(f => f.id === n.writeField);
+        const issue = cellIssue({ id: n.id, name: n.label, type: n.kind }, text(n.initial),
+          n.format === 'usd' || (!!bound && money.has(bound)));
         if (issue) report('initial', 'Enter ' + issue + ' or clear the starting answer.');
       }
       if (n.kind === 'select' && (!n.source || !n.option))

@@ -55,6 +55,10 @@ extension _RecordActions on _CanvasState {
         final date = _dateValue(_cell(row, column));
         if (date != null) return Persona.dated(date);
       }
+      if (_moneyColumns.contains((row['tableId'], column))) {
+        final value = _number(row, column);
+        if (value != null) return _money(value);
+      }
       for (final rule in _availability) {
         if (rule['source'] == row['tableId'] &&
             rule['statusField'] == column &&
@@ -96,14 +100,21 @@ extension _RecordActions on _CanvasState {
       tone: AuraConfirmDialogTone.destructive,
     );
     if (!context.mounted || session != _records.session || yes != true || _baseId != form['id']) return;
-    if (!_formAllowed(form)) return;
-    final undo = _model.change(form['source'], {row['index']: null});
+    if (!_formAllowed(form)) {
+      _notice('This record can no longer be changed. Close the form to review it.');
+      return;
+    }
+    final result = _model.change(_doc, form['source'], {row['index']: null});
+    if (result.issue != null) {
+      _notice(result.issue!);
+      return;
+    }
     _update(() {
       _forms.finish(form);
       _records.selected[form['source']]?.remove(row['index']);
       _popPage();
     });
-    _result(context, 'Record removed', undo);
+    _result(context, 'Record removed', result.undo);
   }
 
   // A guarded form can be reached through more than one route. Check the
@@ -126,7 +137,22 @@ extension _RecordActions on _CanvasState {
   bool _canOpenForm(_Data form, _Data? row) {
     final source = _optional(form['parentSource']) ?? form['source'];
     if (_optional(form['parentSource']) != null && row?['tableId'] != source) return false;
-    return _allows(form, row?['tableId'] == source ? row : null);
+    final current = row?['tableId'] == source ? row : null;
+    if (!_allows(form, current)) return false;
+    if (!_preview || _optional(form['source']) == null) return true;
+    final related = _optional(form['parentSource']) != null;
+    final create = related || form['writeMode'] == 'create' || current == null;
+    return _model.parentIssue(
+          _doc,
+          form['source'],
+          related
+              ? {form['relation'] as String: current?[form['parentKey']]}
+              : create
+              ? null
+              : current,
+          creating: create,
+        ) ==
+        null;
   }
 
   bool _formAllowed(_Data form) =>
@@ -150,6 +176,9 @@ extension _RecordActions on _CanvasState {
     }
     if (n['type'] != 'record-action' || n['scope'] != 'row') return true;
     if (!_preview && (_selected == n['id'] || row == null)) return true;
+    if (_preview && n['effect'] != 'notice' && _model.parentIssue(_doc, n['source'], row) != null) {
+      return false;
+    }
     return row != null && row['tableId'] == n['source'] && _included(n, row);
   }
 
@@ -197,7 +226,7 @@ extension _RecordActions on _CanvasState {
               )
               .toList()
         : const <_Data>[];
-    final minimum = n['countTable'] == '' ? 0 : _rows(n['countTable']).length;
+    final needsRows = _optional(n['countTable']) != null;
     final limit = _number(n, 'ceiling');
     final blocked =
         targets.isNotEmpty &&
@@ -205,7 +234,7 @@ extension _RecordActions on _CanvasState {
                 (limit == null ||
                     targets.any((r) => _number(r, n['limitField']) == null) ||
                     targets.fold<num>(0, (sum, r) => sum + _number(r, n['limitField'])!) > limit)) ||
-            (n['countTable'] != '' && targets.any((r) => minimum < (_number(r, n['minRows']) ?? 1))) ||
+            (needsRows && targets.any((r) => !_model.hasRequiredRows(_doc, n, r))) ||
             (n['checkOverlap'] == true && _blocksIntervals(n, targets, rows)) ||
             (pair != 'none' &&
                 (candidates.isEmpty ||
@@ -363,7 +392,7 @@ extension _RecordActions on _CanvasState {
             return;
           }
         } else if (effect != 'notice') {
-          undo = _model.change(table, {
+          final result = _model.change(_doc, table, {
             if (relatedIndex != null && n['pairSet'] != '')
               relatedIndex: {n['pairField'] as String: n['pairSet']},
             if (effect == 'exclusive')
@@ -374,6 +403,11 @@ extension _RecordActions on _CanvasState {
                   ? null
                   : {n['property'] as String: n['setValue'], n['pairWrite'] as String: ?paired},
           });
+          if (result.issue != null) {
+            _notice(result.issue!);
+            return;
+          }
+          undo = result.undo;
           _records.selected.remove(table);
         }
         if (effect != 'notice') {

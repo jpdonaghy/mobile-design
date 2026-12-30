@@ -1,3 +1,4 @@
+import { relatedFields } from './calculations.ts';
 import { contextFor, proposal, type Task } from './journey.ts';
 import { entries, recordLinks, rowIdentity, type Design, type Table } from './model.ts';
 import type { Layer } from './catalog.ts';
@@ -421,14 +422,21 @@ export function showJourney(
           }
         } else pick(body, 'availableTo', 'Available to', roles);
       }
-      if (kind === 'change' || kind === 'approval') transition(body, table, kind === 'approval', current.roles ?? []);
+      if (kind === 'change' || kind === 'approval') {
+        const related = relatedFields(current, table);
+        if (related.length) pick(body, 'requireRelated', 'Require related records', [
+          { id: '', name: 'No requirement' }, ...related,
+        ]);
+        transition(body, table, kind === 'approval', current.roles ?? []);
+      }
       if (inputs) {
-        fieldList(body, table, true, false);
+        const writable = { ...table, fields: table.fields.filter(f => !f.derived) };
+        fieldList(body, writable, true, false);
         check(body, 'required', 'Require answers');
         check(body, 'multiline', 'Allow multiple lines of text');
         if (kind === 'edit') formConditions(body, table);
         if (kind === 'create' && source && source !== raw) relatedOptions(body, content(source), page, raw);
-        conditionalQuestion(body, table);
+        conditionalQuestion(body, writable);
         text(body, 'toast', 'Success message', 'Saved');
       } else if (kind !== 'change') {
         const title = pick(body, 'title', 'Title field', table.fields, String(list?.nameColumn || origin?.item.nameColumn || ''));

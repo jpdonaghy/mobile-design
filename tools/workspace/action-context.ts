@@ -37,8 +37,12 @@ type Choice = ReturnType<typeof decision>;
 // starting cell from the first allowed value or expose other rows tested.
 function recordRule(design: Design, { action }: Choice) {
   const columns = decisionColumns(design, action.id);
+  const table = design.tables.find(t => t.id === action.source);
+  // Derived rules can be described without granting the value or any
+  // access to the contributing rows. Cell grants still use direct columns.
+  const derived = table?.fields.filter(f => f.derived) ?? [];
   const name = (id: unknown) => {
-    const field = columns.find(f => f.id === id);
+    const field = columns.find(f => f.id === id) ?? derived.find(f => f.id === id);
     if (!field) throw Error();
     return field.name;
   };
@@ -51,6 +55,10 @@ function recordRule(design: Design, { action }: Choice) {
   return {
     kind: 'Set a value on one record',
     conditions,
+    ...(action.countTable && { minimumRows: {
+      scope: action.countRelation ? 'linked to this record' : 'whole table',
+      minimum: action.minRows ? name(action.minRows) : 1,
+    } }),
     ...(action.limitField && { limit: { field: name(action.limitField), maximum: Number(action.ceiling) } }),
     ...(action.checkOverlap && { preventOverlap: {
       day: name(action.dayField), start: name(action.startField), end: name(action.endField),

@@ -233,7 +233,7 @@ extension _Layout on _CanvasState {
       case 'collection':
         return _collection(context, item, record);
       case 'rollup':
-        return _rollup(context, item);
+        return _rollup(context, item, record);
       case 'record-action':
         return _recordAction(context, item, record);
       case 'date-block':
@@ -383,6 +383,7 @@ extension _Layout on _CanvasState {
             : definition;
       case 'text':
         final start = _hour(record, item['column']), end = _hour(record, item['until']);
+        String prefixed(String value) => '${item['prefix'] ?? ''}$value';
         final missing = switch (item['format']) {
           'plain' => item['column'] != '' && text.trim().isEmpty,
           'span' || 'duration' => start == null || end == null,
@@ -394,7 +395,7 @@ extension _Layout on _CanvasState {
             ? _displayLabel(item, label)
             : switch (item['format']) {
                 'hours' => start == null ? item['fallback'] : _suffix(_duration(start), item['suffix']),
-                'usd' => start == null ? item['fallback'] : _money(start),
+                'usd' => start == null ? item['fallback'] : prefixed(_money(start)),
                 'clock' => start == null ? item['fallback'] : _suffix(item['prefix'], _clock(start)),
                 'span' =>
                   start == null
@@ -406,7 +407,8 @@ extension _Layout on _CanvasState {
                   start == null || end == null
                       ? item['fallback']
                       : _suffix(_duration(end - start), item['suffix']),
-                _ => missing ? item['fallback'] : _suffix(_displayLabel(item, text), item['suffix']),
+                _ =>
+                  missing ? item['fallback'] : prefixed(_suffix(_displayLabel(item, text), item['suffix'])),
               };
         return Text(
           item['quote'] == true && item['format'] == 'plain' && item['column'] != '' && !missing

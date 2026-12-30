@@ -1,7 +1,9 @@
 import '../../styles/playground-journey-comparison.css';
 import { button, control, letter, node, type Connection } from './review-builder.ts';
 import { reviewFeedback, when } from './review-feedback.ts';
-import { journeyBrief, sideMark } from './review-evidence.ts';
+import { disclosure, journeyBrief, sideMark } from './review-evidence.ts';
+import { showChecks } from './journey-checks.ts';
+import { expectationReport } from './journey-expectations.ts';
 import { journeyPlayer } from './journey-player.ts';
 import { explain } from './journey-summary.ts';
 import { journeyReplay } from './journey-replay.ts';
@@ -228,6 +230,18 @@ export function journeyComparisons(host: Host) {
     linkTarget.onchange = () => select(current, linkTarget.value === 'A' ? 0 : 1);
     const copyStep = button('Copy step link', () => copy(address(), 'Link copied. Workspace access is required.'));
     evidence.append(heading, nav, differences, cards, bar(linkTarget, copyStep, selected));
+    const reports = pair.sides.map(run => expectationReport(run.document, run.expectations, run.steps));
+    const checks = node('div', '', 'dr-pair');
+    const results: string[] = [];
+    for (const i of both) {
+      const report = reports[i]!;
+      checks.append(showChecks('Recorded · ' + letter(i), report));
+      results.push(...report.findings.map(f => f.state), ...report.untested.map(() => 'Untested'));
+    }
+    if (results.length) {
+      const counts = [...new Set(results)].map(s => results.filter(r => r === s).length + ' ' + s);
+      evidence.append(disclosure('Recorded expectations · ' + counts.join(' · '), checks));
+    }
     const anchor = (i: number, step?: number) => letter(i) + ' · Step ' + step + ' · Revision ' + pair.sides[i]!.number;
     const viewIsCurrent = () => layout.value === focus.layout && Number(scale.value) === focus.scale;
     const thread = reviewFeedback(host, pair, anchor, redraw, (side, step, view) => {
@@ -301,6 +315,8 @@ export function journeyComparisons(host: Host) {
           aside.append(node('summary', 'Step ' + step + ' · ' + action), ...lines.map(l => node('small', l)));
           title.append(discuss);
           card.append(node('small', recordedOutcome[checkpoint.outcome]), aside);
+          for (const f of reports[i]!.findings) if (f.step === step)
+            card.append(node('small', f.state + ' · ' + f.label));
         } else card.append(node('small', 'No corresponding step in ' + name + '.'));
         cards.append(card);
       }
@@ -373,6 +389,8 @@ export function journeyComparisons(host: Host) {
         const replay = journeyReplay(journey.steps);
         const describe = explain(journey.document);
         const alerts = node('div', '', 'dr-replay-issues');
+        const actual: Checkpoint[] = [];
+        const live = node('div', '', 'dr-replay');
         const jump = (step: number) => {
           select(locate(i, step), i);
           picker.focus({ preventScroll: true });
@@ -383,6 +401,10 @@ export function journeyComparisons(host: Host) {
           if (!step) alerts.replaceChildren();
           const result = replay.observe(step);
           if (!result) return;
+          if (step) actual.push(step);
+          else actual.length = 0;
+          if (journey.expectations?.length) live.replaceChildren(showChecks('This replay',
+            expectationReport(journey.document, journey.expectations, actual)));
           const { number, status, issue, expected, previous, next, stopped } = result;
           if (issue && step) {
             const difference = node('article', '', 'dr-reported');
@@ -405,6 +427,7 @@ export function journeyComparisons(host: Host) {
         update(null);
         const player = journeyPlayer('Journey ' + name, { ...journey, layout: focus.layout, scale: focus.scale }, update);
         section.append(bar(sideMark(i), info), bar(progress, inspect), instructions, player.frame, alerts);
+        if (journey.expectations?.length) section.append(live);
         grid.append(section);
         return player;
       });

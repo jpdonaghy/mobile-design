@@ -5,6 +5,7 @@ import { deserialize } from './document.ts';
 import { flowActions } from './flow-actions.ts';
 import { mismatch, validationRules, type Checkpoint, type FixedJourney } from './journey-contract.ts';
 import { explain } from './journey-summary.ts';
+import { expectationReport } from './journey-expectations.ts';
 import { comparisonFocus, comparisonParams, type JourneyComparison, type JourneyFeedback } from './journey-comparison-contract.ts';
 import { entries, parentLink, type Entry, type Table } from './model.ts';
 import { disposition } from './review-handoff.ts';
@@ -87,12 +88,16 @@ function index(run: FixedJourney) {
     const wide = tree.filter(({ item: n }) => n.type === 'collection' &&
       n.interaction === 'open' && pages.has(String(n.target))).map(({ item: n }) => !!n.beside);
     const layout = controls.map(n => [n.type, field(n.writeField), ...appearance.map(k => n[k])]);
-    const rules = controls.map(n => [n.availableTo, n.where, n.operator, n.matches, n.andWhere,
+    const relevant = new Set(controls.flatMap(n => [n.where, n.andWhere, n.writeField, n.relation, n.minRows, n.limitField]));
+    const constraints = (source?.fields ?? []).filter(f => relevant.has(f.id) || f.parentRule)
+      .map(f => [f.id, f.notBefore, f.parentRule, f.derived, f.money]).filter(rule => rule.slice(1).some(Boolean));
+    const rules = [...constraints, ...controls.map(n => [n.availableTo, n.where, n.operator, n.matches, n.andWhere,
       n.andOperator, n.andMatches, n.showIf, n.equals, n.required, n.kind, n.minimum, n.maximum,
+      n.countTable, n.countRelation, n.minRows,
       n.type === 'question' && n.kind === 'number' && n.format === 'usd',
       n.options, n.writeField, n.property, n.setValue, n.writeMode, n.response, n.undoable, n.closeAfter,
       !!n.reasonLabel, n.historyTable, n.historyParent, n.historyResult, n.historyReason, n.historyActor])
-      .filter(rule => rule.some(Boolean)).map(rule => JSON.stringify(rule)).sort();
+      .filter(rule => rule.some(Boolean))].map(rule => JSON.stringify(rule)).sort();
     return { item, identity, copy, layout, wide, rules, conditions, effects: sorted(related.flatMap(f => f.effects)) };
   }
   const actions = new Map(tree.filter(e => ['record-action', 'modal'].includes(e.item.type))
@@ -182,7 +187,7 @@ function differences(left: Event, right: Event, x: Checkpoint, y: Checkpoint) {
   if (!same(a.copy, b.copy)) result.push('Wording');
   if (!same(a.layout, b.layout)) result.push('Content or layout');
   if (!same(a.wide, b.wide)) result.push('Wide-screen detail layout');
-  if (!same(a.rules, b.rules)) {
+  if (!same(a.rules, b.rules) || !same(a.conditions, b.conditions)) {
     const only = (first: string[], second: string[]) => first.filter(s => !second.includes(s)).join(', ') || 'None';
     result.push(same(a.conditions, b.conditions) ? 'Rules' :
       'Rules · ' + only(a.conditions, b.conditions) + ' → ' + only(b.conditions, a.conditions));
@@ -272,6 +277,18 @@ export function chosenJourney(pair: JourneyComparison) {
   return pair.feedback.find(f => f === decision);
 }
 
+// The workspace orders feedback by its committed timestamp and request ID.
+// Later discussion does not change the evidence available to the approver.
+export function journeyDiscussion(pair: JourneyComparison) {
+  const choice = chosenJourney(pair);
+  if (!choice) return [{ title: 'Feedback', notes: pair.feedback }];
+  const i = pair.feedback.indexOf(choice);
+  return [
+    { title: 'Before approval', notes: pair.feedback.slice(0, i) },
+    { title: 'After approval', notes: pair.feedback.slice(i + 1) },
+  ];
+}
+
 export function handoff(pair: JourneyComparison, link: string): string {
   const choice = chosenJourney(pair);
   const view = (entry: JourneyFeedback) => [entry.layout ?? pair.sides[entry.side].layout,
@@ -280,19 +297,33 @@ export function handoff(pair: JourneyComparison, link: string): string {
   if (choice) {
     result.push('Approved · ' + letter(choice.side) + ' · Step ' + choice.step + ' · ' + choice.author + ' · ' + view(choice),
       'Rationale · ' + choice.text);
+    if (choice.createdAt) result.push('Approved at · ' + choice.createdAt);
   } else result.push('No journey approved. Resolve the choice before implementation.');
   result.push('', 'Recordings');
   pair.sides.forEach((run, i) => {
     result.push([letter(i), run.title, run.feature + '/' + run.design, 'Revision ' + run.number + ' · ' + run.revision,
       run.layout, run.scale * 100 + '% text', run.steps.length + (run.steps.length === 1 ? ' step' : ' steps')].join(' · '));
+    result.push('Journey · ' + run.id, 'Brief · ' + (run.briefRevision ?? 'No pinned brief'), 'Player · ' + run.renderer);
   });
-  const other = pair.feedback.filter(f => f !== choice);
-  if (other.length) result.push('', 'Other feedback');
-  for (const f of other)
-    result.push([letter(f.side), 'Step ' + f.step, f.kind === 'reject' ? 'Rejected' : 'Comment', f.author, view(f), f.text].join(' · '));
+  for (const group of journeyDiscussion(pair)) {
+    if (!group.notes.length) continue;
+    result.push('', group.title);
+    for (const f of group.notes)
+      result.push([letter(f.side), 'Step ' + f.step, f.kind === 'reject' ? 'Rejected' : 'Comment', f.author, view(f),
+        f.text, f.createdAt].filter(Boolean).join(' · '));
+  }
 
   // Only authored controls and expected behavior belong in the brief.
   // The comparison itself holds the committed values and decision history.
+  result.push('', 'Recorded expectations');
+  pair.sides.forEach((run, side) => {
+    if (choice && side !== choice.side) return;
+    const report = expectationReport(run.document, run.expectations, run.steps);
+    if (!report.findings.length) result.push(letter(side) + ' · No expectations set.');
+    for (const f of report.findings) result.push([letter(side), f.state, f.step && 'Step ' + f.step, f.label,
+      f.state === 'Failed' && 'Observed · ' + f.observed].filter(Boolean).join(' · '));
+    for (const gap of report.untested) result.push(letter(side) + ' · Untested boundary · ' + gap);
+  });
   result.push('', 'Verification', 'Replay from step 1 with fictional records. Check each destination and the actions available to each participant.');
   pair.sides.forEach((run, side) => {
     if (choice && side !== choice.side) return;

@@ -1,5 +1,5 @@
 import { operators } from './catalog.ts';
-import { cellIssue, type Field } from './model.ts';
+import { cellIssue, decimal, type Field } from './model.ts';
 export { operators };
 
 const text = (value: unknown) => String(value ?? '').trim();
@@ -18,7 +18,6 @@ export function conditionLabel(operator: unknown, value: unknown) {
 
 // An empty value can be matched explicitly by an equality filter. Never
 // silently coerce missing input to zero or send it down a negative branch.
-const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 export function conditionError(field: Field, operator: unknown, value: unknown) {
   const op = String(operator ?? 'is');
   if (!Object.hasOwn(comparisons(field), op)) return 'Choose a comparison available for ' + field.name + '.';

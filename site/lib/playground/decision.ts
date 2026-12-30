@@ -1,6 +1,7 @@
 // Both the picker and the workspace service resolve the very same choices.
 // A side names an action, never its caption or screen position.
 import type { Layer } from './catalog.ts';
+import { calculatedRows, decisionRecords, liveTables } from './calculations.ts';
 import { testCondition } from './predicates.ts';
 import { checkDesign, inScope } from './checks.ts';
 import { cellIssue, entries, layouts, orient, recordLinks, type Design, type Entry, type Table } from './model.ts';
@@ -39,28 +40,45 @@ export function decisionColumns(design: Design, action: string) {
   const table = design.tables.find(t => t.id === item.source);
   if (!table) return [];
   const links = recordLinks(layouts(design).flatMap(layout => entries(layout.layers)), table);
-  return table.fields.filter(f => !links.has(f.id) && !f.timeRange && !f.fact)
+  return table.fields.filter(f => !links.has(f.id) && !f.derived && !f.timeRange && !f.fact)
     .map(({ id, name }) => ({ id, name }));
 }
 
-// Review changes are sparse. A detail opened via a point may show a newly
-// created row or a changed state absent from the authored table.
-export function decisionRecords(table: Table, review?: VisitData): RecordRow[] {
-  const rows = new Map(table.rowIds?.map((id, i) => [id, { id, number: i + 1, cells: table.rows[i]! }]));
-  let number = table.rows.length;
-  for (const { table: source, row, cells } of review?.changes ?? []) {
-    if (source !== table.id) continue;
-    if (!cells) rows.delete(row);
-    else {
-      const old = rows.get(row);
-      rows.set(row, { id: row, number: old?.number ?? ++number, cells: { ...old?.cells, ...cells } });
-    }
+export { decisionRecords };
+
+export function calculatedTables(design: Design, review?: Pick<VisitData, 'changes'>): Table[] {
+  const tables = liveTables(design, review);
+  return tables.map(t => ({ ...t, rows: calculatedRows(tables, t) }));
+}
+
+// Compare against the pre-action rows for both fixed reviews and journeys.
+export function relatedBlocker(item: Layer, tables: Table[], table: Table, record: Pick<RecordRow,'id'|'cells'>) {
+  const row = record.cells;
+  for (const { id, parentRule: rule } of table.fields) {
+    if (!rule) continue;
+    const parent = tables.find(t => t.id === rule.table);
+    const data = parent?.rows[parent.rowIds?.indexOf(row[id] ?? '') ?? -1];
+    if (!data) return 'The linked record is unavailable.';
+    if (rule.where && !testCondition(data[rule.where], 'is', rule.matches))
+      return 'The linked record does not allow changes.';
+    if (rule.capacity && item.writeMode === 'create' && !testCondition(data[rule.capacity], 'gt', '0'))
+      return 'The linked record has no remaining capacity.';
   }
-  return [...rows.values()];
+  if (item.countTable) {
+    const source = tables.find(t => t.id === item.countTable);
+    if (!source) return 'The required table is unavailable.';
+    const total = source.rows.filter(r => !item.countRelation || cell(r, item.countRelation) === record.id).length;
+    const minimum = Number(cell(row, item.minRows) || 1);
+    if (total < minimum) return source.name + (item.countRelation ? ' linked to this record' : '') +
+      ' · ' + total + ' of ' + minimum + ' required.';
+  }
 }
 
 // Use the same half-open local intervals as the record button in Preview.
-function available(item: Layer, table: Table, rows: RecordRow[], row: Cells) {
+function available(item: Layer, context: Context, record: RecordRow) {
+  const { design, rows, table } = context;
+  const row = record.cells;
+  if (relatedBlocker(item, design.tables, table, record)) return false;
   if (!inScope(item, row)) return false;
   if (item.limitField && !(cell(row, item.limitField) && Number(cell(row, item.limitField)) <= Number(item.ceiling)))
     return false;
@@ -92,7 +110,7 @@ function occupiesSpace(list: Layer, context: Context, parent?: RecordRow) {
   if (list.singleMatch && list.relation && key) return true;
   const table = context.design.tables.find(t => t.id === list.source);
   if (!table) return false;
-  const rows = table === context.table ? context.rows : decisionRecords(table, context.visit);
+  const rows = table === context.table ? context.rows : decisionRecords(table);
   return rows.some(r => inScope(list, r.cells) && (!list.relation || (key && cell(r.cells, list.relation) === key)));
 }
 
@@ -156,7 +174,7 @@ function following(entry: Entry, context: Context, record: RecordRow, person?: s
     if (item === entry.item || !visible(item, person) || parents.some(p => p.type === 'collection' || p.repeat) ||
         !shown(parents, { ...context, rows: updated }, result))
       return [];
-    if (localAction(item) && item.source === table.id && !item.countTable && available(item, table, updated, after))
+    if (localAction(item) && item.source === table.id && available(item, { ...context, rows: updated }, result))
       return [{ label: item.label, priority: 0 }];
     if (item.type !== 'button' || item.navigation !== 'open' || item.state !== 'enabled' || !inScope(item, after))
       return [];
@@ -185,7 +203,7 @@ function* choices(input: Design, base?: Domain, pick?: ActionStart): Generator<C
     const table = design.tables.find(t => t.id === action.source);
     const field = table?.fields.find(f => f.id === action.property);
     const service = !!action.operation;
-    if (!service && (!localAction(action) || !field || !table || action.countTable ||
+    if (!service && (!localAction(action) || !field || !table || field.derived ||
         (list ? (list.source || list.repeat) !== action.source || issues.has(list.id) : page.source !== action.source) ||
         recordLinks(all, table).has(field.id) || !action.setValue || cellIssue(field, String(action.setValue)))) continue;
     if (service && (!domain || list)) continue;
@@ -195,9 +213,11 @@ function* choices(input: Design, base?: Domain, pick?: ActionStart): Generator<C
       const prepared = point && preparePoint(design, domain, point);
       prepared?.run?.close();
       const visit = prepared?.review;
-      const outerTable = list && point?.start.record && design.tables.find(t => t.id === point.start.record?.table);
-      const outer = outerTable && decisionRecords(outerTable, visit).find(r => r.id === point?.start.record?.row);
-      const context = table && { design, table, rows: decisionRecords(table, visit), links: recordLinks(all, table), visit };
+      const live = { ...design, tables: calculatedTables(design, visit) };
+      const active = live.tables.find(t => t.id === table?.id);
+      const outerTable = list && point?.start.record && live.tables.find(t => t.id === point.start.record?.table);
+      const outer = outerTable && decisionRecords(outerTable).find(r => r.id === point?.start.record?.row);
+      const context = active && { design: live, table: active, rows: decisionRecords(active), links: recordLinks(all, active), visit };
       const candidates = context && (list ? queueRows(list, context) : context.rows);
       for (const { id: person } of roles) {
         if (!visible(action, person)) continue;
@@ -211,13 +231,13 @@ function* choices(input: Design, base?: Domain, pick?: ActionStart): Generator<C
           continue;
         }
         if (!context || !candidates) continue;
-        const { links, rows } = context;
+        const { links } = context;
         const title = String((list ? list.nameColumn : page!.titleColumn) || table!.fields.find(f => !links.has(f.id))?.id || '');
         for (const record of candidates) {
           const { id: row, number, cells } = record;
           if (!list && point && point.start.record?.row !== row) continue;
           if (pick?.row && row !== pick.row) continue;
-          if (!available(action, table!, rows, cells) || !shown(parents, context, record, list, outer, outerTable)) continue;
+          if (!available(action, context, record) || !shown(parents, context, record, list, outer, outerTable)) continue;
           const start = point ? { point: point.id, ...(list ? { row } : {}) } : { row, ...(person ? { person } : {}) };
           const name = (!links.has(title) && cell(cells, title)) || 'Row ' + number;
           const status = cell(cells, field!.id);

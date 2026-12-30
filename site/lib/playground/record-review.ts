@@ -1,3 +1,4 @@
+import { effectiveTables, fieldProblems, liveTables } from './calculations.ts';
 // A plain design has no service to rerun. Keep the committed changes that
 // produced the example, tied to the records and rules the author reviewed.
 // They seed a fresh Preview, never the tables in Design.
@@ -81,9 +82,20 @@ function revisions(design: Design, visit: VisitData, start: Visit, includeVisit:
   for (const { item } of all) {
     if (item.historyTable && sources.has(String(item.source))) sources.add(String(item.historyTable));
   }
+  // A saved choice depends on the linked rows, even if the visit never
+  // opened the related list. Include their source cells in the stamp.
+  for (const source of sources) {
+    for (const f of tables.find(t => t.id === source)?.fields ?? []) {
+      if (f.derived) sources.add(f.derived.table);
+      if (f.parentRule) sources.add(f.parentRule.table);
+    }
+    for (const { item } of all)
+      if (item.source === source && item.countRelation) sources.add(String(item.countTable));
+  }
   // Sort by identity so moving a row or column cannot move the handoff.
   const data = tables.filter((t) => sources.has(t.id)).map((t) => {
-    const fields = t.fields.map((f) => [f.id, f.type, f.defaultValue, f.timeRange, f.states?.map((s) => s.id)]).sort();
+    const fields = t.fields.map((f) => [f.id, f.type, f.defaultValue, f.timeRange, f.states?.map((s) => s.id),
+      ...(f.money || f.notBefore || f.derived || f.parentRule ? [f.money, f.notBefore, f.derived, f.parentRule] : [])]).sort();
     const rows = t.rows.map((r, i) => [t.rowIds?.[i], Object.entries(r).sort()]).sort();
     return [t.id, fields, rows];
   }).sort();
@@ -98,7 +110,7 @@ function revisions(design: Design, visit: VisitData, start: Visit, includeVisit:
       sources.has(String(p.source)) || sources.has(String(p.parentSource)))) return [];
     const rule = Object.entries(item).filter(([key]) => ruleKeys.has(key) || (view && visitKeys.has(key)));
     // Omitted and empty history settings must preserve older point stamps.
-    for (const key of ['approvalAction', 'reasonAction', 'routeAction', 'historyTable', 'historyParent', 'historyResult', 'historyReason', 'historyActor'])
+    for (const key of ['countRelation', 'approvalAction', 'reasonAction', 'routeAction', 'historyTable', 'historyParent', 'historyResult', 'historyReason', 'historyActor'])
       if (item[key]) rule.push([key, item[key]]);
     for (const key of ['operator', 'andOperator'])
       if (item[key] && item[key] !== 'is') rule.push([key, item[key]]);
@@ -131,7 +143,7 @@ function revisions(design: Design, visit: VisitData, start: Visit, includeVisit:
 function convert(design: Design, input: VisitData, store: boolean): VisitData {
   const { changes, attempts, filters, trail } = input;
   const visit = structuredClone({ changes, attempts, filters, trail });
-  const tables = new Map(design.tables.map((t) => [t.id, t]));
+  const tables = new Map(effectiveTables(design).map((t) => [t.id, t]));
   const nodes = new Map(entries(design.layers).map((e) => [e.item.id, e.item]));
   function value(field: Field | undefined, text: string) {
     check(field, 'A saved field is missing. Check Data.');
@@ -147,8 +159,16 @@ function convert(design: Design, input: VisitData, store: boolean): VisitData {
   for (const c of visit.changes) {
     const table = tables.get(c.table);
     check(table, 'A saved table is missing. Check Data.');
-    if (c.cells) for (const [key, raw] of Object.entries(c.cells))
-      c.cells[key] = value(table.fields.find((f) => f.id === key), raw);
+    if (c.cells) for (const [key, raw] of Object.entries(c.cells)) {
+      const field = table.fields.find(f => f.id === key);
+      check(!field?.derived, 'A calculated field cannot be saved. Replace this point from Preview.');
+      c.cells[key] = value(field, raw);
+    }
+  }
+  if (visit.changes.length) {
+    const live = { ...design, tables: liveTables(design, store ? input : visit) };
+    const issue = fieldProblems(live)[0];
+    check(!issue, issue?.message ?? 'Check the changed rows in Data.');
   }
   for (const f of visit.filters) {
     const list = nodes.get(f.list);

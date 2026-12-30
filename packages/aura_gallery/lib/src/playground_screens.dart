@@ -591,11 +591,15 @@ extension _Screens on _CanvasState {
             }
             if (item['behavior'] == 'save') {
               if (!hasCopy || _cell(row, item['copyTo']).isEmpty) return;
-              _model.save(sheet['source'], row['index'], {
+              final issue = _model.save(_doc, sheet['source'], row['index'], {
                 item['copyTo'] as String: _cell(row, item['copyTo']),
                 if (item['clearField'] != '' && item['clearField'] != item['copyTo'])
                   item['clearField'] as String: '',
               });
+              if (issue != null) {
+                _notice(issue);
+                return;
+              }
             }
             if (confirm && _baseId != null) _decision.confirmed = true;
             if (_node(_baseId) != null) _raised = false;

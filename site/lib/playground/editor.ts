@@ -1,3 +1,4 @@
+import { effectiveTables } from './calculations.ts';
 import { showFlow } from './flow.ts';
 import { stateBindings, stateSuggestions, updateSavedStates } from './states.ts';
 import {
@@ -33,8 +34,7 @@ import { inspectorControls } from './inspector-controls.ts';
 import { inspectorPanels } from './inspector-panels.ts';
 import { inspectorSections } from './inspector-sections.ts';
 import { recommend } from './workspace.ts';
-import { editTables } from './tables.ts';
-import { setupFor, tableDraft } from './table-setup.ts';
+import { canAddDetail, setupFor, tableDraft } from './table-setup.ts';
 import { designReview } from './review.ts';
 import { decisionConflicts, inScope, type Cell, type Finding } from './checks.ts';
 import { boundField } from './time-off.ts';
@@ -585,11 +585,21 @@ function edit(root: HTMLElement) {
         tall: !slot.part && !filled,
       };
     }
+    const lists = entries([page]).map(e => e.item).filter(n => n.type === 'collection' && n.source);
+    const open = lists.find(n => canAddDetail(n, history.current.tables));
+    const connected = lists.find(n => n.interaction === 'open' && n.target);
+    const detail = connected && history.current.layers.find(p => p.id === connected.target);
+    if (next.hidden && (open || detail)) {
+      next.hidden = false;
+      next.textContent = open ? 'Connect ' + open.label + ' to details' : 'Open ' + detail!.label;
+      next.onclick = () => {
+        choose((open ?? detail)!.id);
+        if (open) void openBuilder();
+      };
+    }
     const help = places.querySelector('p')!;
     help.hidden = !next.hidden;
-    help.textContent = slots.some((s) => s.id === 'content' && s.existing)
-      ? 'Select a list to connect its details.'
-      : 'Choose a slot here or on the canvas.';
+    help.textContent = 'Choose a slot here or on the canvas.';
     return targets;
   }
 
@@ -1111,7 +1121,7 @@ function edit(root: HTMLElement) {
       outsideSource: outsideSource(history.current),
       blockedWrites: preview ? decisionConflicts(history.current).map(f => f.id) : undefined,
       layers: view.document.layers,
-      tables: view.document.tables,
+      tables: effectiveTables(view.document),
       states: view.states,
       reveal: view.reveal,
       comparing: studio.comparing || undefined,
@@ -1224,6 +1234,7 @@ function edit(root: HTMLElement) {
     try {
       draft = changeProperty(history.current, item.id, key, value);
     } catch (error) {
+      render();
       status.textContent = (error as Error).message;
       return;
     }
@@ -1263,9 +1274,21 @@ function edit(root: HTMLElement) {
     mode = next;
     render();
   }
-  function openTables(table?: string, cell?: Cell, proposal?: Design) {
-    editTables(
-      get<HTMLDialogElement>('[data-tables-dialog]'),
+  async function openTables(table?: string, cell?: Cell, proposal?: Design) {
+    if (document.querySelector('dialog[open]')) return;
+    const start = history.current;
+    // Open a fresh shell synchronously so a second visit cannot focus
+    // cells from the last edit while the Data module is loading.
+    const dialog = panelDialog(root, 'tables');
+    dialog.querySelector<HTMLButtonElement>('[data-cancel]')!.onclick = () => dialog.close();
+    dialog.showModal();
+    const module = await import('./tables.ts').catch(error => {
+      status.textContent = 'Unable to open Data. ' + (error as Error).message;
+    });
+    if (!dialog.open) return;
+    if (!module || signal.aborted || start !== history.current) return dialog.close();
+    module.editTables(
+      dialog,
       proposal ?? history.current,
       table,
       newId,

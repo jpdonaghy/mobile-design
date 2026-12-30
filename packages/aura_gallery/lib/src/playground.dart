@@ -163,6 +163,7 @@ class _CanvasState extends State<_Canvas> {
   List<_Data> _availability = [];
   Map<(String, String), _Data> _timeRanges = {};
   Set<(String, String)> _dateColumns = {};
+  Set<(String, String)> _moneyColumns = {};
   Set<(String, String)> _recordLinks = {};
   Map<(String, String), Set<String>> _states = {};
   bool _open = false, _ends = false, _announce = false;
@@ -323,8 +324,20 @@ class _CanvasState extends State<_Canvas> {
         for (final field in (t['fields'] as List).cast<_Data>())
           if (field['type'] == 'date') (t['id'] as String, field['id'] as String),
     };
+    _moneyColumns = {
+      for (final t in (_doc['tables'] as List? ?? []).cast<_Data>())
+        for (final field in (t['fields'] as List).cast<_Data>())
+          if (field['money'] == true) (t['id'] as String, field['id'] as String),
+    };
     final nodes = _walk(_layers).toList();
     _recordLinks = {
+      for (final t in (_doc['tables'] as List? ?? []).cast<_Data>())
+        for (final field in (t['fields'] as List).cast<_Data>())
+          if (field['parentRule'] != null) (t['id'] as String, field['id'] as String),
+      for (final t in (_doc['tables'] as List? ?? []).cast<_Data>())
+        for (final field in (t['fields'] as List).cast<_Data>())
+          if (field['derived'] case {'table': final String child, 'relation': final String relation})
+            (child, relation),
       for (final n in nodes)
         if (n['type'] == 'record-action' &&
             _optional(n['historyTable']) != null &&
@@ -386,7 +399,13 @@ class _CanvasState extends State<_Canvas> {
       _open = _doc['page'] == 1;
       _step = _doc['step'] ?? 0;
       _activity.reset();
-      _forms.reset(nodes, _preview, _selected);
+      _forms.reset(nodes, _preview, _selected, {
+        for (final page in _layers)
+          for (final q in _walk([page]))
+            if (q['type'] == 'question' &&
+                (q['format'] == 'usd' || _moneyColumns.contains((page['source'], q['writeField']))))
+              q['id'] as String,
+      });
       if (_preview && _doc['initialAnswers'] is _Data) {
         _forms.seed((_doc['initialAnswers'] as _Data).cast<String, String>());
       }

@@ -1,3 +1,4 @@
+import { fieldProblems } from './calculations.ts';
 // Work on a proposed tree. The editor owns focus and undo. These operations
 // use stable layer IDs and never infer the target from the active selection.
 import { components, layer, newForm, recordForm, type Layer, type Value } from './catalog.ts';
@@ -136,6 +137,14 @@ export function changeProperty(current: Design, target: string, key: string, val
   if (key === 'timing') {
     if (value !== 'after') node.delay = '';
     if (value !== 'planned') node.moment = '';
+  }
+  if (['display', 'format', 'column', 'amountField', 'unitCost', 'writeField', 'source'].includes(key)) {
+    const errors = fieldProblems(draft);
+    if (errors.length) {
+      const original = new Set(fieldProblems(current).map(e => e.message));
+      const added = errors.find(e => !original.has(e.message));
+      if (added) throw Error(added.message + ' Check Data first.');
+    }
   }
   if (key === 'third' && !value && node.value === 'third') node.value = 'first';
   return draft;

@@ -1,3 +1,4 @@
+import { effectiveTables } from './calculations.ts';
 // Two ordinary Preview sessions. Each owns its Flutter surface, visit, participants and records.
 import { profiles } from '../preview/profiles.js';
 import { decisionConflicts } from './checks.ts';
@@ -203,7 +204,7 @@ export async function playback(options: {
     if (!started) return;
     const wire = JSON.stringify({
       blockedWrites: decisionConflicts(design).map(f => f.id),
-      outsideSource: outsideSource(design), layers: view.layers, tables: view.tables,
+      outsideSource: outsideSource(design), layers: view.layers, tables: effectiveTables(view),
       page: design.layers.findIndex(p => p.id === page), ...panel.session,
       selected, step: 0, preview: true, actionBridge: true, traceJourney: options.trace ? true : undefined, compact: false, state: '', focus: '',
     });

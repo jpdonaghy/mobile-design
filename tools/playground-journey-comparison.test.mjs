@@ -7,6 +7,7 @@ import { compareJourneys, handoff } from '../site/lib/playground/journey-compari
 import { comparisonFocus, comparisonParams } from '../site/lib/playground/journey-comparison-contract.ts';
 import { journeyReplay } from '../site/lib/playground/journey-replay.ts';
 import { explain } from '../site/lib/playground/journey-summary.ts';
+import { expectationChoices, expectationReport } from '../site/lib/playground/journey-expectations.ts';
 import { entries } from '../site/lib/playground/model.ts';
 import { applyProposal } from '../site/lib/playground/proposal-operations.ts';
 import { checkSteps } from './workspace/journeys.ts';
@@ -67,7 +68,7 @@ function journey({ doc = author(), returns = false, validation = 'distance', ret
     target.cells.status = action.setValue;
     if (action.historyTable) append(action.historyTable, {
       [action.historyResult]: action.setValue, [action.historyReason]: answer,
-      [action.historyParent]: target.row, [action.historyActor]: action.availableTo,
+      [action.historyParent]: target.row, [action.historyActor]: doc.roles.find(r => r.id === action.availableTo).name,
     });
     observe(action, 'changed', target.row);
   }
@@ -100,6 +101,80 @@ function journey({ doc = author(), returns = false, validation = 'distance', ret
 function compare(a, b, feedback = []) {
   return { id: randomUUID(), title: 'Compare expenses', sides: [a, b], journeys: [a.id, b.id], feedback };
 }
+
+test('Independent expectations require a real attempt, the intended write and intact history on the selected row', () => {
+  const { document, steps } = journey({ validation: false });
+  const choices = expectationChoices(deserialize(document).design);
+  const route = choices.find(c => c.label.endsWith('Send to Finance'));
+  const approve = choices.find(c => /Manager .* Approve$/.test(c.label));
+  const expected = { action: route.action, outcome: 'changed', write: { field: 'status', value: 'Escalated' },
+    at: { field: 'amount', value: '900.57' } };
+  const wrong = { ...expected, action: approve.action, write: { field: 'status', value: 'Approved' } };
+  const untried = { ...wrong, at: { field: 'amount', value: '500' } };
+  const checks = [expected, wrong, untried];
+  checkSteps(steps, document, checks);
+  const run = evidence => expectationReport(document, checks, evidence);
+  assert.ok(run([]).findings.every(f => f.state === 'Untested'));
+  const { findings, untested } = run(steps);
+  assert.deepEqual(findings.map(f => [f.state, f.step]), [['Verified', 3], ['Failed', 7], ['Untested', undefined]]);
+  assert.match(findings[1].observed, /Send to Finance.*Status → Escalated/);
+  assert.match(untested.join(' '), /Send to Finance.*Amount = 500.01/);
+  for (const alter of [
+    s => s.changes.pop(),
+    s => { s.changes[0].cells.status = 'Approved'; },
+    s => { s.changes[1].cells = {}; },
+    s => { s.actor = 'finance'; },
+  ]) {
+    const changed = structuredClone(steps);
+    alter(changed[2]);
+    assert.equal(run(changed).findings[0].state, 'Failed');
+  }
+  for (const spoof of [null, [], [{ ...expected, state: 'Verified' }], [{ ...expected, issue: {} }],
+    [{ ...expected, at: { field: 'amount', value: 'not an amount' } }],
+    [{ ...expected, at: { field: 'status', value: '1' } }], [{ ...expected, write: { field: 'status', value: 'invented' } }]])
+    assert.throws(() => checkSteps(steps, document, spoof), { status: 422 });
+  assert.throws(() => checkSteps([{ ...steps[0], expectations: checks }], document), { status: 422 });
+});
+
+test('Handoff separates validation evidence, untested boundaries and discussion after approval', () => {
+  const run = journey();
+  run.briefRevision = randomUUID();
+  const [first] = run.steps;
+  run.expectations = [{ action: first.action, outcome: 'invalid', issue: first.issues[0] }];
+  checkSteps(run.steps, run.document, run.expectations);
+  const decision = { side: 0, step: 2, author: 'Owner', kind: 'approve', text: 'Use this one.' };
+  const comment = { ...decision, kind: 'comment', text: 'Please check older phones.' };
+  const ticket = notes => handoff(compare(run, journey(), notes), 'http://localhost/playground/');
+  const text = ticket([decision, comment]);
+  assert.match(text, /After approval\n.*Please check older phones/);
+  assert.match(ticket([comment, decision]), /Before approval\n.*Please check older phones/);
+  assert.ok(text.includes(run.briefRevision));
+  assert.match(text, /A · Verified · Step 1 .*Distance · Required/);
+  assert.match(text, /Untested boundary · Manager .* Approve · Amount = 500\n.*Send to Finance · Amount = 500.01/);
+  assert.doesNotMatch(text, /900\.57|Private return reason|preview:/);
+  const changed = structuredClone(run.steps);
+  changed[0].issues[0].rule = 'number';
+  assert.equal(expectationReport(run.document, run.expectations, changed).findings[0].state, 'Failed');
+});
+
+test('Both sides of each dollar cutoff stay untested until the exact amount is exercised', () => {
+  for (const [operator, exact, adjacent, branch] of [
+    ['gt','Approve','500.01','Send to Finance'], ['gte','Send to Finance','499.99','Approve'],
+    ['lt','Approve','499.99','Send to Finance'], ['lte','Send to Finance','500.01','Approve'],
+  ]) {
+    const doc = author();
+    const tree = entries(doc.layouts.phone);
+    const submit = tree.find(e => e.item.id === 'submit').item;
+    tree.find(e => e.item.id === submit.routeAction).item.andOperator = operator;
+    tree.find(e => e.item.id === submit.approvalAction).item.andOperator =
+      ({ gt: 'lte', gte: 'lt', lt: 'gte', lte: 'gt' })[operator];
+    doc.tables[0].fields.find(f => f.id === 'amount').money = true;
+    assert.deepEqual(expectationReport(doc).untested, [
+      'Manager · Manager queue · ' + exact + ' · Amount = $500.00',
+      'Manager · Manager queue · ' + branch + ' · Amount = $' + adjacent,
+    ]);
+  }
+});
 
 test('An inserted return, correction and resubmission preserve later decisions, row bindings and original step numbers', () => {
   const short = journey(), long = journey({ returns: true });

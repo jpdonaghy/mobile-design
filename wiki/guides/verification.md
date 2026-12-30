@@ -20,7 +20,7 @@ Run commands from the repository root. [Setup](../start.md#run-it) covers the tw
 
 ## Playground checks
 
-The [project gates](../../tools/gates.mjs) check the saved files and gallery build. Run the [interaction tests](../../tools/playground.test.mjs) separately. For a quick check after changing participants, include both Schedule providers and local [Preview roles](../reference/gallery.md#preview-roles). The older Schedule request keeps the current participant on restart. Cover starts a fresh journey as the requester. A local design returns to its first role.
+The [project gates](../../tools/gates.mjs) check the saved files and gallery build. Run `node tools/gates.mjs playground preview` for the [shared field and calculation rules](../../tools/playground-calculations.test.mjs), related records, proposals, journey comparisons and [Flutter Preview](../../packages/aura_gallery/test/playground_fields_test.dart). The workspace suite also authors [Travel requests and class enrollment](features.md#travel-requests-from-an-empty-workspace) from blank in Chrome. Run the [interaction tests](../../tools/playground.test.mjs) separately. For a quick check after changing participants, include both Schedule providers and local [Preview roles](../reference/gallery.md#preview-roles). The older Schedule request keeps the current participant on restart. Cover starts a fresh journey as the requester. A local design returns to its first role.
 
 ```sh
 node --test tools/playground-*.test.mjs

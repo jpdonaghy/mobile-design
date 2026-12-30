@@ -5,6 +5,8 @@ export type Value = string | number | boolean;
 // available when an author removes the binding again.
 export const fixedRailFields = ['today', 'end', 'custom', 'prompt', 'firstValue', 'secondValue'];
 export type Binding =
+  | 'count-link'
+  | 'related-link'
   | 'role'
   | 'current-field'
   | 'queue'
@@ -299,6 +301,7 @@ export const components: Record<string, Component> = {
       label('Total'),
       source,
       ...where,
+      ...additions(link('relation', 'Related to this record by', 'related-link', 'Whole table')),
       link('amountField', 'Sum', 'number', 'Count rows'),
       link('factorTable', 'Also count rows in', 'table', 'No multiplier'),
       link('unitCost', 'Add for each row', 'number', 'Choose a rate'),
@@ -347,6 +350,7 @@ export const components: Record<string, Component> = {
       link('limitField', 'Check total of', 'number', 'No total limit'),
       field('ceiling', 'Maximum total', '', true),
       link('countTable', 'Check row count in', 'table', 'No requirement'),
+      ...additions(link('countRelation', 'Related to this record by', 'count-link', 'Whole table')),
       link('minRows', 'Minimum count from', 'number', 'At least one row'),
       toggle('checkOverlap', 'Block overlapping intervals', false),
       ...additions(link('overlapGroup', 'Only within the same', 'field', 'All records')),
@@ -1064,7 +1068,7 @@ export const components: Record<string, Component> = {
       field('fallback', 'Missing value', '', true),
       toggle('mutedFallback', 'De-emphasize missing value', false),
       ...additions(toggle('quote', 'Quotation marks', false)),
-      field('prefix', 'Time prefix', '', true),
+      field('prefix', 'Prefix', '', true),
       field('suffix', 'Suffix', '', true),
       choice('style', 'Type', 'body', {
         body: 'Body',

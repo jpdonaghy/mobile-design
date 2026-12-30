@@ -727,6 +727,29 @@ const design = initial();
         <button data-cancel-review>Cancel</button><button class="gallery-button gallery-primary" data-apply-review>Apply changes</button>
       </footer>
     </dialog>
+    <template data-dialog="calculation">
+      <dialog class="pg-review pg-journey" data-calculation aria-labelledby="pg-calculation-title">
+        <header>
+          <h2 id="pg-calculation-title">Related records</h2>
+          <button type="button" aria-label="Close calculation"><Fragment set:html={icon(art.close)}/></button>
+        </header>
+        <form autocomplete="off">
+          <div class="pg-journey-body">
+            <label>Calculation name<input name="title" required maxlength="100" /></label>
+            <label>Related records<select name="link" required></select></label>
+            <label>Calculate<select name="kind"><option value="count">Count</option><option value="sum">Sum</option><option value="remaining">Remaining</option></select></label>
+            <label>Sum field<select name="amount"></select></label>
+            <label>Capacity field<select name="capacity"></select></label>
+            <p data-calculation-hint></p>
+          </div>
+          <footer>
+            <small role="status"></small>
+            <button type="button">Cancel</button>
+            <button class="gallery-button gallery-primary" type="submit">Add calculation</button>
+          </footer>
+        </form>
+      </dialog>
+    </template>
     <dialog class="pg-review pg-journey" data-time-ranges aria-labelledby="pg-time-range-title">
       <header>
         <h2 id="pg-time-range-title">Time ranges</h2>
@@ -763,13 +786,15 @@ const design = initial();
         </footer>
       </form>
     </dialog>
-    <dialog class="pg-tables" data-tables-dialog aria-labelledby="pg-data-title">
-      <header><h2 id="pg-data-title"><Fragment set:html={icon(art.data)}/>Data</h2><span data-uses></span>
-        <button data-edit-roles hidden>Preview roles</button>
-      </header>
-      <div class="pg-desk"><nav data-tables aria-label="Tables"></nav><section data-grid></section></div>
-      <footer><span role="status" data-message></span><button data-cancel>Cancel</button><button class="gallery-button gallery-primary" data-apply>Apply changes</button></footer>
-    </dialog>
+    <template data-dialog="tables">
+      <dialog class="pg-tables" data-tables-dialog aria-labelledby="pg-data-title">
+        <header><h2 id="pg-data-title"><Fragment set:html={icon(art.data)}/>Data</h2><span data-uses></span>
+          <button data-edit-roles hidden>Preview roles</button>
+        </header>
+        <div class="pg-desk"><nav data-tables aria-label="Tables"></nav><section data-grid></section></div>
+        <footer><span role="status" data-message>Opening Data…</span><button data-cancel>Cancel</button><button class="gallery-button gallery-primary" data-apply disabled>Apply changes</button></footer>
+      </dialog>
+    </template>
     <div class="pg-canvas-guide" hidden data-canvas-guide aria-hidden="true"><i></i><b></b><span></span></div>
     <div class="pg-origin" data-origin hidden aria-hidden="true"></div>
     <div class="pg-drag" data-drag-card hidden aria-hidden="true">

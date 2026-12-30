@@ -1,3 +1,5 @@
+import { canAddDetail, labelListValue } from './table-setup.ts';
+import { dollarFields, relatedFields } from './calculations.ts';
 import { conflictingConditions, requireStates } from './states.ts';
 // A guided edit proposes regular layers and connections. Only Apply changes
 // the editor's document. A later edit never depends on how they were added.
@@ -20,8 +22,7 @@ export function contextFor(design: Design, target = design.selected) {
   const origin = all.find((e) => e.item.type === 'collection' && e.item.interaction === 'open' &&
     e.item.target === page.id && e.item.source === page.source && e.parents[0]?.type === 'board');
   const tasks: Task[] = [];
-  if (list && list.interaction === 'none' && list.presentation !== 'names' && !list.target && tables.some((t) => t.id === list.source))
-    tasks.push('detail');
+  if (list && canAddDetail(list, tables)) tasks.push('detail');
   if (source) {
     tasks.push('edit', 'change');
     if (origin) tasks.push('approval');
@@ -60,9 +61,10 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
     if (!value(key)) throw Error('Fill in the required fields.');
     return value(key);
   };
+  const money = dollarFields(design);
   const comparison = (key: string, field: Field, matches: string) => {
     const operator = value(key) || 'is';
-    const error = conditionError(field, operator, matches);
+    const error = conditionError(money.has(field) ? { ...field, money: true } : field, operator, matches);
     if (error) throw Error(error);
     requireStates(field, matches);
     return operator;
@@ -97,10 +99,12 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
   function append(parent: Layer, item: Layer) {
     return placeInDraft(design, parent.id, item, 'guided');
   }
-  const rows = (title: string) => [
-    layer('text', id(), { column: title, style: 'strong' }),
-    ...fields.filter((f) => f.id !== title).map((f) => layer('text', id(), { column: f.id, muted: true })),
-  ];
+  function rows(title: string) {
+    const shown = [table!.fields.find(f => f.id === title)!, ...fields.filter(f => f.id !== title)];
+    return shown.map((field, index) => labelListValue(layer('text', id(), {
+      column: field.id, ...(index ? { muted: true } : { style: 'strong' }),
+    }), field, shown, money.has(field)));
+  }
   if (task === 'list') {
     const title = column('title');
     const children = rows(title);
@@ -118,6 +122,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
     Object.assign(list, { interaction: 'open', target: detail.id, beside: !!data.beside });
     design.selected = detail.id;
   } else if (task === 'edit' || task === 'create') {
+    if (fields.some(f => f.derived)) throw Error('Calculated fields are read-only.');
     if (!fields.length) throw Error('Choose at least one field to enter.');
     const form = screenInDraft(design, recordForm(rootId ?? id()));
     Object.assign(form, { label, source: table.id, writeMode: task, toast: required('toast'), ...access() });
@@ -132,12 +137,13 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       if (fields.some((f) => f.id === relation)) throw Error('The parent key is filled in automatically.');
       if (parentKey === rowIdentity.id) source.rowIds ??= source.rows.map(() => id());
       Object.assign(form, { parentSource: source.id, parentKey, relation });
-      if (newChild) {
+      if (!entries([page]).some(({ item }) => item.type === 'collection' &&
+          item.source === table.id && item.relation === relation)) {
         const column = fields[0]!.id;
         append(page, layer('collection', id(), {
           label: table.name, source: table.id, relation, parentKey, nameColumn: column,
           listHeading: table.name, empty: value('empty'),
-        }, [layer('text', id(), { column })]));
+        }, rows(column)));
       }
       if (value('parentProperty')) {
         const field = source.fields.find((f) => f.id === value('parentProperty') && f.type === 'text' && !f.timeRange);
@@ -185,6 +191,7 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
         label: f.name, kind: f.type, writeField: f.id, required: !!data.required,
         multiline: f.type === 'text' && !!data.multiline,
       });
+      if (money.has(f)) question.format = 'usd';
       if (f.states) Object.assign(question, {
         kind: 'choices', options: f.states.map((s) => s.name).join('|'), multiline: false,
       });
@@ -223,6 +230,12 @@ export function buildFlow(current: Design, target: string, task: Task, data: Flo
       toast: required('toast'), response,
       confirm: value('confirm'), undoable: !!data.undoable,
     });
+    if (value('requireRelated')) {
+      const related = relatedFields(design, table).find(c => c.id === value('requireRelated'));
+      if (!related) throw Error('Choose records linked to ' + table.name + '.');
+      action.countTable = related.table.id;
+      action.countRelation = related.field.id;
+    }
     if (conflictingConditions(action))
       throw Error('No record can match both conditions. Use | for alternatives or choose another field.');
     if (data.overlap) {
