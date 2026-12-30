@@ -393,11 +393,16 @@ class _WeekRow extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                for (final DateTime? day in days)
+                for (final (int index, DateTime? day) in days.indexed)
                   Expanded(
                     child: day == null
                         ? const SizedBox.shrink()
-                        : DatePickerDayCell(key: ValueKey<DateTime>(day), date: day, grid: grid),
+                        : DatePickerDayCell(
+                            key: ValueKey<DateTime>(day),
+                            date: day,
+                            visual: visuals[index]!,
+                            grid: grid,
+                          ),
                   ),
               ],
             ),
@@ -435,10 +440,11 @@ List<(int, int)> _bandRuns(List<AuraDateSelectionVisual?> visuals) {
 /// One day: its circle and number, pressed, focused and spoken (date-picker.md, Day cell;
 /// States: Day cell; Accessibility).
 class DatePickerDayCell extends StatefulWidget {
-  const DatePickerDayCell({super.key, required this.date, required this.grid});
+  const DatePickerDayCell({super.key, required this.date, required this.visual, required this.grid});
 
   /// A calendar date with no time.
   final DateTime date;
+  final AuraDateSelectionVisual visual;
   final DatePickerGrid grid;
 
   @override
@@ -447,6 +453,8 @@ class DatePickerDayCell extends StatefulWidget {
 
 class _DayCellState extends State<DatePickerDayCell> {
   late final FocusNode _node = FocusNode(debugLabel: 'AuraDatePicker day');
+  Record? _appearance;
+  late Widget _button;
 
   @override
   void initState() {
@@ -511,7 +519,7 @@ class _DayCellState extends State<DatePickerDayCell> {
     final colors = aura.colors;
     final DatePickerGrid grid = widget.grid;
     final DateTime date = widget.date;
-    final AuraDateSelectionVisual visual = grid.policy.visualFor(date);
+    final AuraDateSelectionVisual visual = widget.visual;
     final bool dead = visual == AuraDateSelectionVisual.unavailable;
     final bool barred = visual == AuraDateSelectionVisual.blackout;
     final bool filled = switch (visual) {
@@ -538,6 +546,23 @@ class _DayCellState extends State<DatePickerDayCell> {
       if (today) words.today,
     ].join(', ');
 
+    // A selection updates the grid, but usually changes only a few days.
+    // Compare the spoken label and just the tokens the day draws. Changing
+    // the material of the surrounding sheet leaves every number alone.
+    // The handlers read the current widget, including its host and controller.
+    final double size = aura.datePickerShape;
+    final appearance = (
+      date,
+      visual,
+      today,
+      label,
+      colors.composed,
+      aura.typography.label,
+      size,
+      aura.radii.pill,
+    );
+    if (appearance == _appearance) return _button;
+
     final Color ink = switch (visual) {
       AuraDateSelectionVisual.plain => colors.ink.primary,
       AuraDateSelectionVisual.unavailable => colors.ink.quaternary,
@@ -552,7 +577,6 @@ class _DayCellState extends State<DatePickerDayCell> {
           decorationColor: ink,
         );
     final BorderRadius pill = BorderRadius.circular(aura.radii.pill);
-    final double size = aura.datePickerShape;
 
     Widget shape({required bool ringed}) => AuraPart.around(
       id: 'shape',
@@ -589,7 +613,7 @@ class _DayCellState extends State<DatePickerDayCell> {
     );
 
     final VoidCallback? onTap = dead ? null : _tap;
-    return AuraPart.around(
+    _button = AuraPart.around(
       id: 'day-cell',
       child: Center(
         child: AuraPressable(
@@ -626,5 +650,7 @@ class _DayCellState extends State<DatePickerDayCell> {
         ),
       ),
     );
+    _appearance = appearance;
+    return _button;
   }
 }

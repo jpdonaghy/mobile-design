@@ -57,6 +57,8 @@ AuraDatePickerPanel _panel({
   required AuraDatePickerValue value,
   required List<AuraDatePickerMonth> months,
   List<String> weekdays = _sundayFirst,
+  ValueChanged<AuraDatePickerValue> onChanged = _noop,
+  String Function(DateTime) spoken = _spoken,
   int firstDayOfWeek = DateTime.sunday,
   DateTime? minDate,
   DateTime? maxDate,
@@ -68,12 +70,12 @@ AuraDatePickerPanel _panel({
 }) => AuraDatePickerPanel(
   mode: mode,
   value: value,
-  onChanged: _noop,
+  onChanged: onChanged,
   months: months,
   weekdayLabels: weekdays,
   firstDayOfWeek: firstDayOfWeek,
   dayLabel: _day,
-  dayAccessibilityLabel: _spoken,
+  dayAccessibilityLabel: spoken,
   copyBuilder: _copy,
   rangeCrossesBlackoutPrefix: 'Your dates cross',
   unavailableSemanticLabel: 'Unavailable',
@@ -194,6 +196,49 @@ Future<AuraPartRegistry> _pumpParts(
 Rect _cell(WidgetTester tester, DateTime day) => tester.getRect(find.byKey(ValueKey<DateTime>(day)));
 
 void main() {
+  testWidgets('only changed days rebuild their buttons and every tap reaches the current host', (
+    WidgetTester tester,
+  ) async {
+    final changes = <AuraDatePickerValue>[];
+    Widget panel({bool listening = false, String prefix = ''}) => SizedBox(
+      width: 360,
+      child: _panel(
+        mode: AuraDatePickerMode.single,
+        value: AuraDatePickerValue.empty,
+        months: _months(2026, 10, 1),
+        onChanged: listening ? changes.add : _noop,
+        spoken: (date) => '$prefix${_spoken(date)}',
+      ),
+    );
+    AuraPressable button(int day) => tester.widget<AuraPressable>(
+      find.descendant(of: find.byKey(ValueKey<DateTime>(_d(10, day))), matching: find.byType(AuraPressable)),
+    );
+    await pumpAura(tester, panel());
+    final untouched = button(22);
+    await pumpAura(tester, panel(listening: true));
+    await tester.tap(find.text('21'));
+    await tester.pumpAndSettle();
+    expect(changes.single.start, _d(10, 21));
+    expect(button(21).semanticLabel, contains('Selected'));
+    expect(button(22), same(untouched));
+    await pumpAura(tester, panel(prefix: 'New '));
+    expect(button(22).semanticLabel, startsWith('New '));
+
+    Future<void> changeTheme(AuraMaterial material, Brightness brightness) => pumpAura(
+      tester,
+      AuraTheme(
+        data: AuraThemeData.compose(material: material, brightness: brightness),
+        child: panel(),
+      ),
+    );
+    await changeTheme(AuraMaterial.flat, Brightness.light);
+    final light = button(22);
+    await changeTheme(AuraMaterial.glass, Brightness.light);
+    expect(button(22), same(light));
+    await changeTheme(AuraMaterial.glass, Brightness.dark);
+    expect(button(22).contentColor, isNot(light.contentColor));
+  });
+
   // -------------------------------------------------------------------------------------------
   // Golden: a range with every kind of day; one day with today ringed; several days with a
   // refused tap and a picked day focused from the keyboard; a year as a sliver, scrolled to today.

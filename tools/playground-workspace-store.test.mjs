@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import postgres from 'postgres';
 import { designStore } from './design-store.mjs';
+import { rendererId } from './renderer.ts';
 import { connectWorkspace } from './workspace-store.ts';
 import { deserialize, serialize, format, limit } from '../site/lib/playground/document.ts';
 import { blank, withDuo } from '../site/lib/playground/examples.ts';
@@ -300,7 +301,7 @@ test('local PostgreSQL workspace', {
     assert.deepEqual(versions.map(r => r.checkpoint), [null, null, first.checkpoint.trim()]);
     assert.deepEqual(versions.map(r => r.name), [seed.document.name, draft.name, seed.document.name]);
     const bundle = 'site/public/flutter/main.dart.js';
-    const renderer = existsSync(bundle) ? createHash('sha256').update(readFileSync(bundle)).digest('hex') : null;
+    const renderer = existsSync(bundle) ? rendererId('site/public/flutter') : null;
     for (const row of versions) {
       assert.deepEqual(Object.keys(row).sort(), ['author', 'briefRevision', 'checkpoint', 'name', 'number',
         'renderer', 'restoredFrom', 'revision', 'savedAt']);

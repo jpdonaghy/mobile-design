@@ -375,6 +375,7 @@ export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view
   let tally: Float32Array = new Float32Array(0);
   let columns = 0;
   let colours: [number, number, number][] = [];
+  let blendedAt = 0;
   let frame = 0;
   let last = 0;
   let seen = true;
@@ -411,10 +412,12 @@ export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view
     blend();
   };
 
+  const spread = () => Math.max(1, (MIX * at.w * columns) / Math.max(1, side()));
+
   /** The light's colour along each side: the dots' colours near each stretch, mixed wide and soft. */
   const blend = (): void => {
     if (!columns || colours.length < COLOURS) return;
-    const sigma = Math.max(1, (MIX * at.w * columns) / Math.max(1, side()));
+    const sigma = spread();
     const span = Math.ceil(sigma * 2.5);
     const weights = Array.from({ length: span * 2 + 1 }, (_, i) => Math.exp(-((i - span) ** 2) / (2 * sigma * sigma)));
     const texels = new Uint8Array(columns * 2 * 4);
@@ -440,12 +443,19 @@ export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view
     }
     gl.bindTexture(gl.TEXTURE_2D, mix);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, texels);
+    blendedAt = sigma;
   };
 
   /** The five colours the site's dots take, as the page has them now. */
   const recolour = (): void => {
     const dark = (root.dataset.chromeTheme ?? root.dataset.theme) === 'dark';
-    colours = Array.from({ length: COLOURS }, (_, i) => rgb(ringColours(dark)[i] ?? ''));
+    const rings = ringColours(dark);
+    const next = Array.from({ length: COLOURS }, (_, i) => rgb(rings[i] ?? ''));
+    // The page chrome can stay dark while the phone changes theme. Reuse
+    // the exact texture when both the light's spread and its colours match.
+    // A new dot distribution always rebuilds the texture in build().
+    if (blendedAt === spread() && next.every((tone, i) => tone.every((v, j) => v === colours[i]?.[j]))) return;
+    colours = next;
     blend();
     ask();
   };

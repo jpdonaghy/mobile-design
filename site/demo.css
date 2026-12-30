@@ -478,6 +478,11 @@ body {
 }
 
 /* The stub's theme reveal: new state wipes in from the toggle; nothing cross-fades. */
+:root.is-theming::view-transition {
+  /* The wipe paints above the page. Leave the real controls interactive. */
+  pointer-events: none;
+}
+
 :root.is-theming::view-transition-old(root),
 :root.is-theming::view-transition-new(root) {
   animation: none;

@@ -163,3 +163,4 @@ send the earlier parts to `main` with SendMessage first. In this order:
 6. Each open point for the owner, as a question with its options.
 7. Anything shared you needed and did not have, and anything of your own that copies a shared
    piece, with why.
+8. For framework changes, [downstream adoption](../workflow.md#downstream-adoption) details for the integrator, including a public example and the check you ran.

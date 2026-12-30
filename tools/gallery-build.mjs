@@ -17,7 +17,7 @@ const served = join(root, 'site/public/flutter');
 if (!process.argv.includes('--copy')) {
   const source = flutterVersion(root);
   // No CDN: every URL the engine fetches is relative to its own bootstrap script.
-  const flags = ['build', 'web', '--release', '--no-web-resources-cdn', '--no-wasm-dry-run'];
+  const flags = ['build', 'web', '--release', '--no-web-resources-cdn', '--wasm'];
   const run = spawnSync(join(root, 'tools/flutter.sh'), flags, { cwd: app, stdio: 'inherit' });
   if (run.status !== 0) process.exit(run.status ?? 1);
   if (source !== flutterVersion(root)) throw Error('Flutter inputs changed during compilation. Run npm run gallery again.');

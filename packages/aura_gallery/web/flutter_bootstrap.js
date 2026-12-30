@@ -33,6 +33,10 @@
     // Object storage can't send COOP/COEP headers, so skwasm (in --wasm builds) runs on the
     // main thread. Say so up front, which also keeps the loader's warning off the console.
     forceSingleThreadedSkwasm: true,
+    // On WebKit, CanvasKit allocates a GL context for each phone. Long
+    // reels can evict even the Stage context. Skwasm shares the renderer.
+    // The loader still checks Wasm capabilities and WebGL before using it.
+    wasmAllowList: { webkit: true },
     ...(page.renderer ? { renderer: page.renderer } : {}),
     // Any other engine option, e.g. { canvasKitForceMultiSurfaceRasterizer: true }.
     ...page.engine,

@@ -42,6 +42,7 @@ wiki/                    guides, reference, decisions and the component builder 
   nothing and says so. The raw material this was built from stays outside the repository; only
   sanitized text comes in.
 - **Specs lead.** Code follows the spec. If the spec is wrong or silent, fix the spec first.
+- **Guide downstream adoption.** Every framework change includes [guidance for app and custom component authors](#downstream-adoption) in the same change.
 - **Tokens only.** No literal color, size, radius, duration or type style in a component. Read
   the theme. The type family is a theme input; the licensed typeface is local and git-ignored.
 - **Show, then say little.** A component's gallery page leads with the live component and its
@@ -68,6 +69,15 @@ wiki/                    guides, reference, decisions and the component builder 
   disagreement between sources yourself, and do not describe it in prose only: render the
   options side by side on the gallery's Decide page, at most five per batch, and only those
   blocking the next wave. Record the pick in `specs/decisions.json` (the queue and the record) and amend the spec.
+
+## Downstream adoption
+
+When changing a shared widget, primitive, token, theme, interaction or host contract, update the relevant consumer guide before review. Start from the [Flutter package](reference/flutter.md) or the affected foundation. Link the guidance from the place an adopter will look. For example, see [glass in custom components](guides/glass.md).
+
+1. Identify affected consumers. Explain what updating Aura gives an existing app automatically and what custom implementations must do. State when no migration is needed. Keep Gallery-only behavior separate.
+2. Show the smallest working example using the public API or link an existing one. Cover changed defaults, compatibility, fallbacks and migration steps where relevant.
+3. Give a repeatable check and the expected result. Run it against the implementation. For visual or performance work, identify the device or renderer used and any remaining gaps.
+4. Link the guidance and evidence in the review handoff. A builder working in an isolated checkout reports the adoption details. The integrator updates the wiki during harvest and runs [verification](guides/verification.md#choose-the-smallest-useful-check).
 
 ## Status
 

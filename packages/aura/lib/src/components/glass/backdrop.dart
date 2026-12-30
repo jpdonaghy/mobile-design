@@ -191,7 +191,9 @@ class AuraGlassBackdropState extends State<AuraGlassBackdrop> {
 
   /// [owner] is glass that reads this backdrop. Safe to call on every build.
   void enter(Object owner) {
-    if (!_readers.add(owner)) return;
+    // A stand-in cannot sample the page. Each reader enters again when
+    // its shader loads, before the first real pane or lens is painted.
+    if (LiquidGlass.loaded == null || !_readers.add(owner)) return;
     _follow();
   }
 

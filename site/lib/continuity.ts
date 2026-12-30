@@ -160,9 +160,6 @@ function swap(event: TransitionBeforeSwapEvent) {
   if (pending.returning || !pending.motion) return;
   event.newDocument.documentElement.dataset.fieldTransit = 'prepare';
   field.inert = true;
-  // Reuse the existing lazy-view observer. Only the live stage needs to
-  // render during the trip; its variants can borrow views after it lands.
-  for (const el of event.newDocument.querySelectorAll('[data-room-view="tile"]')) el.setAttribute('data-aura-lazy', '');
 }
 
 async function arrive() {

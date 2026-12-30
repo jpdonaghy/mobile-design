@@ -2,12 +2,13 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { flutterInput, flutterVersion } from './flutter-state.mjs';
+import { rendererFiles } from './renderer.ts';
 import { buildCatalog } from './wiki-catalog.mjs';
 import { lessonFor } from '../site/lib/foundation-lessons.ts';
 import { designRoute } from '../site/lib/print-id.ts';
 
 const roots = ['specs', 'chrome', 'site', 'features', 'packages/aura/test/goldens', 'tools/art', 'tokens'];
-const extra = ['site/public/flutter/main.dart.js', 'site/public/flutter/flutter_bootstrap.js', 'tools/quality-scan.mjs', 'tools/quality-state.mjs', 'tools/quality-scripts.mjs', 'tools/flutter-state.mjs', 'tools/spec-header.mjs', 'package-lock.json', 'tools/package-lock.json', 'astro.config.mjs'];
+const extra = [...rendererFiles.map(file => 'site/public/flutter/' + file), 'tools/renderer.ts', 'site/public/flutter/flutter_bootstrap.js', 'tools/quality-scan.mjs', 'tools/quality-state.mjs', 'tools/quality-scripts.mjs', 'tools/flutter-state.mjs', 'tools/spec-header.mjs', 'package-lock.json', 'tools/package-lock.json', 'astro.config.mjs'];
 export function affectsQuality(file) {
   return file === 'wiki/catalog.md' || /^packages\/aura\/test\/\w+_test\.dart$/.test(file) ||
     flutterInput(file) || extra.includes(file) || (roots.some(root => file.startsWith(root + '/')) &&

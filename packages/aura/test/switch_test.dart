@@ -276,6 +276,27 @@ void main() {
       expect(got, <bool>[true]);
     });
 
+    testWidgets('the thumb uses the first elapsed frame after a value change', (WidgetTester tester) async {
+      final value = ValueNotifier<bool>(false);
+      addTearDown(value.dispose);
+      await pumpGlass(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: value,
+          builder: (context, on, _) => row(value: on, onChanged: (next) => value.value = next),
+        ),
+      );
+      double left() => tester.widget<AuraLensField>(find.byType(AuraLensField)).lenses.single.box.left;
+      final double start = left();
+      await tester.tap(find.text('Show holidays'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      final double moving = left();
+      expect(moving, greaterThan(start));
+      await tester.pumpAndSettle();
+      expect(left(), greaterThan(moving));
+    });
+
     testWidgets('disabled builds the flat form', (WidgetTester tester) async {
       await pumpGlass(tester, row(onChanged: null));
       expect(find.byType(AuraLensField), findsNothing);

@@ -1,17 +1,40 @@
 // Keep the two immutable saves separate from the latest working designs.
 // Exercise the actual loopback server and grants against a disposable database.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { dev } from 'astro';
 import { designStore } from '../design-store.mjs';
+import { rendererId, rendererIdFromDigests } from '../renderer.ts';
 import { connectWorkspace, workspaceDatabase } from '../workspace-store.ts';
 import { localDatabase } from './local-database.mjs';
 import { fixedReview } from './portability-review.mjs';
 import { databaseSettings } from './settings.mjs';
+
+test('renderer identity preserves JS-only saves and requires both Wasm files', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aura-renderer-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const put = (name, bytes) => writeFileSync(join(dir, name), bytes);
+  const id = () => rendererId(dir);
+  put('main.dart.js', 'legacy');
+  const legacy = createHash('sha256').update('legacy').digest('hex');
+  assert.equal(id(), legacy);
+  put('main.dart.mjs', 'module');
+  assert.throws(id, /Incomplete/);
+  put('main.dart.wasm', 'compiled');
+  const dual = id();
+  assert.notEqual(dual, legacy);
+  put('main.dart.mjs', 'changed');
+  assert.notEqual(id(), dual);
+  rmSync(join(dir, 'main.dart.mjs'));
+  assert.throws(id, /Incomplete/);
+  put('main.dart.mjs', 'module');
+  rmSync(join(dir, 'main.dart.js'));
+  assert.throws(id, /Incomplete/);
+});
 
 test('fixed review · independent revisions, comments and decisions', async t => {
   const database = localDatabase(randomUUID());
@@ -183,6 +206,7 @@ test('fixed review · independent revisions, comments and decisions', async t =>
     assert.equal(player, '/sub/path/playground/runtime/' + renderer + '/player.html');
     const { files, domains } = JSON.parse(readFileSync(join(root, renderer), 'utf8'));
     assert.ok(files['player.js'] && files['flutter/main.dart.js'] && files['flutter/flutter_bootstrap.js']);
+    assert.equal(rendererIdFromDigests(name => files['flutter/' + name]), rendererId('site/public/flutter'));
     assert.ok(domains.schedule);
     assert.ok(!Object.keys(files).some(f => /circular|workspace|\.map$/i.test(f)));
     const app = readFileSync(join(root, files['player.js']), 'utf8');
@@ -195,6 +219,13 @@ test('fixed review · independent revisions, comments and decisions', async t =>
       cpSync(root, copy, { recursive: true });
       const actual = await reviewer.review(id);
       assert.deepEqual(actual.sides, fixed.sides);
+      for (const name of ['flutter/main.dart.mjs', 'flutter/main.dart.wasm']) {
+        if (!files[name]) continue;
+        writeFileSync(join(copy, files[name]), 'damaged');
+        assert.equal(connection.runtimeFile(renderer, name), undefined);
+        await assert.rejects(reviewer.review(id), { status: 409 });
+        cpSync(join(root, files[name]), join(copy, files[name]));
+      }
       writeFileSync(join(copy, files['player.js']), 'damaged');
       assert.equal(connection.runtimeFile(renderer, 'player.js'), undefined);
       await assert.rejects(reviewer.review(id), { status: 409 });
@@ -242,6 +273,13 @@ test('fixed review · independent revisions, comments and decisions', async t =>
     const html = await (await asset('player.html', 200)).text();
     assert.ok(html.includes('./player.js'));
     assert.ok((await asset('flutter/main.dart.js', 200)).headers.get('content-type').includes('javascript'));
+    if (existsSync('site/public/flutter/main.dart.wasm')) {
+      assert.ok((await asset('flutter/main.dart.mjs', 200)).headers.get('content-type').includes('javascript'));
+      assert.equal((await asset('flutter/main.dart.wasm', 200)).headers.get('content-type'), 'application/wasm');
+      assert.equal((await asset('flutter/canvaskit/skwasm.wasm', 200)).headers.get('content-type'), 'application/wasm');
+    }
+    await asset('flutter/main.dart.mjs.map', 404);
+    await asset('flutter/flutter_service_worker.js', 404);
     assert.equal((await asset('flutter/canvaskit/canvaskit.wasm', 200)).headers.get('content-type'), 'application/wasm');
     await asset('player.js', 404, { origin: 'http://localhost:1' });
     // Vite itself blocks cross-site scripts before the workspace middleware.

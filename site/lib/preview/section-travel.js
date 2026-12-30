@@ -9,11 +9,25 @@ export function sectionTravel(nav, signal, go) {
   const style = getComputedStyle(root);
   const curve = name => style.getPropertyValue('--aura-' + name).trim();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending, running = [], warmup = 0;
+  let pending, running = [], warmup = 0, preparing;
+
+  // Both keyboard and pointer navigation identify the exact destination.
+  // Clear the previous queue even when the replacement has no live views.
+  function prepare(target) {
+    if (preparing === target) return;
+    preparing = target;
+    (target ?? document).dispatchEvent(new Event('aura:prepare', {bubbles:true}));
+  }
 
   function clear() {
-    if (!nav.hasAttribute('data-travel')) return;
+    prepare();
+    stopAnimations();
+  }
+
+  function stopAnimations() {
     cancelAnimationFrame(warmup);
+    warmup = 0;
+    if (!nav.hasAttribute('data-travel')) return;
     for (const animation of running) animation.cancel();
     running = [];
     pending = undefined;
@@ -60,7 +74,7 @@ export function sectionTravel(nav, signal, go) {
   }
 
   function finish() {
-    const target = pending;
+    const target = pending ?? preparing;
     clear();
     if (target) land(target, true);
   }
@@ -70,6 +84,9 @@ export function sectionTravel(nav, signal, go) {
   signal.addEventListener('abort', clear);
   const passive = {signal, passive:true};
   window.addEventListener('wheel', clear, passive);
+  window.addEventListener('scrollend', () => {
+    if (!warmup && !nav.hasAttribute('data-travel')) prepare();
+  }, passive);
   // Scroll events can still arrive from a previous native smooth scroll.
   // Listen for the user's input itself so the latest nav click always wins.
   window.addEventListener('touchmove', clear, passive);
@@ -92,28 +109,49 @@ export function sectionTravel(nav, signal, go) {
     const sameReel = track && track.top <= 1 && track.bottom >= innerHeight - 1;
     const delta = target.getBoundingClientRect().top;
     if (still() || sameReel || Math.abs(delta) <= innerHeight * 1.25) {
-      clear();
-      land(target, still());
+      stopAnimations();
+      prepare(Math.abs(delta) < 1 ? undefined : target);
+      // A cold row needs a frame to attach its first neighbour, then one
+      // to paint it. Bound the head start even if the engine isn't ready.
+      // The next click or manual scroll cancels either frame.
+      const centre = reel?.querySelector('[data-reel-item][data-centre]');
+      const cold = () => [centre, centre?.previousElementSibling, centre?.nextElementSibling]
+        .some(item => item?.querySelector('[data-aura-view]:not([data-aura-ready])'));
+      const arrive = () => {
+        warmup = 0;
+        land(target, still());
+      };
+      if (!still() && !sameReel && cold()) {
+        warmup = requestAnimationFrame(() => {
+          if (cold()) warmup = requestAnimationFrame(arrive);
+          else arrive();
+        });
+      } else arrive();
       return;
     }
     // Retarget an exit without making the outgoing page flash back to full ink.
-    if (pending) { pending = target; return; }
+    if (pending) {
+      pending = target;
+      if (preparing) prepare(target);
+      return;
+    }
+    cancelAnimationFrame(warmup);
+    prepare();
     scrollTo({top:scrollY, behavior:'instant'});
     pending = target;
     move(false, Math.sign(delta), () => {
       const next = pending;
-      clear();
+      // Keep the destination active across the jump until arrival finishes.
+      stopAnimations();
+      prepare(next);
       const direction = Math.sign(next.getBoundingClientRect().top);
       land(next, true);
       if (!still()) move(true, direction, clear);
     });
-    // Give the compositor its first frame before Flutter prepares the selected
-    // screen or reel. Fast successive clicks only warm the latest destination.
-    warmup = requestAnimationFrame(() => {
-      warmup = requestAnimationFrame(() => {
-        const section = pending.closest('[data-reel]') ?? pending;
-        section.querySelector('[data-aura-near], [data-aura-lazy]')?.dispatchEvent(new Event('aura:prepare'));
-      });
+    // Coalesce successive requests before starting the first phone. This
+    // leaves the full exit animation available for rendering its neighbours.
+    queueMicrotask(() => {
+      if (pending) prepare(pending);
     });
   };
 }

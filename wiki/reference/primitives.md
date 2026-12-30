@@ -21,6 +21,7 @@ The building blocks that many Aura components implement or wrap. Build these fir
 | AuraSpinner | The turning arc for anything busy; the caller gives size, stroke and colour | AuraButton, AuraSwitch, and six more by spec | [spinner.md](../../specs/components/00-primitives/spinner.md) |
 | AuraSelectionMark | The checkbox's box and the radio's circle: one drawing, with its states and motion | 4: AuraCheckbox, AuraChoiceGroup, AuraChoicePicker, AuraMultiSelectSheet | [selection-mark.md](../../specs/components/00-primitives/selection-mark.md) |
 | AuraIcon | The icon glyph atom every icon in the system goes through | Nearly every component | [icon.md](../../specs/components/06-core/icon.md) |
+| AuraGlass | Panes, lenses and the backdrop they sample | Segmented control, switch, range picker, slide confirm, nav pill and page indicator use the shared lens rendering | [glass.md](../../specs/components/00-primitives/glass.md) · [Custom Flutter controls](../guides/glass.md) |
 | AuraOverlayScope | Overlay layering and scope rules for sheets, menus, dialogs | All overlays | [overlays.md](../../specs/foundations/overlays.md) |
 | Toast obstruction | How the toast measures obstructions (keyboard, focused field, pinned chrome) and keeps clear of them | AuraToast | [toast.md](../../specs/components/05-banners-and-alerts/toast.md) |
 | Reduce transparency | Opaque fallback for glass surfaces when the platform asks for reduced transparency / increased contrast | AuraNavPill (and other glass chrome) | [nav-pill.md](../../specs/components/10-navigation/nav-pill.md) |

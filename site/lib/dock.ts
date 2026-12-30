@@ -1,7 +1,7 @@
 /**
  * The dock (components/Dock.astro). A dial is one icon, drawn at its value. It unfolds its
- * choices in place, and the bar grows round them: what leaves narrows to nothing as what comes
- * widens from nothing, on one clock, so the bar is one piece of glass changing shape. One thing
+ * choices in place, carrying the selected glyph from the face to its key while the other keys
+ * spread out and the bar grows round them on the same clock. One thing
  * is open at a time; a choice, Escape or a press outside folds it. The choices are the stub's
  * buttons (data-demo-set), so the state is the page's; to assistive technology each dial is a
  * radio group, walked with the arrow keys. The bar has no words of its own: a small label comes
@@ -12,10 +12,9 @@
  * Bound on astro:page-load, let go on astro:before-swap.
  */
 import { refreshAdapt } from '../../chrome/scripts/adapt.ts';
-import { holdLens, releaseLens } from '../../chrome/scripts/lens.ts';
 import { href } from './paths.ts';
 import { hideHint, resumeHints } from './hints.ts';
-import { still as calm } from './choreography.ts';
+import { milliseconds, onMotionStop, still as calm } from './choreography.ts';
 import { statusLabels } from './status.ts';
 
 const html = document.documentElement;
@@ -30,7 +29,7 @@ let stop: (() => void) | null = null;
 /** The dock's clock: the kit's slow duration, half again and a little more, and its long curve. */
 function clock(): KeyframeAnimationOptions {
   const style = getComputedStyle(html);
-  const slow = parseFloat(style.getPropertyValue('--chrome-dur-slow')) || 320;
+  const slow = milliseconds('dur-slow', 'chrome') || 320;
   const easing = style.getPropertyValue('--chrome-ease-emph').trim() || 'ease-out';
   return { duration: slow * 1.6, easing };
 }
@@ -78,38 +77,98 @@ function setup(): void {
     finish?.();
   }
 
+  onMotionStop(settle, signal);
+  window.addEventListener('resize', settle, { signal });
+
   /**
-   * Everything in `out` narrows to nothing and fades, everything in `into` widens from nothing
-   * and comes up, together. The bar's width is theirs, so it follows. Its lens is held while
-   * its size is changing and fitted again after.
+   * Lay out the destination once. The lens fits that real size once, too. Start the glass
+   * and each cell at their displayed positions, even when reversing a move halfway through.
+   * Only the glass stretches. Counter its scale on the track and on the ends of the capsule,
+   * so the ends stay round and a glyph, a focus ring or a line of type stays its real size.
    */
-  function morph(out: HTMLElement[], into: HTMLElement[], then?: () => void): void {
+  function morph(out: HTMLElement[], into: HTMLElement[], reveal?: HTMLElement): void {
+    const cells = [...track!.children];
+    const before = calm() ? null : dock!.getBoundingClientRect();
+    const boxes = before ? cells.map((cell) => cell.getBoundingClientRect()) : [];
     settle();
     const leaving = out.filter((el) => !el.hidden && !into.includes(el));
-    const from = leaving.map((el) => ({ el, box: measure(el) }));
-    for (const el of into) el.hidden = false;
-    const to = into.map((el) => ({ el, box: measure(el) }));
-    const finish = (): void => {
-      for (const el of leaving) el.hidden = true;
-      releaseLens(dock!);
-      refreshAdapt();
-      then?.();
-      delete dock!.dataset.dockMoving;
-      if (!signal.aborted) resumeHints(dock!);
-    };
     hideHint();
     dock!.dataset.dockMoving = '';
-    if (calm()) {
+    for (const el of leaving) {
+      el.inert = true;
+      el.dataset.dockLeaving = '';
+    }
+    for (const el of into) el.hidden = false;
+    const finish = (): void => {
+      for (const el of leaving) {
+        el.hidden = true;
+        el.inert = false;
+        delete el.dataset.dockLeaving;
+      }
+      delete dock!.dataset.dockMoving;
+      delete track!.dataset.dockFree;
+      if (signal.aborted) return;
+      refreshAdapt();
+      resumeHints(dock!);
+    };
+    if (!before?.width) {
       finish();
+      if (reveal) keepInView(reveal);
       return;
     }
-    holdLens(dock!);
+    const after = dock!.getBoundingClientRect();
+    const targets = cells.map((cell) => cell.getBoundingClientRect());
     const timing = clock();
-    const none = { width: '0px', marginInlineStart: '0px', marginInlineEnd: '0px', opacity: 0 };
-    running = [
-      ...from.map(({ el, box }) => el.animate([{ ...box, opacity: 1 }, none], timing)),
-      ...to.map(({ el, box }) => el.animate([none, { ...box, opacity: 1 }], timing)),
-    ];
+    const frame = track!.getBoundingClientRect();
+    if (targets.every((rect) => rect.left >= frame.left && rect.right <= frame.right)) track!.dataset.dockFree = '';
+    else if (reveal) keepInView(reveal);
+    if (after.width && before.width !== after.width) {
+      // Interpolate the reciprocal in short segments on the same eased timeline. No
+      // frame callbacks, no animated layout properties and no persistent layers.
+      const ratio = before.width / after.width;
+      const radius = after.height / 2;
+      const inverse = Array.from({ length: 33 }, (_, i) => 1 / (ratio + (1 - ratio) * i / 32));
+      running.push(
+        dock!.animate({ scale: [`${ratio} 1`, '1 1'] }, timing),
+        dock!.animate({ borderRadius: inverse.map((s) => `${radius * s}px / ${radius}px`) }, timing),
+        track!.animate({ scale: inverse.map((s) => `${s} 1`) }, timing),
+      );
+    }
+    cells.forEach((cell, i) => {
+      const from = boxes[i]!;
+      const to = targets[i]!;
+      const dx = from.left - to.left + (from.width - to.width) / 2;
+      if (dx) running.push(cell.animate({ translate: [`${dx}px`, '0px'] }, timing));
+      if (to.width > from.width) {
+        const r = cell.classList.contains('dock__dial') ? to.height / 2 : 0;
+        const inset = (x: number) => `inset(0px ${x}px round ${r}px)`;
+        running.push(cell.animate({ clipPath: [inset((to.width - from.width) / 2), inset(0)] }, timing));
+      }
+    });
+    // Carry the selected glyph from the face to its key. Only draw it once.
+    // Neighbours appear as the keys separate, so letters never crossfade over letters.
+    for (const el of [...leaving, ...into]) {
+      const frames = <T>(values: T[]) => leaving.includes(el) ? values.reverse() : values;
+      if (el.hasAttribute('data-dock-value')) {
+        running.push(el.animate({ opacity: [0, 0] }, timing));
+      } else if (el.hasAttribute('data-dock-choices')) {
+        const radios = [...el.children];
+        const step = html.dir === 'rtl' ? -1 : 1;
+        radios.forEach((radio, i) => {
+          const n = step * ((radios.length - 1) / 2 - i);
+          const travel = `calc(${n} * (var(--dock-key) + var(--dock-gap)))`;
+          const selected = radio.ariaChecked === 'true';
+          const opacity = selected ? [1, 1] : [0, 0, 1];
+          running.push(radio.animate({ translate: frames([travel, '0px']), opacity: frames(opacity) }, timing));
+          if (el.inert && selected) {
+            const face = parts(el.parentElement!).face;
+            running.push(face.animate({ translate: [`calc(-1 * ${travel})`, '0px'] }, timing));
+          }
+        });
+      } else {
+        running.push(el.animate({ opacity: frames([0, 0, 1]) }, timing));
+      }
+    }
     finishing = finish;
     const mine = running;
     void Promise.all(mine.map((a) => a.finished)).then(
@@ -122,11 +181,6 @@ function setup(): void {
       },
       () => {},
     );
-  }
-
-  function measure(el: HTMLElement): { width: string; marginInlineStart: string; marginInlineEnd: string } {
-    const style = getComputedStyle(el);
-    return { width: `${el.getBoundingClientRect().width}px`, marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd };
   }
 
   /** On a narrow window the bar scrolls: bring what just opened into it. */
@@ -145,8 +199,10 @@ function setup(): void {
   /** A dial wears its choice: the choice's icon, and its name after the dial's own. */
   function wear(dial: HTMLElement, choice: HTMLElement): void {
     const { face, value } = parts(dial);
+    const label = `${dial.dataset.dockName ?? ''}, ${choice.getAttribute('aria-label') ?? ''}`;
+    if (face.getAttribute('aria-label') === label) return;
     value.replaceChildren(...[...choice.children].map((child) => child.cloneNode(true)));
-    face.setAttribute('aria-label', `${dial.dataset.dockName ?? ''}, ${choice.getAttribute('aria-label') ?? ''}`);
+    face.setAttribute('aria-label', label);
   }
 
   /** Each dial's value, the checked choice and the one the Tab key reaches, from the root. */
@@ -156,44 +212,52 @@ function setup(): void {
       const now = valueOf(dial);
       const checked = radios.find((r) => choiceValue(r) === now) ?? radios[0];
       for (const radio of radios) {
-        radio.setAttribute('aria-checked', String(radio === checked));
-        if (dial !== openDial) radio.tabIndex = radio === checked ? 0 : -1;
+        const selected = radio === checked;
+        if (radio.ariaChecked !== String(selected)) radio.ariaChecked = String(selected);
+        const tab = selected ? 0 : -1;
+        if (dial !== openDial && radio.tabIndex !== tab) radio.tabIndex = tab;
       }
       if (checked) wear(dial, checked);
     }
   }
 
+  /** Return the tab stop to the closed face. Arrow focus may have left the checked key. */
+  function closeDial(out: HTMLElement[], into: HTMLElement[]): void {
+    if (!openDial) return;
+    const { face, choices, value, radios } = parts(openDial);
+    out.push(choices);
+    into.push(value);
+    openDial.removeAttribute('data-open');
+    openDial = null;
+    face.setAttribute('aria-expanded', 'false');
+    face.removeAttribute('tabindex');
+    for (const radio of radios) radio.tabIndex = radio.ariaChecked === 'true' ? 0 : -1;
+  }
+
   function unfold(dial: HTMLElement): void {
     const out: HTMLElement[] = [];
     const into: HTMLElement[] = [];
-    if (openDial && openDial !== dial) {
-      const was = parts(openDial);
-      out.push(was.choices);
-      into.push(was.value);
-      openDial.removeAttribute('data-open');
-      was.face.setAttribute('aria-expanded', 'false');
-    }
+    closeDial(out, into);
     closeReview(out, into);
     const now = parts(dial);
     out.push(now.value);
     into.push(now.choices);
     dial.setAttribute('data-open', '');
     now.face.setAttribute('aria-expanded', 'true');
+    now.face.tabIndex = -1;
     openDial = dial;
-    morph(out, into, () => keepInView(dial));
-    keepInView(dial);
+    morph(out, into, dial);
     (now.radios.find((r) => r.getAttribute('aria-checked') === 'true') ?? now.radios[0])?.focus({ preventScroll: true });
   }
 
   function fold(focusFace = false): void {
     const dial = openDial;
     if (!dial) return;
-    const { face, value, choices } = parts(dial);
-    openDial = null;
-    dial.removeAttribute('data-open');
-    face.setAttribute('aria-expanded', 'false');
-    show();
-    morph([choices], [value]);
+    const { face } = parts(dial);
+    const out: HTMLElement[] = [];
+    const into: HTMLElement[] = [];
+    closeDial(out, into);
+    morph(out, into);
     if (focusFace) face.focus({ preventScroll: true });
   }
 
@@ -223,22 +287,14 @@ function setup(): void {
     if (!review) return;
     const out: HTMLElement[] = [];
     const into: HTMLElement[] = [];
-    if (openDial) {
-      const was = parts(openDial);
-      out.push(was.choices);
-      into.push(was.value);
-      openDial.removeAttribute('data-open');
-      was.face.setAttribute('aria-expanded', 'false');
-      openDial = null;
-      show();
-    }
+    closeDial(out, into);
     const now = view(showing === 'saved' ? 'idle' : showing);
     if (now) out.push(now);
     if (said && !said.hidden) out.push(said);
     const coming = view(next);
     if (coming) into.push(coming);
     showing = next;
-    morph(out, into, () => keepInView(review));
+    morph(out, into, review);
     focus?.();
   }
 
@@ -397,7 +453,8 @@ function setup(): void {
   document.addEventListener(
     'pointerdown',
     (event) => {
-      if (event.target instanceof Node && dock!.contains(event.target)) return;
+      const hit = event.target === html ? document.elementFromPoint(event.clientX, event.clientY) : event.target;
+      if (hit instanceof Node && dock!.contains(hit)) return;
       if (openDial) fold();
       else if (showing === 'note' || showing === 'ask') to('idle');
     },

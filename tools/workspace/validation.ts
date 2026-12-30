@@ -1,10 +1,11 @@
 // The local workspace uses the same validation and runtime identity on
 // ordinary saves, fixed reviews and retries. These checks stay server-side.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validSlug } from '../../site/lib/playground/document.ts';
+import { rendererFiles, rendererId } from '../renderer.ts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const validId = (s: unknown): s is string => typeof s === 'string' && uuid.test(s);
@@ -15,13 +16,14 @@ export const fingerprint = (values: unknown[]) => createHash('sha256').update(JS
 // be rebuilt while a workspace is running. Saves must also work without it.
 let rendererCache: { stamp: string; hash: string } | undefined;
 export function rendererVersion() {
-  const bundle = resolve('site/public/flutter/main.dart.js');
+  const directory = resolve('site/public/flutter');
   try {
-    const stat = statSync(bundle, { throwIfNoEntry: false });
-    if (!stat?.isFile()) return null;
-    const stamp = [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join('/');
+    const stamp = rendererFiles.map(name => {
+      const stat = lstatSync(resolve(directory, name), { throwIfNoEntry: false });
+      return stat && [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join('/');
+    }).join(':');
     if (rendererCache?.stamp !== stamp)
-      rendererCache = { stamp, hash: createHash('sha256').update(readFileSync(bundle)).digest('hex') };
+      rendererCache = { stamp, hash: rendererId(directory) };
     return rendererCache.hash;
   } catch {
     return null;

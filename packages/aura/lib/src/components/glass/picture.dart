@@ -37,12 +37,35 @@ class AuraGlassPicture extends ChangeNotifier {
   bool _stale = true;
   bool _asked = false;
   bool _gone = false;
+  bool _paused = false;
   int _version = 0;
   int _late = 0;
   Timer? _again;
 
   /// Counts the pictures taken.
   int get version => _version;
+
+  /// A host keeping its page mounted out of view can pause picture taking. Remember a pending
+  /// change or late check so the page is sampled again on return. A settled page needs no work.
+  bool get paused => _paused;
+  set paused(bool value) {
+    if (_gone || value == _paused) return;
+    _paused = value;
+    if (value) {
+      if (_again?.isActive ?? false) _stale = true;
+      _again?.cancel();
+    } else if (_stale) {
+      // When a host resumes during its post-frame geometry check, the
+      // new layer is already painted. Capture it before the next frame.
+      _late = 0;
+      if (hasListeners &&
+          SchedulerBinding.instance.schedulerPhase == SchedulerPhase.postFrameCallbacks &&
+          _takeNow(notify: true)) {
+        return;
+      }
+      _ask();
+    }
+  }
 
   @override
   void addListener(VoidCallback listener) {
@@ -66,7 +89,7 @@ class AuraGlassPicture extends ChangeNotifier {
 
   void _ask() {
     _stale = true;
-    if (_gone || !hasListeners || _asked) return;
+    if (_gone || _paused || !hasListeners || _asked) return;
     _asked = true;
     final SchedulerBinding scheduler = SchedulerBinding.instance;
     scheduler.addPostFrameCallback(_take, debugLabel: 'AuraGlassPicture.take');
@@ -85,7 +108,7 @@ class AuraGlassPicture extends ChangeNotifier {
   /// False when there is nothing to take yet.
   bool _takeNow({required bool notify}) {
     final _RenderPictured? box = _box;
-    if (box == null || !box.attached || !box.hasSize || box.size.isEmpty) return false;
+    if (_paused || box == null || !box.attached || !box.hasSize || box.size.isEmpty) return false;
     final ui.Image? image = box.take();
     if (image == null) return false;
     _stale = false;

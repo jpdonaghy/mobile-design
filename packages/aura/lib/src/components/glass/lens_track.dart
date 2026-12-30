@@ -1126,18 +1126,8 @@ class _TrackPainter extends CustomPainter {
     // How much of the selected option the lens sees beneath itself, in steps: none at rest.
     final int through = (clampD(state._press.x) * kThroughSteps).round();
     state._scene.ensure(
-      key: Object.hash(
-        geometry,
-        look,
-        devicePixelRatio,
-        glassTrack,
-        place,
-        backdropToken,
-        selected,
-        through,
-        glass,
-        railDrawn,
-      ),
+      behindKey: (backdrop, backdropToken, place, backdrop?.box?.size),
+      beneathKey: (geometry, selected, through),
       quad: quad,
       devicePixelRatio: devicePixelRatio,
       glass: glass,

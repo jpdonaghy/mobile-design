@@ -124,9 +124,9 @@ class LensPictures {
   /// blurred by [glass]'s `paneBlur` and `paneFarBlur`; [softBlur] is the soft panel's own
   /// deviation, for a pane that asks for more.
   ///
-  /// The three panels are painted into one image and taken at once: on the web taking a picture
-  /// reads it back from the graphics card, and with a backdrop that moves that is paid every
-  /// frame.
+  /// Record the backdrop's drawing commands once and replay them into all three panels. Keep the
+  /// panels in one image: on the web each image reads back from the graphics card, and with a
+  /// backdrop that moves that is paid every frame.
   static LensPictures record(
     ui.Size size,
     double devicePixelRatio,
@@ -139,6 +139,10 @@ class LensPictures {
     final double soft = softBlur ?? glass.paneBlur;
     final int w = (size.width * dpr).ceil();
     final int h = (size.height * dpr).ceil();
+    final ui.PictureRecorder source = ui.PictureRecorder();
+    final ui.Rect bounds = ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    back(ui.Canvas(source, bounds)..scale(dpr));
+    final ui.Picture backdrop = source.endRecording();
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final ui.Canvas canvas = ui.Canvas(recorder);
     final List<double> sigmas = <double>[0, soft, glass.paneFarBlur];
@@ -155,20 +159,15 @@ class LensPictures {
         );
       }
       canvas.translate(0, (k * h).toDouble());
-      canvas.scale(dpr);
-      back(canvas);
+      canvas.drawPicture(backdrop);
       if (k > 0) canvas.restore();
       canvas.restore();
     }
     final ui.Picture picture = recorder.endRecording();
     final ui.Image image = picture.toImageSync(w, 3 * h);
+    backdrop.dispose();
     picture.dispose();
-    return LensPictures(
-      back: image,
-      front: front ?? nothing,
-      softSigma: soft * dpr,
-      ownsFront: false,
-    );
+    return LensPictures(back: image, front: front ?? nothing, softSigma: soft * dpr, ownsFront: false);
   }
 }
 

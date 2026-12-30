@@ -220,6 +220,13 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
   String? _textScaleAttribute;
   bool _told = false;
 
+  // Preserve the live widget subtree, focus and scroll position when a
+  // section leaves the viewport. Returning a surface to the pool resets it.
+  bool _paused = false;
+  Widget? _content;
+  AuraEnvironment? _environment;
+  MediaQueryData? _media;
+
   /// Whether the hand has put the keyboard in this view: a press in it, or Tab coming in from
   /// the page. Until then nothing in the view may take the keyboard. A page shows many views at
   /// once, and a component that asks for the keyboard as it opens (a sheet, a full screen page)
@@ -306,13 +313,14 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     final web.Element? host = _host;
     _WheelTurns.watch();
     if (host != null) {
+      _paused = host.hasAttribute('data-aura-paused');
       _readHost(host, first: true);
       _observer = web.MutationObserver(_onHostMutations.toJS)
         ..observe(
           host,
           web.MutationObserverInit(
             attributes: true,
-            attributeFilter: <JSString>[for (final String name in _watched) name.toJS].toJS,
+            attributeFilter: <JSString>['data-aura-paused'.toJS, for (final String name in _watched) name.toJS].toJS,
           ),
         );
     }
@@ -343,6 +351,10 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     if (host == null || !mounted) {
       return;
     }
+    final bool paused = host.hasAttribute('data-aura-paused');
+    if (paused != _paused) setState(() => _paused = paused);
+    // Read all host changes together on resume.
+    if (paused) return;
     bool changed = false;
     for (final String name in _watched) {
       final String? now = host.getAttribute(name);
@@ -363,7 +375,12 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
       };
       if (now != was) changed = true;
     }
-    if (changed) setState(() => _readHost(host));
+    if (changed) {
+      setState(() {
+        _readHost(host);
+        _content = null;
+      });
+    }
   }
 
   /// The scene this view draws, and the slot spotted in it (null: the scene plain); null when
@@ -612,10 +629,22 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
-    SpecimenView.builds++;
     final AuraEnvironment environment = AuraEnvironmentScope.of(context);
-    final Specimen? specimen = widget.registry[_specimenId];
     final MediaQueryData media = MediaQuery.of(context);
+    if (_content == null || (!_paused && (environment != _environment || media != _media))) {
+      _environment = environment;
+      _media = media;
+      _content = _buildContent(environment, media);
+    }
+    return SceneActivity(
+      paused: _paused,
+      child: TickerMode(enabled: !_paused, child: _content!),
+    );
+  }
+
+  Widget _buildContent(AuraEnvironment environment, MediaQueryData media) {
+    SpecimenView.builds++;
+    final Specimen? specimen = widget.registry[_specimenId];
     // The page's attributes, composed into the design system's theme. A page that hands over
     // no typeface gets the system's default face.
     final AuraThemeData theme = AuraThemeData.compose(

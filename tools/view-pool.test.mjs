@@ -2,11 +2,12 @@
 // forced collection affects only the local test page.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import sharp from 'sharp';
 import { preview } from 'astro';
 import { open } from './shot.mjs';
 
 test('gallery navigation reuses Flutter surfaces and releases the page hosts', async (t) => {
-  const server = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  const server = await preview({ outDir: process.env.PLAYGROUND_BUILD ?? './dist', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   t.after(() => server.stop());
   const base = `http://127.0.0.1:${server.port}/sub/path/`;
   const { instance, context, page } = await open({ w: 1160, h: 768, dpr: 1, media: 'reduced-motion' });
@@ -57,7 +58,13 @@ test('gallery navigation reuses Flutter surfaces and releases the page hosts', a
   // screens should never allocate another engine view.
   async function revealRow() {
     await page.evaluate(() => document.querySelector('[data-aura-lazy]').scrollIntoView());
-    await page.waitForFunction(() => !!document.querySelector('[data-aura-lazy][data-aura-ready]'));
+    await page.waitForFunction(() => {
+      const row = [...document.querySelectorAll('#variants [data-aura-view]')].filter(host => {
+        const box = host.getBoundingClientRect();
+        return box.right > 0 && box.left < innerWidth;
+      });
+      return row.length && row.every(host => host.hasAttribute('data-aura-ready'));
+    });
   }
   await revealRow();
   await visit('components/switch/');
@@ -89,4 +96,52 @@ test('gallery navigation reuses Flutter surfaces and releases the page hosts', a
   assert.equal(result.retained, 0);
   assert.deepEqual(result.mismatches, []);
   assert.deepEqual(errors, []);
+});
+
+test('Stage keeps a changed switch and adopts the latest appearance on return', async t => {
+  const server = await preview({ outDir: process.env.PLAYGROUND_BUILD ?? './dist', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  t.after(() => server.stop());
+  const { instance, page } = await open({ browser: process.env.GALLERY_BROWSER, media: 'reduced-motion' });
+  t.after(() => instance.close());
+  page.setDefaultTimeout(10000);
+  await page.goto('http://127.0.0.1:' + server.port + '/sub/path/components/switch/index.html?theme=light&material=flat');
+  const stage = page.locator('[data-room-view=stage]');
+  await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  assert.equal(await page.locator('[data-aura-surface]').count(), 1);
+  const surface = await stage.locator('[data-aura-surface]').elementHandle();
+  const box = await stage.boundingBox();
+  // Sample the switch itself so a changing status bar or backdrop cannot pass this check.
+  const track = async () => {
+    const png = await stage.screenshot({ scale: 'css' });
+    return sharp(png).extract({
+      left: Math.round(box.width * .81), top: Math.round(box.height * .28),
+      width: Math.round(box.width * .15), height: Math.round(box.height * .055),
+    }).removeAlpha().raw().toBuffer();
+  };
+  const before = await track();
+  await page.mouse.move(box.x + box.width * .882, box.y + box.height * .309);
+  await page.mouse.down();
+  await page.waitForTimeout(1150);
+  assert.equal(await page.locator('[data-aura-surface]').count(), 1, 'no idle work during a held press');
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  const switched = await track();
+  const difference = (a, b) => a.reduce((sum, channel, i) => sum + Math.abs(channel - b[i]), 0) / a.length;
+  assert.ok(difference(before, switched) > 10, 'real Stage input changed the control');
+  const go = async id => {
+    await page.locator('[data-look=' + id + ']').click();
+    await page.locator('[data-look=' + id + '][aria-current]').waitFor();
+    await page.locator(id === 'stage' ? '[data-room-view=stage]:not([data-aura-paused])' :
+      '[data-room-view=stage][data-aura-paused]').waitFor({ state: 'attached' });
+  };
+  await go('use');
+  await page.locator('.use-reel [data-centre] [data-aura-ready]').waitFor();
+  assert.equal(await page.locator('#variants [data-aura-surface]').count(), 0);
+  await page.locator('[data-dock] [data-toggle=theme]').click();
+  await go('stage');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  assert.ok(difference(switched, await track()) > 20, 'resumed with the current theme');
+  assert.ok(await surface.evaluate(el => el === document.querySelector('[data-room-view=stage] [data-aura-surface]')));
+  await page.locator('[data-dock] [data-toggle=theme]').click();
+  assert.ok(difference(switched, await track()) < 2, 'same selection after round trip');
 });

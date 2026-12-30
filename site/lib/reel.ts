@@ -56,7 +56,10 @@ function bind(reel: HTMLElement, signal: AbortSignal): void {
 
   function draw(): void {
     request = 0;
-    const position = clamp((scrollY - from) / step, 0, last);
+    place(clamp((scrollY - from) / step, 0, last));
+  }
+
+  function place(position: number): void {
     const stop = Math.round(position);
     const at = Math.abs(position - stop) * step < 1 ? stop : position;
     if (at === shown) return;
@@ -68,6 +71,15 @@ function bind(reel: HTMLElement, signal: AbortSignal): void {
     centre = now;
     for (const [i, item] of items.entries()) item.toggleAttribute('data-centre', i === now);
   }
+
+  // A long jump can return to the opposite end of a row. Put its
+  // requested card in place offscreen before the arrival is painted.
+  reel.addEventListener('aura:prepare', event => {
+    if (!(event.target instanceof Element) || !document.querySelector('.phone-view[data-travel="out"]')) return;
+    const box = stage.getBoundingClientRect();
+    if (box.bottom > 0 && box.top < innerHeight) return;
+    place(Math.max(0, [...reel.querySelectorAll('.reel__stop')].indexOf(event.target)));
+  }, { signal });
 
   const look = (): void => {
     request ||= requestAnimationFrame(draw);

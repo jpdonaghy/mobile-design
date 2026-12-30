@@ -80,6 +80,25 @@
   display: none;
 }
 
+/* Let translated cells reach the ends of a shrinking capsule when the row fits.
+   A constrained row keeps its scroll port and its native touch behaviour. */
+.dock__track[data-dock-free] {
+  overflow: visible;
+}
+
+/* The outgoing face still fades in place, outside layout and the tab order. */
+.dock [data-dock-leaving] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.dock [data-dock-leaving]:not(.dock__value) {
+  inline-size: max-content;
+}
+
 /* ------------------------------------------------------------------- icons */
 
 .dock__icon {
@@ -258,6 +277,13 @@
   color: var(--chrome-ink);
 }
 
+/* On the way back to the face the selected glyph travels out of its sheet. */
+.dock__choices[data-dock-leaving] .dock__choice[aria-checked='true'] {
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--glass-ink);
+}
+
 .dock__choice:focus-visible {
   outline: var(--chrome-focus-w) solid var(--chrome-accent);
   outline-offset: 1px;
@@ -275,6 +301,7 @@
 }
 
 .dock__review {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -318,6 +345,12 @@
 
 .dock__act:focus-visible {
   outline: var(--chrome-focus-w) solid var(--chrome-accent);
+  outline-offset: calc(-1 * var(--chrome-focus-w));
+}
+
+/* The full-height buttons touch the scroll port. Keep the shared Gallery focus
+   stroke completely inside them, including at the ends of a narrow row. */
+:root[data-chrome-theme] .dock .dock__track :is(.dock__face, .dock__act):focus-visible {
   outline-offset: calc(-1 * var(--chrome-focus-w));
 }
 

@@ -283,13 +283,14 @@ class LensSceneCache {
   LensPictures? pictures;
   LensPictures? railPictures;
   Object? _key;
+  Object? _railKey;
 
-  /// Takes the pictures again unless [key] is what they were taken for. [behind] paints the
-  /// backdrop, [beneath] what is written on the rail, both in the rail's box. With [rail] drawn
-  /// ([railDrawn]) it is in the picture at [swell], as glass ([glassRail], with the shader) or
-  /// flat in [look]'s track colour.
+  /// [behind] paints the backdrop, [beneath] what is written on the rail, both in the rail's box.
+  /// Their keys change with what they paint. With [rail] drawn ([railDrawn]) it is in the picture
+  /// at [swell], as glass ([glassRail], with the shader) or flat in [look]'s track colour.
   void ensure({
-    required Object key,
+    required Object behindKey,
+    required Object beneathKey,
     required Rect quad,
     required double devicePixelRatio,
     required AuraGlassTokens glass,
@@ -304,19 +305,26 @@ class LensSceneCache {
     required void Function(Canvas canvas) behind,
     required void Function(Canvas canvas) beneath,
   }) {
+    // Pressing or choosing an option changes what the lens sees of the rail. What the rail sees
+    // of the page stays the same until its source, position or sampling geometry changes.
+    final Object source = (behindKey, quad, devicePixelRatio, glass);
+    final Object? railKey = glassRail && rail != null && lens != null ? source : null;
+    final Object key = (source, beneathKey, rail, railRadius, railKey != null, railDrawn, swell, look);
     if (_key == key && pictures != null) return;
     _key = key;
     pictures?.dispose();
-    railPictures?.dispose();
-    railPictures = null;
 
     void toRail(Canvas c) => c.translate(-quad.left, -quad.top);
 
-    if (glassRail && rail != null && lens != null) {
-      railPictures = LensPictures.record(quad.size, devicePixelRatio, glass, (Canvas c) {
-        toRail(c);
-        behind(c);
-      });
+    if (_railKey != railKey) {
+      _railKey = railKey;
+      railPictures?.dispose();
+      railPictures = railKey == null
+          ? null
+          : LensPictures.record(quad.size, devicePixelRatio, glass, (Canvas c) {
+              toRail(c);
+              behind(c);
+            });
     }
     pictures = LensPictures.record(quad.size, devicePixelRatio, glass, (Canvas c) {
       c.save();
@@ -349,6 +357,8 @@ class LensSceneCache {
     railPictures?.dispose();
     pictures = null;
     railPictures = null;
+    _key = null;
+    _railKey = null;
   }
 }
 
