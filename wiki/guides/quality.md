@@ -51,10 +51,13 @@ After `npm run gallery` and `npm run build`, run [the interaction benchmark](../
 ```sh
 node tools/gallery-performance.mjs /path/to/earlier/dist --check > /tmp/aura-interactions.json
 node tools/gallery-performance.mjs --runs 1 --cpu 4 > /tmp/aura-slowdown.json
+node tools/gallery-performance.mjs /path/to/earlier/dist --materials --isolated --cpu 4 > /tmp/aura-materials.json
 node --test tools/gallery-dock.test.mjs tools/view-pool.test.mjs
 ```
 
 - At 1440 × 900 and 2× device scale, exercise the real Switch and Date picker in Flat and Glass. Count mounted views at Stage readiness. Compare first and repeat taps and verify that the selected pixels change. Time the switch to Glass, both directions of the theme wipe and initial and repeat trips between Variants and Use it when.
+- `--materials` starts in Flat, checks two taps, then measures Glass, Flat and Glass again through the real picker. Run with plain preview first, then add `--isolated` to serve both releases with the [development headers](../reference/gallery.md#rendering-on-a-worker). For Wasm, `threaded` records whether the loader allowed the raster worker. [View tests](../../tools/view-pool.test.mjs) check the actual worker across navigation.
+- A short main-thread task can coincide with a busy raster worker. Compare the scene after each change, including reversals, reduced motion and keyboard selection. The dock can finish before the new pixels arrive. Keep the previous frame visible until the next one is ready.
 - Times are milliseconds. `sinceReady` measures how soon the input followed Stage readiness. `delay` measures pointer dispatch. `paint` is the longest Event Timing duration for that press, with zero denoting no event at the browser’s 16 ms reporting threshold. `drawn` measures time from pointer down to the first compositor frame following a Flutter frame **after release** for a tap, a rebuild for an appearance change or a ready selected phone for navigation. It estimates a visible update. The probe separately checks the selected pixels after each tap. `settled` also includes the intentional dock, theme or scroll motion.
 - For a tap, inspect at least the first 150 ms of motion. `gap` includes intervals between renderer compositor draws, even when Chrome reports no drop. `drops` counts unique frame identifiers and `dropSignals` includes repeated reports for the same frame. When a gap appears, inspect the surrounding raster tasks and missing tiles before attributing it to script or an idle frame.
 - `--check` returns a failure if a current median exceeds 50 ms for a renderer task or 33 ms between compositor frames, including the first interval after input. Inspect dropped frames and individual runs too. Repeat on Safari and slower hardware before adopting these as release gates. CPU throttling approximates slower script execution and does not model a device GPU.
@@ -66,11 +69,12 @@ node --test tools/gallery-dock.test.mjs tools/view-pool.test.mjs
 Run the [shader probe](../../tools/gallery-shaders.mjs) separately from the interaction checks. It instruments WebGL 2 in local Chrome with single-threaded Skwasm. Its wrappers affect timing. Keep the page, motion, backdrop and device scale the same in both builds.
 
 ```sh
-node tools/gallery-performance.mjs /path/to/earlier/dist --shaders --runs 3 > /tmp/aura-glass.json
+node tools/gallery-performance.mjs /path/to/earlier/dist --shaders --fresh --runs 3 > /tmp/aura-glass.json
 ```
 
-- Compare a direct Glass visit and the first change from Flat for Switch and Date picker. `ready` is always measured from navigation. `submitted` and `transferred` start at navigation for Glass and at the material press for Flat. They mark the first draw with the lens program and the next canvas bitmap transfer. The display may present it later. A fallback can make Stage ready before glass arrives.
-- `characters` counts the first lens fragment source. `compile` and `link` are milliseconds spent synchronously in compilation, linking and status queries for that shader and program up to the first submission. The driver can do work elsewhere. Check individual samples for cold stalls and compare matching coverage variants. Each trial has a fresh page context. Browser and driver caches can persist.
+- Compare a direct Glass visit and the first change from Flat for Switch and Date picker. `ready` is always measured from navigation. `submitted` and `transferred` start at navigation for Glass and at the material press for Flat. They mark the first draw with the lens program and the transfer of a bitmap drawn by that lens canvas. The display may present it later. A fallback can make Stage ready before glass arrives.
+- `programs` and `characters` count lens fragments used through that transfer and their combined source length. `compile` and `link` sum synchronous calls and status queries through each variant's first submission. The per-sample `variants` list continues for 400 ms after transfer to catch later coverage programs. Compare matching variants and inspect individual values for outliers. Older reports measured only the first variant.
+- `--fresh` launches Chrome with a new profile for each trial. With the default settings trials use fresh contexts within one browser. Neither mode clears the OS graphics driver cache. Keep the first observation from an unfamiliar GPU separate from repeated trials. A browser process restart alone cannot establish a cold driver time. The shader probe runs on the main thread and cannot instrument an isolated worker.
 - Confirm the selected label, clear background, cut corners, shadows and joined lenses in both Chrome and WebKit, including a press and a fractional scale. Check the first interaction with the [regular benchmark](#measure-component-interactions) and the fallback with the [Flutter glass tests](glass.md#verify-the-result).
 
 ## Measure Playground interaction

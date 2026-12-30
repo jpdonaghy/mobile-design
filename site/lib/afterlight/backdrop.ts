@@ -55,16 +55,18 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
   let dirty = true;
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  const gl = canvas.getContext('webgl2', {
-    alpha: false,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    powerPreference: 'low-power',
-  });
+  let gl: WebGL2RenderingContext | null | undefined;
   let gpu: Renderer | undefined;
   let bitmap: Renderer | undefined;
   function init() {
+    gpu = undefined;
+    gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'low-power',
+    });
     if (gl) {
       try {
         gpu = webgl(gl);
@@ -73,7 +75,6 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
       }
     }
   }
-  init();
 
   function cancel() {
     cycle?.pause(performance.now());
@@ -190,6 +191,22 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     request();
   }
 
+  function upload(result: Drawing): boolean {
+    if (lost || !renderer || renderer.upload(result)) return true;
+    // A lost context is rebuilt on restoration. Only a link failure needs
+    // the same still fallback as a browser without WebGL.
+    if (gl?.isContextLost()) {
+      // A link query can see the loss before the event reaches the canvas.
+      lost = true;
+      cancel();
+      return true;
+    }
+    gpu?.dispose();
+    gpu = undefined;
+    show();
+    return false;
+  }
+
   function accept(result: Drawing) {
     building = false;
     if (stopped || !wanted) return;
@@ -200,7 +217,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     const betweenScenes = !!cycle && !!active;
     active = result;
     if (betweenScenes) lightPrism(result.name, 0);
-    if (!lost) renderer?.upload(result);
+    if (!upload(result)) return;
     surface.dataset.scene = result.name;
     surface.dataset.dots = String(result.points.length / 12);
     start = betweenScenes ? 0 : performance.now();
@@ -248,6 +265,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     const override = backdrop(query.get('backdrop') ?? '');
     const name = override ?? backdrop(main?.dataset.demoBackdrop);
     if (!name) return;
+    if (gl === undefined && root.dataset.fxDots !== 'canvas') init();
     const useGPU = gpu && root.dataset.fxDots !== 'canvas';
     if (!useGPU) bitmap ??= still(fallback.getContext('2d', { alpha: false })!);
     const next = useGPU ? gpu : bitmap;
@@ -301,7 +319,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
     'webglcontextlost',
     (event) => {
       event.preventDefault();
-      if (renderer === gpu) {
+      if (gpu && renderer === gpu) {
         lost = true;
         cancel();
       }
@@ -311,7 +329,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
   canvas.addEventListener(
     'webglcontextrestored',
     () => {
-      const wasGPU = renderer === gpu;
+      const wasGPU = gpu && renderer === gpu;
       init();
       lost = false;
       if (wasGPU) {
@@ -320,7 +338,7 @@ function createGallery(canvas: HTMLCanvasElement, fallback: HTMLCanvasElement) {
           show();
           return;
         }
-        if (active) gpu.upload(active);
+        if (active && !upload(active)) return;
         dirty = true;
         request();
       }

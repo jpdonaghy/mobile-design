@@ -1,5 +1,6 @@
 import { composition, names, projectX } from './catalog.ts';
 import { vertexSource, fragmentSource } from './shaders.ts';
+import { linkPrograms } from '../gl-programs.ts';
 
 export type Drawing = ReturnType<typeof import('./drawings.js').draw>;
 type Frame = {
@@ -11,7 +12,8 @@ type Frame = {
   ramp: Float32Array | null;
 };
 export interface Renderer {
-  upload: (drawing: Drawing) => void;
+  /** False if the graphics program could not link. */
+  upload: (drawing: Drawing) => boolean;
   paint: (frame: Frame) => void;
   dispose: () => void;
 }
@@ -21,39 +23,18 @@ export interface Renderer {
 const ground = [18, 21, 36] as const;
 
 export function webgl(gl: WebGL2RenderingContext): Renderer {
-  const program = gl.createProgram()!;
-  function attach(type: number, source: string) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  attach(gl.VERTEX_SHADER, vertexSource);
-  attach(gl.FRAGMENT_SHADER, fragmentSource);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const log = gl
-      .getAttachedShaders(program)
-      ?.map((s) => gl.getShaderInfoLog(s))
-      .join(' ');
-    gl.deleteProgram(program);
-    throw new Error(log || 'Particle program could not link');
-  }
-  gl.useProgram(program);
+  const batch = linkPrograms(gl, [[vertexSource, fragmentSource]]);
+  const program = batch?.programs[0];
+  if (!batch || !program) throw new Error('Could not create the particle program');
   const uniform = (key: string) => gl.getUniformLocation(program, key);
-  const time = uniform('time'),
-    scene = uniform('scene'),
-    intro = uniform('intro'),
-    ratio = uniform('ratio'),
-    view = uniform('view'),
-    centre = uniform('centre'),
-    anchor = uniform('anchor'),
-    zoom = uniform('zoom'),
-    edgeScale = uniform('edgeScale'),
-    logo = uniform('logo'),
-    useRamp = uniform('useRamp'),
-    ramp = uniform('ramp[0]');
+  function locations() {
+    return {
+      time: uniform('time'), scene: uniform('scene'), intro: uniform('intro'), ratio: uniform('ratio'),
+      view: uniform('view'), centre: uniform('centre'), anchor: uniform('anchor'), zoom: uniform('zoom'),
+      edgeScale: uniform('edgeScale'), logo: uniform('logo'), useRamp: uniform('useRamp'), ramp: uniform('ramp[0]'),
+    };
+  }
+  let uniforms: ReturnType<typeof locations> | undefined;
   let palette: Float32Array | null = null;
   const points = gl.createBuffer(),
     origins = gl.createBuffer(),
@@ -87,6 +68,13 @@ export function webgl(gl: WebGL2RenderingContext): Renderer {
   }
   return {
     upload(drawing) {
+      // Let the worker build the drawing while the driver links its program.
+      // Uniform lookups and useProgram can both wait for the link.
+      if (!uniforms) {
+        if (!batch.ready()) return false;
+        gl.useProgram(program);
+        uniforms = locations();
+      }
       art = drawing;
       attributes(points, art.points, 0, 3);
       if (art.from) {
@@ -113,8 +101,10 @@ export function webgl(gl: WebGL2RenderingContext): Renderer {
           art.profile,
         );
       }
+      return true;
     },
     paint(frame) {
+      const { time, scene, intro, ratio, view, centre, anchor, zoom, edgeScale, logo, useRamp, ramp } = uniforms!;
       const { width: w, height: h, progress } = frame;
       const at = composition(art.name, w, h);
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -148,7 +138,7 @@ export function webgl(gl: WebGL2RenderingContext): Renderer {
       gl.deleteBuffer(points);
       gl.deleteBuffer(origins);
       gl.deleteTexture(profile);
-      gl.deleteProgram(program);
+      batch.dispose();
     },
   };
 }
@@ -159,6 +149,7 @@ export function still(ctx: CanvasRenderingContext2D): Renderer {
   return {
     upload(drawing) {
       art = drawing;
+      return true;
     },
     dispose() {},
     paint(frame) {

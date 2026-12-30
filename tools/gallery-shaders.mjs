@@ -1,10 +1,12 @@
 // Opt-in probe for gallery-performance.mjs. WebGL wrappers have overhead.
 // Keep them out of the regular interaction traces and the shipping Gallery.
 function watchGlass() {
-  const shaders = new WeakSet();
-  const programs = new WeakSet();
-  const active = new WeakSet();
-  const stats = window.glass = { compile: 0, link: 0 };
+  const shaders = new WeakMap();
+  const programs = new WeakMap();
+  const active = new WeakMap();
+  const painted = new WeakSet();
+  const bitmaps = new WeakSet();
+  const stats = window.glass = { variants: [] };
   const gl = WebGL2RenderingContext.prototype;
   function wrap(name, measure) {
     const original = gl[name];
@@ -13,48 +15,64 @@ function watchGlass() {
     };
   }
   wrap('shaderSource', (context, [shader, source], run) => {
-    if (!stats.characters && source.includes('uNearShape') && source.includes('uBackRect')) {
-      shaders.add(shader);
-      stats.characters = source.length;
+    if (source.includes('uNearShape') && source.includes('uBackRect')) {
+      const variant = { characters: source.length, compile: 0, link: 0 };
+      shaders.set(shader, variant);
+      stats.variants.push(variant);
     }
     return run();
   });
   wrap('attachShader', (context, [program, shader], run) => {
-    if (shaders.has(shader)) programs.add(program);
+    if (shaders.has(shader)) programs.set(program, shaders.get(shader));
     return run();
   });
   // Drivers can defer compilation and linking until a status query. Only
   // count synchronous call time attributable to these handles.
   function time(handles, name) {
     return (context, [handle], run) => {
-      if (stats.submitted || !handles.has(handle)) return run();
+      const variant = handles.get(handle);
+      if (!variant || variant.submitted) return run();
       const start = performance.now();
       const result = run();
-      stats[name] += performance.now() - start;
+      variant[name] += performance.now() - start;
       return result;
     };
   }
   for (const method of ['compileShader', 'getShaderParameter']) wrap(method, time(shaders, 'compile'));
   for (const method of ['linkProgram', 'getProgramParameter']) wrap(method, time(programs, 'link'));
   wrap('useProgram', (context, [program], run) => {
-    if (programs.has(program)) active.add(context);
-    else active.delete(context);
+    active.set(context, programs.get(program));
     return run();
   });
   for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
     wrap(name, (context, args, run) => {
       const result = run();
-      if (!stats.submitted && active.has(context)) stats.submitted = performance.now();
+      const variant = active.get(context);
+      if (variant) {
+        variant.submitted ??= performance.now();
+        painted.add(context.canvas);
+      }
       return result;
     });
   }
-  // Skwasm transfers the frame bitmap to the view canvas. Follow the
-  // transfer after the first lens submission rather than a fallback frame.
+  // Follow the exact bitmap containing a lens. Another view can transfer
+  // a frame between the first lens draw and its arrival on the Stage.
+  const snapshot = OffscreenCanvas.prototype.transferToImageBitmap;
+  OffscreenCanvas.prototype.transferToImageBitmap = function () {
+    const image = snapshot.call(this);
+    if (painted.delete(this)) bitmaps.add(image);
+    return image;
+  };
   const bitmap = ImageBitmapRenderingContext.prototype;
   const transfer = bitmap.transferFromImageBitmap;
   bitmap.transferFromImageBitmap = function (image) {
     const result = transfer.call(this, image);
-    if (stats.submitted && !stats.transferred) stats.transferred = performance.now();
+    if (!stats.transferred && bitmaps.has(image)) {
+      // Flutter nests the view canvas in a shadow root.
+      let host = this.canvas;
+      while (host && !host.closest('[data-room-view=stage]')) host = host.getRootNode().host;
+      if (host) stats.transferred = performance.now();
+    }
     return result;
   };
   document.addEventListener('aura:ready', ({ target }) => {
@@ -75,17 +93,25 @@ export async function measureGlass(page, url, material) {
     await page.locator('[data-demo-set="material:glass"]').first().click();
   }
   await page.waitForFunction(() => window.glass.transferred, undefined, { timeout: 5000 });
+  // A second coverage variant can be compiled during the next few frames.
+  await page.waitForTimeout(400);
   return page.evaluate(flat => {
-    const { ready, submitted, transferred, press, compile, link, characters } = window.glass;
+    const { ready, transferred, press, variants } = window.glass;
+    const first = variants.filter(v => v.submitted <= transferred);
+    if (!first.length) throw Error('No lens in the transferred frame');
+    const submitted = Math.min(...first.map(v => v.submitted));
     if (flat && (!press || submitted < press)) throw Error('Expected the first lens on the material change');
     const resources = performance.getEntriesByType('resource');
     const engine = resources.some(e => e.name.endsWith('/main.dart.wasm')) ? 'wasm' : 'js';
     const tenths = ms => Math.round(10 * ms) / 10;
+    const since = t => Math.round(t - (press ?? 0));
+    const total = key => tenths(first.reduce((sum, v) => sum + v[key], 0));
     return {
       name: flat ? 'first change' : 'first load', engine,
-      ready: Math.round(ready), submitted: Math.round(submitted - (press ?? 0)),
-      transferred: Math.round(transferred - (press ?? 0)),
-      compile: tenths(compile), link: tenths(link), characters,
+      ready: Math.round(ready), submitted: since(submitted), transferred: since(transferred),
+      compile: total('compile'), link: total('link'), characters: total('characters'), programs: first.length,
+      variants: variants.map(v => ({ characters: v.characters, compile: tenths(v.compile), link: tenths(v.link),
+        submitted: v.submitted ? since(v.submitted) : null, firstFrame: v.submitted <= transferred })),
     };
   }, material === 'flat');
 }

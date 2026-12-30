@@ -24,7 +24,8 @@
  * still for less motion. Where there is no graphics card there is none, and the page is whole
  * without it. `?edge=off` takes it away.
  */
-import { AURA_DENSITY, AURA_DOT, AURA_DOT_FRAGMENT, AURA_GLOW_REACH, AURA_GLSL, AURA_REACH, hash, program } from './color-aura.ts';
+import { AURA_DENSITY, AURA_DOT, AURA_DOT_FRAGMENT, AURA_GLOW_REACH, AURA_GLSL, AURA_REACH, hash } from './color-aura.ts';
+import { linkPrograms } from './gl-programs.ts';
 import { ringColours } from './particles.ts';
 
 /**
@@ -77,13 +78,16 @@ const COLOURS = 5;
 
 const f = (n: number): string => n.toFixed(4);
 
-const COMMON = `#version 300 es
+const CARD = `#version 300 es
 precision highp float;
 uniform vec2 uView;
 uniform float uRatio;
 // The card on the canvas, in px down from its top: left, top, width, height; and its corners' radius.
 uniform vec4 uCard;
 uniform float uRound;
+`;
+
+const COMMON = `${CARD}
 // The bands, in px down from the card's top: top, bottom, how much it gives, how far its ends are feathered.
 uniform vec4 uBand[${BANDS}];
 // Each band's thinning: the rank under which its dots show, and how strong its light is.
@@ -141,9 +145,9 @@ float straight() {
 const DOT_VERTEX = `${COMMON}
 uniform vec3 uColours[${COLOURS}];
 // Its share of the way along its side, where in its journey it starts, how far it goes, its largest radius.
-in vec4 aDot;
+layout(location=0) in vec4 aDot;
 // Its seed, its side (0 the left, 1 the right), its colour, its rank.
-in vec4 aMore;
+layout(location=1) in vec4 aMore;
 out vec4 vColour;
 out float vRadius;
 
@@ -249,7 +253,7 @@ void main() {
  * taken away: a dot leaving the edge comes out from behind it. Across the outline as much is taken
  * as the card's own edge covers.
  */
-const CUT_FRAGMENT = `${COMMON}
+const CUT_FRAGMENT = `${CARD}
 out vec4 colour;
 
 void main() {
@@ -338,16 +342,29 @@ function litOf(view: HTMLElement): [number, number] | null {
  */
 export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view: HTMLElement, signal: AbortSignal, clear?: HTMLElement | null): boolean {
   const root = document.documentElement;
-  if (root.dataset.fxEdge === 'off') return false;
+  if (signal.aborted || root.dataset.fxEdge === 'off') return false;
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return false;
-  const glow = program(gl, GLOW_VERTEX, GLOW_FRAGMENT);
-  const dots = program(gl, DOT_VERTEX, AURA_DOT_FRAGMENT);
-  const cut = program(gl, GLOW_VERTEX, CUT_FRAGMENT);
+  const batch = linkPrograms(gl, [
+    [GLOW_VERTEX, GLOW_FRAGMENT],
+    [DOT_VERTEX, AURA_DOT_FRAGMENT],
+    [GLOW_VERTEX, CUT_FRAGMENT],
+  ]);
+  if (!batch) return false;
+  const [glow, dots, cut] = batch.programs;
   const mix = gl.createTexture();
   const buffer = gl.createBuffer();
   const array = gl.createVertexArray();
-  if (!glow || !dots || !cut || !mix || !buffer || !array) return false;
+  const dispose = () => {
+    batch.dispose();
+    gl.deleteTexture(mix);
+    gl.deleteBuffer(buffer);
+    gl.deleteVertexArray(array);
+  };
+  if (!glow || !dots || !cut || !mix || !buffer || !array) {
+    dispose();
+    return false;
+  }
   const uniforms = new Map<string, WebGLUniformLocation | null>();
   const where = (p: WebGLProgram, name: string): WebGLUniformLocation | null => {
     const key = `${p === glow ? 'g' : p === dots ? 'd' : 'c'}${name}`;
@@ -402,11 +419,11 @@ export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view
     gl.bindVertexArray(array);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, dot, gl.STATIC_DRAW);
-    const [aDot, aMore] = [gl.getAttribLocation(dots, 'aDot'), gl.getAttribLocation(dots, 'aMore')];
-    gl.enableVertexAttribArray(aDot);
-    gl.vertexAttribPointer(aDot, 4, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(aMore);
-    gl.vertexAttribPointer(aMore, 4, gl.FLOAT, false, 32, 16);
+    // DOT_VERTEX assigns these locations so the geometry need not wait for linking.
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
     gl.bindVertexArray(null);
     built = side();
     blend();
@@ -555,6 +572,7 @@ export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view
       }
       return;
     }
+    if (!batch.ready()) return;
     cleared = false;
     uBand.fill(0);
     uThin.fill(0);
@@ -660,6 +678,7 @@ export function startEdgeAura(canvas: HTMLCanvasElement, card: HTMLElement, view
     sized.disconnect();
     watch.disconnect();
     cancelAnimationFrame(frame);
+    dispose();
   });
 
   place();

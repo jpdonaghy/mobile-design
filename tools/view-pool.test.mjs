@@ -5,6 +5,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import { preview } from 'astro';
 import { open } from './shot.mjs';
+import { isolateGallery } from './gallery-headers.mjs';
 
 test('gallery navigation reuses Flutter surfaces and releases the page hosts', async (t) => {
   const server = await preview({ outDir: process.env.PLAYGROUND_BUILD ?? './dist', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
@@ -100,16 +101,34 @@ test('gallery navigation reuses Flutter surfaces and releases the page hosts', a
 });
 
 test('a direct Stage visit starts one engine and leaves page styles behind on navigation', t => directStage(t));
-test('a direct Stage visit with CanvasKit loads the JavaScript entry point once', t => directStage(t, true));
+test('an isolated Stage visit keeps the raster worker across navigation', t => directStage(t, { isolated: true }));
+test('a direct Stage visit with CanvasKit loads the JavaScript entry point once', t => directStage(t, { fallback: true }));
 
-async function directStage(t, fallback = false) {
+async function directStage(t, { fallback = false, isolated = false } = {}) {
   const server = await preview({ outDir: process.env.PLAYGROUND_BUILD ?? './dist', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   t.after(() => server.stop());
+  if (isolated) server.server.prependListener('request', isolateGallery);
   const { instance, page } = await open({ browser: process.env.GALLERY_BROWSER, media: 'reduced-motion' });
   t.after(() => instance.close());
   page.setDefaultTimeout(12000);
   const base = 'http://127.0.0.1:' + server.port + '/sub/path/';
   const stage = base + 'components/switch/index.html?material=glass&face=open';
+  if (isolated) await page.addInitScript(() => {
+    // Observe the actual bitmap independently of the engine's ready events.
+    const bitmap = ImageBitmapRenderingContext.prototype;
+    const transfer = bitmap.transferFromImageBitmap;
+    let painted = false;
+    bitmap.transferFromImageBitmap = function (image) {
+      const result = transfer.call(this, image);
+      let host = this.canvas;
+      while (host && !host.closest('[data-room-view=stage]')) host = host.getRootNode().host;
+      if (host) painted = true;
+      return result;
+    };
+    document.addEventListener('aura:ready', ({ target }) => {
+      if (target.dataset.roomView === 'stage') window.paintedAtReady ??= painted;
+    });
+  });
   if (fallback) await page.route('**/flutter_bootstrap.js', async route => {
     // Exercise the engine's renderer override with the real release bundle.
     await page.evaluate(() => { window.auraGalleryConfig.renderer = 'canvaskit'; });
@@ -130,6 +149,25 @@ async function directStage(t, fallback = false) {
   const ready = page.locator('[data-room-view=stage][data-aura-ready]');
   await page.goto(stage, { waitUntil: 'domcontentloaded' });
   await ready.waitFor();
+  assert.equal(await page.evaluate(() => crossOriginIsolated), isolated);
+  assert.equal(await page.evaluate(() => window.auraGallery.config.forceSingleThreadedSkwasm), !isolated);
+  const raster = isolated && page.workers().find(worker => worker.url().startsWith('blob:'));
+  if (isolated) {
+    assert.ok(raster, 'Skwasm started a worker');
+    assert.equal(await page.evaluate(() => window.paintedAtReady), true, 'Stage has pixels before announcing ready');
+    const artwork = page.workers().find(worker => worker.url().startsWith(base));
+    assert.ok(artwork, 'Afterlight started its worker');
+    const first = await fetch(artwork.url());
+    assert.equal(first.status, 200);
+    const etag = first.headers.get('etag');
+    assert.ok(etag);
+    await first.arrayBuffer();
+    const cached = await fetch(artwork.url(), { headers: { 'If-None-Match': etag } });
+    assert.equal(cached.status, 304);
+    for (const response of [first, cached]) {
+      assert.equal(response.headers.get('cross-origin-embedder-policy'), 'require-corp');
+    }
+  }
   const surface = await ready.locator('[data-aura-surface]').elementHandle();
   const lens = page.waitForResponse('**/liquid_lens.frag');
   const frames = await page.evaluate(() => window.auraGallery.stats().frames);
@@ -159,6 +197,7 @@ async function directStage(t, fallback = false) {
   await visit(stage);
   await ready.waitFor();
   assert.equal(await page.evaluate(prior => window.auraGallery === prior, engine), true);
+  if (isolated) assert.ok(page.workers().includes(raster), 'same worker after returning to Stage');
   const expected = [base + 'flutter/flutter_bootstrap.js'];
   if (fallback) expected.push(base + 'flutter/main.dart.js');
   assert.deepEqual(requests, expected);

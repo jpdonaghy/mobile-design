@@ -6,17 +6,21 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { open } from './shot.mjs';
 import { measureGlass } from './gallery-shaders.mjs';
+import { isolateGallery } from './gallery-headers.mjs';
 
 const { values, positionals } = parseArgs({
   options: {
     runs: { type: 'string', default: '3' }, check: { type: 'boolean' },
-    shaders: { type: 'boolean' },
+    shaders: { type: 'boolean' }, materials: { type: 'boolean' },
+    isolated: { type: 'boolean' }, fresh: { type: 'boolean' },
     cpu: { type: 'string', default: '1' }, current: { type: 'string', default: 'dist' },
   },
   allowPositionals: true,
 });
 const runs = Number(values.runs);
 if (values.shaders && values.check) throw Error('Run --shaders separately from --check');
+if (values.shaders && values.isolated) throw Error('WebGL instrumentation requires the single-threaded renderer');
+if (values.shaders && values.materials) throw Error('Run --shaders separately from --materials');
 if (!Number.isInteger(runs) || runs < 1 || positionals.length > 1) throw Error('Expected [prior-dist] [--runs N] [--check]');
 const builds = [...positionals, values.current];
 const cpu = Number(values.cpu);
@@ -149,6 +153,10 @@ async function trial(instance, server, component, material) {
     const box = await page.waitForFunction(() => window.stageReady &&
       document.querySelector('[data-room-view=stage]').getBoundingClientRect().toJSON());
     const { x, y, width, height } = await box.jsonValue();
+    const environment = await page.evaluate(() => ({
+      isolated: crossOriginIsolated, single: window.auraGallery.config.forceSingleThreadedSkwasm,
+    }));
+    if (environment.isolated !== !!values.isolated) throw Error('Unexpected preview isolation policy');
     const toggle = component === 'switch';
     const press = (fraction) => page.mouse.click(x + width * (toggle ? .882 : fraction), y + height * (toggle ? .309 : .595));
     const click = selector => () => page.locator(selector).first().click();
@@ -186,37 +194,52 @@ async function trial(instance, server, component, material) {
     if (first.reduce((sum, v, i) => sum + Number(Math.abs(v - second[i]) > 50), 0) < 100)
       throw Error('No visible selection change on ' + component);
     if (material === 'flat') {
-      await click('[data-dock-dial=material] [data-dock-face]')();
-      await page.locator('[data-dock-moving]').waitFor({ state: 'detached' });
-      if ((await measure('glass', click('[data-demo-set="material:glass"]'))).material !== 'glass') throw Error('Material unchanged');
-      for (const theme of ['dark', 'light']) {
-        if ((await measure(theme, click('[data-dock] [data-toggle=theme]'))).theme !== theme) throw Error('Theme unchanged');
+      const change = async (next, name = next) => {
+        await click('[data-dock-dial=material] [data-dock-face]')();
+        await page.locator('[data-dock-moving]').waitFor({ state: 'detached' });
+        const result = await measure(name, click('[data-demo-set="material:' + next + '"]'));
+        if (result.material !== next) throw Error('Material unchanged');
+      };
+      await change('glass');
+      if (values.materials) {
+        await change('flat');
+        await change('glass', 'repeat glass');
+      } else {
+        for (const theme of ['dark', 'light']) {
+          if ((await measure(theme, click('[data-dock] [data-toggle=theme]'))).theme !== theme) throw Error('Theme unchanged');
+        }
+        await measure('variants', chapter('variants'));
+        await measure('use', chapter('use'));
+        await measure('back', chapter('variants'));
+        await measure('repeat use', chapter('use'));
       }
-      await measure('variants', chapter('variants'));
-      await measure('use', chapter('use'));
-      await measure('back', chapter('variants'));
-      await measure('repeat use', chapter('use'));
     }
     if (errors.length) throw Error(errors.join('\n'));
-    return samples;
+    return samples.map(sample => ({ ...sample, threaded: Number(sample.engine === 'wasm' && !environment.single) }));
   } finally {
     await context.close();
   }
 }
 
 const servers = [];
-const { instance } = await open();
+const shared = values.fresh ? null : (await open()).instance;
+let chrome;
 try {
   for (const dir of builds) {
-    servers.push(await preview({ outDir: resolve(dir), server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' }));
+    const app = await preview({ outDir: resolve(dir), server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+    if (values.isolated) app.server.prependListener('request', isolateGallery);
+    servers.push(app);
   }
   const samples = [];
   for (let pass = 0; pass < runs; pass++) {
     for (const component of ['switch', 'date-picker']) {
-      for (const material of ['glass', 'flat']) {
+      for (const material of values.materials ? ['flat'] : ['glass', 'flat']) {
         for (const index of pass % 2 ? [...servers.keys()].reverse() : servers.keys()) {
           const build = index === servers.length - 1 ? 'current' : 'before';
-          const rows = await trial(instance, servers[index], component, material);
+          const instance = shared ?? (await open()).instance;
+          chrome = instance.version();
+          const rows = await trial(instance, servers[index], component, material)
+            .finally(() => shared ? undefined : instance.close());
           for (const row of rows) samples.push({ pass, build, ...row });
           const timing = r => values.shaders ? r.compile + '/' + r.link + '/' + r.transferred : r.task + '/' + r.gap;
           console.error(pass + 1, build, component, material, rows.map(r => r.name + ' ' + timing(r)).join(', '));
@@ -228,11 +251,13 @@ try {
     .map(group => {
       const { pass, component, material, name, build, engine, ...metrics } = group[0];
       const median = key => group.map(r => r[key]).sort((a,b) => a-b)[Math.floor(group.length / 2)];
-      return { component, material, name, build, engine, ...Object.fromEntries(Object.keys(metrics).map(k => [k, median(k)])) };
+      const numeric = Object.keys(metrics).filter(k => typeof metrics[k] === 'number');
+      return { component, material, name, build, engine, ...Object.fromEntries(numeric.map(k => [k, median(k)])) };
     });
-  console.log(JSON.stringify({ chrome: instance.version(), viewport, deviceScaleFactor, cpu, medians, samples }, null, 2));
+  console.log(JSON.stringify({ chrome, viewport, deviceScaleFactor, cpu, isolated: !!values.isolated,
+    fresh: !!values.fresh, medians, samples }, null, 2));
   if (values.check && medians.some(row => row.build === 'current' && (row.task > 50 || row.gap > 33))) process.exitCode = 1;
 } finally {
-  await instance.close();
+  await shared?.close();
   for (const server of servers) await server.stop();
 }

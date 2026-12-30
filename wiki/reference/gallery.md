@@ -15,7 +15,7 @@ relative to the bootstrap script's URL):
     flutter build web --release --no-web-resources-cdn --wasm
     flutter build web --release --no-web-resources-cdn --no-wasm-dry-run   # CanvasKit alone for comparison
 
-The [loader](../../packages/aura_gallery/web/flutter_bootstrap.js) selects single-threaded Skwasm on capable Blink and WebKit browsers and keeps the CanvasKit fallback. WebKit uses a shared renderer to avoid exhausting graphics contexts as each phone enters the page. When testing older WebKit versions, check for blank phones after a long visit because the CanvasKit fallback can still reach that limit. Serve `.wasm` as `application/wasm` and `.mjs` as JavaScript. Both paths use the same Flutter widgets, device scale, shaders and local assets. The [build identity](../../tools/renderer.ts) includes the JavaScript fallback and the WebAssembly module and loader together. Keep them together in [retained reviews](../../tools/workspace/runtime.ts). Older JavaScript-only reviews keep their original identity.
+The [loader](../../packages/aura_gallery/web/flutter_bootstrap.js) selects Skwasm on capable Blink and WebKit browsers and keeps the CanvasKit fallback. Skwasm can rasterize on a worker when the page is cross-origin isolated and shared memory is available. On plain static storage it stays on the main thread. WebKit uses a shared renderer to avoid exhausting graphics contexts as each phone enters the page. When testing older WebKit versions, check for blank phones after a long visit because the CanvasKit fallback can still reach that limit. Serve `.wasm` as `application/wasm` and `.mjs` as JavaScript. Both paths use the same Flutter widgets, device scale, shaders and local assets. The [build identity](../../tools/renderer.ts) includes the JavaScript fallback and the WebAssembly module and loader together. Keep them together in [retained reviews](../../tools/workspace/runtime.ts). Older JavaScript-only reviews keep their original identity.
 
 Needs Flutter 3.50.2 or later: 3.47.x draws every view at the size of the last view rendered in
 a frame (a race on the shared offscreen surface, fixed in 3.50).
@@ -29,6 +29,16 @@ Review loop with hot reload and restart: start the harness server (or the site's
 `web_dev_config.yaml`), run `flutter run -d web-server --pid-file /tmp/aura.pid`, open the page
 through http://127.0.0.1:4871/sub/path/…?bundle=/ and send `kill -USR1` (reload) or `-USR2`
 (restart) to the pid after an edit.
+
+### Rendering on a worker
+
+Run `npm run gallery` after changing the loader. On localhost, `npm run dev` supplies [isolation headers](../../tools/gallery-headers.mjs). `npm run build` followed by `npm run preview` exercises the same bundle without them. Neither path needs a service worker. A host that already overrides `window.auraGalleryConfig.engine.forceSingleThreadedSkwasm` retains that choice.
+
+For an isolated host, serve the document and its workers from the same secure origin with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Keep the embedding policy on conditional responses, including HTTP 304. Test a second full visit in WebKit. The Afterlight worker must still load from cache and the Stage must accept input while Glass loads. Check any embedded pages, external resources and opener-dependent flows before adopting the headers elsewhere. Existing static hosts can keep their configuration.
+
+The [view readiness check](../../packages/aura_gallery/lib/src/gallery_app.dart) waits for a new isolated view's canvas to acquire its backing dimensions. Skwasm sets them as it transfers the first bitmap. This keeps a cold worker from clearing the loading status too early. The check falls back after two seconds if the renderer changes its markup. A pooled surface already has a canvas, so it continues to use the scene's own settlement signal. When upgrading Flutter, run the [view tests](../../tools/view-pool.test.mjs) against Chrome and WebKit to check this boundary independently of the engine-wide first-frame event.
+
+[ScenePage](../../packages/aura_gallery/lib/src/scene.dart) uses stable keys for the screen, header and bottom bar. It looks up floating controls within their own branches, searching the page only for a floating action button. Its layout reserves the header's natural height in Flat and floats it over scrollable content in Glass. When adding a scene, keep state in those branches and test a scrolled page in both directions with the [scene test](../../packages/aura_gallery/test/scene_page_test.dart).
 
 ## The page-side contract
 
