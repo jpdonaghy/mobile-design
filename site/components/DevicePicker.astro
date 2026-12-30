@@ -1,0 +1,29 @@
+---
+interface Props { playground?: boolean }
+const { playground = false } = Astro.props;
+const devices = [
+  ['iphone', 'iPhone'],
+  ['duo', playground ? 'Duo' : 'iPhone Duo'],
+  ['ipad', 'iPad'],
+];
+---
+<aura-segments class:list={['glass glass--capsule', playground ? 'pg-device pg-responsive' : 'device-picker']} role="group" aria-label="Preview device">
+  {devices.map(([device, label]) => (
+    <button type="button" data-device={device} data-resize={playground ? device : undefined}
+      data-hint aria-label={label} aria-pressed={device === 'iphone'} disabled={playground}>
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        {device === 'iphone' && <><rect x="6" y="2" width="12" height="20" rx="3.5"/><path d="M11 5h2"/></>}
+        {device === 'duo' && <><rect x="1" y="4" width="22" height="16" rx="3"/><path d="M12 4v3m0 3v4m0 3v3"/></>}
+        {device === 'ipad' && <rect x="2" y="4" width="20" height="16" rx="2.5"/>}
+      </svg>
+      <span>{label}</span>
+    </button>
+  ))}
+</aura-segments>
+<button class="device-pose device-action glass glass--capsule" type="button" data-pose={playground ? '' : undefined} hidden data-hint>
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path class="fold-mark" d="M12 4v16l-9-3V7zM12 4l9 3v10l-9 3"/>
+    <path class="turn-mark" d="M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 5l-2-2m0 5v-5h5"/>
+  </svg>
+  <span></span>
+</button>

@@ -102,7 +102,7 @@
 }
 
 /* Only the active example is mapped. The device below stays mounted. */
-.pg-review.pg-flow {width:min(1060px,94vw);height:min(688px,87svh);}
+.pg-review.pg-flow {width:min(1280px,96vw);height:min(820px,92svh);}
 .pg-review.pg-flow[data-fullscreen] {
   width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;
 }
@@ -113,7 +113,7 @@
 .pg-flow header {justify-content:flex-start;padding-block:15px;}
 .pg-flow header small {color:var(--muted);font-size:13px;margin-inline-start:6px;}
 .pg-flow .pg-flow-modes {margin-inline-start:auto;}
-.pg .pg-flow .pg-zoom {display:flex;align-items:center;padding:var(--aura-space-s1);border-radius:var(--aura-radius-md);background:var(--control-track);}
+.pg .pg-flow .pg-zoom {display:flex;align-items:center;padding:var(--aura-space-segmented-control-inset);border-radius:var(--aura-radius-pill);background:var(--control-track);}
 @media(max-width:750px){
   .pg-flow header {flex-wrap:wrap;gap:5px;}
   .pg-flow header [data-map-count] {display:none;}
@@ -124,8 +124,10 @@
   .pg-flow header .pg-zoom,.pg-flow header [data-expand-flow] {margin-inline-start:auto;}
   .pg-flow header h2 {min-width:60%;}
 }
-.pg .pg-flow .pg-zoom button {width:var(--gallery-button-h);height:var(--gallery-button-h);padding:0;color:var(--control-ink);font-size:var(--control-icon);}
-.pg .pg-zoom button[data-fit] {font:var(--gallery-control);width:57px;border-radius:var(--aura-radius-sm);}
+.pg .pg-flow .pg-zoom button {
+  --zoom-action:calc(var(--aura-space-segmented-control-track-height) - 2 * var(--aura-space-segmented-control-inset));
+  width:var(--zoom-action);height:var(--zoom-action);border-radius:var(--aura-radius-pill);padding:0;color:var(--control-ink);font-size:var(--control-icon);}
+.pg .pg-zoom button[data-fit] {font:var(--gallery-control);width:57px;}
 .pg-flow footer small {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pg-flow [data-destination] {width:30%;padding-block:9px;}
 .pg-map-view {

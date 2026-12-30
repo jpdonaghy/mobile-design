@@ -2358,13 +2358,26 @@ test('workspace sections reveal flagged fields and the data grid can reach wide 
   await page.locator('[data-study]').selectOption('directory');
   await action('data').click();
   const wrap = page.locator('.pg-grid-scroll');
+  await wrap.waitFor();
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    assert.ok(await wrap.evaluate(n => n.scrollWidth <= n.clientWidth), 'Directory fits at ' + width);
+  }
+  await page.setViewportSize({ width: 1024, height: 720 });
   assert.ok(await wrap.evaluate((n) => n.scrollWidth > n.clientWidth));
   await page.getByRole('button', { name: 'Next columns' }).click();
   assert.ok(await wrap.evaluate((n) => n.scrollLeft > 0));
   await page.getByRole('button', { name: 'Previous columns' }).click();
   assert.equal(await wrap.evaluate((n) => n.scrollLeft), 0);
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 720 });
+    assert.ok(await page.locator('.pg-tables').evaluate(dialog =>
+      [dialog, ...dialog.querySelectorAll('footer, [data-grid], .pg-grid-summary, [data-impact]')]
+        .every(el => el.scrollWidth <= el.clientWidth + 1) &&
+      dialog.querySelector('.pg-grid-scroll').clientHeight >= 156), 'Only the grid pans at ' + width);
+  }
   await page.keyboard.press('Escape');
-  for (const w of [1024, 1280, 1440]) {
+  for (const w of [871, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width: w, height: 800 });
     for (const device of ['ipad', 'iphone']) {
       await page.locator('[data-device=' + device + ']').click();
@@ -5262,6 +5275,15 @@ test('guided flows connect a list, details, forms and approval from blank with a
   await pick('Also update parent field', 'Status');
   await builder.getByRole('combobox', { name: /Matches/ }).fill('Open');
   await builder.getByRole('combobox', { name: 'New parent value' }).fill('Declined');
+  await pick('Table', 'Visits');
+  assert.equal(await builder.locator('[name=tableName]').count(), 0);
+  await fill('Button label', 'Another visit');
+  await pick('I want to', 'Edit a record');
+  await pick('I want to', 'Create a record');
+  assert.equal(await builder.locator('[name=label]').inputValue(), 'Another visit');
+  await pick('Table', 'New related table…');
+  assert.equal(await builder.locator('[name=tableName]').inputValue(), 'Notes');
+  assert.equal(await builder.locator('[name=label]').inputValue(), 'Cancel visit');
   await apply();
   const linked = await doc();
   assert.equal(linked.tables.length, 2);

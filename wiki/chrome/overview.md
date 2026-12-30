@@ -115,6 +115,12 @@ After a release build, run `node --test tools/gallery-desktop.test.mjs` to exerc
 the controls in Chrome. Check narrow layouts, keyboard focus and forced colors
 when changing the shared rules.
 
+### Preview toolbars and editor dialogs
+
+Use the [shared device picker](../../site/components/DevicePicker.astro) in feature previews and Playground. Keep Fold or Rotate beside the device and Compact beside text size. [Preview actions](../../site/styles/devices.css) match the 44 px glass track and pill radius. When space runs out, keep the icon, accessible name and keyboard hint. Let the [stage](../../site/styles/playground.css) wrap whole groups and reserve the second row when fitting the device.
+
+Let the measured table columns set the width of Data up to the viewport limit. Move navigation above the grid on laptops. The grid owns horizontal scrolling when columns still cannot fit. [Editing forms](../../site/styles/playground-library.css) pair related fields on wide screens and stack them on phones. Keep dialog actions reachable while the body scrolls. Test a linked form, a long field name and a grid wider than the window. Check the compact layout at 320 px and the transition to side panels at 871 px.
+
 ### Choose the pattern by intent
 
 Keep navigation, decisions and feedback distinct. Read the [component catalog](../catalog.md)
@@ -150,7 +156,7 @@ Use `<aura-segments>` for a single selection in the gallery. The [gallery layout
 </aura-segments>
 ```
 
-The [device picker](../../site/components/FeaturePage.astro) and [device handler](../../site/lib/preview/devices.js) show how to keep the page in control of the selected value. The element gives the selected button one tab stop. Arrow keys wrap and respect reading direction. Home and End choose the first and last enabled buttons. For section navigation use links with `aria-current`, and for forms use labels containing native radio inputs. Both retain their native keyboard behavior.
+The [device picker](../../site/components/DevicePicker.astro) and [device handler](../../site/lib/preview/devices.js) show how to keep the page in control of the selected value. The element gives the selected button one tab stop. Arrow keys wrap and respect reading direction. Home and End choose the first and last enabled buttons. For section navigation use links with `aria-current`, and for forms use labels containing native radio inputs. Both retain their native keyboard behavior.
 
 The track and handle use `radius.pill` on every radius scale. A 3 px inset separates the 44 px track and 38 px handle. Leave the handle fill and shadow to the [chrome kit](../../chrome/styles/segments.css) so the glass highlight stays visible. The highlight follows the selected element through size changes and interruptions. Keep the track positioned so the highlight can measure from its padding edge. Motion uses the [segmented control tokens](../../specs/components/02-inputs-and-forms/segmented-control.md#motion). Reduced motion skips the slide.
 

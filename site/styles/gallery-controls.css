@@ -12,7 +12,7 @@
 .gc-masthead { --chrome-target: var(--aura-standard-tap-target); }
 .gc-masthead :is(.gc-wordmark__title, .head-section, .presentation-trigger span) { font: var(--control-button); }
 .gc-masthead :is(.gc-wordmark, .presentation-trigger, .open-editor, .phone-compare),
-.glass:is(.room-inspect__toggle, .open-editor, .pg-options, .pg-return, [data-fold], [data-pose]) {
+.glass:is(.room-inspect__toggle, .open-editor) {
   --glass-radius: var(--aura-radius-md);
 }
 @media (max-width: 58em) {

@@ -383,3 +383,15 @@ Recorded [the three red teams’ findings and proposed travel exercise](guides/f
 ## [2026-12-30] ingest | Related records and recorded expectations
 
 Documented [field rules, selected totals and capacity](reference/gallery.md#calculate-with-related-records) and [expected outcomes in review](reference/gallery.md#record-a-journey). Added the [travel and enrollment exercises](guides/features.md#travel-requests-from-an-empty-workspace) and the [fast Playground checks](guides/verification.md#playground-checks).
+
+## [2026-12-30] query | Feature design readiness after Travel requests
+
+Recorded the [loaner desk, training waitlist and Expense claims reviews](guides/features.md#readiness-after-travel-requests). The next checks cover linked writes, evidence for repeated attempts and the distinction between a role and an individual.
+
+## [2026-12-30] ingest | Preview controls and responsive dialogs
+
+Documented [device actions and dialog sizing](chrome/overview.md#preview-toolbars-and-editor-dialogs) and how [Build a flow](reference/gallery.md#build-a-flow) preserves a separate draft for each task and table.
+
+## [2026-12-30] query | Perceived speed on component pages
+
+Added [interaction checks](guides/quality.md#measure-component-interactions) for scene readiness, material and theme changes and first entry to a section. Count mounted views alongside frame gaps and verify the release build's time units.

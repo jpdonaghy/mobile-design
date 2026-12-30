@@ -40,7 +40,7 @@
   justify-content: center;
   align-items: center;
 }
-.device-tools { gap: 10px; }
+.device-tools { gap: var(--aura-space-s2); }
 .devices button {
   font: inherit;
   color: inherit;
@@ -60,7 +60,25 @@
 }
 .devices aura-segments button:hover { color: white; }
 .devices aura-segments button:not([aria-pressed=true]):hover { background: #d8eaff16; }
-.devices .device-pose { --glass-radius:var(--aura-radius-md); width:102px; height:var(--gallery-button-h); border-radius:var(--glass-radius); border:0; padding-inline:var(--aura-space-s3); }
+/* Device actions sit next to a segmented track, including in Playground. */
+:is(.device-tools, .pg-tools) .device-action {
+  --glass-radius: var(--aura-radius-pill);
+  box-sizing: border-box;
+  height: var(--aura-space-segmented-control-track-height);
+  padding: 0 var(--aura-space-s4);
+  gap: var(--aura-space-s2);
+  border: 0;
+  border-radius: var(--glass-radius);
+  color: var(--control-ink);
+  font: var(--gallery-control);
+  white-space: nowrap;
+}
+:is(.device-tools, .pg-tools) svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+}
+:is(.device-tools, .pg-tools) .device-pose { width: 104px; }
+:is(.device-tools, .pg-tools) .device-action:enabled:hover { background-color: var(--control-wash); }
 /* Keep the picker centered when the extra Fold or Rotate action appears. */
 @media (width >= 1000px) {
   .device-tools { display: grid; grid-template-columns: 1fr auto 1fr; }
@@ -73,7 +91,6 @@
     @starting-style { opacity: 0; }
   }
 }
-.device-pose:hover { background-color: #434c6388; }
 [data-family=duo] .turn-mark, [data-family=ipad] .fold-mark { display:none; }
 .device-canvas {
   min-width: 0;
@@ -154,12 +171,12 @@
   .device-tools { gap: 7px; }
   .devices .device-canvas { max-width: 100%; }
   .devices .device-picker button, .devices .device-views button { padding: 0 8px; gap: 4px; }
-  .device-tools svg { width:16px; height:16px; }
-  .devices .device-pose { padding:0; width:43px; min-width:43px; }
+  .device-tools .device-pose { padding:0; width:var(--aura-space-segmented-control-track-height); flex:none; }
   .device-pose span { position: absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
 }
-@media (width < 380px) {
-  .device-picker svg { display:none; }
+@media (width < 420px) {
+  .device-tools .device-picker span { display:none; }
+  .device-tools .device-picker button { min-width:var(--aura-space-segmented-control-track-height); }
 }
 
 /* A temporary 3D assembly. The static device has no animation layers. */
