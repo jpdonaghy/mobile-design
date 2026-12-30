@@ -44,6 +44,16 @@ The [comparison keys](../../tools/quality-state.mjs) keep three independent hist
 
 An editor increase appears once above the dashboard. A document or bench increase appears in the corresponding design’s details. JavaScript counts include each local entry script and static dependency once. Dynamic imports, Flutter runtime downloads, fonts and images fall outside that figure. Earlier ID-only design baselines did not record which destination they measured. The first scan preserves those entries and starts each new history separately. Other pages retain their existing comparisons.
 
+## Measure component interactions
+
+A page can pass the size check and still pause on the first tap. Profile the release build with motion on. Start at Switch and Date picker, then compare a direct load with an arrival from [search](../../site/lib/continuity.ts) or a [feature](../../site/lib/preview/passage.js). The latter paths can mark variant tiles lazy before the page arrives.
+
+1. Count the mounted Flutter surfaces when the [stage](../../site/components/Room.astro) first reports ready. Measure first input and a repeat separately. Check that the switch changes or the calendar accepts the day.
+2. Change Flat to Glass, then Day to Night and back. Record the input delay, longest main-thread task and longest gap between compositor frames as separate measurements. The [environment](../../packages/aura_gallery/lib/src/environment.dart) reaches all listening [views](../../packages/aura_gallery/lib/src/gallery_app.dart). Offscreen views can affect the visible one.
+3. Compare the first trip to Variants or Use it when with a return trip. Check the [observer margin](../../site/lib/aura-views.ts) and whether a [usage reel](../../site/components/UseReel.astro) brings in a whole row. In local trials, mounting everything up front slowed changes on Stage. Waiting for the first visible pixel moved work into the [section transition](../../site/lib/preview/section-travel.js). Check both paths before changing the loading policy.
+
+Read the computed duration in the built page. The optimizer can express a millisecond token in seconds. The [duration reader](../../site/lib/choreography.ts) handles both units. The [dock](../../site/lib/dock.ts) currently reads its own token with `parseFloat`, so its release timing can differ from development.
+
 ## Measure Playground interaction
 
 After `npm run build`, run `node tools/playground-performance.mjs`. To compare a change, first copy the previous `dist` to a separate folder outside the project. After rebuilding, pass that folder as the final argument. The [probe](../../tools/playground-performance.mjs) alternates builds in fresh Chrome contexts on the same machine. It opens Schedule Requests, Schedule Cover and Equipment reservations Workshop desk five times per build.

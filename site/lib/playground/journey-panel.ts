@@ -123,8 +123,8 @@ function interval(parent: HTMLElement, table: Table) {
   text(box, 'blocked', 'When unavailable', 'This time is taken. Choose another time.');
 }
 function formConditions(parent: HTMLElement, table: Table) {
-  const group = add(parent, 'fieldset');
-  add(group, 'legend', 'Access to this form');
+  const group = parent instanceof HTMLFieldSetElement ? parent : add(parent, 'fieldset');
+  if (group !== parent) add(group, 'legend', 'Access to this form');
   const field = pick(group, 'allowField', 'Only allow when', [{ id: '', name: 'Always' }, ...table.fields]);
   comparison(group, table, field, 'allowOperator', 'Comparison');
   const matches = text(group, 'allowMatches', 'Matches (use | with Is or Is not)');
@@ -358,23 +358,25 @@ export function showJourney(
   const preview = () => flowPath(form, task.value as Task, page.label, tables.find(t => t.id === list?.source)?.name ?? source?.name);
   form.oninput = preview;
   form.onchange = preview;
-  // Keep dependent field choices and their listeners as a unit. Only the
-  // visible task contributes controls to validation and FormData.
-  const drafts = new Map<Task, { controls: ChildNode[]; submit: string }>();
-  let visible: Task | undefined;
+  // Keep each task and its table choices for this dialog session. Detach
+  // inactive controls so they keep listeners but cannot validate or submit.
+  function keepDrafts(select: HTMLSelectElement, host: HTMLElement, render: () => void) {
+    const drafts = new Map<string, { controls: ChildNode[]; submit: string }>();
+    let visible = select.value;
+    select.onchange = () => {
+      drafts.set(visible, { controls: [...host.childNodes], submit: submit.textContent ?? '' });
+      visible = select.value;
+      options.scrollTop = 0;
+      status.textContent = '';
+      const draft = drafts.get(visible);
+      host.replaceChildren(...(draft?.controls ?? []));
+      if (draft) submit.textContent = draft.submit;
+      else render();
+    };
+    render();
+  }
   function draw() {
-    if (visible) drafts.set(visible, { controls: [...options.childNodes], submit: submit.textContent ?? '' });
-    options.replaceChildren();
-    options.scrollTop = 0;
-    status.textContent = '';
     const kind = task.value as Task;
-    visible = kind;
-    const draft = drafts.get(kind);
-    if (draft) {
-      options.append(...draft.controls);
-      submit.textContent = draft.submit;
-      return;
-    }
     const choose = kind === 'list' || kind === 'create';
     const inputs = kind === 'create' || kind === 'edit';
     const choices = kind === 'list' ? [...tables, { id: '', name: 'New table…' }]
@@ -382,8 +384,6 @@ export function showJourney(
     const picker = choose ? pick(options, 'table', 'Table', choices, String(list?.source || '')) : null;
     const body = add(options, 'div');
     function update() {
-      status.textContent = '';
-      body.replaceChildren();
       const raw = picker ? tables.find((t) => t.id === picker.value)
         : kind === 'detail' ? tables.find((t) => t.id === list?.source) : source;
       const table = raw && content(raw);
@@ -457,10 +457,9 @@ export function showJourney(
         text(body, 'noMatch', 'No search results', 'No matches. Try another search.');
       }
     }
-    if (picker) picker.onchange = update;
-    update();
+    if (picker) keepDrafts(picker, body, update);
+    else update();
   }
-  task.onchange = draw;
   form.onsubmit = (event) => {
     event.preventDefault();
     const data = new FormData(form);
@@ -481,7 +480,9 @@ export function showJourney(
     close();
     apply(next);
   };
-  draw();
+  options.replaceChildren();
+  status.textContent = '';
+  keepDrafts(task, options, draw);
   preview();
   dialog.showModal();
   options.scrollTop = 0;

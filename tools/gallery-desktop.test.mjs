@@ -1128,6 +1128,47 @@ test('the Color foundation keeps both pagers independent and continues to the ne
   assert.deepEqual(errors, []);
 });
 
+test('device actions share the track profile and keep names when labels collapse', async t => {
+  const {page, root, errors} = await session(t);
+  for (const path of ['features/schedule', 'playground']) {
+    await page.goto(root + path + '/index.html?motion=reduced&device=duo');
+    const tools = page.locator(path === 'playground' ? '.pg-tools' : '.device-tools');
+    const pose = tools.locator('.device-pose');
+    await pose.waitFor({timeout: 20000});
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1440, 1280, 1024, 871, 390, 320]) {
+      await page.setViewportSize({width, height: 720});
+      await tools.scrollIntoViewIfNeeded();
+      const aligned = await tools.evaluate(bar => {
+        const controls = bar.querySelectorAll('aura-segments, .device-action:not([hidden])');
+        const bounds = bar.parentElement.getBoundingClientRect();
+        return [...controls].every(control => {
+          const box = control.getBoundingClientRect();
+          return control.classList.contains('glass') && box.height === 44 &&
+            getComputedStyle(control).borderTopLeftRadius === '999px' &&
+            box.left >= bounds.left - 1 && box.right <= bounds.right + 1 &&
+            control.scrollWidth <= control.clientWidth + 1;
+        });
+      });
+      assert.ok(aligned, path + ' at ' + width);
+      assert.equal(await tools.getByRole('button', {name: 'Fold', exact: true}).count(), 1);
+    }
+    await pose.click();
+    await tools.getByRole('button', {name: 'Unfold', exact: true}).waitFor();
+    await tools.locator('[data-device=ipad]').click();
+    await tools.getByRole('button', {name: 'Rotate', exact: true}).waitFor();
+    if (path === 'playground') {
+      const sizes = tools.getByRole('group', {name: 'Text size'});
+      await sizes.locator('[aria-pressed=true]').press('ArrowRight');
+      assert.equal(await sizes.locator('[aria-pressed=true]').textContent(), '125%');
+      const compact = tools.getByRole('button', {name: 'Compact', exact: true});
+      await compact.press('Space');
+      assert.equal(await compact.getAttribute('aria-pressed'), 'true');
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('Gallery controls follow Aura while the specimen keeps its own theme', async t => {
   const {page, root, errors} = await session(t);
   const visit = path => page.goto(root + path + '/index.html?theme=light&motion=reduced');

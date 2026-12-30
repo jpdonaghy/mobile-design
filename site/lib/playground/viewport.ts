@@ -76,7 +76,9 @@ export function adaptiveStage(root: HTMLElement, signal: AbortSignal, change: (p
     frame.dataset.profile = shell.dataset.geometry = profile;
     pose.hidden = !large;
     if (profile !== 'iphone') {
-      pose.textContent = profiles[profile].action;
+      pose.dataset.family = family(profile);
+      pose.querySelector('span')!.textContent = profiles[profile].action;
+      pose.dataset.hint = profiles[profile].action + (family(profile) === 'ipad' ? ' iPad' : ' iPhone Duo');
       shell.querySelector('.phone-width')!.textContent = String(size.width);
       shell.querySelector('.phone-height')!.textContent = String(size.height);
       fit();

@@ -16,6 +16,13 @@ async function design(page) {
   await form.locator('[name=feature]').fill('Travel requests');
   await form.locator('[name=purpose]').fill('Plan employee trips and review their costs');
   await form.locator('[name=brief]').fill(brief);
+  const viewport = page.viewportSize();
+  for (const [width, height] of [[1280, 720], [1024, 640], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await form.locator('.pg-files-body').evaluate(el =>
+      el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight), 'New feature fits at ' + width);
+  }
+  await page.setViewportSize(viewport);
   await get('[data-create-feature]').click();
 
   const flow = page.getByRole('dialog', { name: 'Build a flow' });

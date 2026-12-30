@@ -215,7 +215,7 @@ export function revisionPanel(
       get('[data-from-title]').textContent = title(a);
       get('[data-to-title]').textContent = title(b);
       comparison.hidden = false;
-      const notes = ['Current renderer'];
+      const notes = ['Current renderer', 'Preview edits are temporary'];
       if (b && a.renderer && b.renderer && a.renderer !== b.renderer) notes.push('Saved with different renderers.');
       if (b && a.briefRevision && b.briefRevision && a.briefRevision !== b.briefRevision) notes.push('The feature brief changed.');
       release = renderScreens(view, before, after, notes.join(' · '));

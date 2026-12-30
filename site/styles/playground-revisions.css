@@ -3,7 +3,7 @@
 .pg [data-design-browser] label + label { margin-top:15px; }
 .pg .pg-files:has([data-history-view]:not([hidden])) { width:min(1050px,96vw); max-height:94svh; }
 .pg [data-history-view] { display:flex; flex-direction:column; min-height:0; }
-.pg-history-body { display:grid; padding:0 24px 16px; gap:16px; overflow:auto; overscroll-behavior:contain; }
+.pg-history-body { display:grid; grid-template-columns:minmax(0,1fr); padding:0 24px 16px; gap:16px; overflow:auto; overscroll-behavior:contain; }
 .pg-revision-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .pg [data-history-view] label { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:13px; }
 .pg [data-history-view] select { width:100%; min-width:0; font-size:15px; text-overflow:ellipsis; }
@@ -55,4 +55,8 @@
   .pg [data-history-changes] { flex:auto; max-height:47svh; min-height:0; }
   .pg [data-history-view] footer { padding:10px 12px; gap:6px; }
   .pg [data-history-view] footer small:not(:empty) { flex-basis:100%; order:-1; }
+}
+
+@media(max-width:540px) {
+  .pg-history-body > .pg-revision-pair {grid-template-columns:minmax(0,1fr);}
 }
