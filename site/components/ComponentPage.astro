@@ -41,7 +41,7 @@ const columns = [
 const line = (pieces: Piece[]) => pieces;
 ---
 
-<Demo title={title(id)} word={info ? 'quiet' : undefined} hue={hueOf(self.family)} redlines={false} theme={!info}>
+<Demo title={title(id)} word={info ? 'quiet' : undefined} hue={hueOf(self.family)} redlines={false} theme={!info} stage={!!info}>
   {
     info ? (
       <Room specimen={id} info={info} family={familyOf(self)} name={title(id)} summary={self.summary} status={self.status} glass={self.glass} />

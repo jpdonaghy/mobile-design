@@ -18,9 +18,15 @@ Follow the [material rules](../../specs/foundations/glass.md#where-it-goes) and 
 
 ## First use
 
+Update the Aura dependency and rebuild the app, including its shader assets. Existing panes, tracks and lens fields pick up the [smaller lens shader](../../packages/aura/shaders/liquid_lens.frag) automatically. The [Dart painter](../../packages/aura/lib/src/components/glass/lens.dart) and shader share a new internal uniform layout. Ship them together. Public APIs, theme tokens and motion are unchanged.
+
+For a custom selection, provide `paintOption` to [`AuraLensTrack`](../../packages/aura/lib/src/components/glass/lens_track.dart) as [Segmented control](../../packages/aura/lib/src/components/segmented_control/segmented_control_glass.dart) does. The track clips and fades the selected label over the lens. You can omit a separate foreground texture. With a custom shader, check whether its inputs ever contain pixels before removing any texture. Keep both black and white evaluations when the background is unknown so the surface beneath can show through.
+
 Aura loads the shader on demand. A temporary flat pane skips page capture while the shader loads. Once ready, the glass reads the current page. The flat fallback remains available if loading fails. No startup changes are required.
 
-If you already call `AuraGlass.load()` during startup, measure both the time until the screen is ready and its first interaction on your target device. Loading the asset does not guarantee the GPU has compiled every drawing operation. Starting the shader alongside fonts gave mixed results on glass pages in Chrome. The Gallery keeps the default on-demand behavior.
+When the next screen is certain to use Glass, you can start `AuraGlass.load()` during existing setup after the Flutter binding is initialized. The [Gallery entry point](../../packages/aura_gallery/lib/main.dart) does this during font registration for a live Stage opening in Glass. It lets the screen render while the request is in flight. Other screens keep the on-demand behavior.
+
+Measure the first frame containing glass, screen readiness and the first tap separately on a target device. A fallback can be ready before the glass. Loading the asset does not guarantee the GPU has compiled every drawing operation. Keep the normal fallback for a slow or unavailable asset and avoid hidden warm-up draws. See the [Chrome measurement procedure](quality.md#measure-the-first-glass-frame).
 
 ## Keep the right pixels fresh
 
@@ -106,6 +112,6 @@ Keep the floating control outside the captured subtree so it never samples itsel
 Run the reference checks from the Aura repository root. The [cold-start test](../../packages/aura/test/glass_startup_test.dart) exercises the first pane without preloading the shader. For custom animated controls, also check [first-frame motion](../reference/flutter.md#first-interaction-in-custom-controls).
 
 ```sh
-(cd packages/aura && ../../tools/flutter.sh test test/glass_test.dart test/glass_startup_test.dart)
+(cd packages/aura && ../../tools/flutter.sh test test/glass_test.dart test/glass_startup_test.dart test/switch_test.dart)
 (cd packages/aura_gallery && ../../tools/flutter.sh test test/scene_activity_test.dart)
 ```

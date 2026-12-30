@@ -406,6 +406,24 @@ test('gallery choreography marks a slow preview once and clears the status on th
   assert.deepEqual(errors,[]);
 });
 
+test('the first glass thumb replaces its fallback once and keeps hover motion', async t => {
+  const {page,root,errors} = await session(t);
+  await page.addInitScript(() => {
+    window.labelTransitions = [];
+    document.addEventListener('transitionrun', event => {
+      if (event.target.matches('.room-card__state')) window.labelTransitions.push(event.propertyName);
+    }, true);
+  });
+  await page.goto(root+'components/date-picker/index.html');
+  const group = page.locator('[data-room-states]');
+  await group.locator('[data-segment-thumb]').waitFor();
+  await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.labelTransitions), []);
+  await group.locator('button[aria-pressed=false]').first().hover();
+  await page.waitForFunction(() => window.labelTransitions.includes('background-color'));
+  assert.deepEqual(errors, []);
+});
+
 test('segmented controls retarget in flight, follow the keyboard and respect motion preferences', async t => {
   const {page,root,errors} = await session(t);
   const aligned = async selector => page.waitForFunction(selector => {

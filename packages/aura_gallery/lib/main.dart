@@ -7,10 +7,12 @@
 /// wiki/reference/gallery.md.
 library;
 
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
+import 'package:aura/aura.dart' show AuraGlass;
 import 'package:flutter/rendering.dart' show RenderView;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
@@ -74,6 +76,12 @@ Future<void> main() async {
   final GalleryConfig config = GalleryConfig.read();
   if (config.semantics) {
     semanticsHandle = SemanticsBinding.instance.ensureSemantics();
+  }
+  // A live Stage starting in Glass can load its shader during font setup.
+  // The view still renders its fallback if the asset is slow or unavailable.
+  if (web.document.documentElement?.getAttribute('data-material') == 'glass' &&
+      web.document.querySelector('[data-room-view="stage"][data-aura-view]') != null) {
+    unawaited(AuraGlass.load());
   }
   await config.loadFonts();
   final environment = EnvironmentController(fontFamily: config.fontFamily);

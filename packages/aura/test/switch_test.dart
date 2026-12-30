@@ -297,6 +297,44 @@ void main() {
       expect(left(), greaterThan(moving));
     });
 
+    testWidgets('a held thumb rests open and wakes on drag and release', (WidgetTester tester) async {
+      final List<bool> got = <bool>[];
+      await pumpGlass(tester, row(onChanged: got.add));
+      final field = find.byType(AuraLensField);
+      AuraFieldLens thumb() => tester.widget<AuraLensField>(field).lenses.single;
+      final Rect start = thumb().box;
+      final finger = await tester.startGesture(tester.getTopLeft(field) + start.center);
+      Future<void> settle() async {
+        await tester.pumpAndSettle(
+          const Duration(milliseconds: 16),
+          EnginePhase.sendSemanticsUpdate,
+          const Duration(seconds: 3),
+        );
+      }
+
+      await settle();
+      expect(thumb().openness, 1);
+      await finger.moveBy(Offset(tester.getSize(field).width / 2, 0));
+      await settle();
+      expect(thumb().box.left, greaterThan(start.left));
+      expect(thumb().openness, 1);
+      await finger.up();
+      await settle();
+      expect(got, <bool>[true]);
+      expect(thumb().openness, 0);
+      expect(thumb().box, start, reason: 'the parent kept the original value');
+    });
+
+    testWidgets('a specimen held pressed rests with the lens fully open', (WidgetTester tester) async {
+      await pumpGlass(tester, AuraShownState(pressed: true, child: row()));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 16),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 3),
+      );
+      expect(tester.widget<AuraLensField>(find.byType(AuraLensField)).lenses.single.openness, 1);
+    });
+
     testWidgets('disabled builds the flat form', (WidgetTester tester) async {
       await pumpGlass(tester, row(onChanged: null));
       expect(find.byType(AuraLensField), findsNothing);

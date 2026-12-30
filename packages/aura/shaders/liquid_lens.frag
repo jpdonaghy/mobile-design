@@ -74,8 +74,6 @@ uniform vec4 uLight;
 uniform vec4 uMirror;
 // How far the rim looks, the gain of what it sees, the far side's brightness and tint.
 uniform vec4 uSeen;
-// How much of the front layer (labels in the selected colour) rides on the glass.
-uniform float uFrontMix;
 // Glass this one melts into, as two drops of water do (the reference's COHESION, one neighbour
 // of its four), in this glass's units: its centre from this glass's centre and its half size;
 // its corner radius, the softness of the bridge between the two (0: there is no such glass),
@@ -107,9 +105,8 @@ uniform vec4 uCut;
 // nothing painted, the glass is clear and what is on screen beneath shows through it.
 uniform float uClear;
 
-// What lies beneath, sharp; the same a little soft; the same very soft; what rides on top.
+// Three backdrop panels in one image, from sharp to very soft.
 uniform sampler2D uBack;
-uniform sampler2D uFront;
 
 out vec4 fragColor;
 
@@ -126,18 +123,6 @@ vec4 panel(vec2 uv, float index) {
   return texture(uBack, vec2(uv.x, (clamp(uv.y, edge, 1.0 - edge) + index) / 3.0));
 }
 
-// The picture beneath at a blur level: level 0 is sharp, and each level doubles the patch.
-// softFloor: the least share of the soft picture the reading takes. Where nothing is painted it
-// is the ground: uSurface, or for clear glass black and white in turn (insideClear).
-vec3 backdrop(vec2 uv, float lod, float softFloor, vec3 ground) {
-  vec4 c = panel(uv, 0.0);
-  float t = max(clamp((exp2(lod) - 1.0) * uSoftScale, 0.0, 1.0), softFloor);
-  if (t > 0.002) {
-    c = mix(c, panel(uv, 1.0), t);
-  }
-  return c.rgb + (1.0 - c.a) * ground;
-}
-
 // What surrounds a point of the rim, very soft.
 vec3 around(vec2 d, vec3 ground) {
   vec4 c = panel(toUv(d), 2.0);
@@ -148,32 +133,26 @@ vec3 around(vec2 d, vec3 ground) {
 // Glass over a ground it does not know (uClear) splits the colours where the picture is whole,
 // and not across its edge: what lies beyond the edge is not in the picture to split, and one
 // channel of it cannot show through without the others.
-vec3 bentClear(vec2 p, vec2 bend, float split, float lod, float softFloor, vec3 ground) {
-  vec4 r = panel(toUv(p + bend * (1.0 + split)), 0.0);
-  vec4 g = panel(toUv(p + bend), 0.0);
-  vec4 b = panel(toUv(p + bend * (1.0 - split)), 0.0);
+vec3 bent(vec2 p, vec2 bend, float split, float lod, float softFloor, vec3 ground) {
+  vec2 red = toUv(p + bend * (1.0 + split));
+  vec2 green = toUv(p + bend);
+  vec2 blue = toUv(p + bend * (1.0 - split));
+  vec4 r = panel(red, 0.0);
+  vec4 g = panel(green, 0.0);
+  vec4 b = panel(blue, 0.0);
+  // All three channels use the same blur level and soft floor.
   float t = max(clamp((exp2(lod) - 1.0) * uSoftScale, 0.0, 1.0), softFloor);
   if (t > 0.002) {
-    r = mix(r, panel(toUv(p + bend * (1.0 + split)), 1.0), t);
-    g = mix(g, panel(toUv(p + bend), 1.0), t);
-    b = mix(b, panel(toUv(p + bend * (1.0 - split)), 1.0), t);
+    r = mix(r, panel(red, 1.0), t);
+    g = mix(g, panel(green, 1.0), t);
+    b = mix(b, panel(blue, 1.0), t);
   }
   vec3 apart = vec3(r.r, g.g, b.b) + (1.0 - vec3(r.a, g.a, b.a)) * ground;
-  vec3 whole = g.rgb + (1.0 - g.a) * ground;
-  return mix(apart, whole, clamp(4.0 * max(abs(r.a - g.a), abs(b.a - g.a)), 0.0, 1.0));
-}
-
-vec3 bent(vec2 p, vec2 bend, float split, float lod, float softFloor, vec3 ground) {
-  vec3 c;
   if (uClear > 0.5) {
-    c = bentClear(p, bend, split, lod, softFloor, ground);
-  } else {
-    c = vec3(
-      backdrop(toUv(p + bend * (1.0 + split)), lod, softFloor, ground).r,
-      backdrop(toUv(p + bend), lod, softFloor, ground).g,
-      backdrop(toUv(p + bend * (1.0 - split)), lod, softFloor, ground).b);
+    vec3 whole = g.rgb + (1.0 - g.a) * ground;
+    return mix(apart, whole, clamp(4.0 * max(abs(r.a - g.a), abs(b.a - g.a)), 0.0, 1.0));
   }
-  return c;
+  return apart;
 }
 
 float roundRect(vec2 p, vec2 b, float r) {
@@ -270,8 +249,19 @@ vec3 dim3(vec3 k) {
   return pow(clamp(k, 0.0, 1.0), vec3(1.0 / 2.2));
 }
 
-float height(vec2 p, float bevel) {
-  float t = pow(clamp(-shape(p) / bevel, 0.0, 1.0), 1.0 / 1.4);
+// The bevel and the direction sample the same neighbours. Keep both the
+// outline distance and the softer join, using a single pair of box reads.
+vec2 distances(vec2 p, float wide) {
+  float own = selfShape(p);
+  if (wide > 0.0) {
+    float other = nearBox(p);
+    return vec2(melt(other, own, uNearShape.y), melt(other, own, wide));
+  }
+  return vec2(own);
+}
+
+float height(float distanceToEdge, float bevel) {
+  float t = pow(clamp(-distanceToEdge / bevel, 0.0, 1.0), 1.0 / 1.4);
   return sqrt(1.0 - (1.0 - t) * (1.0 - t));
 }
 
@@ -298,8 +288,11 @@ vec3 glassAt(vec2 local, float dist, float over, vec3 ground) {
 
   // Surface normal from the bevel height field.
   float e = 1.25;
-  float h = height(local, bevel);
-  vec2 grad = vec2(height(local + vec2(e, 0.0), bevel) - h, height(local + vec2(0.0, e), bevel) - h) / e;
+  float wide = uNearShape.y * 3.0;
+  vec2 dx = distances(local + vec2(e, 0.0), wide);
+  vec2 dy = distances(local + vec2(0.0, e), wide);
+  float h = height(dist, bevel);
+  vec2 grad = vec2(height(dx.x, bevel) - h, height(dy.x, bevel) - h) / e;
   vec3 normal = normalize(vec3(-grad * 42.0, 1.0));
   float depth = clamp(1.0 - h, 0.0, 1.0);
   float edge = 1.0 - smoothstep(0.0, bevel * uEdgeBand, -dist);
@@ -308,9 +301,8 @@ vec3 glassAt(vec2 local, float dist, float over, vec3 ground) {
   // that follow it fade with it. Everywhere else it is one unit long, as it always was.
   // It is read from a softer joining of the two than the outline's: the turn then takes a wide
   // band, and the picture is not squeezed into a line where the two bends meet head on.
-  float wide = uNearShape.y * 3.0;
   float d0 = wide > 0.0 ? joined(local, wide) : dist;
-  vec2 slope = vec2(joined(local + vec2(e, 0.0), wide) - d0, joined(local + vec2(0.0, e), wide) - d0) / e;
+  vec2 slope = vec2(dx.y - d0, dy.y - d0) / e;
   vec2 dir = slope / max(length(slope), 0.6);
 
   // Refraction: magnify the middle, bend inwards at the rim, split colours slightly. A lens
@@ -500,30 +492,20 @@ vec3 glassAt(vec2 local, float dist, float over, vec3 ground) {
   return glass;
 }
 
-// The glass at one pixel over the shadow where its edge thins, on the ground it lies on.
-// cover: how much of the glass this quad draws here, where it shares a body with other glass.
-vec4 inside(vec2 px, vec2 local, float dist, float mask, float cover, float over, vec4 outsideCol) {
-  vec3 glass = glassAt(local, dist, over, uSurface);
-  vec4 col = outsideCol * (1.0 - mask) + vec4(clamp(glass, 0.0, 1.0), 1.0) * (mask * cover);
-  // The front layer (labels in the selected colour) sits on the frosted lens and fades as it clears.
-  vec4 fg = texture(uFront, clamp(px / uSize, vec2(0.0005), vec2(0.9995))) * mask * cover * uFrontMix;
-  return fg + col * (1.0 - fg.a);
-}
-
-// The same over a ground it does not know (uClear). The glass is drawn twice, over black and
-// over white: over black is what it lays on the ground, and the two differ by how much of the
-// ground comes through. Where the picture has nothing, that is all of it but the light, the
-// shading and the tint the glass adds, so the ground shows through unbent; where the picture is
-// whole, none of it, and the glass is as inside() draws it.
-vec4 insideClear(vec2 px, vec2 local, float dist, float mask, float cover, float over, vec4 outsideCol) {
-  vec3 overBlack = clamp(glassAt(local, dist, over, vec3(0.0)), 0.0, 1.0);
-  vec3 overWhite = clamp(glassAt(local, dist, over, vec3(1.0)), 0.0, 1.0);
-  float through = clamp(dot(overWhite - overBlack, vec3(1.0 / 3.0)), 0.0, 1.0);
-  // What is laid on is never brighter than it covers: light over the ground is a white veil.
-  float laid = max(1.0 - through, max(overBlack.r, max(overBlack.g, overBlack.b)));
-  vec4 col = outsideCol * (1.0 - mask) + vec4(overBlack, laid) * (mask * cover);
-  vec4 fg = texture(uFront, clamp(px / uSize, vec2(0.0005), vec2(0.9995))) * mask * cover * uFrontMix;
-  return fg + col * (1.0 - fg.a);
+// With a known ground the glass covers the pixel. Over an unknown ground,
+// compare black and white to recover the amount that shows through. Keep
+// both evaluations of the optics there, including tint and nonlinear light.
+vec4 inside(vec2 local, float dist, float over) {
+  vec3 ground = uClear > 0.5 ? vec3(0.0) : uSurface;
+  vec3 color = clamp(glassAt(local, dist, over, ground), 0.0, 1.0);
+  float laid = 1.0;
+  if (uClear > 0.5) {
+    vec3 overWhite = clamp(glassAt(local, dist, over, vec3(1.0)), 0.0, 1.0);
+    float through = clamp(dot(overWhite - color, vec3(1.0 / 3.0)), 0.0, 1.0);
+    // What is laid on is never brighter than it covers.
+    laid = max(1.0 - through, max(color.r, max(color.g, color.b)));
+  }
+  return vec4(color, laid);
 }
 
 void main() {
@@ -561,9 +543,7 @@ void main() {
   // beside texture reads does not compile everywhere.)
   if (mask * cover <= 0.0) {
     fragColor = outsideCol * (1.0 - mask);
-  } else if (uClear > 0.5) {
-    fragColor = insideClear(px, local, dist, mask, cover, over, outsideCol);
   } else {
-    fragColor = inside(px, local, dist, mask, cover, over, outsideCol);
+    fragColor = outsideCol * (1.0 - mask) + inside(local, dist, over) * (mask * cover);
   }
 }

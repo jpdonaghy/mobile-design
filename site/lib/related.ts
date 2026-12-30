@@ -49,10 +49,17 @@ function mount() {
     link.setAttribute('data-preview', '');
     show();
   }
-  const near = new IntersectionObserver(([entry]) => {
-    visible = !!entry?.isIntersecting;
-    show();
+  const near = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === root) {
+        root.toggleAttribute('data-in-view', entry.isIntersecting);
+      } else {
+        visible = entry.isIntersecting;
+        show();
+      }
+    }
   });
+  near.observe(root);
   near.observe(preview);
   const changes = new MutationObserver(show);
   changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-presentation'] });

@@ -10,6 +10,7 @@ import '../styles/prism.css';
 import '../styles/continuity.css';
 import '../styles/phones.css';
 import '../../chrome/styles/segments.css';
+import galleryBoot from '../lib/gallery-boot.js?raw';
 import GalleryMenu from '../components/GalleryMenu.astro';
 import Presentation from '../components/Presentation.astro';
 // The design system's tokens, on every page: the word's dots can be made of them (lib/palette.ts).
@@ -45,6 +46,8 @@ interface Props {
   /** The header's theme toggle shows. A page whose dock has the button asks for it not to. */
   theme?: boolean;
   devices?: boolean;
+  /** The first screen always needs a live Flutter view. */
+  stage?: boolean;
 }
 
 const { title, word, hue, redlines = false, theme = true } = Astro.props;
@@ -53,7 +56,7 @@ const { title, word, hue, redlines = false, theme = true } = Astro.props;
 // site/fonts (they are local and never packed); otherwise in Figtree, then the system face.
 // Where those files are, the system is shown in that face too: it is the system's own, and the
 // type family is a theme input. The styles get it from the rule below and the live renders are
-// handed the files as they start (lib/aura-views.ts reads `data-faces`). `?face=open` keeps the
+// handed the files as they start (gallery-boot.js reads `data-faces`). `?face=open` keeps the
 // open face, to compare.
 const files = import.meta.glob<string>('../fonts/*.otf', { query: '?url', import: 'default', eager: true });
 const weights: Record<string, number> = { Book: 400, Medium: 500, Bold: 700 };
@@ -162,6 +165,8 @@ const backdrop = backdropOf(Astro.url.pathname);
     </script>
   </head>
   <body>
+    {/* Start observing engine styles only after the page's own head is complete. */}
+    {Astro.props.stage && <script is:inline data-bootstrap={asset('flutter/flutter_bootstrap.js')} set:html={galleryBoot} />}
     {backdrop ? (
       <>
         <canvas class="demo-dust" data-demo-dots data-afterlight aria-hidden="true" transition:persist="afterlight"></canvas>

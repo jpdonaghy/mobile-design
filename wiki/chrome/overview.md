@@ -160,7 +160,9 @@ The [device picker](../../site/components/DevicePicker.astro) and [device handle
 
 The track and handle use `radius.pill` on every radius scale. A 3 px inset separates the 44 px track and 38 px handle. Leave the handle fill and shadow to the [chrome kit](../../chrome/styles/segments.css) so the glass highlight stays visible. The highlight follows the selected element through size changes and interruptions. Keep the track positioned so the highlight can measure from its padding edge. Motion uses the [segmented control tokens](../../specs/components/02-inputs-and-forms/segmented-control.md#motion). Reduced motion skips the slide.
 
-The [presentation menu](../../site/components/Presentation.astro) uses a native popover. Its [transitions](../../site/styles/presentation.css) follow the open state, so Escape, outside clicks and theme selection share the same exit. After a build, run `node --test --test-name-pattern="segmented controls|presentation menu" tools/gallery-desktop.test.mjs` to check both interactions in Chrome.
+Keep the controller and stylesheet together when updating the kit. Existing tracks need no markup changes. Before the first measurement, the selected label supplies the fallback fill. The controller places the glass handle and then enables transitions, so the fill and shadow appear once. Leave `data-segment-ready` to the controller. On direct entry, check that only one handle is visible, hover still changes the next choice smoothly and a selection moves the handle.
+
+The [presentation menu](../../site/components/Presentation.astro) uses a native popover. Its [transitions](../../site/styles/presentation.css) follow the open state, so Escape, outside clicks and theme selection share the same exit. After a build, run `node --test --test-name-pattern="first glass thumb|segmented controls|presentation menu" tools/gallery-desktop.test.mjs` to check both interactions in Chrome.
 
 ## Gallery choreography
 

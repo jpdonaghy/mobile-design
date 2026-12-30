@@ -40,6 +40,9 @@ class AuraSegments extends HTMLElement {
   });
 
   connectedCallback() {
+    // The selected label paints the fallback until the real thumb takes
+    // over. Measure its resting state before enabling label transitions.
+    this.removeAttribute('data-segment-ready');
     this.thumb.setAttribute('aria-hidden', 'true');
     this.thumb.dataset.segmentThumb = '';
     // A restored or cloned track may already contain its decorative layer.
@@ -109,6 +112,8 @@ class AuraSegments extends HTMLElement {
     this.thumb.hidden = false;
     this.box = box;
     this.thumb.style.cssText = box;
+    // A hidden track may only get its first selection after navigation.
+    if (!this.hasAttribute('data-segment-ready')) this.dataset.segmentReady = '';
     if (!from || !from.width || !from.height) return;
     const style = getComputedStyle(this);
     const duration = parseFloat(style.getPropertyValue('--aura-segmented-control-thumb'));

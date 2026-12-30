@@ -365,6 +365,9 @@
 .cp-foot--room .doc-row__label { font: var(--gallery-label); color: var(--chrome-ink); }
 .cp-foot--room .doc-chips { gap: 8px; }
 .cp-foot--room .bd-chip { padding: 8px 13px; }
+/* The first preview takes its colour from the backdrop. Keep its final
+   colour offscreen and animate changes while the section is in view. */
+.cp-foot--room:not([data-in-view]) .bd-chip { transition: none; }
 .cp-foot--room .bd-chip[data-preview] {
   border-color: var(--prism-source, var(--chrome-accent));
   background: color-mix(in srgb, var(--prism-source, var(--chrome-accent)) 20%,var(--chrome-surface));

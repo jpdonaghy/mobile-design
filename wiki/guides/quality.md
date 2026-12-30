@@ -61,6 +61,18 @@ node --test tools/gallery-dock.test.mjs tools/view-pool.test.mjs
 - Review [the loading policy](../../site/lib/scene-loading.ts) from direct entry, [search](../../site/lib/continuity.ts) and a [feature](../../site/lib/preview/passage.js). Check the centre and neighbouring phones throughout a cold jump and after retargeting. Change material or theme while away and verify the selection, focus and latest appearance on return. Keep glass, device scale and full motion enabled. Exercise reduced motion and keyboard navigation separately.
 - Hold a control for longer than the one-second idle delay. Only Stage should be mounted until release. The [view tests](../../tools/view-pool.test.mjs) check this and selection on return. The [dock tests](../../tools/gallery-dock.test.mjs) check that changing the phone theme leaves an unchanged [edge glow](../../site/lib/edge-aura.ts) intact and that a new set of dot colours replaces its texture.
 
+## Measure the first glass frame
+
+Run the [shader probe](../../tools/gallery-shaders.mjs) separately from the interaction checks. It instruments WebGL 2 in local Chrome with single-threaded Skwasm. Its wrappers affect timing. Keep the page, motion, backdrop and device scale the same in both builds.
+
+```sh
+node tools/gallery-performance.mjs /path/to/earlier/dist --shaders --runs 3 > /tmp/aura-glass.json
+```
+
+- Compare a direct Glass visit and the first change from Flat for Switch and Date picker. `ready` is always measured from navigation. `submitted` and `transferred` start at navigation for Glass and at the material press for Flat. They mark the first draw with the lens program and the next canvas bitmap transfer. The display may present it later. A fallback can make Stage ready before glass arrives.
+- `characters` counts the first lens fragment source. `compile` and `link` are milliseconds spent synchronously in compilation, linking and status queries for that shader and program up to the first submission. The driver can do work elsewhere. Check individual samples for cold stalls and compare matching coverage variants. Each trial has a fresh page context. Browser and driver caches can persist.
+- Confirm the selected label, clear background, cut corners, shadows and joined lenses in both Chrome and WebKit, including a press and a fractional scale. Check the first interaction with the [regular benchmark](#measure-component-interactions) and the fallback with the [Flutter glass tests](glass.md#verify-the-result).
+
 ## Measure Playground interaction
 
 After `npm run build`, run `node tools/playground-performance.mjs`. To compare a change, first copy the previous `dist` to a separate folder outside the project. After rebuilding, pass that folder as the final argument. The [probe](../../tools/playground-performance.mjs) alternates builds in fresh Chrome contexts on the same machine. It opens Schedule Requests, Schedule Cover and Equipment reservations Workshop desk five times per build.

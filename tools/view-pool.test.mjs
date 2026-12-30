@@ -32,6 +32,7 @@ test('gallery navigation reuses Flutter surfaces and releases the page hosts', a
   });
   await page.goto(base + 'index.html');
   await page.waitForFunction(() => window.visits > 0);
+  assert.equal(await page.evaluate(() => !!window.auraGallery), false, 'Home does not start Flutter');
 
   async function visit(path) {
     // Exercise the same document and engine, including Astro's swap events.
@@ -98,6 +99,71 @@ test('gallery navigation reuses Flutter surfaces and releases the page hosts', a
   assert.deepEqual(errors, []);
 });
 
+test('a direct Stage visit starts one engine and leaves page styles behind on navigation', t => directStage(t));
+test('a direct Stage visit with CanvasKit loads the JavaScript entry point once', t => directStage(t, true));
+
+async function directStage(t, fallback = false) {
+  const server = await preview({ outDir: process.env.PLAYGROUND_BUILD ?? './dist', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  t.after(() => server.stop());
+  const { instance, page } = await open({ browser: process.env.GALLERY_BROWSER, media: 'reduced-motion' });
+  t.after(() => instance.close());
+  page.setDefaultTimeout(12000);
+  const base = 'http://127.0.0.1:' + server.port + '/sub/path/';
+  const stage = base + 'components/switch/index.html?material=glass&face=open';
+  if (fallback) await page.route('**/flutter_bootstrap.js', async route => {
+    // Exercise the engine's renderer override with the real release bundle.
+    await page.evaluate(() => { window.auraGalleryConfig.renderer = 'canvaskit'; });
+    await route.continue();
+  });
+  const requests = [];
+  page.on('request', request => {
+    if (/\/(flutter_bootstrap|main\.dart)\.js$/.test(request.url())) requests.push(request.url());
+  });
+  // A slow shader must leave the real view interactive in its flat form.
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  t.after(release);
+  await page.route('**/liquid_lens.frag', async route => {
+    await held;
+    await route.continue();
+  });
+  const ready = page.locator('[data-room-view=stage][data-aura-ready]');
+  await page.goto(stage, { waitUntil: 'domcontentloaded' });
+  await ready.waitFor();
+  const surface = await ready.locator('[data-aura-surface]').elementHandle();
+  const lens = page.waitForResponse('**/liquid_lens.frag');
+  const frames = await page.evaluate(() => window.auraGallery.stats().frames);
+  release();
+  assert.ok((await lens).ok());
+  await page.waitForFunction(previous => window.auraGallery.stats().frames > previous, frames);
+  assert.ok(await surface.evaluate(node => node.isConnected), 'shader arrival keeps the same surface');
+  assert.equal(await page.evaluate(() => window.auraGalleryConfig.fonts), undefined);
+  const engine = await page.evaluateHandle(() => window.auraGallery);
+  const styles = () => page.locator('link[rel=stylesheet]').evaluateAll(links => links.map(link => link.href));
+  const stageStyles = await styles();
+  const visit = async href => {
+    await page.evaluate(url => {
+      window.arrived = false;
+      document.addEventListener('astro:page-load', () => { window.arrived = true; }, { once: true });
+      const link = document.createElement('a');
+      link.href = url;
+      document.body.append(link);
+      link.click();
+    }, href);
+    await page.waitForFunction(() => window.arrived);
+  };
+  await visit(base + 'index.html');
+  const homeStyles = await styles();
+  const room = stageStyles.find(url => url.includes('/Room.'));
+  assert.ok(room && !homeStyles.includes(room), 'component styles leave with their page');
+  await visit(stage);
+  await ready.waitFor();
+  assert.equal(await page.evaluate(prior => window.auraGallery === prior, engine), true);
+  const expected = [base + 'flutter/flutter_bootstrap.js'];
+  if (fallback) expected.push(base + 'flutter/main.dart.js');
+  assert.deepEqual(requests, expected);
+}
+
 test('Stage keeps a changed switch and adopts the latest appearance on return', async t => {
   const server = await preview({ outDir: process.env.PLAYGROUND_BUILD ?? './dist', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   t.after(() => server.stop());
@@ -107,6 +173,8 @@ test('Stage keeps a changed switch and adopts the latest appearance on return', 
   await page.goto('http://127.0.0.1:' + server.port + '/sub/path/components/switch/index.html?theme=light&material=flat');
   const stage = page.locator('[data-room-view=stage]');
   await page.locator('[data-room-view=stage][data-aura-ready]').waitFor();
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
+    .some(entry => entry.name.endsWith('/liquid_lens.frag'))), false, 'Flat skips the lens asset');
   assert.equal(await page.locator('[data-aura-surface]').count(), 1);
   const surface = await stage.locator('[data-aura-surface]').elementHandle();
   const box = await stage.boundingBox();
