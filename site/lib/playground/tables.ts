@@ -1,3 +1,7 @@
+import { panelDialog } from './panel-dialog.ts';
+import { labelNewList } from './table-setup.ts';
+import { editCalculation, fieldRules } from './calculation-panel.ts';
+import { calculatedRows, effectiveTables, relatedFields } from './calculations.ts';
 import { type Domain, availableSources, mapSource } from './provenance.ts';
 import type { Layer } from './catalog.ts';
 import { editRoles, editStates } from './states-panel.ts';
@@ -165,6 +169,12 @@ export function editTables(
     const addColumn = control('Add field', addField, '＋ Field');
     addColumn.className = plus.className = 'pg-table-add';
     tools.append(title, addColumn, plus);
+    const calculate = (field?: Field) => editCalculation(panelDialog(dialog.parentElement!, 'calculation'), draft, t, id, column => {
+      draw();
+      body.querySelector<HTMLInputElement>('[data-field-name="' + column.id + '"]')?.focus();
+    }, field);
+    if (relatedFields(draft, t).length)
+      tools.append(control('Add calculation', () => calculate(), '＋ Calculation'));
     const eligible = t.fields.filter((f) => f.type === 'text' && !f.fact && !f.timeRange && !parents.has(f));
     if (eligible.length) {
       const states = control('States', () => editStates(
@@ -256,15 +266,22 @@ export function editTables(
       const type = element('select');
       type.ariaLabel = 'Field ' + (i + 1) + ' type';
       for (const k of ['text', 'number', 'date', 'time']) type.add(new Option(k[0]!.toUpperCase() + k.slice(1), k));
-      type.value = f.type;
+      type.add(new Option('Dollars', 'usd'));
+      type.value = f.money ? 'usd' : f.type;
       type.disabled = !!f.states || !!f.timeRange;
       if (f.states) type.options[0]!.textContent = 'States';
       if (f.timeRange) type.options[0]!.textContent = 'Text + time range';
       type.onfocus = () => explain(f);
       type.onchange = () => {
-        f.type = type.value as Field['type'];
+        if (type.value === 'usd') { f.type = 'number'; f.money = true; }
+        else {
+          delete f.money;
+          f.type = type.value as Field['type'];
+        }
+        if (f.type !== 'date') delete f.notBefore;
         draw();
       };
+      type.disabled ||= parents.has(f);
       const del = control(
         'Remove field ' + (i + 1),
         () => {
@@ -275,8 +292,14 @@ export function editTables(
         '×',
       );
       del.className = 'pg-field-remove';
-      th.append(name, del, type);
-      if (domain) {
+      th.append(name, del);
+      if (f.derived) {
+        const label = { count: 'Count', sum: 'Sum', remaining: 'Remaining' }[f.derived.kind];
+        const button = control('Edit calculation ' + f.name, () => calculate(f), label + '…');
+        button.className = 'pg-calculation';
+        th.append(button);
+      } else th.append(type);
+      if (domain && !f.derived) {
         const source = element('select');
         source.ariaLabel = 'Domain source for ' + f.name;
         const available = availableSources(domain, f);
@@ -307,12 +330,28 @@ export function editTables(
       initial.title = 'Used for new rows and for fields left out of a new record form. Existing rows stay the same.';
       initial.onfocus = () => (info.textContent = initial.title);
       if (f.type === 'number') initial.inputMode = 'decimal';
-      th.append(initial);
-      stateSuggestions(initial, f);
+      if (!f.derived && !parents.has(f)) th.append(initial);
+      fieldRules(th, t, f, parents.get(f), draw, validate);
+      if (initial.parentElement) stateSuggestions(initial, f);
       header.append(th);
     });
     header.append(element('th'));
     const rows = grid.createTBody();
+    const projections = () => {
+      const resolved = effectiveTables(draft);
+      const source = resolved.find(other => other.id === t.id)!;
+      return calculatedRows(resolved, { ...source, rowIds: t.rows.map(identity) });
+    };
+    const hasDerived = t.fields.some(f => f.derived);
+    const calculated = hasDerived ? projections() : [];
+    function refresh() {
+      if (!hasDerived) return;
+      const values = projections();
+      for (const box of rows.querySelectorAll<HTMLInputElement>('[readonly][data-cell]')) {
+        const [i, j] = box.dataset.cell!.split('-').map(Number);
+        box.value = box.title = values[i!]![t!.fields[j!]!.id] ?? '';
+      }
+    }
     t.rows.forEach((r, i) => {
       const row = rows.insertRow();
       row.insertCell().textContent = String(i + 1);
@@ -338,11 +377,15 @@ export function editTables(
           row.insertCell().append(cell);
           return;
         }
-        const cell = input(f.name + ' · Row ' + (i + 1), r[f.id] ?? '', (v) => {
+        const value = f.derived ? calculated[i]?.[f.id] : r[f.id];
+        const cell = input(f.name + ' · Row ' + (i + 1), value ?? '', (v) => {
+          if (f.derived) return;
           r[f.id] = v;
+          refresh();
           validate();
         });
         cell.dataset.cell = i + '-' + j;
+        cell.readOnly = !!f.derived;
         cell.title = cell.value;
         cell.addEventListener('change', () => (cell.title = cell.value));
         cell.onfocus = () => explain(f);
@@ -356,6 +399,13 @@ export function editTables(
           const cells = raw.split(/\r?\n/).map((line) => line.split('\t'));
           if (cells.some((values) => values.length + j > t.fields.length)) {
             notice.textContent = 'Add enough fields for every column before pasting.';
+            return;
+          }
+          if (cells.some(values => values.some((_, offset) => {
+            const target = t.fields[j + offset]!;
+            return target.derived || parents.has(target);
+          }))) {
+            notice.textContent = 'Paste into editable fields only. Choose record links in their own cells.';
             return;
           }
           cells.forEach((values, k) => {
@@ -430,7 +480,11 @@ export function editTables(
       prev.disabled = wrap.scrollLeft < 1;
       next.disabled = wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 1;
     }
-    resize = new ResizeObserver(sync);
+    wrap.style.scrollPaddingTop = header.offsetHeight + 'px';
+    resize = new ResizeObserver(() => {
+      wrap.style.scrollPaddingTop = header.offsetHeight + 'px';
+      sync();
+    });
     resize.observe(wrap);
     wrap.onscroll = sync;
     sync();
@@ -438,6 +492,7 @@ export function editTables(
   save.onclick = () => {
     if (conflict || edit.problem()) return;
     const next = edit.commit();
+    if (creating && selected) labelNewList(next, selected);
     if (creating || JSON.stringify(tables) !== JSON.stringify(design.tables) ||
       JSON.stringify(next.roles) !== JSON.stringify(design.roles)) apply(next);
     dialog.close();
@@ -445,8 +500,7 @@ export function editTables(
   dialog.querySelector<HTMLButtonElement>('[data-cancel]')!.onclick = () => dialog.close();
   draw();
   const active = list.querySelector<HTMLButtonElement>('[aria-pressed=true]');
-  if (active) active.autofocus = true;
-  dialog.showModal();
+  active?.focus({ preventScroll: true });
   if (cell && current?.id === cell.table) {
     const column = current.fields.findIndex((f) => f.id === cell.field);
     const target = cell.row === -1

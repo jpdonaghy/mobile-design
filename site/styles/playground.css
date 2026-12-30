@@ -276,11 +276,13 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg-desk nav [aria-pressed=true] {background:#8ccaff20;color:white;}
 .pg-desk nav small {color:var(--muted);font-variant-numeric:tabular-nums;}
 .pg-desk [data-grid] {padding:18px 22px 13px;display:flex;flex-direction:column;overflow:auto;min-width:0;}
-.pg-table-tools {display:flex;align-items:center;gap:7px;margin-bottom:16px;flex:none;}
+.pg-tables .pg-grid-scroll button.pg-calculation {display:block;font:var(--gallery-note);color:var(--accent);min-height:var(--gallery-button-h);}
+.pg-tables td input[readonly] {color:var(--muted);font-variant-numeric:tabular-nums;}
+.pg-table-tools {display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:16px;flex:none;}
 .pg .pg-tables button.pg-table-add {background:#8ccaff13;padding:8px 12px;font-size:13px;border-radius:18px;}
 .pg .pg-tables button.pg-table-add:enabled:hover {background:#8ccaff26;}
 .pg-grid-scroll {
-  overflow:auto;min-height:109px;overscroll-behavior:contain;scrollbar-color:#50617b transparent;
+  overflow:auto;min-height:156px;overscroll-behavior:contain;scrollbar-color:#50617b transparent;
   scroll-padding:98px 65px 8px 38px;border:1px solid var(--line);border-radius:14px;
 }
 .pg-grid-scroll:has([data-column-source]) {scroll-padding-top:122px;}
@@ -321,7 +323,7 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg-tables tbody input {min-width:85px;}
 .pg-tables tbody input[inputmode=decimal] {font-variant-numeric:tabular-nums;}
 .pg-tables select {display:block;font-size:12px;color:var(--accent);padding:4px;min-width:94px;}
-.pg-tables [data-table-name]{font-weight:500;font-size:22px;letter-spacing:-.032em;color:white;min-width:140px;margin-right:auto;}
+.pg-tables [data-table-name]{flex:1;font-weight:500;font-size:22px;letter-spacing:-.032em;color:white;min-width:140px;margin-right:auto;}
 .pg-no-data {margin:88px auto 30px;text-align:center;max-width:420px;}
 .pg-no-data p {color:var(--muted);font-size:15px;line-height:1.5;}
 .pg-no-data h3 {color:white;}

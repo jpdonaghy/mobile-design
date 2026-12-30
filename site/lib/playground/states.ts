@@ -95,6 +95,11 @@ export function stateUses(design: Design, field: Field, parts: Layer[] = []) {
 export function mapStateLabels(design: Design, field: Field, map: Map<string, string>, parts: Layer[] = []) {
   const table = design.tables.find((t) => t.fields.includes(field))!;
   const translate = (value: string) => map.get(value.trim()) ?? value;
+  for (const t of design.tables) for (const f of t.fields) {
+    const rule = f.parentRule;
+    if (rule?.table === table.id && rule.where === field.id && rule.matches)
+      rule.matches = rule.matches.split('|').map(translate).join('|');
+  }
   if (field.defaultValue) field.defaultValue = translate(field.defaultValue);
   for (const row of table.rows) if (row[field.id]) row[field.id] = translate(row[field.id]!);
   for (const { layer, key } of stateUses(design, field, parts)) {

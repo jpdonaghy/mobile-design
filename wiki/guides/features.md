@@ -71,7 +71,7 @@ If a bench gains an editable version, [check which page Gallery quality measures
 
 ### Assess feature design readiness
 
-The [readiness review after Visitor passes](#feature-readiness-after-visitor-passes) led to [the Expense claims exercise](#expense-claims-from-an-empty-workspace). See the [review after journey comparison](#feature-readiness-after-journey-comparison) for the current limits and proposed next exercise.
+The [readiness review after Visitor passes](#feature-readiness-after-visitor-passes) led to [the Expense claims exercise](#expense-claims-from-an-empty-workspace). See [readiness after the Gallery update](#readiness-after-the-gallery-update) for the current limits and proposed next exercise.
 
 At the 2026-12-28 review after Compose, the [catalog](../catalog.md#features) listed four registered features. All three saved Playground designs and the only [domain provider](../../features/schedule/domain.ts) belonged to Schedule. A [live feature definition](../../site/lib/authoring.ts) still requires at least one screen. The subsequent [Equipment reservations exercise](../studies/equipment-reservations.md) introduced design workspaces that can precede that screen.
 
@@ -191,6 +191,39 @@ On 2026-12-29 three additional red teams tested direction, implementation and us
 4. **Keep selection, editing and feedback together.** At 1280 × 720, reaching Content from the selected Location field took 20 forward Tabs. Applying the flow left focus on the document body. At 390 × 844, selecting the layer left the Inspector 642 pixels above the viewport and the preview farther up. The [narrow layout](../../site/styles/playground.css) had no horizontal overflow. Return focus to the edited layer, give keyboard users a direct path to its Inspector and offer a short route back to Preview at narrow widths. Use the same name in [Layers](../../site/lib/playground/editor.ts) and the [Inspector](../../site/lib/playground/catalog.ts) for the same form.
 
 **Release exercise.** Give a fresh designer the Lost items brief with a name and location for each item. Have them start, interrupt an edit, recover, correct wording and review it with a second person. Run once with only the keyboard and once at tablet width. Repeat Expense claims with a changed amount rule and incoming feedback. A reviewer should be able to explain which revision, step, device and rules were considered, what remains untested and how to get back to the editable design. Keep this test independent of any particular assistant or hosting service.
+
+#### Readiness after the Gallery update
+
+On 2026-12-30 three red teams assessed `8da1b27`. Pilot a feature locally when it fits [lists, details, forms and role-based decisions](../reference/gallery.md#build-a-flow). The [previous review](#whole-playground-review) predates the Inspector shortcuts, flow drafts, [feedback checks](../decisions/playground-collaboration.md#review-the-latest-discussion--2026-12-29) and [form rules in handoff](../../tools/playground-journey-comparison.test.mjs). This assessment used an empty-workspace browser exercise, shared editing operations and recorded journey examples. It does not establish how quickly a new human designer can work independently.
+
+**Check what changes on submit.** In Chrome, an author built a class list, details and a related enrollment form from blank. The designer could require a positive seat count, but [updating the class from that form](../../site/lib/playground/journey-panel.ts) offered only a fixed text value. Starting with one remaining seat, Preview accepted Lee and then Kaya, still showed one seat and offered Enroll again. Let the designer state the expected result before recording a journey so a replay can expose that error.
+
+**Check the guidance against the design.** The [generated list](../../site/lib/playground/table-setup.ts) showed a bare “1” where the detail showed “Seats left 1”. After connecting the detail, the [screen guide](../../site/lib/playground/editor.ts) still asked the author to connect it. Use the same available actions as [Build a flow](../../site/lib/playground/journey.ts) and offer a link to the existing detail.
+
+**Check which records a rule reads.** In a separate supply request model, one request had no lines and the other had one. The [related list](../../packages/aura_gallery/lib/src/playground_records.dart) follows the selected record. Calculated total and the [minimum row check](../../packages/aura_gallery/lib/src/playground_actions.dart) read the table without that link. A line on B can therefore satisfy A’s minimum. The [fixed action picker](../../site/lib/playground/decision.ts) excludes actions with a row minimum. Verify those actions in review as well as in Preview. Preserve explicit whole-table calculations when adding a selected-record option.
+
+**Repeat the travel brief [from the earlier assessment](#feature-readiness-after-journey-comparison)** with these release checks.
+
+1. Start with two trips named London. Add a $900 leg only to B. A must show zero and remain ineligible for submission. Add $200 and $300 to A. Only B goes to Finance. Return A, raise the second leg by one cent and resubmit. A now goes to Finance too. Lock existing legs during review and retain the return history.
+2. Try a return before departure and then a same-day return. Keep invalid drafts editable. Try entering `500.001` before and after choosing Dollars. At this revision the first order passes [Checks](../../site/lib/playground/checks.ts) and fails unchanged [Data](../../site/lib/playground/data-operations.ts). Plain `+501` passes [numeric entry](../../site/lib/playground/model.ts) but fails [ordered comparisons](../../site/lib/playground/predicates.ts). Require consistent action availability or an actionable error across editing, proposals, Preview and replay.
+3. Move the threshold from $700 to $500. The [Expense claims fixture](../../tools/playground-journey-comparison.test.mjs) uses $900.57 twice. All eight steps can still match. Ask an engineer to distinguish recorded results from untried cases at $500, $500.01 and $700 using the [copied handoff](../../site/lib/playground/journey-comparison.ts) alone. Identify feedback that arrived after approval.
+
+Repeat the count check with two classes and one remaining seat. Show a labelled quantity, keep the second enrollment out and restore the seat on cancellation. A general solution should serve both briefs through the same ordinary controls. Then try two people in one [Preview role](../reference/gallery.md#preview-roles) and carry a chosen rule into a later draft without losing an unrelated wording edit. Today [recording](../../site/lib/playground/journey-panel-review.ts) starts at the latest save. [Journey approval](../../tools/workspace/journey-comparisons.ts) records a decision and [single-action adoption](../../site/lib/playground/decision.ts) can change a compatible outcome.
+
+#### Travel requests from an empty workspace
+
+The [earlier assessment](#readiness-after-the-gallery-update) describes the starting point. Repeat the [Travel requests exercise](../../tools/workspace/travel.mjs) with its written brief in a new local workspace. Use [Build a flow](../reference/gallery.md#build-a-flow), [Data](../reference/gallery.md#calculate-with-related-records) and ordinary Inspector settings. Save the design with empty tables. Enter both trips in Preview. The [class enrollment exercise](../../tools/workspace/training.mjs) uses the same calculations with different names and rules.
+
+| Try | Check |
+| --- | --- |
+| Reverse the dates on creation, then on an edit | Keep the draft and reject the write. Accept the same day. |
+| Create two London trips, put a $900 flight on the second | The first shows $0.00 and cannot submit. Its list is empty. |
+| Add $200 and $300 to the first | A manager can approve or return it. The second trip still requires Finance. |
+| Return the first with a reason, change $300 to $300.01, resubmit | Send it to Finance and retain the manager’s reason. Try to edit an existing leg while waiting. |
+| Return the second from Finance, correct its total to $500, resubmit | The manager can approve it directly. Each trip keeps its own history. |
+| Enroll in a class with one seat left, cancel, undo, cancel again | Enrollment closes at zero, reopens on cancellation and never changes the other class. |
+
+Declare the expected date errors and decisions at $500 and $500.01 before [recording](../reference/gallery.md#record-a-journey). Repeat on tablet. Give a second participant the pinned phone link. A matching replay can still have untested paths. The [Expense claims comparison](../../tools/workspace/expense-comparison.mjs) checks the copied handoff for untried amounts and feedback added after approval. [Fast checks](verification.md#playground-checks) cover rounding, reversed dates, schema changes and selected-record calculations. These scripted exercises verify task completion. We still need to measure how quickly an unaided designer can learn the controls.
 
 #### Test a change and a handoff
 

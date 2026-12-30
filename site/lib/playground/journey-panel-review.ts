@@ -2,6 +2,8 @@ import { button, control, node, savedDesign, savedRevisions, type Connection } f
 import { journeyPlayer } from './journey-player.ts';
 import { designChanges } from './changes.ts';
 import { diagnose, explain } from './journey-summary.ts';
+import { planEditor, showChecks } from './journey-checks.ts';
+import { expectationReport } from './journey-expectations.ts';
 import type { Document } from './document.ts';
 import { journeyLimit, journeyBytes, mismatch, readFailure, type Checkpoint, type JourneyRun,
   type JourneyView, type Difference, type FailureLink,
@@ -91,13 +93,28 @@ export function journeyReviews(host: Host) {
     const info = node('details');
     info.append(node('summary', 'Versions'), node('small', 'Design · ' + revision),
       node('small', 'Player · ' + renderer));
-    if (fixed) info.append(node('small', 'Recorded by ' + fixed.author + ' · Revision ' + fixed.number + ' · ' + fixed.revision));
+    if (fixed) info.append(node('small', 'Recorded by ' + fixed.author + ' · Revision ' + fixed.number + ' · ' + fixed.revision),
+      node('small', 'Brief · ' + (fixed.briefRevision ?? 'No pinned brief')));
     bar.append(all(), node('span', 'Revision ' + data.number + ' · ' + layout + ' · ' + scale * 100 + '% text'));
     const prompt = node('p', fixed
       ? 'Follow the highlighted step in Preview.'
-      : 'Try the task in Preview. Reset clears this run.');
+      : 'Set expectations before the first step. Reset clears the run and keeps your expectations.');
     const steps: Checkpoint[] = [];
     const expected = fixed?.steps;
+    const plan = fixed?.expectations ?? [];
+    const evidence = node('div', '', 'dr-evidence');
+    const editor = fixed ? undefined : planEditor(data.document, plan, frame, render);
+    const recorded = fixed && showChecks('Recorded', expectationReport(fixed.document, plan, fixed.steps));
+    function checkRun(actual: Checkpoint[]) {
+      const remove = !fixed && !actual.length ? (i: number) => { plan.splice(i, 1); render(); } : undefined;
+      const report = expectationReport(data.document, plan, actual, fixed?.document);
+      const checks = showChecks(fixed ? 'This replay' : 'Expectations', report, remove);
+      if (fixed) checks.className = 'dr-replay';
+      evidence.replaceChildren(...(recorded ? [recorded] : []),
+        ...(plan.length || (!fixed && report.untested.length) ? [checks] : []));
+      evidence.hidden = !evidence.childElementCount;
+      editor?.update(!!actual.length);
+    }
     const describe = explain(data.document);
     const describeExpected = fixed ? explain(fixed.document) : describe;
     const diagnosis = diagnose(data.document);
@@ -111,6 +128,7 @@ export function journeyReviews(host: Host) {
     let pending: { data: string; id: string } | undefined;
     const save = button('Save journey', () => void run(async () => {
       const input: JourneySpec = { title, feature, design, layout, scale, revision, renderer, steps: structuredClone(steps) };
+      if (plan.length) input.expectations = structuredClone(plan);
       const key = JSON.stringify(input);
       if (pending?.data !== key) pending = { data: key, id: crypto.randomUUID() };
       const id = pending.id;
@@ -162,7 +180,8 @@ export function journeyReviews(host: Host) {
       const active = list.querySelector<HTMLElement>('[aria-current]') ?? list.lastElementChild as HTMLElement | null;
       if (active) list.scrollTop = active.offsetTop;
       save.disabled = !total;
-      if (!fixed) host.unsaved(!!total);
+      if (!fixed) host.unsaved(!!total || !!plan.length);
+      checkRun(steps);
       const next = expected?.[total];
       tools.replaceChildren(...(next ? [blocked] : []));
       if (next && fixed?.revision !== revision) {
@@ -184,6 +203,7 @@ export function journeyReviews(host: Host) {
       if (expected && !want) return;
       const problem = want && mismatch(want, step);
       if (problem) {
+        checkRun([...steps, step]);
         const lines = describe(step, steps.at(-1));
         if (problem === 'available actions') {
           for (const action of want.offered) {
@@ -206,6 +226,8 @@ export function journeyReviews(host: Host) {
       render();
     }
     instructions.append(status, prompt);
+    if (editor) instructions.append(editor.element);
+    instructions.append(evidence);
     if (report && fixed) {
       const i = Number(report.step) - 1;
       const summary = node('section', '', 'dr-reported');

@@ -37,6 +37,22 @@ test('Storage rejects unknown fields, drafts, invalid roles, stale identities an
   ].map(p => [{ ...step, ...p }])]) assert.throws(() => checkSteps(steps, doc), { status: 422 });
 });
 
+test('Each saved checkpoint validates dates and dollar amounts against the whole selected row', () => {
+  const changed = structuredClone(doc);
+  const t = changed.tables.find(t => t.id === table.id);
+  t.fields.push({ id: 'opens', type: 'date', name: 'Open' },
+    { id: 'closes', type: 'date', name: 'Close', notBefore: 'opens' },
+    { id: 'cost', type: 'number', name: 'Cost', money: true });
+  Object.assign(t.rows.find(r => r.id === first.id).cells, { opens: '2026-12-11', closes: '2026-12-15', cost: '20.00' });
+  const edit = cells => ({ ...step, changes: [{ ...change, cells }] });
+  const valid = edit({ closes: '2026-12-11', cost: '20.01' });
+  checkSteps([valid], changed);
+  for (const invalid of [{ opens: '2026-12-16' }, { closes: '2026-12-10' }, { closes: '2026-10-40' },
+    { cost: '0.001' }, { cost: '70368744177664' }, { cost: '2e1' }]) {
+    assert.throws(() => checkSteps([edit(invalid), valid], changed), { status: 422 });
+  }
+});
+
 test('Review instructions show Retry and include a return to the original value on Undo', () => {
   const describe = explain(doc);
   const failed = { ...step, changes: [], outcome: 'offline', offered: [{ id: item.id, row: first.id }] };

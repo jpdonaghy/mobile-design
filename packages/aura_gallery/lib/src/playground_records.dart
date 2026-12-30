@@ -45,11 +45,7 @@ class _RecordState {
 
 String _money(num amount) => '\$${amount.toStringAsFixed(2)}';
 bool _matches(String value, String choices) => choices.split('|').any((s) => s.trim() == value);
-bool _included(_Data n, _Data row) =>
-    (_optional(n['where']) == null ||
-        matchesCondition(_cell(row, n['where']), n['operator'], n['matches'] ?? '')) &&
-    (_optional(n['andWhere']) == null ||
-        matchesCondition(_cell(row, n['andWhere']), n['andOperator'], n['andMatches'] ?? ''));
+bool _included(_Data n, _Data row) => includedRecord(n, row);
 
 extension _Collections on _CanvasState {
   // Point to the open detail pane. A checkmark can imply a completed task.
@@ -61,19 +57,29 @@ extension _Collections on _CanvasState {
     );
   }
 
-  Widget _rollup(BuildContext context, _Data n) {
-    final rows = _rows(n['source']).where((r) => _included(n, r));
+  Widget _rollup(BuildContext context, _Data n, _Data? parent) {
+    final rows = _model.scopedRows(_doc, n['source'], n['relation'], parent).where((r) => _included(n, r));
     final factor = _rows(n['factorTable']).length;
-    final sum = rows.fold<num>(
-      0,
-      (v, row) =>
-          v +
-          (n['amountField'] == '' ? 1 : (_number(row, n['amountField']) ?? 0)) +
-          factor * (_number(row, n['unitCost']) ?? 0),
-    );
-    final display = n['display'] == 'usd'
-        ? _money(sum)
-        : (sum == sum.roundToDouble() ? sum.toStringAsFixed(0) : sum.toStringAsFixed(2));
+    final String display;
+    if (n['display'] == 'usd' || _moneyColumns.contains((n['source'], n['amountField']))) {
+      final total = dollarTotal(
+        rows,
+        n['amountField'],
+        rate: n['unitCost'],
+        factor: factor,
+        allowEmpty: true,
+      );
+      display = total.isEmpty ? '—' : '\$$total';
+    } else {
+      final sum = rows.fold<num>(
+        0,
+        (v, row) =>
+            v +
+            (n['amountField'] == '' ? 1 : (_number(row, n['amountField']) ?? 0)) +
+            factor * (_number(row, n['unitCost']) ?? 0),
+      );
+      display = sum == sum.roundToDouble() ? sum.toStringAsFixed(0) : sum.toStringAsFixed(2);
+    }
     final value = _suffix(display, n['unit']);
     if (n['style'] == 'line') {
       return AuraDefinitionRow(term: n['label'], value: value, last: true, contained: true);

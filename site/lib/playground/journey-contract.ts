@@ -7,10 +7,20 @@ export const validationRules = {
   required: 'Required', date: 'Invalid date', time: 'Invalid time', number: 'Invalid number',
   minimum: 'Below minimum', maximum: 'Above maximum', precision: 'Too many decimal places',
   amountRange: 'Amount too large', option: 'Unavailable option', timeRange: 'Invalid time range',
+  comparison: 'Earlier than the start date',
 };
 export type ValidationIssue = { field: string; rule: keyof typeof validationRules };
 
-// Expected observations are data, never instructions to the renderer.
+// Only author intent belongs here. Never store a claimed verification status.
+export type Expectation = {
+  action: string;
+  outcome: Checkpoint['outcome'];
+  issue?: ValidationIssue;
+  write?: { field: string; value: string };
+  at?: { field: string; value: string };
+};
+
+// Observations are data, never instructions to the renderer.
 // A run always starts with the original records and empty forms.
 export type Checkpoint = {
   action: string; actor: string; page: string; row?: string;
@@ -22,15 +32,15 @@ export type Checkpoint = {
 export type JourneyView = Pick<Checkpoint, 'actor' | 'page' | 'row' | 'offered'>;
 export type JourneySpec = {
   feature: string; design: string; revision: string; title: string; renderer: string;
-  layout: 'phone' | 'tablet'; scale: 1 | 1.5; steps: Checkpoint[];
+  layout: 'phone' | 'tablet'; scale: 1 | 1.5; steps: Checkpoint[]; expectations?: Expectation[];
 };
-export type JourneySummary = Omit<JourneySpec, 'steps' | 'renderer'> & {
+export type JourneySummary = Omit<JourneySpec, 'steps' | 'renderer' | 'expectations'> & {
   id: string; author: string; createdAt: string; number?: number;
 };
 export type JourneyRun = Pick<JourneySpec, 'layout' | 'scale' | 'renderer' | 'revision'> & {
   number: number; document: Document; player: string;
 };
-export type FixedJourney = JourneySummary & JourneySpec & JourneyRun;
+export type FixedJourney = JourneySummary & JourneySpec & JourneyRun & { briefRevision?: string | null };
 export const journeyLimit = 64;
 export const journeyBytes = 512 * 1024;
 

@@ -1,13 +1,14 @@
+import { fieldProblems } from './calculations.ts';
 import { components } from './catalog.ts';
 import { protectsRule } from './checks.ts';
 import {
-  bindingOptions, bindingTable, cellIssue, entries, layouts, parentLink, reconcile,
+  bindingOptions, bindingTable, entries, layouts, parentLink, reconcile,
   type Design, type Field, type Table,
 } from './model.ts';
 import { rangeIssue, rangeText } from './time-ranges.ts';
 
 const unique = (names: string[]) => new Set(names.map((n) => n.trim().toLowerCase())).size === names.length;
-function issue(tables: Table[], money: Set<Field>) {
+function issue(tables: Table[]) {
   if (tables.some((t) => !t.name.trim()) || !unique(tables.map((t) => t.name)))
     return 'Give each table a unique name.';
   for (const t of tables) {
@@ -16,11 +17,7 @@ function issue(tables: Table[], money: Set<Field>) {
     for (const f of t.fields) {
       const range = rangeIssue(t.fields, f);
       if (range) return t.name + ' · ' + f.name + ' · ' + range;
-      const problem = cellIssue(f, f.defaultValue, money.has(f));
-      if (problem) return t.name + ' · New row default needs ' + problem + ' in ' + f.name + '.';
       for (const [i, row] of t.rows.entries()) {
-        const needed = cellIssue(f, row[f.id], money.has(f));
-        if (needed) return t.name + ' · Row ' + (i + 1) + ' needs ' + needed + ' in ' + f.name + '.';
         if (f.timeRange && rangeText(t.fields, f, row) === null)
           return t.name + ' · Row ' + (i + 1) + ' needs a start and later end in whole minutes for ' + f.name + '.';
       }
@@ -58,7 +55,6 @@ export function editData(design: Design, id: () => string, persistent = false) {
   // Remember row objects while editing so moving or removing a row cannot
   // redirect a sheet or change the rail's initial selection to its neighbour.
   const selectedRows = new Map<string, Record<string, string>>();
-  const money = new Set<Field>();
   const references = layouts(design)
     .flatMap((layout) => entries(layout.layers))
     .flatMap((entry) => {
@@ -80,13 +76,6 @@ export function editData(design: Design, id: () => string, persistent = false) {
         if (!binding || !layer[key]) return [];
         const table = bindingTable(entry, binding, design, key)?.id;
         if (!table) return [];
-        if (
-          (layer.display === 'usd' && ['amountField', 'unitCost'].includes(key)) ||
-          (layer.format === 'usd' && ['writeField', 'column'].includes(key))
-        ) {
-          const field = tables.find((t) => t.id === table)?.fields.find((f) => f.id === layer[key]);
-          if (field) money.add(field);
-        }
         const row =
           binding === 'record' ? tables.find((t) => t.id === table)?.rows[Number(layer[key]) - 1] : undefined;
         if (row) selectedRows.set(layer.id, row);
@@ -124,7 +113,7 @@ export function editData(design: Design, id: () => string, persistent = false) {
     return { conflict, impact };
   }
 
-  const problem = () => issue(tables, money);
+  const problem = () => issue(tables) || fieldProblems(draft, identity)[0]?.message || '';
   function commit() {
     const reason = connections().conflict || problem();
     if (reason) throw Error(reason);

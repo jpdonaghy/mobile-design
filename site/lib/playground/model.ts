@@ -2,7 +2,19 @@ import type { ReviewPoint } from './points.ts';
 import { components, pinned, type Layer } from './catalog.ts';
 import { emptyPages, sampleTables, timeOff } from './time-off.ts';
 
+export const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+export type Calculation = {
+  kind: 'count' | 'sum' | 'remaining';
+  table: string;
+  relation: string;
+  field?: string;
+  capacity?: string;
+};
 export type Field = {
+  derived?: Calculation;
+  money?: boolean;
+  notBefore?: string;
+  parentRule?: { table: string; where?: string; matches?: string; capacity?: string };
   timeRange?: { start: string; end: string };
   states?: { id: string; name: string }[];
   defaultValue?: string;
@@ -46,9 +58,9 @@ export function cellIssue(field: Field, raw = '', money = false) {
     return 'a 24-hour time in HH:mm format';
   if (field.states && !field.states.some((state) => state.name === raw)) return 'a state listed in Data → States';
   if (field.type === 'number') {
-    if (!Number.isFinite(Number(value))) return 'a number';
+    if (!decimal.test(value) || !Number.isFinite(Number(value))) return 'a number';
     // Beyond 2^46 a double cannot distinguish adjacent cents.
-    if (money && (!/^-?(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) || Math.abs(Number(value)) >= 2 ** 46))
+    if ((money || field.money) && (!/^-?(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(value) || Math.abs(Number(value)) >= 2 ** 46))
       return 'a USD amount accurate to cents';
   }
   if (
@@ -334,6 +346,7 @@ export function sourceOf(e: Entry, tables: Table[]) {
 // Resolve the same source for the inspector, data lineage and validation.
 export function bindingTable(e: Entry, kind: string, design: Design, key: string) {
   if (kind === 'queue' || kind === 'role' || kind === 'approval') return;
+  if (kind === 'count-link') return design.tables.find(t => t.id === e.item.countTable);
   if (kind === 'history-field') return design.tables.find((t) => t.id === e.item.historyTable);
   if (e.item.type === 'modal' && (key === 'parentKey' || key === 'parentProperty' ||
       (e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))))
@@ -405,6 +418,13 @@ export function bindingOptions(e: Entry, kind: string, design: Design, key = '',
   return links.size ? choices.filter((choice) => !links.has(choice.id)) : choices;
 }
 function optionsFor(e: Entry, kind: string, design: Design, key: string) {
+  if (kind === 'count-link' || kind === 'related-link') {
+    const child = bindingTable(e, kind, design, key);
+    if (!child) return [];
+    const parent = kind === 'count-link' ? e.item.source : e.parents[0]?.source;
+    const links = recordLinks(entries(design.layers), child);
+    return child.fields.filter(f => !!parent && links.get(f.id) === parent);
+  }
   if (kind === 'role') return design.roles ?? [];
   if (kind === 'history-field') {
     const target = bindingTable(e, kind, design, key);
@@ -428,7 +448,7 @@ function optionsFor(e: Entry, kind: string, design: Design, key: string) {
   if (key === 'parentKey') {
     const parent = bindingTable(e, kind, design, key);
     if (!parent) return [];
-    return [rowIdentity, ...parent.fields.filter((f) => e.item.type !== 'modal' || (!f.states && !f.timeRange))];
+    return [rowIdentity, ...parent.fields.filter((f) => e.item.type !== 'modal' || (!f.states && !f.timeRange && !f.derived))];
   }
   if (key === 'parentProperty')
     return bindingTable(e, kind, design, key)?.fields.filter((f) =>
@@ -436,7 +456,7 @@ function optionsFor(e: Entry, kind: string, design: Design, key: string) {
   if (e.item.type === 'modal' && e.item.parentSource && ['titleColumn', 'subtitleColumn'].includes(key))
     return bindingTable(e, kind, design, key)?.fields ?? [];
   if (key === 'relation' && e.item.type === 'modal')
-    return sourceOf(e, design.tables)?.fields.filter((f) => !f.timeRange && !f.states) ?? [];
+    return sourceOf(e, design.tables)?.fields.filter((f) => !f.timeRange && !f.states && !f.derived) ?? [];
   if (kind === 'current-field') return bindingTable(e, kind, design, key)?.fields ?? [];
   // Direct text and linked text inputs share the same formatter contract.
   if (e.item.type === 'text' && key === 'column') {
@@ -461,7 +481,7 @@ function optionsFor(e: Entry, kind: string, design: Design, key: string) {
     );
     if (page.parentSource) used.add(page.relation);
     const type = ['number', 'date', 'time'].includes(String(e.item.kind)) ? e.item.kind : 'text';
-    return fields.filter((f) => !used.has(f.id) && f.type === type);
+    return fields.filter((f) => !f.derived && !used.has(f.id) && f.type === type);
   }
   if (e.item.type === 'argument' && e.item.input && (kind === 'field' || kind === 'answer')) {
     const port = entries(design.layers).find((x) => x.item.id === e.item.input);
@@ -565,7 +585,7 @@ function optionsFor(e: Entry, kind: string, design: Design, key: string) {
         .map(([, v]) => v)
     : [];
   return (sourceOf(e, design.tables)?.fields ?? []).filter(
-    (f) => !used.includes(f.id) && (kind === 'field' || f.type === kind),
+    (f) => !used.includes(f.id) && !(f.derived && (key.startsWith('write') || ['property','pairWrite','relation','parentKey'].includes(key))) && (kind === 'field' || f.type === kind),
   );
 }
 

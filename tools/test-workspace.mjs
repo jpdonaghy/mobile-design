@@ -44,6 +44,8 @@ try {
   test('workspace/journey-failures.mjs');
   test('workspace/expenses.mjs');
   test('workspace/expense-comparison.mjs');
+  test('workspace/travel.mjs');
+  test('workspace/training.mjs');
   test('workspace/collaboration.mjs');
   test('playground-adaptive.browser.mjs');
   test('workspace/independent.mjs');

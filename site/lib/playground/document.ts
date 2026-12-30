@@ -136,6 +136,24 @@ export function validate(doc: Document) {
         typeof f.name === 'string' && ['text', 'number', 'date', 'time'].includes(f.type),
         'Invalid column.',
       );
+      if (f.money !== undefined)
+        requireValue(typeof f.money === 'boolean' && f.type === 'number', 'Invalid amount in ' + f.name + '.');
+      if (f.notBefore !== undefined)
+        requireValue(f.type === 'date' && identifier(f.notBefore), 'Invalid date rule in ' + f.name + '.');
+      if (f.parentRule !== undefined) {
+        const r = f.parentRule;
+        requireValue(object(r) && f.type === 'text' && (r.where || r.capacity) && identifier(r.table) &&
+          (r.where === undefined ? r.matches === undefined : identifier(r.where) && typeof r.matches === 'string') &&
+          (r.capacity === undefined || identifier(r.capacity)), 'Invalid parent rule in ' + f.name + '.');
+      }
+      if (f.derived !== undefined) {
+        const d = f.derived;
+        requireValue(object(d) && f.type === 'number' && !f.fact && !f.defaultValue &&
+          ['count', 'sum', 'remaining'].includes(d.kind) && identifier(d.table) && identifier(d.relation) &&
+          (d.kind === 'sum' ? identifier(d.field) : d.field === undefined) &&
+          (d.kind === 'remaining' ? identifier(d.capacity) : d.capacity === undefined),
+          'Invalid calculation in ' + f.name + '.');
+      }
       if (f.timeRange !== undefined)
         requireValue(
           object(f.timeRange) && identifier(f.timeRange.start) && identifier(f.timeRange.end) &&

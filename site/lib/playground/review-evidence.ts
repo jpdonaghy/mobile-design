@@ -1,5 +1,7 @@
 import { letter, node, sideMark } from './review-builder.ts';
-import { chosenJourney, verification } from './journey-comparison.ts';
+import { chosenJourney, journeyDiscussion, verification } from './journey-comparison.ts';
+import { showChecks } from './journey-checks.ts';
+import { expectationReport } from './journey-expectations.ts';
 import type { JourneyComparison } from './journey-comparison-contract.ts';
 import type { Feedback } from './review-contract.ts';
 
@@ -49,7 +51,8 @@ export function journeyBrief() {
       side.dataset.side = letter(i);
       const label = node('strong', run.title);
       const pinned = disclosure('Pinned identifiers', node('small', run.feature + '/' + run.design),
-        node('small', 'Revision · ' + run.revision));
+        node('small', 'Revision · ' + run.revision), node('small', 'Journey · ' + run.id),
+        node('small', 'Brief · ' + (run.briefRevision ?? 'No pinned brief')), node('small', 'Player · ' + run.renderer));
       pinned.id = 'dr-source-' + i;
       side.append(sideMark(i), label, node('small', 'Revision ' + run.number + ' · ' +
         run.layout + ' · ' + run.scale * 100 + '% text'), pinned);
@@ -69,20 +72,21 @@ export function journeyBrief() {
       const checklist = disclosure('Verify ' + letter(i) + ' · ' + run.steps.length +
         (run.steps.length === 1 ? ' step' : ' steps'), list);
       checklist.id = 'dr-verify-' + i;
-      checks.append(checklist);
+      checks.append(showChecks('Recorded expectations · ' + letter(i),
+        expectationReport(run.document, run.expectations, run.steps)), checklist);
     });
-    const notes = node('ol');
-    for (const f of pair.feedback) {
-      if (f === choice) continue;
-      const note = node('li');
-      note.append(node('strong', [letter(f.side), 'Step ' + f.step, f.kind === 'reject' ? 'Rejected' : 'Comment',
-        f.author, f.layout, f.scale * 100 + '% text'].join(' · ')), node('div', f.text));
-      notes.append(note);
-    }
     body.replaceChildren(summary, versions, node('small', 'Replay from step 1 with fictional records. Check each participant’s available actions.'), checks);
-    if (notes.childElementCount) {
-      const other = disclosure('Other feedback · ' + notes.childElementCount, notes);
-      other.id = 'dr-other';
+    for (const [i, group] of journeyDiscussion(pair).entries()) {
+      if (!group.notes.length) continue;
+      const notes = node('ol');
+      for (const f of group.notes) {
+        const note = node('li');
+        note.append(node('strong', [letter(f.side), 'Step ' + f.step, f.kind === 'reject' ? 'Rejected' : 'Comment',
+          f.author, f.layout, f.scale * 100 + '% text'].join(' · ')), node('div', f.text));
+        notes.append(note);
+      }
+      const other = disclosure(group.title + ' · ' + notes.childElementCount, notes);
+      other.id = 'dr-other-' + i;
       body.append(other);
     }
     for (const section of body.querySelectorAll('details')) section.open = opened.has(section.id);

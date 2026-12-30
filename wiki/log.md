@@ -375,3 +375,11 @@ Recorded [Inspector shortcuts](reference/gallery.md#playground-study), [aligned 
 ## [2026-12-29] ingest | Gallery controls
 
 Documented the [shared control styles](chrome/overview.md#gallery-controls), compact field sizing, native input behavior and browser checks for the Gallery and Playground. Added [pattern guidance](chrome/overview.md#choose-the-pattern-by-intent) for filters, linked steps, feedback, field warnings and page notices. Recorded the [pill track and glass handle](chrome/overview.md#segmented-controls) and spacing for grouped checkboxes.
+
+## [2026-12-30] query | Feature design readiness after the Gallery update
+
+Recorded [the three red teams’ findings and proposed travel exercise](guides/features.md#readiness-after-the-gallery-update). Recheck enrollment capacity, which rows a rule reads, field validation and untested paths in a recorded decision.
+
+## [2026-12-30] ingest | Related records and recorded expectations
+
+Documented [field rules, selected totals and capacity](reference/gallery.md#calculate-with-related-records) and [expected outcomes in review](reference/gallery.md#record-a-journey). Added the [travel and enrollment exercises](guides/features.md#travel-requests-from-an-empty-workspace) and the [fast Playground checks](guides/verification.md#playground-checks).

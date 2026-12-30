@@ -72,8 +72,20 @@ async function record(author, feature, design, layout, renderer) {
     steps.unshift({ action: add, actor: 'employee', page: add, outcome: 'invalid', changes: [], offered: [],
       issues: [{ field: distance.item.id, rule: 'required' }] });
   }
-  return author.createJourney(randomUUID(), { title: 'Expense approval', feature, design, revision,
-    layout, scale: phone ? 1 : 1.5, renderer, steps });
+  const id = randomUUID();
+  const input = { title: 'Expense approval', feature, design, revision, layout, scale: phone ? 1 : 1.5, renderer, steps };
+  if (phone) return author.createJourney(id, input);
+  const expectation = { action: forward.item.id, outcome: 'changed', write: { field: 'status', value: 'With Finance' },
+    at: { field: 'amount', value: '501' } };
+  const planned = { ...input, expectations: [expectation] };
+  const journey = await author.createJourney(id, planned);
+  assert.deepEqual(journey.steps, steps);
+  assert.deepEqual(journey.expectations, planned.expectations);
+  assert.deepEqual(await author.createJourney(id, planned), journey);
+  await assert.rejects(author.createJourney(id, input), { status: 409 });
+  await assert.rejects(author.createJourney(id, { ...planned, expectations: [{ ...expectation,
+    write: { field: 'status', value: 'Approved' } }] }), { status: 409 });
+  return journey;
 }
 
 function repack(text, mutate) {

@@ -1,6 +1,8 @@
 // Interpret the reviewed rule inside the retained player. The host presents
 // these descriptions without loading the latest design or provider.
 import { conditionLabel, testCondition } from './predicates.ts';
+import { effectiveTables } from './calculations.ts';
+import { dataRules } from './data-rules.ts';
 import { conditionValues } from './checks.ts';
 import type { decision } from './decision.ts';
 import type { Design } from './model.ts';
@@ -49,6 +51,7 @@ export function ruleGuide({ action, result, point }: Choice, design: Design, dom
   const choices = (v: unknown) => conditionValues(v).map(choice => choice || 'Empty').join(' or ');
   if (action.where) when.push(field(action.where) + ' ' + conditionLabel(action.operator, action.matches));
   if (action.andWhere) when.push(field(action.andWhere) + ' ' + conditionLabel(action.andOperator, action.andMatches));
+  when.push(...dataRules(effectiveTables(design), action));
   if (action.limitField) when.push(field(action.limitField) + ' at most ' + action.ceiling);
   if (action.checkOverlap) when.push('No overlap with ' + choices(action.reserved) +
     ' on ' + field(action.dayField) + ' from ' + field(action.startField) + ' to ' + field(action.endField) +

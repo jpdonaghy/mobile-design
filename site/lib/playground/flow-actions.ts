@@ -3,6 +3,8 @@
 // resolve a particular person's records, selections and service response.
 import { conditionLabel, predicates as rules, disjoint, testCondition } from './predicates.ts';
 import { components, type Layer } from './catalog.ts';
+import { effectiveTables } from './calculations.ts';
+import { dataRules } from './data-rules.ts';
 import { checkDesign, conditionValues, routes } from './checks.ts';
 import { bindingTable, entries, type Design, type Table } from './model.ts';
 import type { Domain } from './provenance.ts';
@@ -17,7 +19,8 @@ export function flowActions(design: Design, domain?: Domain) {
   const tree = entries(design.layers);
   const links = routes(design, tree);
   const findings = checkDesign(design).filter(f => !f.standalone);
-  const tableById = (id: unknown) => design.tables.find(t => t.id === id);
+  const tables = effectiveTables(design);
+  const tableById = (id: unknown) => tables.find(t => t.id === id);
   const pageById = (id: unknown) => design.layers.find(p => p.id === id);
   const actions = tree.flatMap(entry => {
     const { item, parents } = entry;
@@ -42,6 +45,7 @@ export function flowActions(design: Design, domain?: Domain) {
       const effects: string[] = [];
       const behavior: string[] = [];
       const table = tableById(local ? item.source : form?.source);
+      if (local || form) for (const rule of dataRules(tables, form ?? item)) conditions.add(rule);
       function guard(n: Layer, source?: Table) {
         for (const [key, op, matches] of rules) {
           if (!n[key]) continue;
@@ -79,8 +83,6 @@ export function flowActions(design: Design, domain?: Domain) {
       }
       if (local) {
         if (item.limitField) conditions.add(field(table, item.limitField) + ' at most ' + item.ceiling);
-        if (item.countTable) conditions.add((tableById(item.countTable)?.name || 'Missing table') +
-          ' · minimum rows ' + (item.minRows ? 'from ' + field(table, item.minRows) : '1'));
         if (item.checkOverlap) conditions.add('No overlap with ' + conditionValues(item.reserved).join(' or ') +
           (item.overlapGroup ? ' for the same ' + field(table, item.overlapGroup) : ''));
         if (item.reasonLabel) conditions.add(item.reasonLabel + ' required');
@@ -115,7 +117,8 @@ export function flowActions(design: Design, domain?: Domain) {
             const minimum = String(q.minimum ?? '').trim();
             const maximum = String(q.maximum ?? '').trim();
             const bounds = [minimum && 'at least ' + minimum, maximum && 'at most ' + maximum,
-              q.format === 'usd' && 'up to two decimal places'].filter(Boolean);
+              (q.format === 'usd' || table?.fields.find(f => f.id === q.writeField)?.money) &&
+                'USD, up to two decimal places'].filter(Boolean);
             if (bounds.length) conditions.add(q.label + ' · ' + bounds.join(', ') + applies);
           }
         }

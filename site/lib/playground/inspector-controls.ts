@@ -85,6 +85,8 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
           (['refineBy', 'firstGroup'].includes(key) && (!item.segmented || !item.facet)) ||
           (key === 'refineLabel' && (!item.segmented || !item.refineBy)) ||
           (['label', 'searchField'].includes(key) && !item.searchable))) ||
+      (item.type === 'rollup' && key === 'relation' && !item.relation &&
+        !bindingOptions(entry, 'related-link', design, key).length) ||
       (item.type === 'rollup' && key === 'unitCost' && !item.factorTable) ||
       (item.type === 'record-action' &&
         ((['setValue', 'property'].includes(key) && !['set', 'exclusive'].includes(String(item.effect))) ||
@@ -99,7 +101,9 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
               !design.tables.some(t => t.id !== item.source))) ||
           (['historyParent', 'historyResult', 'historyReason', 'historyActor', 'reasonLabel'].includes(key) && !item.historyTable) ||
           (key === 'undoable' && (item.effect === 'notice' || !!item.historyTable)) ||
-          (key === 'minRows' && !item.countTable) ||
+          (key === 'countRelation' && !item.countRelation &&
+            (item.scope !== 'row' || !bindingOptions(entry, 'count-link', design, key).length)) ||
+          (['minRows', 'countRelation'].includes(key) && !item.countTable) ||
           (key === 'ceiling' && !item.limitField) ||
           (key === 'blocked' &&
             !item.limitField &&
@@ -180,7 +184,7 @@ export function inspectorControls(design: Design, entry: Entry, study: string, s
       (item.type === 'text' &&
         ((key === 'format' && !item.column && item.format === 'plain') ||
           (key === 'quote' && (!item.column || item.format !== 'plain')) ||
-          (key === 'prefix' && (!item.column || item.format !== 'clock')) ||
+          (key === 'prefix' && (!item.column || !['plain', 'usd', 'clock'].includes(String(item.format)))) ||
           (key === 'until' && (!item.column || !['span', 'duration'].includes(String(item.format)))) ||
           (['fallback', 'mutedFallback'].includes(key) && !item.column))) ||
       (item.type === 'sheet-actions' &&

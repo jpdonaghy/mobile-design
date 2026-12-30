@@ -109,21 +109,22 @@ void main() {
     );
     expect(updates().map((r) => r['outcome']), ['Returned', 'Approved']);
     expect(updates().last['message'], '');
-    data.change('jobs', {1: null});
+    data.change(document, 'jobs', {1: null});
     expect(data.decide(document, decision, second, 'Too late'), isNotNull);
     expect(updates(), hasLength(2));
   });
   test('a handoff keeps committed changes and stable links, including a new parent after a removal', () {
     data.insert(document, 'jobs', {'area': 'Discarded'});
-    data.change('jobs', {jobs().last['index'] as int: null});
+    data.change(document, 'jobs', {jobs().last['index'] as int: null});
     data.insert(document, 'jobs', {'area': 'West'});
     final parent = jobs().last;
     expect(data.insertRelated(document, form, parent, {'message': 'Fixed'}), isNull);
-    final undo = data.change('jobs', {
+    final edit = data.change(document, 'jobs', {
       0: {'area': 'East'},
     });
-    expect(undo(), isTrue);
-    data.change('jobs', {1: null});
+    expect(edit.issue, isNull);
+    expect(edit.undo!(), isTrue);
+    data.change(document, 'jobs', {1: null});
     final changes = data.reviewChanges(document);
     expect(changes.length, 3);
     expect(changes.first, {'table': 'jobs', 'row': 'second'});
@@ -148,7 +149,7 @@ void main() {
     expect(data.insertRelated(document, form, second, {'message': 'Done here'}), isNull);
     expect(updates().single['parent'], 'second');
     expect(jobs().map((r) => r['stage']), ['New', 'Done']);
-    data.save('jobs', 1, {'stage': 'New'});
+    data.save(document, 'jobs', 1, {'stage': 'New'});
     expect(updates().single['message'], 'Done here');
     data.insert(document, 'jobs', {'area': 'West'});
     final created = jobs().last;
@@ -175,7 +176,7 @@ void main() {
     expect(data.insertRelated(document, form, null, answer), isNotNull);
     expect(data.insertRelated(document, form, first, {'message': '  '}), isNotNull);
     expect(jobs().first['stage'], 'New');
-    data.change('jobs', {0: null});
+    data.change(document, 'jobs', {0: null});
     expect(data.insertRelated(document, form, first, answer), isNotNull);
     expect(updates(), isEmpty);
     expect(jobs().single['stage'], 'New');

@@ -14,6 +14,7 @@ class _FormState {
   final _draft = <String, String>{};
   final _hidden = <String>{};
   final _controllers = <String, TextEditingController>{};
+  Set<String> moneyQuestions = {};
   bool preview = false;
   String? selected;
 
@@ -24,7 +25,7 @@ class _FormState {
     _controllers.clear();
   }
 
-  void reset(List<_Data> nodes, bool live, String? selection) {
+  void reset(List<_Data> nodes, bool live, String? selection, Set<String> dollars) {
     selected = selection;
     dispose();
     fields.clear();
@@ -32,6 +33,7 @@ class _FormState {
     _draft.clear();
     _hidden.clear();
     preview = live;
+    moneyQuestions = dollars;
     for (final n in nodes.where((n) => n['type'] == 'question')) {
       fields[n['id']] = n;
     }
@@ -55,13 +57,10 @@ class _FormState {
       return day == null ? fallback : Persona.dated(day);
     }
     if (field?['kind'] != 'number') return raw;
-    final number = double.tryParse(raw);
-    if (number == null || !number.isFinite) return fallback;
-    return switch (field?['format']) {
-      'usd' => '\$${number.toStringAsFixed(2)}',
-      'percent' => '$raw%',
-      _ => raw,
-    };
+    final dollars = moneyQuestions.contains(id);
+    if (numberIssue(raw, money: dollars) != null) return fallback;
+    if (dollars) return _money(double.parse(raw));
+    return field?['format'] == 'percent' ? '$raw%' : raw;
   }
 
   TextEditingController control(String id) =>
@@ -172,26 +171,45 @@ extension _Forms on _CanvasState {
       ? _options(n).map((o) => o.value).toList()
       : (n['options'] as String).split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
 
-  ({String rule, String message})? _issue(_Data q) {
+  bool _moneyQuestion(_Data q) => _forms.moneyQuestions.contains(q['id']);
+
+  AnswerIssue? _dateIssue(_Data q) {
+    final form = _form;
+    if (form['type'] != 'modal' || _optional(form['source']) == null || _optional(q['writeField']) == null) {
+      return null;
+    }
+    final fields = _model.fields(_doc, form['source']);
+    if (!fields.any((f) => f['notBefore'] != null)) return null;
+    final answers = {
+      for (final item in _walk([form]))
+        if (item['type'] == 'question' && item['kind'] == 'date' && _optional(item['writeField']) != null)
+          item['writeField'] as String: _forms.read(item['id']).trim(),
+    };
+    final row = <String, dynamic>{
+      for (final field in fields) field['id']: field['defaultValue'],
+      if (_picks[form['id']] != null) ...?_record(form),
+      ...answers,
+    };
+    final issue = dateOrderIssue(fields, row, answers.keys);
+    if (issue == null || q['writeField'] != issue.field) return null;
+    return (rule: 'comparison', message: issue.message);
+  }
+
+  AnswerIssue? _issue(_Data q) {
     final v = _forms.read(q['id']).trim();
     if (v.isEmpty) return q['required'] == true ? (rule: 'required', message: 'Required') : null;
-    if (q['kind'] == 'date' && _dateValue(v) == null) return (rule: 'date', message: 'Choose a date');
+    if (q['kind'] == 'date') {
+      if (_dateValue(v) == null) return (rule: 'date', message: 'Choose a date');
+      return _dateIssue(q);
+    }
     if (q['kind'] == 'time' && _timeValue(v) == null) return (rule: 'time', message: 'Enter a time');
     if (q['kind'] == 'number') {
-      final n = double.tryParse(v);
-      if (n == null || !n.isFinite || !RegExp(r'^-?(?:\d+\.?\d*|\.\d+)$').hasMatch(v)) {
-        return (rule: 'number', message: 'Enter a number');
-      }
+      final issue = numberIssue(v, money: _moneyQuestion(q));
+      if (issue != null) return issue;
+      final n = double.parse(v);
       final min = _number(q, 'minimum'), max = _number(q, 'maximum');
       if (min != null && n < min) return (rule: 'minimum', message: 'Enter at least $min');
       if (max != null && n > max) return (rule: 'maximum', message: 'Enter no more than $max');
-      if (q['format'] == 'usd') {
-        if (v.contains('.') && v.split('.').last.length > 2) {
-          return (rule: 'precision', message: 'Use up to two decimal places');
-        }
-        // Above 2^46 adjacent doubles are more than one cent apart.
-        if (n.abs() >= 0x400000000000) return (rule: 'amountRange', message: 'Enter a smaller amount');
-      }
     }
     if (['choices', 'select', 'attachment'].contains(q['kind']) && !_optionsFor(q).contains(v)) {
       return (rule: 'option', message: 'Choose an available option');
@@ -302,16 +320,14 @@ extension _Forms on _CanvasState {
             return;
           }
         }
-        if (_optional(form['parentSource']) != null) {
-          final issue = _model.insertRelated(_doc, form, _formParent(form), changes);
-          if (issue != null) {
-            _notice(issue);
-            return;
-          }
-        } else if (index == null) {
-          _model.insert(_doc, form['source'], changes);
-        } else {
-          _model.save(form['source'], index, changes);
+        final issue = _optional(form['parentSource']) != null
+            ? _model.insertRelated(_doc, form, _formParent(form), changes)
+            : index == null
+            ? _model.insert(_doc, form['source'], changes)
+            : _model.save(_doc, form['source'], index, changes);
+        if (issue != null) {
+          _notice(issue);
+          return;
         }
       }
       if (_optional(form['source']) != null && _doc['traceJourney'] == true) {
@@ -438,14 +454,14 @@ extension _Forms on _CanvasState {
         enabled: enabled,
         contentType: number ? AuraTextInputContentType.amount : AuraTextInputContentType.prose,
         signed: number && (_number(q, 'minimum') ?? -1) < 0,
-        fractionDigits: number && q['format'] == 'usd' ? 2 : null,
+        fractionDigits: number && _moneyQuestion(q) ? 2 : null,
         unit: !number
             ? null
-            : switch (q['format']) {
-                'usd' => 'USD',
-                'percent' => '%',
-                _ => null,
-              },
+            : _moneyQuestion(q)
+            ? 'USD'
+            : q['format'] == 'percent'
+            ? '%'
+            : null,
         placeholder: _optional(q['prompt']),
         onChanged: change,
       ),

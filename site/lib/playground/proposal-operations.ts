@@ -1,3 +1,4 @@
+import { fieldProblems } from './calculations.ts';
 // A bounded command vocabulary over the editor's own operations. A batch
 // starts from an immutable document. Only the final validated copy leaves here.
 import { components, layer, newStep, type Value } from './catalog.ts';
@@ -15,7 +16,7 @@ import { libraryGroups } from './workspace.ts';
 const parts = libraryGroups().flatMap(g => g.parts.map(([type]) => type));
 const screens = ['board', 'sheet', 'full-page', 'modal', 'record-form'];
 const change = 'target id label property matches setValue toast';
-const options = 'andWhere andOperator andMatches availableTo confirm response undoable';
+const options = 'andWhere andOperator andMatches availableTo confirm response undoable requireRelated';
 const form = 'required multiline availableTo conditionalField conditionalOn conditionalMatches';
 const secondReview = secondReviewFields.join(' ');
 const spec = (required: string, optional: string, description: string) =>
@@ -25,14 +26,16 @@ const commands = {
   insert: spec('target id type', '', 'Insert one picker component under target. Placement and layer limits apply.'),
   set: spec('target key value', '', 'Set one currently available Inspector property on a layer. Use its native scalar type. Bind by ID, including stable row IDs for record.'),
   roles: spec('roles', '', 'Create 2–12 local preview roles once, each {id,name}, before adding points. Role names up to 48 characters.'),
-  table: spec('id name fields', '', 'Add a local table with 1–24 fields [{id,name,type,defaultValue?,states?}]. Use text, number, date or time. Text fields can define 1–24 states [{id,name}] for form choices. Use state names in defaults, cells and conditions. Defaults are strings.'),
+  table: spec('id name fields', '', 'Add a local table with 1–24 fields [{id,name,type,defaultValue?,states?,money?,notBefore?}]. Use text, number, date or time. Text fields can define 1–24 states [{id,name}] for form choices. Use state names in defaults, cells and conditions. Defaults are strings.'),
+  calculation: spec('target id name kind table relation', 'field capacity', 'Add a read-only number to a parent table. Choose count, sum (include numeric child field) or remaining (include parent capacity field). table is the child table and relation its Record ID link.'),
+  fieldRule: spec('target field', 'money notBefore where matches capacity', 'Set money (boolean) for a number, notBefore (earlier date field ID) for a date, or guard a Record ID link. For a link specify where (parent field ID) and matches (allowed states separated by |) and/or capacity (remaining field ID) to block creation at zero.'),
   default: spec('target field value', '', 'Set the new row default in a local table. Empty string clears it. Existing rows stay unchanged.'),
   row: spec('target id cells', '', 'Append a row to the target table. cells maps field IDs to strings. Use YYYY-MM-DD for dates and HH:mm for times.'),
   cell: spec('target row field value', '', 'Set one sample cell by stable table, row and field IDs. Supply a string, including for numbers.'),
   list: spec('target id name rows', 'fields search', 'On a screen create a searchable list, table id-table, text fields id-title, id-detail and id-status and rows id-row1 onwards. Use rows of three strings, up to 64 rows. Optional fields renames the three columns. Search title (default) or all.'),
   collection: spec('target id label table title', 'fields search empty noMatch', 'Show an existing table on a screen. title is a field ID. Optional search is title or all.'),
   detail: spec('target id label title', 'fields beside', 'Open a row from a list. Target the list layer. title is a field ID.'),
-  create: spec('target id label table fields toast', form, 'Add a button and create form on a screen.'),
+  create: spec('target id label table fields toast', form + ' relation allowField allowOperator allowMatches', 'Add a button and create form on a screen.'),
   edit: spec('target id label fields toast', form + ' allowField allowOperator allowMatches', 'Add a button and edit form on a record screen. Use allowField and allowMatches to restrict edits.'),
   change: spec(change, options, 'On a record screen, set one text property only when its current value matches. Separate allowed alternatives with |.'),
   approval: spec(change + ' title queue approve decline', options + ' fields reviewer approveLabel declineLabel empty initialValue reasonLabel historyName routeLabel ' + secondReview, 'Request a change on a detail opened from a list. setValue, approve and decline are three distinct states. title is a field ID, queue is a screen label. initialValue sets a new row default for the property. reasonLabel requires an answer on decline and adds decision history in a new related table named historyName (default Decision history). With roles specify both availableTo and reviewer.'),
@@ -52,6 +55,8 @@ export function operationGuide(): Record<string, unknown> {
       'For guided flows use fields as field IDs, availableTo and reviewer as role IDs. beside, required, multiline and undoable are booleans. andWhere and andMatches go together. Check the result and its saved points before submitting.',
       'For create or edit, show and require conditionalField only when the answer to conditionalOn equals conditionalMatches. Include both field IDs in fields. A hidden answer saves as blank.',
       'andOperator and allowOperator default to is. Use is or not for exact matches, or gt, gte, lt, lte for a number, date or time. Use strings for values.',
+      'For a related create, target a parent detail and set relation to a child text field ID. Omit that field from fields. The editor sets Record ID and adds a related list. To require at least one related record on change or approval set requireRelated to childTableID/linkFieldID. Never supply a link cell.',
+      'money requires an amount accurate to cents, without a plus sign, currency sign or exponent. notBefore allows same-day dates.',
       'For a second approval use three distinct roles, reasonLabel and all of ' + secondReview + '. Omit andWhere. The first reviewer forwards rows where routeField (field ID) matches routeOperator and one routeValue, or approves the rest. routeLabel names the forward button. secondWaiting is a distinct state and secondQueue names the screen for secondReviewer (role ID). Both reviewers can decline with a reason. History includes the reviewer.',
     ],
     screens, components: parts,
@@ -90,7 +95,7 @@ function array(value: unknown, min: number, max: number): unknown[] {
 }
 function named(value: unknown, kind: 'role' | 'field' | 'state' = 'role') {
   record(value);
-  check(Object.keys(value).every(k => ['id', 'name'].includes(k) || kind === 'field' && ['type', 'defaultValue', 'states'].includes(k)), 'Use only the listed fields.');
+  check(Object.keys(value).every(k => ['id', 'name'].includes(k) || kind === 'field' && ['type', 'defaultValue', 'states', 'notBefore', 'money'].includes(k)), 'Use only the listed fields.');
   return { id: id(value.id, true), name: string(value.name, kind === 'role' ? 48 : 80).trim() };
 }
 function argumentsOf(raw: unknown) {
@@ -120,13 +125,17 @@ function flowOptions(input: Input) {
       args[key] = value;
     } else if (key === 'search') args[key] = search(value);
     else if (['table', 'title', 'property', 'andWhere', 'allowField', 'availableTo', 'reviewer',
-      'conditionalField', 'conditionalOn', 'routeField', 'secondReviewer'].includes(key))
+      'conditionalField', 'conditionalOn', 'relation', 'routeField', 'secondReviewer'].includes(key))
       args[key] = id(value);
     else args[key] = string(value);
   }
   check(!!args.andWhere === !!args.andMatches && !!args.allowField === !!args.allowMatches &&
     (!args.andOperator || args.andWhere) && (!args.allowOperator || args.allowField),
     'Specify the condition field and matching values together.');
+  if (input.op === 'create') {
+    check(!args.allowField || args.relation, 'Restrict a related create on its parent record.');
+    if (args.relation) Object.assign(args, { related: true, parentKey: '@row' });
+  }
   if (args.routeLabel || secondReviewFields.some(key => args[key]))
     check(secondReviewFields.every(key => args[key]) && args.reasonLabel && args.availableTo && args.reviewer && !args.andWhere,
       'For a second review include all routing settings, three roles and reasonLabel. Omit andWhere.');
@@ -149,6 +158,12 @@ function editSamples(d: Design, command: ReturnType<typeof argumentsOf>) {
       const { type, states, defaultValue } = v as Input;
       check(type === 'text' || type === 'number' || type === 'date' || type === 'time', 'Choose a supported field type.');
       const result: Table['fields'][number] = { ...field, type };
+      const data = v as Input;
+      if ('notBefore' in data) result.notBefore = id(data.notBefore);
+      if ('money' in data) {
+        check(typeof data.money === 'boolean' && type === 'number', 'Use money on numeric fields only.');
+        if (data.money) result.money = true;
+      }
       if (Object.hasOwn(v as Input, 'defaultValue')) result.defaultValue = string(defaultValue);
       if (Object.hasOwn(v as Input, 'states')) {
         check(type === 'text', 'Only text fields can have named states.');
@@ -161,10 +176,42 @@ function editSamples(d: Design, command: ReturnType<typeof argumentsOf>) {
     const table = tables.find(t => t.id === target);
     check(table, 'Select an existing table.');
     const links = recordLinks(layouts(d).flatMap(l => entries(l.layers)), table);
+    if (op === 'calculation') {
+      const kind = input.kind;
+      check((kind === 'sum' || kind === 'count' || kind === 'remaining') &&
+        (kind === 'sum') === ('field' in input) && (kind === 'remaining') === ('capacity' in input),
+        'Specify a field for sum or a capacity for remaining.');
+      table.fields.push({ id: root, name: string(input.name, 80).trim(), type: 'number',
+        derived: { kind, table: id(input.table), relation: id(input.relation),
+          ...(kind === 'sum' && { field: id(input.field) }),
+          ...(kind === 'remaining' && { capacity: id(input.capacity) }) } });
+      return edit.commit();
+    }
+    if (op === 'fieldRule') {
+      const field = table.fields.find(f => f.id === id(input.field));
+      check(field && !field.derived && !field.fact, 'Choose a local, editable field.');
+      const parent = links.get(field.id);
+      if (parent) {
+        check(!('money' in input || 'notBefore' in input) && ('where' in input) === ('matches' in input) &&
+          ('where' in input || 'capacity' in input), 'Supply a parent condition or capacity for the link.');
+        field.parentRule = { ...field.parentRule, table: parent,
+          ...('where' in input && { where: id(input.where), matches: string(input.matches) }),
+          ...('capacity' in input && { capacity: id(input.capacity) }) };
+      } else {
+        check(Object.keys(input).length === 4, 'Choose a single date or amount rule.');
+        if (field.type === 'date') field.notBefore = id(input.notBefore);
+        else {
+          check(field.type === 'number' && typeof input.money === 'boolean', 'Choose a date or amount rule.');
+          if (input.money) field.money = true;
+          else delete field.money;
+        }
+      }
+      return edit.commit();
+    }
     if (op === 'default') {
       const key = id(input.field);
       const field = table.fields.find(f => f.id === key);
-      check(field && !field.timeRange && !field.fact && !links.has(key), 'Choose a direct local field from this table.');
+      check(field && !field.derived && !field.timeRange && !field.fact && !links.has(key), 'Choose a direct local field from this table.');
       const value = string(input.value, 2048, true);
       if (value.trim()) field.defaultValue = value;
       else delete field.defaultValue;
@@ -176,7 +223,7 @@ function editSamples(d: Design, command: ReturnType<typeof argumentsOf>) {
     record(cells);
     for (const [key, value] of Object.entries(cells)) {
       const field = table.fields.find(f => f.id === key);
-      check(field && !field.timeRange && !field.fact && !links.has(key),
+      check(field && !field.derived && !field.timeRange && !field.fact && !links.has(key),
         'Choose a direct local field from this table.');
       row[key] = string(value, 2048, true);
     }
@@ -195,6 +242,8 @@ function execute(d: Design, command: ReturnType<typeof argumentsOf>) {
   const apply = (draft: Design) => prepareEdit(d, draft).apply();
   switch (op) {
     case 'roles':
+    case 'fieldRule':
+    case 'calculation':
     case 'default':
     case 'table':
     case 'row':
@@ -317,6 +366,7 @@ export function applyProposal(document: Document, operations: unknown[]): Docume
       const command = argumentsOf(operations[i]);
       const next = execute(current, command);
       failure = 'Check for duplicate IDs, invalid names or invalid record values.';
+      check(!fieldProblems(next).length, 'Check field types, amounts in cents, date order and parent links.');
       result = validate(serialize(document.name, next, parts, scenarios));
       check(bytes(format(result)) <= limit, 'This design exceeds the Playground document limit.');
       current = next;

@@ -5,6 +5,8 @@ library;
 import '../scenes/time_off_request.dart' show timeOffLines;
 import 'persona.dart';
 
+part 'playground_fields.dart';
+
 typedef PlaygroundRow = Map<String, dynamic>;
 
 // The same local, fixed-width date/time and decimal syntax as the editor.
@@ -142,16 +144,31 @@ class PlaygroundData {
   PlaygroundRow? _table(PlaygroundRow document, String source) =>
       (document['tables'] as List).cast<PlaygroundRow>().where((t) => t['id'] == source).firstOrNull;
 
-  void insert(PlaygroundRow document, String table, PlaygroundRow values) {
-    final fields = (_table(document, table)!['fields'] as List).cast<PlaygroundRow>();
+  String? insert(PlaygroundRow document, String table, PlaygroundRow values) =>
+      _insert(document, table, [values]);
+
+  // A request can span several dates. Validate the entire batch before
+  // allocating IDs or publishing any of its records.
+  String? _insert(PlaygroundRow document, String table, List<PlaygroundRow> batch, {bool linked = false}) {
+    if (_table(document, table) == null) return 'Choose a destination table before saving.';
+    for (final values in batch) {
+      final issue = _writeIssue(document, table, null, values, linked: linked);
+      if (issue != null) return issue;
+    }
+    final columns = fields(document, table);
     _revision++;
     // Apply once, to unwritten columns only. A cleared answer is still an answer.
-    (_sent[table] ??= []).add({
-      for (final field in fields)
-        if (field['defaultValue'] case final String value) field['id'] as String: value,
-      ...values,
-      '@row': 'preview:${_nextRow++}',
-    });
+    (_sent[table] ??= []).addAll([
+      for (final values in batch)
+        {
+          for (final field in columns)
+            if (field['derived'] == null && field['defaultValue'] is String)
+              field['id'] as String: field['defaultValue'],
+          ...values,
+          '@row': 'preview:${_nextRow++}',
+        },
+    ]);
+    return null;
   }
 
   // The parent is a selection, never an answer. Recheck identity and the
@@ -191,6 +208,10 @@ class PlaygroundData {
     if (current == null || current['@row'] != parent['@row']) {
       return 'The parent record is no longer available.';
     }
+    if (!includedRecord(form, current) ||
+        (_value(form, 'availableTo').isNotEmpty && form['availableTo'] != document['participant'])) {
+      return 'The parent record no longer allows changes.';
+    }
     final link = (current[key] as String? ?? '').trim();
     if (link.isEmpty || records.where((r) => (r[key] as String? ?? '').trim() == link).length != 1) {
       return 'Choose a unique parent field or use the record ID.';
@@ -200,7 +221,14 @@ class PlaygroundData {
     if (update && !values.values.any((v) => v.toString().trim().isNotEmpty)) {
       return 'Enter an answer before updating the parent record.';
     }
-    insert(document, table, {...values, relation: link});
+    if (update) {
+      final issue = _writeIssue(document, source, current, {property: value});
+      if (issue != null) return issue;
+    }
+    final issue = _insert(document, table, [
+      {...values, relation: link},
+    ], linked: true);
+    if (issue != null) return issue;
     if (update) (_changes[(source, current['index'] as int)] ??= {})[property] = value;
     return null;
   }
@@ -244,6 +272,16 @@ class PlaygroundData {
     if ((action['reasonLabel'] as String? ?? '').trim().isNotEmpty && reason.trim().isEmpty) {
       return 'Enter a reason before deciding.';
     }
+    final current = rows(
+      document,
+      action['source'],
+    ).where((row) => row['@row'] == parent['@row']).singleOrNull;
+    if (current == null ||
+        !includedRecord(action, current) ||
+        !hasRequiredRows(document, action, current) ||
+        (_value(action, 'availableTo').isNotEmpty && action['availableTo'] != document['participant'])) {
+      return 'The record changed. Review it before deciding.';
+    }
     return insertRelated(
       document,
       {
@@ -266,7 +304,18 @@ class PlaygroundData {
 
   // One inverse per transaction. A later edit or a new preview invalidates
   // the toast so it cannot overwrite more recent work.
-  bool Function() change(String table, Map<int, PlaygroundRow?> changes) {
+  ({String? issue, bool Function()? undo}) change(
+    PlaygroundRow document,
+    String table,
+    Map<int, PlaygroundRow?> changes,
+  ) {
+    final records = {for (final row in _rawRows(document, table)) row['index']: row};
+    for (final entry in changes.entries) {
+      final current = records[entry.key];
+      if (current == null) return (issue: 'The record is no longer available.', undo: null);
+      final issue = _writeIssue(document, table, current, entry.value);
+      if (issue != null) return (issue: issue, undo: null);
+    }
     final before = <int, PlaygroundRow?>{};
     for (final entry in changes.entries) {
       final key = (table, entry.key);
@@ -278,7 +327,7 @@ class PlaygroundData {
       }
     }
     final stamp = ++_revision;
-    return () {
+    bool undo() {
       if (stamp != _revision) return false;
       _revision++;
       for (final entry in before.entries) {
@@ -291,15 +340,15 @@ class PlaygroundData {
         }
       }
       return true;
-    };
+    }
+
+    return (issue: null, undo: undo);
   }
 
   // Keep edits separate from the authored records. Totals, entries and
   // linked sheets all read through rows() for the lifetime of this preview.
-  void save(String table, int index, PlaygroundRow changes) {
-    _revision++;
-    (_changes[(table, index)] ??= {}).addAll(changes);
-  }
+  String? save(PlaygroundRow document, String table, int index, PlaygroundRow changes) =>
+      change(document, table, {index: changes}).issue;
 
   final _sent = <String, List<PlaygroundRow>>{};
   PlaygroundRow? _newest;
@@ -368,7 +417,7 @@ class PlaygroundData {
     }
   }
 
-  List<PlaygroundRow> rows(PlaygroundRow document, dynamic source) {
+  List<PlaygroundRow> _rawRows(PlaygroundRow document, dynamic source) {
     if (source == null || source == '') return const [];
     final table = _table(document, source);
     if (table == null) return const [];
@@ -390,10 +439,10 @@ class PlaygroundData {
     ];
   }
 
-  bool submit(PlaygroundRow values, PlaygroundRow button, String duration) {
+  String? submit(PlaygroundRow document, PlaygroundRow values, PlaygroundRow button, String duration) {
     final DateTime? start = values['from'];
     final String? kind = values['kind'];
-    if (start == null || kind == null) return false;
+    if (start == null || kind == null) return 'Choose a start date and request type.';
     final lines = timeOffLines(
       from: start,
       to: values['to'] ?? start,
@@ -410,9 +459,12 @@ class PlaygroundData {
           if (button['writeStatus'] != '') button['writeStatus'] as String: button['statusLabel'],
         },
     ];
-    _revision++;
-    _newest = rows.first;
-    (_sent[button['source']] ??= []).addAll(rows);
-    return true;
+    if (rows.isEmpty) return 'Choose an end date on or after the start date.';
+    final source = button['source'] as String;
+    final issue = _insert(document, source, rows);
+    if (issue != null) return issue;
+    final saved = _sent[source]!;
+    _newest = saved[saved.length - rows.length];
+    return null;
   }
 }

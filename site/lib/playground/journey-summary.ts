@@ -3,6 +3,7 @@ import { deserialize, type Document } from './document.ts';
 import { validationRules, type Checkpoint, type JourneyView } from './journey-contract.ts';
 import { predicates, conditionLabel, testCondition } from './predicates.ts';
 import { decisionConflicts, routes } from './checks.ts';
+import { calculatedTables, relatedBlocker } from './decision.ts';
 
 const outcome = {
   invalid: 'Try an incomplete or invalid answer. Expect validation and no writes.',
@@ -63,7 +64,8 @@ export function explain(doc: Document) {
         if (!after || after[f.id] === before?.[f.id]) return [];
         const link = links.find(l => l?.table === table.id && l.field === f.id);
         const raw = after[f.id];
-        const value = link && raw ? name(link.source, raw, step) || 'Linked record' : raw;
+        const value = link && raw ? [name(link.source, raw, step),
+          rowLabel(design.tables.find(t => t.id === link.source), raw)].filter(Boolean).join(' · ') : raw;
         return [f.name + ' → ' + (value || 'Empty')];
       });
       if (!after && before) details.push('Removed record');
@@ -100,12 +102,15 @@ export function diagnose(doc: Document) {
     if (conflict) return conflict.message;
     if (item.type !== 'modal' && item.type !== 'record-action') return;
     if (!step.row || step.outcome === 'undo' || (item.type === 'modal' && item.writeMode === 'create')) return;
-    const source = table(item.source);
-    const row = record(source, step.row, prior);
-    if (!row) {
+    const tables = calculatedTables(design, prior);
+    const source = tables.find(t => t.id === item.source);
+    const row = source?.rows[source.rowIds?.indexOf(step.row) ?? -1];
+    if (!row || !source) {
       if (item.type === 'modal' && item.writeMode !== 'edit' && step.row.startsWith('preview:')) return;
       return 'The selected record is missing from ' + (source?.name || 'the table') + '.';
     }
+    const unavailable = relatedBlocker(item, tables, source, { id: step.row, cells: row });
+    if (unavailable) return unavailable;
     for (const node of [item, ...parents.filter(p => p.type === 'collection' && p.source === item.source)]) {
       for (const [key, operator, matches] of predicates) {
         if (!node[key]) continue;

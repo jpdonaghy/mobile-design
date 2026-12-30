@@ -61,6 +61,26 @@ function describe(doc: Document) {
       add('fact', f.fact, 'Domain source');
       add('reviewed', f.reviewed, 'Reviewed source revision');
       add('defaultValue', f.defaultValue, 'New row default', stateName(f, f.defaultValue ?? ''));
+      if (f.money) add('money', true, 'Currency', 'US dollars');
+      if (f.notBefore) add('notBefore', f.notBefore, 'Not before', t.fields.find(c => c.id === f.notBefore)?.name);
+      const calc = f.derived;
+      if (calc) {
+        const related = byTable.get(calc.table);
+        add('calculation', calc.kind, 'Calculation', words(calc.kind));
+        add('relatedTable', calc.table, 'Related table', related?.name);
+        add('relation', calc.relation, 'Linked by', related?.fields.find(c => c.id === calc.relation)?.name);
+        if (calc.field) add('sum', calc.field, 'Sum field', related?.fields.find(c => c.id === calc.field)?.name);
+        if (calc.capacity) add('capacity', calc.capacity, 'Capacity', t.fields.find(c => c.id === calc.capacity)?.name);
+      }
+      const rule = f.parentRule;
+      if (rule) {
+        const parent = byTable.get(rule.table);
+        const where = parent?.fields.find(c => c.id === rule.where);
+        add('parentTable', rule.table, 'Parent', parent?.name);
+        add('allowed', rule.where, 'Allow changes when', where?.name);
+        add('matches', rule.matches, 'Allowed values', rule.matches?.split('|').map(v => stateName(where, v)).join(' or '));
+        add('remaining', rule.capacity, 'Capacity', parent?.fields.find(c => c.id === rule.capacity)?.name);
+      }
       const range = f.timeRange;
       if (range) for (const key of ['start', 'end'] as const)
         add(key, range[key], 'Range ' + key, t.fields.find(other => other.id === range[key])?.name);

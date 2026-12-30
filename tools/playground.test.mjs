@@ -1736,6 +1736,9 @@ test('a schema edit cannot turn a sum into a count or remove a submission rule',
   const dialog = page.locator('[data-tables-dialog]');
   const kind = dialog.getByRole('combobox', { name: 'Field 3 type', exact: true });
   const save = dialog.locator('[data-apply]');
+  // Data opens immediately. Wait for the column controls to load before
+  // checking the actual result of validation, never for Apply to enable.
+  await kind.waitFor();
   assert.ok(await save.isEnabled(), 'valid form and parent references are not broken');
   const amount = dialog.locator('[data-cell="0-2"]');
   for (const value of ['1.234', '1234567890123456.12']) {

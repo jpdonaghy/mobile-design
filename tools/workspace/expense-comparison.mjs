@@ -55,7 +55,7 @@ async function task(page, frame, layout, version) {
   await type('Amount', '500.01');
   await type('Distance', '650');
   await press('Save');
-  await press('Mileage 500.01');
+  await press('Mileage Amount $500.01');
   const draft = await show('Draft', '500.01');
   assert.equal(draft.includes('textbox "Search"'), layout === 'tablet' && version === short, draft);
   await manager('500.01', true);
@@ -72,7 +72,7 @@ async function task(page, frame, layout, version) {
   await decide('Send to Finance');
   await role('Finance');
   await press('Finance queue');
-  assert.match(await snapshot(), /Mileage 512.01.*Approve.*Return/s);
+  assert.match(await snapshot(), /Mileage Amount \$512\.01.*Approve.*Return/s);
   await decide('Approve');
   await role('Employee');
   const approved = await show('Approved', '512.01', version.reason);
@@ -82,6 +82,20 @@ async function task(page, frame, layout, version) {
 
 async function record(page, version) {
   const panel = await startRecording(page, 'phone', version.name);
+  if (version === detailed) {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 900, height: 420 });
+    await button(panel, 'Add expectation').click();
+    await pick(panel, 'Action to check', /Manager .* Send to Finance$/);
+    await pick(panel, 'Expected result', /Status → With Finance/);
+    await pick(panel, 'Check at', /Amount/);
+    await field(panel, 'Boundary value').fill('512.01');
+    const body = panel.locator('[data-decision-body]');
+    assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await button(panel, 'Keep expectation').click();
+    assert.match(await panel.locator('.dr-expectations').innerText(), /Untested.*Amount = \$512\.01/s);
+    await page.setViewportSize(size);
+  }
   await task(page, panel.frameLocator('iframe'), 'phone', version);
   await panel.getByText(version.steps + ' steps recorded').waitFor();
   const log = panel.getByRole('list', { name: 'Journey steps' });
@@ -89,12 +103,17 @@ async function record(page, version) {
   assert.match(await log.innerText(), /Distance · Required.*Manager.*Reason · Required.*Correct claim.*Finance.*Approved/s);
   await button(panel, 'Save journey').click();
   await panel.getByText(/Journey saved\./).waitFor();
+  if (version === detailed) {
+    assert.match(await panel.locator('.dr-expectations').innerText(), /Verified · Step 9.*Amount = \$512\.01/s);
+    assert.doesNotMatch(await panel.locator('.dr-replay').innerText(), /Verified/);
+  }
   await panel.locator('[data-close-decisions]').click();
 }
 
 const comparison = 'How should we help employees correct a mileage claim?';
 const comment = 'The full-width detail gives me room to read the manager’s note before I correct the amount.';
 const rationale = 'Use the guided form. The distance guidance explains what to count and the wider detail keeps the correction visible.';
+const followUp = 'Check the smaller layout after delivery.';
 
 async function pick(panel, name, pattern) {
   const select = panel.getByRole('combobox', { name, exact: true });
@@ -140,6 +159,8 @@ async function compare(page, layout) {
       await replay.getByText('Step 3 differs · available actions').waitFor();
       assert.match(await replay.innerText(), /Observed · Available next · Add claim/);
     } else await live(panel, version).getByText('All ' + version.steps + ' steps matched').waitFor();
+    if (version === detailed)
+      assert.match(await live(panel, version).locator('.dr-replay').innerText(), /Verified · Step 9/);
   }
   if (layout === 'tablet') {
     const replay = live(panel, short);
@@ -302,6 +323,8 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   await competingDraft.clear();
   await second.context().close();
   await page.bringToFront();
+  await button(panel, 'Discuss B').click();
+  await post(panel, followUp);
   await panel.locator('[data-close-decisions]').click();
 
   // Another save must not retarget the pinned review or its engineering handoff.
@@ -323,6 +346,7 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   const brief = handoff.locator('.dr-delivery');
   await brief.getByText(rationale, { exact: true }).waitFor();
   assert.match(await brief.innerText(), /Step 6 · tablet · 150% text/);
+  assert.match(await brief.innerText(), /Verified · Step 9.*Untested boundary.*Before approval.*After approval/s);
   assert.equal(await brief.locator('.dr-checks summary').count(), 1);
   await brief.getByText(/Verify B/).click();
   const checklist = brief.locator('.dr-verification');
@@ -342,6 +366,10 @@ test('Expense claims · compare two whole journeys and share a decision', { time
   assert.match(text, /Approved · B · Step 6.*tablet · 150% text/);
   assert.ok(text.includes('Rationale · ' + rationale));
   assert.ok(text.includes(comment));
+  assert.ok(text.indexOf('Before approval') < text.indexOf(comment));
+  assert.ok(text.indexOf('After approval') > text.indexOf(comment));
+  assert.ok(text.indexOf(followUp) > text.indexOf('After approval'));
+  assert.match(text, /B · Verified · Step 9.*Send to Finance.*Amount = \$512\.01.*With Finance/);
   assert.ok(text.includes('Check full-width details on tablet'));
   assert.match(text, /A · Mileage, compact.*Revision 1.*9 steps/);
   assert.match(text, /B · Mileage, guided.*Revision 2.*10 steps/);

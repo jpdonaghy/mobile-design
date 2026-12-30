@@ -1,25 +1,10 @@
 // Written brief, empty workspace, visible controls. The only test data are
 // the claims entered in Preview.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
-import { dev } from 'astro';
-import { open } from '../shot.mjs';
-import { localDatabase } from './local-database.mjs';
+import { authorWorkspace, button, check, choose, field, formPreview, previewFrame, reviews, startRecording } from './author-workspace.mjs';
 
 const brief = 'Employees submit expense claims with a date, category and amount. Mileage requires distance. Managers review every claim. Claims above $500 require additional Finance approval. Either reviewer can return a claim with a mandatory reason. Employees can correct and resubmit their claims while preserving decision history.';
-const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' });
-const field = (scope, name) => scope.getByRole('textbox', { name, exact: typeof name === 'string' });
-const check = (scope, name) => scope.getByRole('checkbox', { name, exact: true }).check();
-const choose = (scope, name, label) => scope.getByRole('combobox', { name, exact: true }).selectOption({ label });
-const unlock = async (page, key) => {
-  const input = page.locator('[data-workspace-key]');
-  await input.fill(key);
-  await input.press('Enter');
-};
 
 async function design(page) {
   const get = selector => page.locator(selector);
@@ -142,15 +127,8 @@ async function design(page) {
 }
 
 async function claimPreview(page, scope, role) {
-  await button(scope, 'Enable accessibility').press('Enter');
-  const stage = scope.getByRole('group', { name: 'Playground', exact: true });
-  const snapshot = () => stage.ariaSnapshot();
-  const press = async name => {
-    await button(stage, name).click();
-    await page.waitForTimeout(200);
-  };
-  const type = async (name, value, replace = false) => {
-    const answer = field(stage, name);
+  const { stage, snapshot, press, type: enter, setDate } = await formPreview(page, scope);
+  const type = async (name, value, replace) => {
     // At 150% text this field can sit below the fixed footer. Scroll the
     // Flutter surface before typing so the real editor receives focus.
     if (name === 'Distance') {
@@ -158,18 +136,7 @@ async function claimPreview(page, scope, role) {
       await page.mouse.wheel(0, 480);
       await page.waitForTimeout(300);
     }
-    await answer.click();
-    await page.waitForTimeout(210);
-    if (replace) await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.type(value);
-    assert.equal(await answer.inputValue(), value);
-  };
-  // The Gallery calendar is anchored at Persona.today, December 11, 2026.
-  const setDate = async day => {
-    await press(/Date /);
-    await button(stage, new RegExp('December ' + day + ', 2026')).press('Enter');
-    await press('Use Dec ' + day);
-    await button(stage, 'Date Dec ' + day + ', 2026').waitFor();
+    await enter(name, value, replace);
   };
   const select = async name => {
     await stage.getByRole('radio', { name }).click();
@@ -177,7 +144,7 @@ async function claimPreview(page, scope, role) {
   };
   const show = async (status, amount, history) => {
     const text = await snapshot();
-    assert.ok(text.includes('Amount, ' + amount), text);
+    assert.ok(text.includes('Amount, $' + amount), text);
     assert.ok(text.includes('Status, ' + status), text);
     assert.doesNotMatch(text, /button "(Approve|Return|Manager queue|Finance queue|Send to Finance)"/);
     if (history) assert.ok(text.includes(history), text);
@@ -190,7 +157,7 @@ async function claimPreview(page, scope, role) {
     await role('Manager');
     if (await button(stage, 'Manager queue').isVisible()) await press('Manager queue');
     const queue = await snapshot();
-    assert.ok(queue.includes(amount), queue);
+    assert.ok(queue.includes('$' + amount), queue);
     assert.match(queue, /button "Return"/);
     assert.doesNotMatch(queue, /Submit claim|Correct claim|Add claim|Finance queue/);
     assert.equal(await button(stage, 'Send to Finance').isVisible(), forward, queue);
@@ -219,7 +186,7 @@ async function exercise(page, scope, role, tablet, stopAt) {
     assert.doesNotMatch(waiting, /Correct claim|Submit claim/);
     await role('Finance');
     const queue = await snapshot();
-    assert.ok(queue.includes(amount), queue);
+    assert.ok(queue.includes('$' + amount), queue);
     assert.match(queue, /button "Approve".*button "Return"/s);
     assert.doesNotMatch(queue, /Send to Finance|Manager queue|Add claim/);
   };
@@ -247,7 +214,7 @@ async function exercise(page, scope, role, tablet, stopAt) {
     if (category === 'Mileage') await type('Distance', '65');
     else assert.ok(await field(stage, 'Distance').isHidden());
     await press('Save');
-    await press(category + ' ' + amount);
+    await press(category + ' Amount $' + amount);
     await show('Draft', amount);
   };
   await press('Add claim');
@@ -266,7 +233,7 @@ async function exercise(page, scope, role, tablet, stopAt) {
   await type('Amount', '499.99');
   await type('Distance', '25');
   await press('Save');
-  await press('Mileage 499.99');
+  await press('Mileage Amount $499.99');
   await show('Draft', '499.99', 'No decisions yet');
   if (stopAt === 'guard') {
     assert.ok(await button(stage, 'Submit claim').isHidden());
@@ -317,7 +284,7 @@ async function exercise(page, scope, role, tablet, stopAt) {
   assert.match(approved, /With Finance Manager Approved Finance/);
   assert.doesNotMatch(approved, /toll/);
   if (!tablet) await press('Close');
-  await press('Mileage 499.99');
+  await press('Mileage Amount $499.99');
   const retained = await show('Approved', '499.99');
   assert.match(retained, /Date, Dec 16, 2026 Distance, 25.*Approved Manager/s);
   assert.doesNotMatch(retained, /toll|With Finance|Returned/);
@@ -345,36 +312,10 @@ async function shortcut(page) {
   await button(page, 'Design checks, 0 issues').waitFor();
 }
 
-const reviews = page => page.locator('[data-decision-dialog]');
-
-async function previewFrame(page, frame, layout) {
-  const host = frame.locator('[data-aura-ready]');
-  await host.waitFor({ timeout: 25000 });
-  assert.equal(await host.getAttribute('data-screen'), layout === 'tablet' ? '1152x864' : '360x720');
-  assert.equal(await host.getAttribute('data-text-scale'), '1.5');
-  const role = async label => {
-    await frame.getByRole('combobox', { name: 'Participant journey' }).selectOption({ label });
-    await page.waitForTimeout(300);
-  };
-  return role;
-}
-
 async function runPinned(page, layout, stopAt) {
   const frame = reviews(page).frameLocator('iframe');
   const role = await previewFrame(page, frame, layout);
   await exercise(page, frame, role, layout === 'tablet', stopAt);
-}
-
-async function startRecording(page, layout, name) {
-  await button(page, 'Feature designs').click();
-  await button(page, 'Compare & review').click();
-  const panel = reviews(page);
-  await button(panel, 'Record journey').click();
-  await field(panel, 'Journey name').fill(name);
-  await panel.getByLabel('Layout').selectOption(layout);
-  await panel.getByLabel('Text size').selectOption('1.5');
-  await button(panel, 'Start recording').click();
-  return panel;
 }
 
 async function record(page, layout) {
@@ -451,56 +392,9 @@ async function guardRevision(page) {
 }
 
 async function expenseWorkspace(t) {
-  const runtime = mkdtempSync(join(tmpdir(), 'aura-expense-'));
-  const database = localDatabase(randomUUID());
-  let server, browser;
-  t.after(async () => {
-    try {
-      await browser?.close();
-      await server?.stop();
-    } finally {
-      database.stop();
-      rmSync(runtime, { recursive: true, force: true });
-    }
-  });
-  const author = randomUUID(), reviewer = randomUUID();
-  Object.assign(process.env, await database.ready(), {
-    AURA_WORKSPACE: '1', AURA_WORKSPACE_AUTHOR_KEY: author, AURA_WORKSPACE_REVIEWER_KEY: reviewer,
-    AURA_WORKSPACE_COPY: '', AURA_WORKSPACE_CLIENTS: '', AURA_MCP_PROFILE: '', AURA_WORKSPACE_RUNTIME: runtime,
-    ASTRO_DISABLE_UPDATE_CHECK: 'true', ASTRO_TELEMETRY_DISABLED: '1',
-  });
-  server = await dev({ vite: { server: { hmr: false } }, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-  const origin = 'http://127.0.0.1:' + server.address.port;
-  const { page, instance, context } = await open({ media: 'reduced-motion', dpr: 1 });
-  browser = instance;
-  await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin });
-  const errors = [];
-  const monitor = async target => {
-    target.on('pageerror', error => errors.push(error.message));
-    target.setDefaultTimeout(9000);
-    await target.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (!['http:', 'https:'].includes(url.protocol) || url.origin === origin) return route.continue();
-      errors.push('External request ' + url.origin);
-      return route.abort();
-    });
-  };
-  await monitor(page);
-  await page.goto(origin + '/sub/path/playground/index.html');
-  await page.locator('[data-open-library]').click();
-  await unlock(page, author);
-  await design(page);
-  const newParticipant = async (link, key) => {
-    const fresh = await instance.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
-    await fresh.grantPermissions(['clipboard-write', 'clipboard-read'], { origin });
-    const participant = await fresh.newPage();
-    await monitor(participant);
-    assert.equal(new URL(link).origin, origin);
-    await participant.goto(link);
-    await unlock(participant, key);
-    return participant;
-  };
-  return { page, newParticipant, author, reviewer, errors };
+  const workspace = await authorWorkspace(t);
+  await design(workspace.page);
+  return workspace;
 }
 
 export { expenseWorkspace, button, field, choose, claimPreview, previewFrame, reviews, startRecording, saveRevision };
