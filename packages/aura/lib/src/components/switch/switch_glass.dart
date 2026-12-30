@@ -167,7 +167,9 @@ class _SwitchGlassTrackState extends State<SwitchGlassTrack> with TickerProvider
     }
 
     setState(() {});
-    if (posSettled && openSettled && openTarget == 0 && !dragging) _ticker.stop();
+    // A held lens can rest open. Movement, release and changes to the
+    // requested value or shown state wake both springs again.
+    if (posSettled && openSettled) _ticker.stop();
   }
 
   void _down(DragDownDetails _) {

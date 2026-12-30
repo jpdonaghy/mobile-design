@@ -386,7 +386,7 @@ class _ScenePageState extends State<ScenePage> {
       element.visitChildElements(visit);
     }
 
-    context.visitChildElements(visit);
+    if (floating.isNotEmpty) context.visitChildElements(visit);
     if (!identical(link, _link)) _link?.floatsOf(this, null);
     _link = link..floatsOf(this, found);
     // The bar's top edge, where it is drawn: a pill's top, not the top of the dock around it.

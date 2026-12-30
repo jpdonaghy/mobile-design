@@ -1,7 +1,9 @@
 // Boots the Aura gallery engine once per page visit, with multi-view on.
 //
-// Load it as a classic script (not a module), from wherever the bundle lives:
+// As a classic script, it finds the bundle from document.currentScript:
 //   <script src="…/aura_gallery/flutter_bootstrap.js" async></script>
+// gallery-boot.js imports it asynchronously with an explicit auraGalleryConfig.base
+// so a slow download cannot hold up page navigation or the loading indicator.
 // The gallery pools engine surfaces across navigation (site/lib/aura-views.ts).
 // A standalone page can also use a fixed host directly:
 //   const app = await window.auraGallery.app;

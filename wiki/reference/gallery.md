@@ -40,7 +40,8 @@ needs nothing else.
 - Before the bundle loads, set `window.auraGalleryConfig` (`lib/src/config.dart`): `fonts`, a list
   of `{ family, weight, url }`; `fontFamily`, the family to use (the first font's by default);
   `semantics`, true to build the semantics tree at start.
-- Load `flutter_bootstrap.js` once per visit. `window.auraGallery.app` resolves to the app.
+- Load `flutter_bootstrap.js` once per visit. `window.auraGallery.app` resolves to the app. Existing standalone pages can keep their classic script tag. For a dynamic import, set `window.auraGalleryConfig.base` to the bundle directory URL with a trailing slash before importing. [the Gallery loader](../../site/lib/gallery-boot.js) shows how to derive it under a subpath. An import lets the rest of the page finish loading even when the bundle request is slow.
+- On direct entry to a component with a live Stage, [the Gallery loader](../../site/lib/gallery-boot.js) starts the engine while the page initializes. Keep it at the start of the body so the watch for engine styles excludes the page's own stylesheets. Other pages request the same engine when they need a view. The [view manager](../../site/lib/aura-views.ts) still owns mounting, navigation and the ready signal. In Glass, [the Flutter app](../../packages/aura_gallery/lib/main.dart) can load the lens during font setup. Check the [first glass frame](../guides/quality.md#measure-the-first-glass-frame) independently of readiness.
 - The gallery borrows one `data-aura-surface` element per visible or preloaded host.
   `site/lib/aura-views.ts` calls `app.addView` only when the pool is empty. Flutter Web
   keeps a hot-restart listener for every removed view, so the gallery avoids `removeView`

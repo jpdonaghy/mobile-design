@@ -25,22 +25,11 @@
  */
 import { asset } from './paths.ts';
 import { watchScenes } from './scene-loading.ts';
+import type { GalleryApp } from './gallery-boot.js';
 
-interface GalleryApp {
-  addView(options: { hostElement: HTMLElement }): number;
-}
-
-interface GalleryFont {
-  family: string;
-  weight: number;
-  url: string;
-}
-
-declare global {
-  interface Window {
-    auraGallery?: { app: Promise<GalleryApp> };
-    auraGalleryConfig?: { fonts?: GalleryFont[]; fontFamily?: string; semantics?: boolean };
-  }
+async function boot(): Promise<GalleryApp> {
+  if (!window.auraGalleryLoader) await import('./gallery-boot.js');
+  return window.auraGalleryLoader!.start(asset('flutter/flutter_bootstrap.js'));
 }
 
 // Flutter Web retains every removed view through its hot-restart listeners.
@@ -48,7 +37,6 @@ declare global {
 // the largest number of simultaneously mounted specimens in this visit.
 const views = new Map<HTMLElement, HTMLElement>();
 const spare: HTMLElement[] = [];
-let engine: Promise<GalleryApp> | undefined;
 
 function syncViews() {
   // A reused view can have exactly the same dimensions as its previous
@@ -56,40 +44,7 @@ function syncViews() {
   document.dispatchEvent(new Event('aura:views-changed'));
 }
 
-/** What the engine has put in the head. A navigation must not sweep these out. */
-const inHead = new Set<Node>();
-let headWatch: MutationObserver | undefined;
 let loading: AbortController | undefined;
-
-function boot(): Promise<GalleryApp> {
-  engine ??= new Promise<GalleryApp>((resolve, reject) => {
-    // The system's face. Where the licensed files are, the layout lists them on the root and the
-    // renders are handed them; `?face=open`, or no files, and the renders keep the open face they
-    // carry. Read once, as the engine starts once.
-    const root = document.documentElement;
-    let fonts: GalleryFont[] = [];
-    try {
-      if (root.dataset.face !== 'open') fonts = JSON.parse(root.dataset.faces ?? '[]') as GalleryFont[];
-    } catch {
-      // A list that does not read: the open face.
-    }
-    window.auraGalleryConfig = fonts[0] ? { fonts, fontFamily: fonts[0].family } : {};
-    headWatch = new MutationObserver((records) => {
-      for (const record of records) for (const node of record.addedNodes) inHead.add(node);
-    });
-    headWatch.observe(document.head, { childList: true });
-    const script = document.createElement('script');
-    script.src = asset('flutter/flutter_bootstrap.js');
-    script.async = true;
-    script.addEventListener('error', () => reject(new Error('The gallery bundle is missing. Build it with `npm run gallery`.')));
-    script.addEventListener('load', () => {
-      if (window.auraGallery) window.auraGallery.app.then(resolve, reject);
-      else reject(new Error('The gallery bundle loaded and did not start.'));
-    });
-    document.head.append(script);
-  });
-  return engine;
-}
 
 function attach(app: GalleryApp, host: HTMLElement) {
   if (views.has(host) || !host.isConnected) return;
@@ -146,14 +101,14 @@ async function mount(): Promise<void> {
 }
 
 /** The engine keeps a few nodes of its own on the body and in the head. They go with it. */
-function carry(incoming: Document): void {
+function carry(incoming: Document, nodes: Set<Node>): void {
   for (const node of [...document.body.children]) {
     if (node.localName.startsWith('flt-') || node.textContent === 'flutter typography measurement') incoming.body.append(node);
   }
   // ClientRouter keeps a head node that has an equal in the incoming head.
-  for (const node of inHead) {
+  for (const node of nodes) {
     if (node.isConnected && node.parentNode === document.head) incoming.head.append(node.cloneNode(true));
-    else inHead.delete(node);
+    else nodes.delete(node);
   }
 }
 
@@ -179,8 +134,9 @@ document.addEventListener('aura:lit', (event) => {
 
 document.addEventListener('astro:before-swap', (event) => {
   const incoming = (event as Event & { newDocument?: Document }).newDocument;
-  if (!engine) return;
-  headWatch?.disconnect();
+  const loader = window.auraGalleryLoader;
+  if (!loader?.started) return;
+  loader.observer.disconnect();
   loading?.abort();
   loading = undefined;
   for (const host of views.keys()) {
@@ -190,10 +146,11 @@ document.addEventListener('astro:before-swap', (event) => {
     host.remove();
   }
   syncViews();
-  if (incoming) carry(incoming);
+  if (incoming) carry(incoming, loader.nodes);
 });
 
 document.addEventListener('astro:page-load', () => {
-  if (engine) headWatch?.observe(document.head, { childList: true });
+  const loader = window.auraGalleryLoader;
+  if (loader?.started) loader.observer.observe(document.head, { childList: true });
   void mount();
 });

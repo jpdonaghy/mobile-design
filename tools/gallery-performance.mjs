@@ -5,15 +5,18 @@ import sharp from 'sharp';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { open } from './shot.mjs';
+import { measureGlass } from './gallery-shaders.mjs';
 
 const { values, positionals } = parseArgs({
   options: {
     runs: { type: 'string', default: '3' }, check: { type: 'boolean' },
+    shaders: { type: 'boolean' },
     cpu: { type: 'string', default: '1' }, current: { type: 'string', default: 'dist' },
   },
   allowPositionals: true,
 });
 const runs = Number(values.runs);
+if (values.shaders && values.check) throw Error('Run --shaders separately from --check');
 if (!Number.isInteger(runs) || runs < 1 || positionals.length > 1) throw Error('Expected [prior-dist] [--runs N] [--check]');
 const builds = [...positionals, values.current];
 const cpu = Number(values.cpu);
@@ -80,6 +83,13 @@ async function trial(instance, server, component, material) {
     if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    const path = '/sub/path/components/' + component + '/index.html?theme=light&backdrop=moon-jelly&material=' + material;
+    const url = 'http://127.0.0.1:' + server.port + path;
+    if (values.shaders) {
+      const result = await measureGlass(page, url, material);
+      if (errors.length) throw Error(errors.join('\n'));
+      return [{ component, material, ...result }];
+    }
     const events = [];
     const keep = new Set(['RunTask', 'DrawFrame', 'DroppedFrame', 'press', 'updated']);
     cdp.on('Tracing.dataCollected', ({ value }) => {
@@ -135,8 +145,7 @@ async function trial(instance, server, component, material) {
       return state;
     }
     await page.addInitScript(observe);
-    const path = '/sub/path/components/' + component + '/index.html?theme=light&backdrop=moon-jelly&material=' + material;
-    await page.goto('http://127.0.0.1:' + server.port + path, { waitUntil: 'domcontentloaded' });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
     const box = await page.waitForFunction(() => window.stageReady &&
       document.querySelector('[data-room-view=stage]').getBoundingClientRect().toJSON());
     const { x, y, width, height } = await box.jsonValue();
@@ -209,7 +218,8 @@ try {
           const build = index === servers.length - 1 ? 'current' : 'before';
           const rows = await trial(instance, servers[index], component, material);
           for (const row of rows) samples.push({ pass, build, ...row });
-          console.error(pass + 1, build, component, material, rows.map(r => r.name + ' ' + r.task + '/' + r.gap).join(', '));
+          const timing = r => values.shaders ? r.compile + '/' + r.link + '/' + r.transferred : r.task + '/' + r.gap;
+          console.error(pass + 1, build, component, material, rows.map(r => r.name + ' ' + timing(r)).join(', '));
         }
       }
     }

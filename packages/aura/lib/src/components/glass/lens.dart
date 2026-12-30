@@ -77,32 +77,18 @@ abstract final class LensMirror {
   static const double tint = 1;
 }
 
-/// The pictures a lens reads: what lies beneath it, sharp and at two softnesses, and what rides
-/// on it. All four cover the quad the lens is drawn on.
+/// The backdrop a lens reads, sharp and at two softnesses. Labels and other
+/// foreground content are painted directly over the finished glass.
 class LensPictures {
-  LensPictures({required this.back, required this.front, required this.softSigma, this.ownsFront = true});
+  LensPictures({required this.back, required this.softSigma});
 
-  /// What lies beneath, three times, one above the other: sharp, blurred a little, blurred far.
+  /// Three panels stacked vertically, sharp, blurred a little and blurred far.
   final ui.Image back;
-
-  /// What is laid over the glass, cut to its shape.
-  final ui.Image front;
 
   /// The deviation of the soft panel's blur, in device pixels.
   final double softSigma;
 
-  /// Whether [front] is this object's to dispose of, or another's that lent it.
-  final bool ownsFront;
-
-  void dispose() {
-    back.dispose();
-    if (ownsFront) front.dispose();
-  }
-
-  static ui.Image? _nothing;
-
-  /// One clear pixel: the front of glass that has nothing laid over it.
-  static ui.Image get nothing => _nothing ??= picture(const ui.Size(1, 1), 1, (ui.Canvas canvas) {});
+  void dispose() => back.dispose();
 
   /// One picture of a quad of [size], painted by [draw].
   static ui.Image picture(ui.Size size, double devicePixelRatio, void Function(ui.Canvas canvas) draw) {
@@ -119,10 +105,8 @@ class LensPictures {
     return image;
   }
 
-  /// Takes the pictures of a quad of [size]: [back] paints what lies beneath the glass. What is
-  /// laid over it is [front], an image the caller keeps, or nothing. The soft and far panels are
-  /// blurred by [glass]'s `paneBlur` and `paneFarBlur`; [softBlur] is the soft panel's own
-  /// deviation, for a pane that asks for more.
+  /// Captures [back] beneath the glass. The soft and far panels use [glass]'s
+  /// `paneBlur` and `paneFarBlur`. A pane can request its own [softBlur].
   ///
   /// Record the backdrop's drawing commands once and replay them into all three panels. Keep the
   /// panels in one image: on the web each image reads back from the graphics card, and with a
@@ -132,7 +116,6 @@ class LensPictures {
     double devicePixelRatio,
     AuraGlassTokens glass,
     void Function(ui.Canvas canvas) back, {
-    ui.Image? front,
     double? softBlur,
   }) {
     final double dpr = devicePixelRatio;
@@ -167,7 +150,7 @@ class LensPictures {
     final ui.Image image = picture.toImageSync(w, 3 * h);
     backdrop.dispose();
     picture.dispose();
-    return LensPictures(back: image, front: front ?? nothing, softSigma: soft * dpr, ownsFront: false);
+    return LensPictures(back: image, softSigma: soft * dpr);
   }
 }
 
@@ -537,7 +520,6 @@ class LiquidGlass {
     f(LensMirror.gain);
     f(LensMirror.bounce);
     f(LensMirror.tint * clear);
-    f(clampD(frame.frontMix)); // uFrontMix
     if (near == null || near.soft <= 0) {
       for (int k = 0; k < 21; k++) {
         f(0);
@@ -589,9 +571,7 @@ class LiquidGlass {
     f(cut.bottom ? 1 : 0);
     f(frame.clear ? 1 : 0); // uClear
 
-    shader
-      ..setImageSampler(0, pictures.back)
-      ..setImageSampler(1, pictures.front);
+    shader.setImageSampler(0, pictures.back);
     canvas.drawRect(ui.Offset.zero & frame.size, ui.Paint()..shader = shader);
   }
 }

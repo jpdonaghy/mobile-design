@@ -39,6 +39,11 @@ aura-segments:not(:defined) > :is([aria-pressed=true], [aria-current]:not([aria-
     transition: color var(--aura-segmented-control-label) var(--aura-ease-out);
   }
 }
+/* The fallback and thumb represent the same selection. A crossfade here
+   would briefly paint a second fill and shadow under the glass. */
+aura-segments:not([data-segment-ready]) > :is(a, button, label) {
+  transition: none;
+}
 aura-segments[role] > :is(a, button, label):is([aria-pressed=true], [aria-current]:not([aria-current=false]), :has(:checked)) {
   color: var(--segment-ink);
 }
