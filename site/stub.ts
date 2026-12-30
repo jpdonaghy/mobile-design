@@ -6,7 +6,7 @@
 
 import { ACTS } from './lib/acts.ts';
 import { syncPager } from './lib/pager.ts';
-import { reveal, still } from './lib/choreography.ts';
+import { onMotionStop, reveal, still } from './lib/choreography.ts';
 import { refreshAdapt, startAdapt } from '../chrome/scripts/adapt.ts';
 
 const root = document.documentElement;
@@ -35,22 +35,27 @@ const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const calls = { theme: 0, redlines: 0, step: 0 };
 (window as Window & { __demoCalls?: typeof calls }).__demoCalls = calls;
 
+function mark(button: Element, name: string, value: string): void {
+  if (button.getAttribute(name) !== value) button.setAttribute(name, value);
+}
+
 function sync(): void {
   const dark = root.dataset.theme === 'dark';
   for (const button of document.querySelectorAll('[data-toggle="theme"]')) {
-    button.setAttribute('aria-pressed', String(dark));
+    mark(button, 'aria-pressed', String(dark));
+    const action = dark ? 'Light' : 'Dark';
     const label = button.querySelector('[data-theme-label]');
-    if (label) label.textContent = dark ? 'Light' : 'Dark';
+    if (label && label.textContent !== action) label.textContent = action;
     // In the dock the words are its small label's.
-    if (button.hasAttribute('data-dock-tip')) button.setAttribute('data-dock-tip', dark ? 'Light' : 'Dark');
+    if (button.hasAttribute('data-dock-tip')) mark(button, 'data-dock-tip', action);
   }
   const redlines = root.dataset.redlines === 'on';
   for (const button of document.querySelectorAll('[data-toggle="redlines"]')) {
-    button.setAttribute('aria-pressed', String(redlines));
+    mark(button, 'aria-pressed', String(redlines));
   }
   // Glass adapts to what is behind it by default; ?adapt=off shows it without.
   for (const el of document.querySelectorAll('.gc-masthead, .demo-main')) {
-    if (root.dataset.demoAdapt === 'off') el.setAttribute('data-glass-adapt', 'off');
+    if (root.dataset.demoAdapt === 'off') mark(el, 'data-glass-adapt', 'off');
     else el.removeAttribute('data-glass-adapt');
   }
   refreshAdapt();
@@ -64,7 +69,7 @@ function sync(): void {
     const [key = '', value = ''] = (button.getAttribute('data-demo-set') ?? '').split(':');
     // One of a set is a radio and is checked; a lone switch is pressed.
     const radio = button.getAttribute('role') === 'radio';
-    button.setAttribute(radio ? 'aria-checked' : 'aria-pressed', String(state[key] === value));
+    mark(button, radio ? 'aria-checked' : 'aria-pressed', String(state[key] === value));
     if (radio) button.removeAttribute('aria-pressed');
   }
   leader();
@@ -213,13 +218,57 @@ function setDemo(key: string, value: string): void {
     root.dataset.redlines = value === 'on' ? 'on' : 'off';
   } else if (AXES[key]?.includes(value)) {
     // The design system's own axes: its styles and its live views read them off the root.
-    root.dataset[key] = value;
+    if (key === 'theme') stopWipe();
+    if (root.dataset[key] !== value) root.dataset[key] = value;
   }
   sync();
 }
 
+// A second press can precede the first snapshot's update callback. Toggle the
+// requested state and only let the current wipe publish or clear its theme.
+let wipe: { transition: ViewTransition; theme: string } | undefined;
+function stopWipe(): void {
+  if (!wipe) return;
+  wipe.transition.skipTransition();
+  wipe = undefined;
+  root.classList.remove('is-theming');
+}
+
+// Settle before Astro takes its own snapshot, even on navigation between the
+// toggle press and the browser's first update callback.
+function settleWipe(): void {
+  if (!wipe) return;
+  const { theme } = wipe;
+  stopWipe();
+  if (root.dataset.theme !== theme) {
+    root.dataset.theme = theme;
+    sync();
+  }
+}
+onMotionStop(settleWipe);
+document.addEventListener('astro:before-preparation', settleWipe);
+
+// Chromium hit-tests a captured page as the root, even with pointer-events
+// disabled on the wipe. End the snapshot and let the actual dock button
+// finish this press. Keep the native click, including dragging away.
+window.addEventListener('pointerdown', (event) => {
+  if (!wipe || event.target !== root || !event.isTrusted || !event.isPrimary || event.button !== 0) return;
+  settleWipe();
+  const hit = (e: PointerEvent) => document.elementFromPoint(e.clientX, e.clientY);
+  const control = hit(event)?.closest<HTMLButtonElement>('[data-dock] button:enabled, button[data-toggle="theme"]:enabled');
+  if (!control || control.closest('[inert]')) return;
+  control.setPointerCapture(event.pointerId);
+  const leave = (move: PointerEvent) => {
+    if (move.pointerId === event.pointerId && !control.contains(hit(move))) control.releasePointerCapture(move.pointerId);
+  };
+  control.addEventListener('pointermove', leave);
+  control.addEventListener('lostpointercapture', () => control.removeEventListener('pointermove', leave), { once: true });
+}, { capture: true });
+
 function flipTheme(origin: Element): void {
-  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const next = (wipe?.theme ?? root.dataset.theme) === 'dark' ? 'light' : 'dark';
+  stopWipe();
+  if (next === (root.dataset.theme ?? 'light')) return;
   const apply = () => {
     root.dataset.theme = next;
     sync();
@@ -236,15 +285,23 @@ function flipTheme(origin: Element): void {
   const frames = { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] };
 
   root.classList.add('is-theming');
-  const transition = document.startViewTransition(apply);
+  const transition = document.startViewTransition(() => {
+    if (wipe?.transition === transition) apply();
+  });
+  wipe = { transition, theme: next };
   void transition.ready.then(() => {
+    if (wipe?.transition !== transition || still()) return;
     root.animate(frames, {
       duration: REVEAL_MS,
       easing: REVEAL_EASE,
       pseudoElement: '::view-transition-new(root)',
     });
+  }, () => {}); // A skipped snapshot rejects ready, but its update can still run.
+  void transition.finished.then(() => {
+    if (wipe?.transition !== transition) return;
+    wipe = undefined;
+    root.classList.remove('is-theming');
   });
-  void transition.finished.finally(() => root.classList.remove('is-theming'));
 }
 
 // Bound once per visit: the header persists across navigations, and so does this.
@@ -286,6 +343,7 @@ document.addEventListener('keydown', (event) => {
 
 // A client-side navigation replaces the root's attributes; carry the state across.
 document.addEventListener('astro:before-swap', (event) => {
+  settleWipe();
   const incoming = (event as Event & { newDocument?: Document }).newDocument?.documentElement;
   if (!incoming) return;
   for (const name of ['theme', 'redlines', 'glass', 'face', 'demoAdapt', 'demoTime', 'demoAct', ...Object.keys(AXES)]) {

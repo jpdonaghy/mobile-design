@@ -63,7 +63,7 @@ class _SwitchGlassTrackState extends State<SwitchGlassTrack> with TickerProvider
   bool _shown = false;
   bool _reversed = false;
   bool _on = false;
-  Duration? _last;
+  Duration _last = Duration.zero;
   AuraGlassTokens _glass = AuraGlassTokens.light;
   Duration _hueTime = Duration.zero;
   Curve _hueCurve = Curves.linear;
@@ -99,7 +99,7 @@ class _SwitchGlassTrackState extends State<SwitchGlassTrack> with TickerProvider
 
   void _wake() {
     if (_ticker.isActive) return;
-    _last = null;
+    _last = Duration.zero;
     _ticker.start();
   }
 
@@ -124,9 +124,12 @@ class _SwitchGlassTrackState extends State<SwitchGlassTrack> with TickerProvider
   }
 
   void _tick(Duration now) {
-    final Duration? last = _last;
+    // A ticker started during build already has elapsed time on its first
+    // callback. A pointer starting it between frames can instead yield zero.
+    final Duration elapsed = now - _last;
     _last = now;
-    final double dt = last == null ? 0 : math.min((now - last).inMicroseconds / 1e6, 1 / 20);
+    if (elapsed <= Duration.zero) return;
+    final double dt = math.min(elapsed.inMicroseconds / 1e6, 1 / 20);
 
     final double target = _finger ?? _place;
     final bool dragging = _finger != null;

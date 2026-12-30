@@ -584,19 +584,8 @@ class _FieldPainter extends CustomPainter {
     final Offset full = s._fullSwell;
     final int through = (clampD(s._mostOpen) * kThroughSteps).round();
     s._scene.ensure(
-      key: Object.hash(
-        size,
-        r,
-        railRadius,
-        look,
-        devicePixelRatio,
-        glassRail,
-        place,
-        backdropToken,
-        through,
-        glass,
-        railDrawn,
-      ),
+      behindKey: (backdrop, backdropToken, place, backdrop?.box?.size),
+      beneathKey: (size, through),
       quad: quad,
       devicePixelRatio: devicePixelRatio,
       glass: glass,

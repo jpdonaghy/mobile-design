@@ -9,6 +9,7 @@ Run commands from the repository root. [Setup](../start.md#run-it) covers the tw
 | What changed | Refresh | Verify |
 |---|---|---|
 | Wiki text or links | Edit the relevant page and append a [log entry](../log.md) | `npm run wiki:check` |
+| Shared framework behavior or API | Update the [downstream adoption guidance](../workflow.md#downstream-adoption) alongside the code | Exercise the public example or migration, record the result and run `npm run wiki:check` alongside the applicable checks below |
 | A spec name, summary, new entry or feature definition | `npm run gallery:sync` | `npm run build` and review the affected gallery page |
 | Scene picks or usage pictures | Save the JSON | `node tools/gates.mjs scenes pieces` |
 | Widget, specimen or scene | `npm run gallery:refresh` | Run the widget test, build the site and try the live view |
@@ -76,7 +77,7 @@ node --test --test-name-pattern="foundation|Typography" tools/gallery-desktop.te
 node --test --test-name-pattern="feature screens" tools/gallery-desktop.test.mjs
 ```
 
-Use `node --test tools/gallery-desktop.test.mjs` for the whole desktop suite. Run `npm run verify` for the project gates. Browser review still matters. Try both presentations, light and dark specimens, reduced motion, keyboard and direct links. The [owner review](../workflow.md#status) is a separate step.
+Use `node --test tools/gallery-desktop.test.mjs` for the whole desktop suite. For changes to the shared renderer, dock or section navigation, also run the [component interaction checks](quality.md#measure-component-interactions). Run `npm run verify` for the project gates. Browser review still matters. Try both presentations, light and dark specimens, reduced motion, keyboard and direct links. The [owner review](../workflow.md#status) is a separate step.
 
 ## Rename or remove something
 

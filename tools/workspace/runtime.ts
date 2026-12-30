@@ -6,6 +6,7 @@ import { existsSync, linkSync, lstatSync, mkdirSync, readFileSync, readdirSync, 
 import { extname, isAbsolute, join, resolve, sep } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { validSlug } from '../../site/lib/playground/document.ts';
+import { rendererFiles, rendererIdFromDigests } from '../renderer.ts';
 import { workspaceFolder } from './settings.mjs';
 import { fail, providerVersion, rendererVersion } from './validation.ts';
 
@@ -13,20 +14,34 @@ type Manifest = { version: 1; files: Record<string, string>; domains: Record<str
 const digest = /^[a-f0-9]{64}$/;
 const hash = (content: Buffer) => createHash('sha256').update(content).digest('hex');
 const types: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.json': 'application/json',
   '.ttf': 'font/ttf', '.otf': 'font/otf',
 };
 const flutter = resolve('site/public/flutter');
+const entrypoints = new Set(rendererFiles.map(name => 'flutter/' + name));
 // Keep the engine and its bundled open fonts. Exclude external Gallery
 // branding, local typefaces, source maps, debug artifacts and service workers.
 function allowed(path: string) {
-  return ['player.html', 'player.js', 'player.css', 'flutter/main.dart.js', 'flutter/flutter_bootstrap.js',
+  return entrypoints.has(path) || ['player.html', 'player.js', 'player.css', 'flutter/flutter_bootstrap.js',
     'flutter/assets/NOTICES', 'flutter/assets/AssetManifest.bin', 'flutter/assets/AssetManifest.bin.json',
     'flutter/assets/FontManifest.json', 'flutter/assets/fonts/MaterialIcons-Regular.otf',
     'flutter/assets/fonts/Roboto-Regular-Latin.ttf', 'flutter/assets/packages/aura/fonts/figtree/figtree.ttf'].includes(path) ||
     /^flutter\/canvaskit\/(?:(?:chromium|webparagraph)\/)?(?:canvaskit|skwasm|skwasm_heavy|wimp)\.(?:wasm|js)$/.test(path) ||
     /^flutter\/assets\/(?:packages\/aura\/)?shaders\/(?:ink_sparkle|stretch_effect|liquid_lens)\.frag$/.test(path);
+}
+
+// The loader selects the engine at playback. A dual build needs the standard
+// and heavy SkWasm engines as well as the CanvasKit fallback.
+function retainedRenderer(files: Record<string, string>) {
+  const id = rendererIdFromDigests(name => files['flutter/' + name]);
+  if (files['flutter/main.dart.wasm']) {
+    for (const engine of ['skwasm', 'skwasm_heavy']) {
+      const base = 'flutter/canvaskit/' + engine;
+      if (!files[base + '.js'] || !files[base + '.wasm']) throw Error();
+    }
+  }
+  return id;
 }
 function folder() {
   const root = process.env.AURA_WORKSPACE_RUNTIME ?? join(workspaceFolder(), 'runtimes');
@@ -113,7 +128,7 @@ export async function retainRuntime() {
     const required = ['flutter_bootstrap.js', 'canvaskit/canvaskit.js', 'canvaskit/canvaskit.wasm',
       'canvaskit/chromium/canvaskit.js', 'canvaskit/chromium/canvaskit.wasm',
       'assets/AssetManifest.bin', 'assets/FontManifest.json', 'assets/packages/aura/fonts/figtree/figtree.ttf'];
-    if (files['flutter/main.dart.js'] !== main || rendererVersion() !== main ||
+    if (retainedRenderer(files) !== main || rendererVersion() !== main ||
         required.some(name => !files['flutter/' + name]) ||
         JSON.stringify(await domains()) !== JSON.stringify(versions)) throw Error();
     const manifest: Manifest = { version: 1, files, domains: versions };
@@ -127,7 +142,8 @@ export async function retainRuntime() {
 function manifest(root: string, id: string): Manifest {
   const data = JSON.parse(read(root, id).toString());
   if (data.version !== 1 || !data.files['player.html'] || !data.files['player.js'] ||
-      !data.files['flutter/main.dart.js'] || !data.domains) throw Error();
+      !data.domains) throw Error();
+  retainedRenderer(data.files);
   return data;
 }
 export function retainedDomains(id: string) {

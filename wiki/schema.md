@@ -12,6 +12,7 @@ Aura adapts [Andrej Karpathy’s LLM Wiki](https://gist.github.com/karpathy/442a
 
 ## Ingest a change
 
+- For a framework change, include [downstream adoption guidance](workflow.md#downstream-adoption) in the consumer documentation in the same change.
 - Start with [the index](index.md). Read the changed source and the pages that cite it. Identify what changed for a contributor, which previous claims no longer hold and what remains uncertain.
 - Update the smallest useful set of pages. Include a worked example or check, cite specific source files with relative Markdown links, and connect related pages in both directions. Summarize a new source in [the source map](sources.md) or a linked topic if it introduces a new area. Record durable decisions with date, reason, scope and evidence.
 - Keep the historical record intact. If a study and production disagree, label which behavior shipped. If implementation and specification disagree, cite both and raise the discrepancy for review. Never infer certification from a passing test.

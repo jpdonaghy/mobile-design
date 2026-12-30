@@ -24,6 +24,7 @@
  * opens with only the views its top needs.
  */
 import { asset } from './paths.ts';
+import { watchScenes } from './scene-loading.ts';
 
 interface GalleryApp {
   addView(options: { hostElement: HTMLElement }): number;
@@ -58,8 +59,7 @@ function syncViews() {
 /** What the engine has put in the head. A navigation must not sweep these out. */
 const inHead = new Set<Node>();
 let headWatch: MutationObserver | undefined;
-/** Watches the lazy hosts of the page for the reader coming near. */
-let nearby: IntersectionObserver | undefined;
+let loading: AbortController | undefined;
 
 function boot(): Promise<GalleryApp> {
   engine ??= new Promise<GalleryApp>((resolve, reject) => {
@@ -96,6 +96,7 @@ function attach(app: GalleryApp, host: HTMLElement) {
   const reused = spare.pop();
   const surface = reused ?? document.createElement('div');
   surface.dataset.auraSurface = '';
+  host.removeAttribute('data-aura-paused');
   host.removeAttribute('data-aura-ready');
   host.removeAttribute('data-lit');
   host.append(surface);
@@ -135,64 +136,13 @@ async function mount(): Promise<void> {
   }
   // Navigation may have overtaken the engine startup.
   if (!hosts.some((host) => host.isConnected)) return;
-  const add = (host: HTMLElement) => attach(app, host);
-  nearby?.disconnect();
-  const waiting = new Map<Element, HTMLElement[]>();
-  const chapters = document.querySelector('.phone-view');
-  function load(target: Element) {
-    if (!waiting.has(target)) return;
-    watch.unobserve(target);
-    visible?.unobserve(target);
-    target.removeEventListener('aura:prepare', prepare);
-    for (const host of waiting.get(target)!) add(host);
-    waiting.delete(target);
-  }
-  function prepare(event: Event) {
-    if (nearby !== watch) return;
-    load(event.currentTarget as Element);
-    syncViews();
-  }
-  // A direct jump can put a whole neighbouring reel inside the usual warm-up
-  // margin. Leave it asleep until it is actually visible or explicitly chosen.
-  let visible: IntersectionObserver | undefined;
-  const observe: IntersectionObserverCallback = (entries, observer) => {
-    if (nearby !== watch) return;
+  loading?.abort();
+  loading = new AbortController();
+  watchScenes(hosts, loading.signal, (batch) => {
     const before = views.size;
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      const box = entry.boundingClientRect;
-      if (observer === visible && !entry.intersectionRatio) continue;
-      if (observer === watch && chapters?.hasAttribute('data-travel') && (box.bottom <= 1 || box.top >= innerHeight - 1)) {
-        watch.unobserve(entry.target);
-        visible ??= new IntersectionObserver(observe, {threshold:0.001});
-        visible.observe(entry.target);
-        continue;
-      }
-      load(entry.target);
-    }
+    for (const host of batch) attach(app, host);
     if (views.size !== before) syncViews();
-  };
-  const watch = nearby = new IntersectionObserver(observe, { rootMargin: '300px 0px' });
-  document.addEventListener('astro:before-swap', () => {
-    visible?.disconnect();
-    for (const target of waiting.keys()) target.removeEventListener('aura:prepare', prepare);
-  }, {once:true});
-  for (const host of hosts) {
-    if (!host.hasAttribute('data-aura-lazy')) {
-      add(host);
-      continue;
-    }
-    // A view in a row that moves sideways is off the window until its turn comes. It waits on
-    // the row's stage (data-aura-near), so the whole row is ready when the reader gets there.
-    const watched = host.closest('[data-aura-near]') ?? host;
-    if (!waiting.has(watched)) {
-      waiting.set(watched, []);
-      watch.observe(watched);
-      watched.addEventListener('aura:prepare', prepare);
-    }
-    waiting.get(watched)!.push(host);
-  }
-  if (views.size) syncViews();
+  });
 }
 
 /** The engine keeps a few nodes of its own on the body and in the head. They go with it. */
@@ -231,8 +181,8 @@ document.addEventListener('astro:before-swap', (event) => {
   const incoming = (event as Event & { newDocument?: Document }).newDocument;
   if (!engine) return;
   headWatch?.disconnect();
-  nearby?.disconnect();
-  nearby = undefined;
+  loading?.abort();
+  loading = undefined;
   for (const host of views.keys()) {
     release(host);
     // A departing view may still have a frame callback pending. Keep

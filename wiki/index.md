@@ -26,6 +26,7 @@ Run `npm run wiki -- "scene pick"` from the repository root to search this wiki.
 - [Shared primitives](reference/primitives.md) — the roles of the basic building blocks.
 - [Component builder](reference/builder.md) — the handoff for implementing one widget, specimen and test.
 - [Flutter package](reference/flutter.md) and [release notes](reference/releases.md) — theme setup, tests and package history.
+- [Glass performance in custom Flutter components](guides/glass.md) — reuse panes and lenses, keep cached content current and pause capture on hidden pages.
 - [Flutter gallery](reference/gallery.md) — the view contract, scenes, overlays and harness.
 - [Site reference](reference/site.md) — Astro pages, artwork, theme switches and development tools.
 - [Feature designs](reference/feature-designs.md) — requirements, rules, data gaps and the interactive design bench.

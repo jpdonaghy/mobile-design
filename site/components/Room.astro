@@ -171,7 +171,7 @@ const sizes = `--room-name-em:${(Math.max(4, nameLetters(name)) * LETTER).toFixe
               <li class="reel__item room-tile" data-reel-item data-room-tile={v.id} data-on-stage={i === 0 ? '' : undefined} data-centre={i === 0 ? '' : undefined} style={`--away:${i === 0 ? 0 : 1}`}>
                 <div class="gc-tile glass glass--panel glass--layer reel-phone">
                   <div class="gc-tile__stage">
-                    <div class="reel-phone__view" data-aura-view data-specimen={specimen} data-variant={v.id} data-mode="tile" {...placeOf(v.id)} data-room-view="tile" />
+                    <div class="reel-phone__view" data-aura-view data-specimen={specimen} data-variant={v.id} data-mode="tile" data-aura-lazy {...placeOf(v.id)} data-room-view="tile" />
                     <span class="reel-phone__veil" />
                   </div>
                   <div class="gc-tile__text reel-phone__words">

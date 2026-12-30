@@ -3,8 +3,8 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const still = () => reduced.matches || document.documentElement.dataset.motion === 'reduced' || document.hidden;
 
-export function milliseconds(name: string): number {
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--aura-' + name).trim();
+export function milliseconds(name: string, family: 'aura' | 'chrome' = 'aura'): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--' + family + '-' + name).trim();
   return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
 }
 
@@ -52,9 +52,16 @@ export function followRow(list: HTMLElement, row: HTMLElement) {
   if (list.style.getPropertyValue('--row-h') !== height) list.style.setProperty('--row-h', height);
 }
 
+/** Longer interactions also need to settle when motion is turned off mid-flight. */
+const interruptions = new EventTarget();
+export function onMotionStop(stop: () => void, signal?: AbortSignal): void {
+  interruptions.addEventListener('stop', stop, {signal});
+}
+
 function finish() {
   for (const animation of active.values()) animation.cancel();
   active.clear();
+  interruptions.dispatchEvent(new Event('stop'));
 }
 reduced.addEventListener('change', finish);
 document.addEventListener('visibilitychange', finish);

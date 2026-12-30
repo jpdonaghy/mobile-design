@@ -298,12 +298,20 @@ extension _Flow on _CanvasState {
     );
   }
 
-  List<AuraSelectOption<String>> _options(_Data input) {
+  // Both form questions and standalone selects offer each non-empty label
+  // once. Only standalone selects have a trailing field, suffix and label.
+  Iterable<(String, _Data)> _optionRows(_Data input) sync* {
     final seen = <String>{};
-    final options = <AuraSelectOption<String>>[];
     for (final row in _rows(input['source'])) {
       final name = _cell(row, input['option']);
       if (name.isEmpty || !seen.add(name)) continue;
+      yield (name, row);
+    }
+  }
+
+  List<AuraSelectOption<String>> _options(_Data input) {
+    final options = <AuraSelectOption<String>>[];
+    for (final (name, row) in _optionRows(input)) {
       final detail = _suffix(_cell(row, input['detail']), input['suffix']);
       options.add(
         AuraSelectOption(

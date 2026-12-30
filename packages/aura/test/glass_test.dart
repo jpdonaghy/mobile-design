@@ -6,6 +6,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:aura/src/components/glass/lens.dart' show LensPictures, LiquidGlass;
+import 'package:aura/src/components/glass/lens_scene.dart' show LensSceneCache;
 import 'package:aura/src/components/glass/motion.dart';
 import 'package:aura/src/components/glass/pane.dart' show glassPaneFrame;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -67,6 +69,99 @@ void main() {
   // The shader is loaded once, outside the fake clock, before any test builds glass: a load begun
   // inside one test's fake clock is never heard of in the next, and glass that moves needs it.
   setUpAll(AuraGlass.load);
+
+  test('one backdrop draw gives the same sharp, soft and far pixels as painting each panel', () async {
+    const Size size = Size(65, 33);
+    const double ratio = 1.75;
+    final AuraThemeData theme = AuraThemeData.compose(material: AuraMaterial.glass);
+    int paints = 0;
+    final LensPictures pictures = LensPictures.record(size, ratio, theme.glass, (Canvas canvas) {
+      paints++;
+      paintGlassField(canvas, size, theme);
+    });
+    addTearDown(pictures.dispose);
+    expect(paints, 1);
+    final double width = (size.width * ratio).ceilToDouble();
+    final double height = (size.height * ratio).ceilToDouble();
+    final List<double> blurs = <double>[0, theme.glass.paneBlur, theme.glass.paneFarBlur];
+    final ui.Image direct = LensPictures.picture(Size(width, height * blurs.length), 1, (Canvas canvas) {
+      for (final (int panel, double blur) in blurs.indexed) {
+        canvas.save();
+        canvas.translate(0, panel * height);
+        final Rect rect = Rect.fromLTWH(0, 0, width, height);
+        canvas.clipRect(rect);
+        if (blur > 0) {
+          final double sigma = blur * ratio;
+          canvas.saveLayer(
+            rect,
+            Paint()
+              ..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: ui.TileMode.clamp),
+          );
+        }
+        canvas.scale(ratio);
+        paintGlassField(canvas, size, theme);
+        if (blur > 0) canvas.restore();
+        canvas.restore();
+      }
+    });
+    addTearDown(direct.dispose);
+    final ByteData actual = (await pictures.back.toByteData())!;
+    final ByteData expected = (await direct.toByteData())!;
+    expect(actual.buffer.asUint8List(), orderedEquals(expected.buffer.asUint8List()));
+  });
+
+  test('an opening lens reuses the rail backdrop until the page or sampling geometry changes', () {
+    final LensSceneCache cache = LensSceneCache();
+    final LiquidGlass lens = LiquidGlass.loaded!;
+    final ui.FragmentShader shader = lens.newShader();
+    addTearDown(shader.dispose);
+    addTearDown(cache.dispose);
+    final colors = AuraThemeData.compose().colors;
+    int reads = 0;
+    void take({int page = 0, double step = 0, double left = 0, double ratio = 1, bool glassRail = true}) {
+      cache.ensure(
+        behindKey: page,
+        beneathKey: step,
+        quad: Rect.fromLTWH(left, 0, 100, 60),
+        devicePixelRatio: ratio,
+        glass: AuraGlassTokens.light,
+        lens: lens,
+        railShader: shader,
+        rail: const Rect.fromLTWH(8, 8, 84, 44),
+        railRadius: 22,
+        glassRail: glassRail,
+        railDrawn: true,
+        swell: Offset(step, step),
+        look: AuraLensTrackLook(
+          surface: colors.surfaces.paper,
+          track: colors.surfaces.surface,
+          thumb: colors.brand.primary,
+          line: colors.ink.primary,
+          lineWidth: 1,
+          contentKey: 0,
+        ),
+        behind: (Canvas canvas) => reads++,
+        beneath: (Canvas canvas) {},
+      );
+    }
+
+    take();
+    expect(reads, 2); // page under the rail, page and rail under the lens
+    take(step: 1);
+    expect(reads, 3);
+    take(step: 1);
+    expect(reads, 3);
+    take(step: 1, page: 1);
+    expect(reads, 5);
+    take(step: 1, page: 1, left: -2);
+    expect(reads, 7);
+    take(step: 1, page: 1, left: -2, ratio: 2);
+    expect(reads, 9);
+    take(glassRail: false);
+    expect(cache.railPictures, isNull);
+    take();
+    expect(reads, 12);
+  });
 
   group('lens track geometry', () {
     for (final bool rtl in <bool>[false, true]) {

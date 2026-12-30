@@ -142,7 +142,6 @@ document.addEventListener('astro:before-swap',e=>{
   e.viewTransition.ready.catch(()=>{});
   e.viewTransition.skipTransition();
   e.newDocument.documentElement.dataset.anaLanding='';
-  for(const el of e.newDocument.querySelectorAll('[data-room-view=tile]')) el.setAttribute('data-aura-lazy','');
 });
 document.addEventListener('astro:page-load',async()=>{
   // Room mounts its variant list on this same event.

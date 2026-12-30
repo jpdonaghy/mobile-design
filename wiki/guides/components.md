@@ -17,6 +17,8 @@
 
 For a certified component, record the reason for the change and return it to review. [Certification belongs to the owner](../workflow.md#status).
 
+For a component with a glass form, follow [the Flutter glass guide](glass.md) to choose a shared primitive and verify that its backdrop and labels stay current during interaction.
+
 ## Add a component
 
 1. Pick a stable hyphenated ID such as `date-picker`. Check the [catalog](../catalog.md) for conflicts. Choose the family folder and start with the [Date picker spec](../../specs/components/03-calendars-and-time/date-picker.md). Set `kind`, `family`, `name`, `summary`, `status: spec`, `size` and direct `deps`. See [front matter](../reference/specs.md#front-matter) for optional fields. Declare an ID once. Search and routing discover it.

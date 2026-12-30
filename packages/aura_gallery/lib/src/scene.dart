@@ -516,6 +516,17 @@ class _ScenePageState extends State<ScenePage> {
   }
 }
 
+/// The gallery keeps live scenes mounted when their host leaves the viewport. Follow the host
+/// separately from TickerMode, which a visible scene may also use to still a layer of its own.
+class SceneActivity extends InheritedWidget {
+  const SceneActivity({super.key, required this.paused, required super.child});
+
+  final bool paused;
+
+  @override
+  bool updateShouldNotify(SceneActivity oldWidget) => paused != oldWidget.paused;
+}
+
 /// A scene on a phone's screen: plain, or with one slot spotted. The rest is drawn as it is
 /// unless [wash] asks for it to be washed toward the screen's ground.
 ///
@@ -629,6 +640,7 @@ class _SceneViewState extends State<SceneView> {
   int _frames = 0;
   int _showAt = _settleFrames;
   bool _shown = false;
+  bool _measured = false;
 
   String? get _slot {
     final String? slot = widget.slot;
@@ -673,11 +685,22 @@ class _SceneViewState extends State<SceneView> {
   /// asks for no frame of its own, so a still screen costs nothing.
   void _follow(Duration _) {
     if (!mounted) return;
+    SchedulerBinding.instance.addPostFrameCallback(_follow);
+    // Read without subscribing: pausing must not rebuild the screen. Even an initially hidden
+    // host settles and reports its first bounds. A returning host reports on this same frame.
+    if (_measured) {
+      final bool paused = context.getInheritedWidgetOfExactType<SceneActivity>()?.paused ?? false;
+      _link.page.paused = paused;
+      _link.screen.paused = paused;
+      if (paused) return;
+    }
     final Rect? now = _anchor == null ? null : _link.anchorNow();
     if (now != _link.anchorRect.value) _link.anchorRect.value = now;
-    if (_shown) _tellLit();
-    if (_shown) _link.anatomy?.measure(_link.root);
-    SchedulerBinding.instance.addPostFrameCallback(_follow);
+    if (_shown) {
+      _tellLit();
+      _link.anatomy?.measure(_link.root);
+      _measured = true;
+    }
   }
 
   /// The lit box last told, in the view's pixels, and the view's size then; whether anything was
@@ -1274,7 +1297,10 @@ class _RenderSlotBox extends RenderProxyBox {
     // The wash is drawn by the scene's root, which a move under a repaint boundary does not
     // repaint: when the box is not where the hole was cut, cut it again after this frame.
     final _RenderSceneRoot? root = _link.root;
-    if (root == null || !root.attached) return;
+    if (root == null || !root.attached || root._wash <= 0) {
+      _drawnAt = null;
+      return;
+    }
     final Rect now = root.rectOf(this);
     if (now == _drawnAt) return;
     _drawnAt = now;

@@ -168,7 +168,7 @@ extension _Forms on _CanvasState {
   }
 
   List<String> _optionsFor(_Data n) => n['kind'] == 'select'
-      ? _options(n).map((o) => o.value).toList()
+      ? [for (final (name, _) in _optionRows(n)) name]
       : (n['options'] as String).split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
 
   bool _moneyQuestion(_Data q) => _forms.moneyQuestions.contains(q['id']);

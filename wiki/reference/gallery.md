@@ -12,8 +12,10 @@ From the repository root, `npm run gallery` builds the bundle (the first command
 it to `site/public/flutter`, where the site serves it. By hand, from `packages/aura_gallery/` (no CDN, everything
 relative to the bootstrap script's URL):
 
-    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
-    flutter build web --release --wasm --no-web-resources-cdn --no-tree-shake-icons   # skwasm + CanvasKit fallback
+    flutter build web --release --no-web-resources-cdn --wasm
+    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run   # CanvasKit alone for comparison
+
+The [loader](../../packages/aura_gallery/web/flutter_bootstrap.js) selects single-threaded Skwasm on capable Blink and WebKit browsers and keeps the CanvasKit fallback. WebKit uses a shared renderer to avoid exhausting graphics contexts as each phone enters the page. When testing older WebKit versions, check for blank phones after a long visit because the CanvasKit fallback can still reach that limit. Serve `.wasm` as `application/wasm` and `.mjs` as JavaScript. Both paths use the same Flutter widgets, device scale, shaders and local assets. The [build identity](../../tools/renderer.ts) includes the JavaScript fallback and the WebAssembly module and loader together. Keep them together in [retained reviews](../../tools/workspace/runtime.ts). Older JavaScript-only reviews keep their original identity.
 
 Needs Flutter 3.50.2 or later: 3.47.x draws every view at the size of the last view rendered in
 a frame (a race on the shared offscreen surface, fixed in 3.50).
@@ -47,6 +49,8 @@ needs nothing else.
   batch of attachments or detachments the page dispatches `aura:views-changed` on
   `document`. Flutter drops parked surfaces from the widget tree. A new host gets fresh
   specimen state, focus and a new `aura:ready` signal, even if the dimensions match.
+- On a component page, [scene loading](../../site/lib/scene-loading.ts) starts with Stage. It prepares the first variant after a quiet second. A press or drag postpones that work until a second after release. A section jump prioritizes the chosen phone and its neighbours. During [section travel](../../site/lib/preview/section-travel.js), [framed phones](../../site/styles/phones.css) give the browser a temporary hint to prepare the tilted neighbours’ rounded screen clips. Check that it clears after arrival or interruption.
+- The [host](../../packages/aura_gallery/lib/src/gallery_app.dart) keeps visited screens mounted. The [gallery binding](../../packages/aura_gallery/lib/main.dart) skips GPU submissions for paused surfaces during drawing. A paused scene stops its animation clock and defers new appearance settings, geometry checks and backdrop sampling. Resuming reads the current settings together and preserves input and scroll position. Only a page change or dialog close returns a borrowed surface to the pool.
 - Standalone pages can still call `app.addView({ hostElement, initialData: { specimen,
   variant, mode, screen, scene, slot, anchor, wash } })` with a fixed host.
 - `mode` is where the view sits:
@@ -78,6 +82,7 @@ On the host, for that view:
 
 | Attribute | Means |
 |---|---|
+| `data-aura-paused` | Managed by the component page after the first frame. Leave unset on standalone and interactive hosts. |
 | `data-variant` | the variant; unknown or missing: `initialData.variant`, else the first |
 | `data-state` | a state id. `pressed`, `hovered` and `focused` are held by the gallery: the specimen sits under an `AuraShownState` with that flag set, so its components show the state as real input would. Every value, those included, reaches the builder as `args.state` |
 | `data-layers="on"` | the Layers view: the parts pulled apart in depth, each labelled |

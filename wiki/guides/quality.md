@@ -46,13 +46,20 @@ An editor increase appears once above the dashboard. A document or bench increas
 
 ## Measure component interactions
 
-A page can pass the size check and still pause on the first tap. Profile the release build with motion on. Start at Switch and Date picker, then compare a direct load with an arrival from [search](../../site/lib/continuity.ts) or a [feature](../../site/lib/preview/passage.js). The latter paths can mark variant tiles lazy before the page arrives.
+After `npm run gallery` and `npm run build`, run [the interaction benchmark](../../tools/gallery-performance.mjs) in local Chrome. Pass an earlier built directory to interleave three runs per build. Capture standard error separately for progress. The JSON includes the browser version, renderer, medians and individual samples.
 
-1. Count the mounted Flutter surfaces when the [stage](../../site/components/Room.astro) first reports ready. Measure first input and a repeat separately. Check that the switch changes or the calendar accepts the day.
-2. Change Flat to Glass, then Day to Night and back. Record the input delay, longest main-thread task and longest gap between compositor frames as separate measurements. The [environment](../../packages/aura_gallery/lib/src/environment.dart) reaches all listening [views](../../packages/aura_gallery/lib/src/gallery_app.dart). Offscreen views can affect the visible one.
-3. Compare the first trip to Variants or Use it when with a return trip. Check the [observer margin](../../site/lib/aura-views.ts) and whether a [usage reel](../../site/components/UseReel.astro) brings in a whole row. In local trials, mounting everything up front slowed changes on Stage. Waiting for the first visible pixel moved work into the [section transition](../../site/lib/preview/section-travel.js). Check both paths before changing the loading policy.
+```sh
+node tools/gallery-performance.mjs /path/to/earlier/dist --check > /tmp/aura-interactions.json
+node tools/gallery-performance.mjs --runs 1 --cpu 4 > /tmp/aura-slowdown.json
+node --test tools/gallery-dock.test.mjs tools/view-pool.test.mjs
+```
 
-Read the computed duration in the built page. The optimizer can express a millisecond token in seconds. The [duration reader](../../site/lib/choreography.ts) handles both units. The [dock](../../site/lib/dock.ts) currently reads its own token with `parseFloat`, so its release timing can differ from development.
+- At 1440 × 900 and 2× device scale, exercise the real Switch and Date picker in Flat and Glass. Count mounted views at Stage readiness. Compare first and repeat taps and verify that the selected pixels change. Time the switch to Glass, both directions of the theme wipe and initial and repeat trips between Variants and Use it when.
+- Times are milliseconds. `sinceReady` measures how soon the input followed Stage readiness. `delay` measures pointer dispatch. `paint` is the longest Event Timing duration for that press, with zero denoting no event at the browser’s 16 ms reporting threshold. `drawn` measures time from pointer down to the first compositor frame following a Flutter frame **after release** for a tap, a rebuild for an appearance change or a ready selected phone for navigation. It estimates a visible update. The probe separately checks the selected pixels after each tap. `settled` also includes the intentional dock, theme or scroll motion.
+- For a tap, inspect at least the first 150 ms of motion. `gap` includes intervals between renderer compositor draws, even when Chrome reports no drop. `drops` counts unique frame identifiers and `dropSignals` includes repeated reports for the same frame. When a gap appears, inspect the surrounding raster tasks and missing tiles before attributing it to script or an idle frame.
+- `--check` returns a failure if a current median exceeds 50 ms for a renderer task or 33 ms between compositor frames, including the first interval after input. Inspect dropped frames and individual runs too. Repeat on Safari and slower hardware before adopting these as release gates. CPU throttling approximates slower script execution and does not model a device GPU.
+- Review [the loading policy](../../site/lib/scene-loading.ts) from direct entry, [search](../../site/lib/continuity.ts) and a [feature](../../site/lib/preview/passage.js). Check the centre and neighbouring phones throughout a cold jump and after retargeting. Change material or theme while away and verify the selection, focus and latest appearance on return. Keep glass, device scale and full motion enabled. Exercise reduced motion and keyboard navigation separately.
+- Hold a control for longer than the one-second idle delay. Only Stage should be mounted until release. The [view tests](../../tools/view-pool.test.mjs) check this and selection on return. The [dock tests](../../tools/gallery-dock.test.mjs) check that changing the phone theme leaves an unchanged [edge glow](../../site/lib/edge-aura.ts) intact and that a new set of dot colours replaces its texture.
 
 ## Measure Playground interaction
 

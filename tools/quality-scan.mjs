@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { build, preview } from 'astro';
 import { designRoute } from '../site/lib/print-id.ts';
 import { open } from './shot.mjs';
+import { rendererId } from './renderer.ts';
 import { compareCosts, costKey, readReport, reusableMeasurement, sourceVersion } from './quality-state.mjs';
 import { staticScripts } from './quality-scripts.mjs';
 
@@ -68,7 +69,7 @@ async function scan() {
   const pending = [];
   let scripts;
   const shared = createHash('sha256').update(axe).update(readFileSync(import.meta.filename))
-    .update(readFileSync(outDir + '/flutter/main.dart.js')).digest('hex');
+    .update(rendererId(outDir + '/flutter')).digest('hex');
   for (const row of pages) {
     if (!row.href.startsWith(base + '/')) throw Error('Outside the gallery base: ' + row.href);
     const html = readFileSync(outDir + row.href.split('?')[0].slice(base.length), 'utf8');

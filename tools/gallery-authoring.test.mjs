@@ -32,6 +32,16 @@ test('a changed Dart input or swapped bundle cannot keep an earlier build curren
   recordBuild(root, flutterVersion(root));
   put('packages/aura_gallery/lib/main.dart', 'second');
   assert.equal(flutterStatus(root), 'stale');
+  for (const dir of ['site/public/flutter', 'packages/aura_gallery/build/web']) {
+    put(dir + '/main.dart.wasm', 'compiled-wasm');
+    put(dir + '/main.dart.mjs', 'loader');
+  }
+  assert.equal(flutterStatus(root), 'unverified');
+  recordBuild(root, flutterVersion(root));
+  assert.equal(flutterStatus(root), 'current');
+  put('site/public/flutter/main.dart.wasm', 'swapped');
+  assert.equal(flutterStatus(root), 'unverified');
+  put('site/public/flutter/main.dart.wasm', 'compiled-wasm');
   put('site/public/flutter/main.dart.js', 'swapped');
   assert.equal(flutterStatus(root), 'unverified');
 });

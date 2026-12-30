@@ -378,6 +378,11 @@
   & .reel__item:has(~ [data-centre]) { --side:-1; }
   &[dir=rtl] .reel__item { --side:-1; }
   &[dir=rtl] .reel__item:has(~ [data-centre]) { --side:1; }
+  /* Prepare the rounded screen clip separately from the tilted frame.
+     Otherwise the first visible frame of a returning row can wait for
+     a mask tile. Release the extra layers when section travel ends. */
+  &:has(.phone-view[data-travel]) .reel__item:is(:has(+ [data-centre]), [data-centre] + *)
+    .reel-phone > .gc-tile__stage { will-change: transform; }
   & .reel-phone__veil {
     background: linear-gradient(152deg,#151b2b8f,#101624b8);
     opacity: calc(.82 * var(--d));

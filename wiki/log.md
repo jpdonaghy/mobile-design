@@ -395,3 +395,27 @@ Documented [device actions and dialog sizing](chrome/overview.md#preview-toolbar
 ## [2026-12-30] query | Perceived speed on component pages
 
 Added [interaction checks](guides/quality.md#measure-component-interactions) for scene readiness, material and theme changes and first entry to a section. Count mounted views alongside frame gaps and verify the release build's time units.
+
+## [2026-12-30] ingest | Component rendering and motion
+
+Documented the [two renderer paths and scene lifecycle](reference/gallery.md) and [repeatable timing checks](guides/quality.md#measure-component-interactions) for taps, appearance changes and section entry. Retained reviews keep the files and identity of the build they use.
+
+## [2026-12-30] ingest | Glass in downstream Flutter components
+
+Added [a guide for custom controls and retained pages](guides/glass.md). It separates automatic backdrop recording and rail reuse from host-controlled capture, with examples of painter inputs, visibility changes and checks for stale pixels.
+
+## [2026-12-30] decision | Downstream adoption in framework reviews
+
+Made [consumer guidance](workflow.md#downstream-adoption) part of implementation, builder handoff and verification so app teams can distinguish automatic benefits from migration work. The [glass guide](guides/glass.md) is the worked example. Its public examples passed a Flutter widget test for stable filter keys, hidden pages and resumed capture.
+
+## [2026-12-30] ingest | First use and frame pacing
+
+Added [first-interaction guidance for custom controls](reference/flutter.md#first-interaction-in-custom-controls), [glass startup and resume checks](guides/glass.md#first-use) and [release measurements](guides/quality.md#measure-component-interactions). The timing probe follows the animation after release and checks the actual selection. Keep the existing glass drawing geometry. Changing how the shader covered a pressed label shifted pixels in both Chrome and WebKit.
+
+## [2026-12-30] decision | Protect input and the first frame of a returning row
+
+The [Gallery host](reference/gallery.md) waits for release before preparing a neighbouring screen. Chrome traces showed a missing rounded clip tile on return to Variants. The [framed phone styles](../site/styles/phones.css) prepare the tilted neighbours during travel only. In a paired Chrome run at 2× scale the median Switch return gap fell from 36 to 24 ms. Continue checking the first material change separately as [part of performance review](guides/quality.md#measure-component-interactions).
+
+## [2026-12-30] query | First tap and frame pacing
+
+In three alternating runs of the [component benchmark](guides/quality.md#measure-component-interactions) on local Chrome 159 at 1440 × 900 and 2× scale, all 22 medians met the 50 ms task and 33 ms frame limits. These limits do not measure end-to-end input latency. Glass Date picker first-tap Event Timing varied from 48 to 80 ms, and an extra 200 ms wait before the first tap showed no median latency gain for either control. At 4× CPU slowdown, first material changes still produced tasks over 120 ms. Keep glass loading on demand and check actual target devices before making a speed claim for downstream apps.

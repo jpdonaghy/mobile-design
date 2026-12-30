@@ -9,7 +9,9 @@ library;
 
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/rendering.dart' show RenderView;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
@@ -30,8 +32,35 @@ final SpecimenRegistry specimens = SpecimenRegistry(allSpecimens);
 
 final SceneRegistry scenes = SceneRegistry(allScenes);
 
+// A frame in one phone normally submits every mounted RenderView to the
+// GPU. TickerMode alone cannot prevent these submissions or the shared
+// canvas resizing between phones. Keep every view registered for input,
+// metrics and hot reload. Only skip the paused surfaces during a draw.
+class _GalleryBinding extends WidgetsFlutterBinding {
+  bool _drawing = false;
+
+  @override
+  void drawFrame() {
+    _drawing = true;
+    try {
+      super.drawFrame();
+    } finally {
+      _drawing = false;
+    }
+  }
+
+  @override
+  Iterable<RenderView> get renderViews => _drawing ? super.renderViews.where(_active) : super.renderViews;
+
+  bool _active(RenderView view) {
+    final surface = ui_web.views.getHostElement(view.flutterView.viewId) as web.Element?;
+    if (surface == null || !surface.hasAttribute('data-aura-surface')) return true;
+    return surface.parentElement?.hasAttribute('data-aura-paused') != true;
+  }
+}
+
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  _GalleryBinding();
 
   // A specimen that throws shows a quiet line instead of the red screen. The
   // error itself still reaches the console through FlutterError.onError.
