@@ -28,6 +28,14 @@ When the next screen is certain to use Glass, you can start `AuraGlass.load()` d
 
 Measure the first frame containing glass, screen readiness and the first tap separately on a target device. A fallback can be ready before the glass. Loading the asset does not guarantee the GPU has compiled every drawing operation. Keep the normal fallback for a slow or unavailable asset and avoid hidden warm-up draws. See the [Chrome measurement procedure](quality.md#measure-the-first-glass-frame).
 
+### Web hosts and custom effects
+
+This Gallery change leaves the Aura package, lens shader, tokens and native Flutter apps unchanged. Existing components need no migration. Flutter web hosts can use the renderer's own worker on a [compatible origin](../reference/gallery.md#rendering-on-a-worker). Keep the same scene resolution and motion settings on both rendering paths. Reuse the mounted page during appearance changes so a floating header can move without discarding scroll state or the backdrop layer.
+
+If you own a WebGL effect, [Afterlight](../../site/lib/afterlight/renderer.ts) shows how to use the [Gallery program helper](../../site/lib/gl-programs.ts). Submit the requested programs together, share identical shader stages within the context and start independent work such as geometry or artwork preparation. Check the batch before the first uniform lookup or draw. Release it when the surface is disposed and rebuild after a context loss. A link failure must still reach the original fallback. This overlaps real work with compilation. A driver that is still busy at first use can block.
+
+Run `node --test tools/gl-programs.test.mjs tools/afterlight.test.mjs` in the repository. Then [measure material changes](quality.md#measure-component-interactions) with and without isolation and confirm the same pixels, scroll offset and selection on return. Check the first visit separately from repeat changes.
+
 ## Keep the right pixels fresh
 
 Aura records the backdrop drawing commands once per capture and replays them for the sharp, soft and far images at the same resolution. During a press or selection change, the lens can redraw its contents while the glass rail reuses the page behind it. Keep paint callbacks free of side effects. Their call count can change.

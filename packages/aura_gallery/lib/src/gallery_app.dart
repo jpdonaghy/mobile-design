@@ -404,37 +404,50 @@ class _SpecimenViewState extends State<SpecimenView> with WidgetsBindingObserver
     return value == null || !value.isFinite ? SceneView.defaultWash : value.clamp(0.0, 1.0);
   }
 
-  /// Fires `aura:ready` on the host once the first frame has been handed to
-  /// the rasterizer and the browser has had a frame to put it on screen.
+  /// A browser animation frame can run while the raster worker is still
+  /// compiling. On an isolated host, wait for this view's first bitmap.
+  /// Engine-wide timing reports are batched and can miss a static view.
   void _announceReady() {
-    if (_told) return;
+    final web.Element? host = _host;
+    if (_told || host == null) return;
     _told = true;
-    web.window.requestAnimationFrame(
-      ((JSNumber _) {
-        final web.Element? host = _host;
-        if (!mounted || host == null) {
-          return;
-        }
-        final Specimen? specimen = widget.registry[_specimenId];
-        final (Scene, String?)? scene = _scene();
-        host.dispatchEvent(
-          web.CustomEvent(
-            'aura:ready',
-            web.CustomEventInit(
-              bubbles: true,
-              detail: <String, Object?>{
-                'specimen': _specimenId,
-                'variant': _resolveVariant(specimen),
-                'viewId': widget.viewId,
-                'found': specimen != null || scene != null,
-                'scene': scene?.$1.id,
-                'slot': scene?.$2,
-              }.jsify(),
-            ),
+    // Skwasm sets the backing dimensions on transfer. A pooled surface
+    // already has a canvas and still follows its own scene-settled signal.
+    final web.ShadowRoot? root = web.window.crossOriginIsolated
+        ? host.querySelector('flt-glass-pane')?.shadowRoot
+        : null;
+    final double start = web.window.performance.now();
+    void check(JSNumber _) {
+      if (!mounted) return;
+      // Keep the normal next-frame path for other renderers. Bound the
+      // check in case a future engine changes how its canvas is sized.
+      if (root != null &&
+          root.querySelector('canvas[width][height]') == null &&
+          web.window.performance.now() - start < 2000) {
+        web.window.requestAnimationFrame(check.toJS);
+        return;
+      }
+      final Specimen? specimen = widget.registry[_specimenId];
+      final (Scene, String?)? scene = _scene();
+      host.dispatchEvent(
+        web.CustomEvent(
+          'aura:ready',
+          web.CustomEventInit(
+            bubbles: true,
+            detail: <String, Object?>{
+              'specimen': _specimenId,
+              'variant': _resolveVariant(specimen),
+              'viewId': widget.viewId,
+              'found': specimen != null || scene != null,
+              'scene': scene?.$1.id,
+              'slot': scene?.$2,
+            }.jsify(),
           ),
-        );
-      }).toJS,
-    );
+        ),
+      );
+    }
+
+    web.window.requestAnimationFrame(check.toJS);
   }
 
   /// Fires `aura:lit` on the host when the lit box is not what the page was last told: `detail`

@@ -32,9 +32,10 @@
     // own origin, and the glyph draws from the fonts already loaded.
     fontFallbackBaseUrl: base + 'assets/fallback-fonts/',
     multiViewEnabled: true,
-    // Object storage can't send COOP/COEP headers, so skwasm (in --wasm builds) runs on the
-    // main thread. Say so up front, which also keeps the loader's warning off the console.
-    forceSingleThreadedSkwasm: true,
+    // Let Skwasm rasterize and compile shaders off the UI thread where the
+    // host supports shared memory. Static storage can still serve this same
+    // bundle without isolation headers or a service worker.
+    forceSingleThreadedSkwasm: !globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined',
     // On WebKit, CanvasKit allocates a GL context for each phone. Long
     // reels can evict even the Stage context. Skwasm shares the renderer.
     // The loader still checks Wasm capabilities and WebGL before using it.

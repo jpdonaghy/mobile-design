@@ -17,6 +17,8 @@
  * card to draw on there is no aura, and the wheel is whole without it.
  */
 
+import { linkPrograms } from './gl-programs.ts';
+
 /** The picture: a column a degree, and a row for each stretch of the journey out. */
 export const AURA_COLUMNS = 360;
 export const AURA_ROWS = 5;
@@ -229,27 +231,6 @@ export interface Aura {
   turn(degrees: number): void;
 }
 
-/** A program from its two shaders; null where the graphics card will not have them. */
-export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram | null {
-  const made = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.warn(gl.getShaderInfoLog(shader));
-      return null;
-    }
-    gl.attachShader(made, shader);
-  }
-  gl.linkProgram(made);
-  return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
-}
-
 /** A number from 0 to 1 that is the same for the same n. */
 export function hash(n: number): number {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -257,17 +238,35 @@ export function hash(n: number): number {
 }
 
 export function startAura(canvas: HTMLCanvasElement, signal: AbortSignal): Aura | null {
+  if (signal.aborted) return null;
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
-  const glow = program(gl, GLOW_VERTEX, GLOW_FRAGMENT);
-  const dots = program(gl, DOT_VERTEX, AURA_DOT_FRAGMENT);
-  const named = program(gl, NAME_VERTEX, AURA_DOT_FRAGMENT);
+  const batch = linkPrograms(gl, [
+    [GLOW_VERTEX, GLOW_FRAGMENT],
+    [DOT_VERTEX, AURA_DOT_FRAGMENT],
+    [NAME_VERTEX, AURA_DOT_FRAGMENT],
+  ]);
+  if (!batch) return null;
+  const [glow, dots, named] = batch.programs;
   const picture = gl.createTexture();
   const buffer = gl.createBuffer();
   const array = gl.createVertexArray();
-  if (!glow || !dots || !named || !picture || !buffer || !array) return null;
   /** The names' dots, a leaf at a time. */
   const halves = [0, 1].map(() => ({ buffer: gl.createBuffer(), array: gl.createVertexArray(), count: 0 }));
+  const dispose = () => {
+    batch.dispose();
+    gl.deleteTexture(picture);
+    gl.deleteBuffer(buffer);
+    gl.deleteVertexArray(array);
+    for (const half of halves) {
+      gl.deleteBuffer(half.buffer);
+      gl.deleteVertexArray(half.array);
+    }
+  };
+  if (!glow || !dots || !named || !picture || !buffer || !array || halves.some(h => !h.array || !h.buffer)) {
+    dispose();
+    return null;
+  }
   const slots = new Float32Array(AURA_SLOTS * 4);
   const inks = new Float32Array(AURA_SLOTS * 4);
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -316,6 +315,11 @@ export function startAura(canvas: HTMLCanvasElement, signal: AbortSignal): Aura 
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, AURA_COLUMNS, AURA_ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(AURA_COLUMNS * AURA_ROWS * 4));
+  // The wheel needs an immediate answer to keep labels on the blades if linking failed.
+  if (!batch.ready()) {
+    dispose();
+    return null;
+  }
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const still = (): boolean => calm.matches || document.documentElement.dataset.motion === 'reduced';
@@ -412,15 +416,18 @@ export function startAura(canvas: HTMLCanvasElement, signal: AbortSignal): Aura 
   signal.addEventListener('abort', () => {
     watch.disconnect();
     cancelAnimationFrame(frame);
+    dispose();
   });
 
   return {
     blades(texels) {
+      if (signal.aborted) return;
       gl.bindTexture(gl.TEXTURE_2D, picture);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AURA_COLUMNS, AURA_ROWS, gl.RGBA, gl.UNSIGNED_BYTE, texels);
       ask();
     },
     names(which, size, gap, list) {
+      if (signal.aborted) return;
       const half = halves[which];
       if (!half) return;
       const dot: number[] = [];

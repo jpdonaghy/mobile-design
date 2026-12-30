@@ -4,6 +4,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import playgroundLibrary from './tools/design-store.mjs';
 import devEndpoints from './tools/dev-endpoints.mjs';
 import qualityWatch from './tools/quality-watch.mjs';
+import { galleryIsolation } from './tools/gallery-headers.mjs';
 import { hastSpecs, mdastSpecs } from './site/lib/spec-markdown.mjs';
 
 // The site lives in ./site. The glass chrome kit (components, styles, scripts, tokens)
@@ -27,5 +28,5 @@ export default defineConfig({
   vite: { server: { watch: { ignored: [
     '**/features/*/*/design.json*', '**/features/*/workspace.json*', '**/.quality/**', '**/.flutter/**', '**/.dart_tool/**', '**/packages/*/build/**', '**/harness/out/**',
   ] } } },
-  integrations: [playgroundLibrary(), devEndpoints(), qualityWatch()],
+  integrations: [galleryIsolation(), playgroundLibrary(), devEndpoints(), qualityWatch()],
 });

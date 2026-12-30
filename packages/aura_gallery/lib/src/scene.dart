@@ -370,23 +370,27 @@ class _ScenePageState extends State<ScenePage> {
     final _SpotLink? link = _SceneScope.linkOf(context);
     if (link == null) return;
     final Widget page = widget.page;
-    final List<Widget> floating = <Widget>[
-      ?widget.bar,
-      if (_over) ?widget.top,
-      if (page is AuraScreen) ?page.fab,
-    ];
     final List<Element> found = <Element>[];
-    Element? bar;
-    void visit(Element element) {
-      if (floating.any((Widget w) => identical(w, element.widget))) {
-        found.add(element);
-        if (identical(element.widget, widget.bar)) bar = element;
-        return;
+    Element? find(GlobalKey key, Widget? target) {
+      if (target == null) return null;
+      Element? match;
+      void visit(Element element) {
+        if (match != null) return;
+        if (identical(target, element.widget)) {
+          match = element;
+          found.add(element);
+        } else {
+          element.visitChildElements(visit);
+        }
       }
-      element.visitChildElements(visit);
+
+      key.currentContext?.visitChildElements(visit);
+      return match;
     }
 
-    if (floating.isNotEmpty) context.visitChildElements(visit);
+    if (page is AuraScreen) find(_pageKey, page.fab);
+    if (_over) find(_topKey, widget.top);
+    final Element? bar = find(_barKey, widget.bar);
     if (!identical(link, _link)) _link?.floatsOf(this, null);
     _link = link..floatsOf(this, found);
     // The bar's top edge, where it is drawn: a pill's top, not the top of the dock around it.
