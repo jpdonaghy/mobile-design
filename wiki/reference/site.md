@@ -109,6 +109,8 @@ Related section still lists every declared dependency and reverse dependency.
 
 ## Gallery publishing
 
+To publish under a different sub-path, run `SITE_BASE=/sites/example/aura npm run build` and serve the contents of `dist/` at `/sites/example/aura/`. The [Astro configuration](../../astro.config.mjs) trims trailing slashes and passes the same base to [spec links](../../site/lib/spec-markdown.mjs) and [site URLs](../../site/lib/paths.ts). For this example, `grep -rl "/sub/path" dist` should find nothing. Leave `SITE_BASE` unset for local development and verification. An unset or empty value keeps `/sub/path`.
+
 A component spec creates the route and search entry. Add the Flutter specimen and run
 `node tools/specimens.mjs` when it is ready. The same page then offers Stage and Variants.
 A Foundation spec gets a gallery page and a separate full reference. Its headings and
