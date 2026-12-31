@@ -166,7 +166,7 @@ function guides(ctx, pose, to, p, alpha) {
 
 // The study and the live gallery supply their own field and destination.
 // The movement, measured shape and print treatment always share one clock.
-export function journey({ card, mark, host, phone, title, layer, sky, bars, info, main, trigger }, reverse, speed = () => 1) {
+export function journey({ card, mark, host, phone, title, layer, sky, bars, info, main, controls, timing }, reverse, speed = () => 1) {
   const draft = document.documentElement.dataset.presentation === 'draft';
   const image = card.querySelector('img');
   const from = box(card), art = box(image), label = box(mark), name = box(title);
@@ -193,7 +193,10 @@ export function journey({ card, mark, host, phone, title, layer, sky, bars, info
   const secondary = prism.getPropertyValue('--prism-secondary').trim() || '#c4afff';
   const paper = prism.getPropertyValue('--flight-paper').trim() || getComputedStyle(image.parentElement).backgroundColor;
   const surface = makeSurface(layer, from, dest);
-  const duration = !phone ? 656 : draft ? 950 : 1025;
+  // Search can use route timings without changing study playback or the
+  // live preview. A reversal changes the clock, never the current pose.
+  const duration = timing?.enter ?? (!phone ? 656 : draft ? 950 : 1025);
+  const returning = timing?.exit ?? duration;
   const changed = new Map();
   function pose(el, opacity, transform, origin) {
     if (!changed.has(el)) changed.set(el, [el.style.opacity, el.style.transform, el.style.transformOrigin]);
@@ -308,7 +311,8 @@ export function journey({ card, mark, host, phone, title, layer, sky, bars, info
     const words = smooth(.14, .68, t);
     const darken = smooth(.035, .66, t);
     pose(sky, 1 - darken, 'scale(' + (1 + .037 * darken) + ')');
-    if (trigger) pose(trigger, smooth(.35, .63, t));
+    // Clear the search bar before revealing the section rail in the same space.
+    for (const control of controls ?? []) pose(control, smooth(.38, .66, t));
     for (const bar of bars) pose(bar, 1 - withdraw, 'translateY(' + (-17 * withdraw) + 'px) scale(' + (1 - .05 * withdraw) + ')');
     for (const [el, b] of others) {
       const dx = (cx(from) - cx(b)) * .055 * withdraw;
@@ -359,7 +363,8 @@ export function journey({ card, mark, host, phone, title, layer, sky, bars, info
     catch (error) { finish(); console.warn('Skipping the search transition', error); }
   }
   function run(now) {
-    p = clamp(p + sign * Math.max(0, now - last) * speed() / duration);
+    const ms = sign < 0 ? returning : duration;
+    p = clamp(p + sign * Math.max(0, now - last) * speed() / ms);
     last = now;
     render(p);
     if (finished) return;

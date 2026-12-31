@@ -1,7 +1,7 @@
 // After the release build, exercise the actual static HTML, including direct entry.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { preview } from 'astro';
 import { open } from './shot.mjs';
 import { rank } from '../chrome/scripts/rank.ts';
@@ -10,6 +10,37 @@ import sharp from 'sharp';
 
 const html = await readFile('dist/index.html', 'utf8');
 const items = JSON.parse(html.match(/data-search-items[^>]*>(.*?)<\/script>/s)[1]);
+
+test('search resolves design tasks, courses and references while preserving exact names', () => {
+  for (const item of items) assert.equal(rank(item.name, items)[0].item, item, item.name);
+  for (const [query, path] of [
+    ['Schedule requests', 'playground/index.html?feature=schedule&design=requests'],
+    ['Design a feature', 'playground/design-feature/index.html'],
+    ['Build schedule', 'playground/build-schedule/index.html'],
+    ['Expense claims', 'playground/design-feature/index.html'],
+    ['dark mode', 'foundations/theming/index.html'],
+    ['light mode', 'foundations/theming/index.html'],
+    ['button spec', 'components/button/spec/index.html'],
+    ['theming specification', 'foundations/theming/spec/index.html'],
+  ]) {
+    const result = rank(query, items)[0];
+    assert.equal(result.specHref ?? result.item.href, '/sub/path/' + path, query);
+  }
+  assert.deepEqual(rank('tutorials', items).map(m => m.item.name), ['Build Schedule', 'Design a feature']);
+});
+
+test('each gallery page has a distinct tab title and each content page has one main heading', async () => {
+  const titles = new Map();
+  for (const path of await readdir('dist', {recursive:true})) {
+    if (!/(^|\/)index\.html$/.test(path) || path.startsWith('flutter/')) continue;
+    const doc = await readFile('dist/' + path, 'utf8');
+    const title = doc.match(/<title>([^<]+)<\/title>/)?.[1];
+    assert.ok(title, path);
+    assert.ok(!titles.has(title), title + ' shared by ' + path + ' and ' + titles.get(title));
+    titles.set(title, path);
+    if (path !== 'lab/compose/index.html') assert.equal(doc.match(/<h1[\s>]/g)?.length, 1, path);
+  }
+});
 
 test('the index covers design questions, component names and token identifiers', async () => {
   for (const [query, id] of [
@@ -225,7 +256,7 @@ test('home opens Playground and the Schedule course without preloading lessons',
   await launch.last().click();
   await page.waitForURL(course);
   await page.locator('.tutorial-start:visible').waitFor();
-  assert.equal(await page.title(),'Tutorials');
+  assert.equal(await page.title(),'Build Schedule · Tutorials');
   assert.equal(await page.locator('#course-name').innerText(),'Build Schedule');
   assert.equal(await page.locator('.open-editor').evaluate(a=>a.href),editor+'?example=schedule');
   assert.equal(await page.locator('[data-lesson]').count(),15);

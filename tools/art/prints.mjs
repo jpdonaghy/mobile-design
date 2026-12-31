@@ -85,6 +85,12 @@ function emblem(id, technical, fallback = true) {
     case 'gallery-build-schedule':
       return box(71, 35, 158, 112, 16) + fine('M71 65H229M108 24V44M192 24V44', 3)
         + path('M136 83 174 105 136 127Z', shade, focus, 3);
+    case 'gallery-design-feature':
+      return box(51, 30, 77, 120, 13) + box(172, 30, 77, 120, 13)
+        + fine('M65 47H94M186 47H215M80 141H99M201 141H220', 2.5, secondary)
+        + box(64, 62, 51, 20, 5, shade) + box(64, 90, 51, 20, 5) + box(64, 118, 33, 9, 4)
+        + fine('M137 90H163M154 81L163 90 154 99', 2.5, secondary)
+        + path('M199 73 229 90 199 107Z', shade, focus, 3);
     case 'gallery-quality':
       return ring(141, 80, 52) + fine('M177 119L215 157', 10, secondary)
         + fine('M108 83H123L133 60L149 103L158 82H175', 4, focus);

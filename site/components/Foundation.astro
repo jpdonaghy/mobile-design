@@ -2,7 +2,7 @@
 import Demo from '../layouts/Demo.astro';
 import FoundationIntro from './FoundationIntro.astro';
 import type { Hue } from '../lib/hues.ts';
-import { spec, specDocHref, specHref, foundations, document } from '../lib/specs.ts';
+import { displayName, spec, specDocHref, specHref, foundations, document } from '../lib/specs.ts';
 import { lessonFor } from '../lib/foundation-lessons.ts';
 import Motion from './foundations/Motion.astro';
 import Icons from './foundations/Icons.astro';
@@ -29,7 +29,7 @@ const sectionsBelow = hasExhibit || self.practice ? sections : [];
 const index = foundations.indexOf(self);
 const next = foundations[(index + 1) % foundations.length]!;
 ---
-<Demo title={name} word="field" redlines={Astro.props.redlines} hue={Astro.props.hue}>
+<Demo title={name} documentTitle={displayName(self)} word="field" redlines={Astro.props.redlines} hue={Astro.props.hue}>
   <article class="exhibit" data-exhibit={id}>
     <slot name="hero">
       <section class="ex-hero">

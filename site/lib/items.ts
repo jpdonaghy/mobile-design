@@ -12,7 +12,7 @@ import { designs } from '../../features/index.ts';
 import { featureHref, features } from './features.ts';
 import { galleryPages } from './navigation.ts';
 import { href } from './paths.ts';
-import { displayName, document, familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
+import { displayName, document, familyOf, foundations, components, specDocHref, specHref, title, type Spec } from './specs.ts';
 
 /** A card the shape of the thing, only where its name or the start of its summary makes the shape plain. */
 function sizeOf(s: Spec): TileSize {
@@ -79,15 +79,19 @@ function topics(spec: Spec) {
   // Section headings and identifiers, excluding prose and implementation notes.
   const keys = [...body.matchAll(/^\| *`([\w.-]+)` *\|/gm)].map(match => match[1]);
   const headings = document(spec.id).headings.map(h => h.text);
+  // The foundation calls this axis brightness. Designers often search by mode.
+  if (spec.id === 'theming') headings.push('light mode', 'dark mode');
   return [...new Set([...headings, ...keys])].join(' ');
 }
 
 const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
   name: displayName(s),
   href: specHref(s.id),
+  specHref: specDocHref(s.id)!,
   group: groupOf(s),
   summary: s.summary,
-  terms: [title(s.id), s.name, s.summary, familyOf(s), ...s.deps, topics(s)].join(' ').toLowerCase(),
+  terms: [title(s.id), s.name, tagOf(s) + 's', familyOf(s), ...s.deps, topics(s)]
+    .filter(term => term && term !== displayName(s)).join(' ').toLowerCase(),
   size: sizeOf(s),
   tags: tagsOf(s),
 }));
@@ -98,7 +102,9 @@ const galleryItems: SearchItem[] = galleryPages
     href: href(route),
     group: 'Gallery',
     summary,
-    terms: `${name} ${summary} gallery ${route.startsWith('lab/') ? 'lab study' : ''}`.toLowerCase(),
+    compactNote: route.startsWith('playground/') ? 'Tutorial' : undefined,
+    terms: ['gallery', route.startsWith('lab/') ? 'lab study' : '',
+      route.startsWith('playground/') ? 'Playground tutorials courses lessons videos' : ''].join(' ').toLowerCase(),
     size: '1x1',
     tags: ['gallery'],
   }));
@@ -109,20 +115,25 @@ const featureItems: SearchItem[] = features.map((f) => ({
   href: featureHref(f.id),
   group: 'Features',
   summary: f.summary,
-  terms: [f.name, f.summary, 'feature', ...f.screens.map(s => s.label)].join(' ').toLowerCase(),
+  terms: ['features', ...f.screens.map(s => s.label)].join(' ').toLowerCase(),
   size: '1x2',
   tags: ['feature'],
 }));
 
-// The feature designs: a flow worked out under a feature, on its own page under the feature's.
-const designItems: SearchItem[] = galleryDesigns(designs).map((d) => ({
-  name: d.name,
-  href: d.editable ? href('playground') + '?feature=' + d.feature + '&design=' + d.id : href(`features/${d.feature}/${d.id}`),
-  group: 'Features',
-  summary: d.summary,
-  terms: `${d.name} ${d.summary} ${d.feature} design flow`.toLowerCase(),
-  size: '1x1',
-  tags: ['feature'],
-}));
+// A design's display name can differ from the feature and design IDs people know.
+const designItems: SearchItem[] = galleryDesigns(designs).map((d) => {
+  const destination = d.editable ? 'Playground' : 'Review';
+  return {
+    name: d.name,
+    href: d.editable ? href('playground') + '?feature=' + d.feature + '&design=' + d.id : href(`features/${d.feature}/${d.id}`),
+    group: 'Features',
+    summary: d.summary,
+    note: title(d.feature) + ' · ' + destination,
+    compactNote: destination,
+    terms: [d.feature, d.id, title(d.feature), title(d.id), destination, 'features design flow'].join(' ').toLowerCase(),
+    size: '1x1',
+    tags: ['feature'],
+  };
+});
 
 export const items: SearchItem[] = [...specItems, ...featureItems, ...designItems, ...galleryItems];

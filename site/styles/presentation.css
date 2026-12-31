@@ -285,9 +285,10 @@
   min-block-size: calc(var(--chrome-text-md) * 3);
 }
 @container (max-width: 156px) {
-  .gc-field .gc-tile__note {
+  .gc-field .gc-tile__note:not([data-reference], .gc-tile__note--compact) {
     display: none;
   }
+  .gc-field .gc-tile__note--compact { display: block; }
   .gc-field .gc-tile__label {
     font: var(--gallery-control);
   }

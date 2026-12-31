@@ -8,12 +8,16 @@ export interface SearchItem {
   name: string;
   /** null = in the collection but not on view yet (not a link). */
   href: string | null;
+  /** Optional written reference for an explicit "… spec" search. */
+  specHref?: string;
   /** Tier, e.g. "Atoms". */
   group: string;
   /** One line. */
   summary: string;
   note?: string;
-  /** Lowercased search text: name, summary, variant labels, prop names. */
+  /** Essential destination label for layouts that hide the full note. */
+  compactNote?: string;
+  /** Additional lowercased terms such as variant labels and prop names. */
   terms: string;
   /** The shape of its card in the search field, in cells: wide things wide, tall things tall. Default 1x1. */
   size?: TileSize;
@@ -45,6 +49,8 @@ export type Tier = 0 | 1 | 2 | 3;
 
 export interface Match {
   item: SearchItem;
+  /** Alternate destination for this query. The same tile retains its identity. */
+  specHref?: string;
   tier: Tier;
   /** The parts of the name the query matched, in order. Empty if only the terms matched. */
   spans: Span[];
@@ -58,6 +64,7 @@ interface Word {
 interface Prepared {
   item: SearchItem;
   lower: string;
+  terms: string;
   words: Word[];
   /** Position in the tie order: on view first, then alphabetical. */
   order: number;
@@ -77,7 +84,9 @@ function prepare(items: readonly SearchItem[]): Prepared[] {
     for (const found of item.name.matchAll(WORD)) {
       words.push({ start: found.index, text: found[0].toLowerCase() });
     }
-    return { item, lower: item.name.toLowerCase(), words, order: 0 };
+    // Index the display text once, so hosts needn't ship a second copy on every page.
+    const terms = item.summary.toLowerCase() + ' ' + item.terms;
+    return { item, lower: item.name.toLowerCase(), terms, words, order: 0 };
   });
   prepared
     .slice()
@@ -138,7 +147,10 @@ function wordStarts(tokens: readonly string[], words: readonly Word[]): Span[] |
  */
 export function rank(query: string, items: readonly SearchItem[]): Match[] {
   const prepared = prepare(items);
-  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const text = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const qualifier = / (?:specs?|specifications?)$/.exec(text);
+  const reference = qualifier && items.some(item => item.specHref);
+  const q = reference ? text.slice(0, qualifier.index) : text;
   const found: { match: Match; order: number }[] = [];
 
   if (q === '') {
@@ -147,6 +159,7 @@ export function rank(query: string, items: readonly SearchItem[]): Match[] {
     const tokens = q.split(' ');
     for (const entry of prepared) {
       const { item, lower } = entry;
+      if (reference && !item.specHref) continue;
       let match: Match | undefined;
       if (lower === q) {
         match = { item, tier: 0, spans: [[0, item.name.length]] };
@@ -156,12 +169,15 @@ export function rank(query: string, items: readonly SearchItem[]): Match[] {
         const spans = wordStarts(tokens, entry.words);
         if (spans) {
           match = { item, tier: 2, spans };
-        } else if (tokens.every((token) => item.terms.includes(token) || lower.includes(token))) {
+        } else if (tokens.every((token) => entry.terms.includes(token) || lower.includes(token))) {
           const at = lower.indexOf(q);
           match = { item, tier: 3, spans: at < 0 ? [] : [[at, at + q.length]] };
         }
       }
-      if (match) found.push({ match, order: entry.order });
+      if (match) {
+        if (reference) match.specHref = item.specHref;
+        found.push({ match, order: entry.order });
+      }
     }
   }
 

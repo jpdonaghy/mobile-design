@@ -461,3 +461,7 @@ The [glass controls](chrome/contract.md) follow the surface under the masthead a
 ## [2026-12-31] ingest | Gallery navigation and select menus
 
 Documented [section links and select menus](reference/site.md#section-links-and-select-menus). The component header reserves room for Back after a search and keeps the links still as the active section changes. Playground and Quality now open the gallery glass panel for single choices. Added browser checks for edge clicks, keyboard cancellation, dialog focus and applying a choice.
+
+## [2026-12-31] ingest | Gallery search and return
+
+Updated [finding a page](reference/site.md#find-a-page), the [search contract](chrome/contract.md) and [transition timing](reference/site.md#continuity). Search links directly to references and individual tutorials, preserves the selected design through history and uses the gallery's route timings. Verified unique browser titles across 220 routes and tested a 201-page product build under a custom base path.

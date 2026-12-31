@@ -50,7 +50,7 @@
 [data-field-transit] dialog[data-search-field]:not([open]) { display: block; }
 [data-field-transit] .demo-main { pointer-events: none; }
 [data-field-transit] .gc-masthead [data-search-trigger] { transition: none; }
-:root:is([data-field-transit="prepare"],[data-field-transit="covered"]) :is(.demo-main, .gc-masthead [data-search-trigger]) { visibility: hidden; }
+:root:is([data-field-transit="prepare"],[data-field-transit="covered"]) :is(.demo-main, .gc-masthead) { visibility: hidden; }
 /* Don't spin up a row of Flutter views behind the arriving phone. The
    gallery observer will mount them as soon as the crossing finishes. */
 [data-field-transit] [data-room-view="tile"][data-aura-lazy]:not(:has([data-aura-surface])) {

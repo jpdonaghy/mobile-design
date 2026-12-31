@@ -10,7 +10,8 @@ test('the default gallery includes Review, Lab and all its studies in search', (
   assert.deepEqual(navigation(''), all);
   assert.deepEqual(routes(all.review), review);
   assert.deepEqual(routes(all.studies).filter(route => !route.startsWith('lab/')), ['room', 'parts', 'field', 'logo']);
-  assert.deepEqual(routes(all.galleryPages), ['playground', 'playground/build-schedule', ...review, 'lab', ...routes(all.studies)]);
+  assert.deepEqual(routes(all.galleryPages), ['playground', 'playground/build-schedule', 'playground/design-feature', ...review, 'lab', ...routes(all.studies)]);
+  assert.deepEqual(all.sections[0].pages.map(page => page.name), ['Playground', 'Tutorials']);
 });
 
 for (const section of [...review, 'lab']) {

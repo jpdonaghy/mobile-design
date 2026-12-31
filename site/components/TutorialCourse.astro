@@ -14,7 +14,7 @@ const clock = (seconds: number) => Math.floor(seconds / 60) + ':' + String(secon
 const media = (id: string) => asset('tutorials/' + current.media + '/' + id);
 ---
 
-<Demo title="Tutorials" theme={false}>
+<Demo title="Tutorials" documentTitle={current.name + ' · Tutorials'} theme={false}>
   <section class="tutorial" data-tutorial={course} data-still-backdrop aria-labelledby="course-name">
     <nav class="tutorial-courses" aria-label="Courses">
       {Object.entries(courses).map(([id, info]) => (
