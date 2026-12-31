@@ -7,6 +7,8 @@ import qualityWatch from './tools/quality-watch.mjs';
 import { galleryIsolation } from './tools/gallery-headers.mjs';
 import { hastSpecs, mdastSpecs } from './site/lib/spec-markdown.mjs';
 
+// Keep the Node environment type local to this build configuration.
+const { process } = /** @type {typeof globalThis & { process: { env: { SITE_BASE?: string } } }} */ (globalThis);
 const base = process.env.SITE_BASE?.replace(/\/+$/, '') || '/sub/path';
 
 // The site lives in ./site. The glass chrome kit (components, styles, scripts, tokens)
