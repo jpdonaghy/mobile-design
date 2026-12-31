@@ -583,7 +583,11 @@ class _FieldPainter extends CustomPainter {
     final Offset? at = place?.at;
     final Offset full = s._fullSwell;
     final int through = (clampD(s._mostOpen) * kThroughSteps).round();
+    final List<LensFrame> frames = <LensFrame>[for (int i = 0; i < lenses.length; i++) _frameOf(quad, i)];
     s._scene.ensure(
+      // Even a slight opening can reveal the background before the first
+      // quantized rail step. Test the real shader inputs for every thumb.
+      samplesBackdrop: frames.any((frame) => frame.frost != 1 || frame.strength != 0),
       behindKey: (backdrop, backdropToken, place, backdrop?.box?.size),
       beneathKey: (size, through),
       quad: quad,
@@ -604,7 +608,6 @@ class _FieldPainter extends CustomPainter {
     );
     s._following.paintedAt(place);
     final LensPictures pictures = s._scene.pictures!;
-    final List<LensFrame> frames = <LensFrame>[for (int i = 0; i < lenses.length; i++) _frameOf(quad, i)];
 
     paintUnderLenses(
       canvas,

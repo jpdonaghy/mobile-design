@@ -143,14 +143,31 @@ class EnvironmentController extends ValueNotifier<AuraEnvironment> {
 
   final String? _fontFamily;
   late final web.MutationObserver _observer;
+  int? _pending;
 
   void _onMutations(JSArray<web.MutationRecord> records, web.MutationObserver observer) {
+    final next = AuraEnvironment.fromElement(web.document.documentElement!, fontFamily: _fontFamily);
+    // Let the compositor start the dock's fold before Flutter schedules a
+    // frame that can include first-use material compilation. The root and
+    // radio state already hold the choice. Reduced motion has no fold.
+    if (next.material != value.material &&
+        web.document.querySelector('[data-dock-moving] [data-dock-dial="material"] [data-dock-leaving]') != null) {
+      _pending ??= web.window.requestAnimationFrame(_apply.toJS);
+    } else {
+      value = next;
+    }
+  }
+
+  void _apply(num _) {
+    _pending = null;
+    // The choice, other axes or even the page may have changed meanwhile.
     value = AuraEnvironment.fromElement(web.document.documentElement!, fontFamily: _fontFamily);
   }
 
   @override
   void dispose() {
     _observer.disconnect();
+    if (_pending != null) web.window.cancelAnimationFrame(_pending!);
     super.dispose();
   }
 }

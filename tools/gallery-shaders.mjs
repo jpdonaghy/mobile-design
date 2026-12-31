@@ -1,6 +1,6 @@
 // Opt-in probe for gallery-performance.mjs. WebGL wrappers have overhead.
 // Keep them out of the regular interaction traces and the shipping Gallery.
-function watchGlass() {
+export function watchGlass(followChanges = false) {
   const shaders = new WeakMap();
   const programs = new WeakMap();
   const active = new WeakMap();
@@ -67,11 +67,16 @@ function watchGlass() {
   const transfer = bitmap.transferFromImageBitmap;
   bitmap.transferFromImageBitmap = function (image) {
     const result = transfer.call(this, image);
-    if (!stats.transferred && bitmaps.has(image)) {
+    const lens = bitmaps.has(image);
+    if (stats.change || (!stats.transferred && lens)) {
       // Flutter nests the view canvas in a shadow root.
       let host = this.canvas;
       while (host && !host.closest('[data-room-view=stage]')) host = host.getRootNode().host;
-      if (host) stats.transferred = performance.now();
+      if (host) {
+        const now = performance.now();
+        if (lens) stats.transferred ??= now;
+        if (stats.change) stats.change.frames.push({ lens, ms: Math.round(now - stats.change.press) });
+      }
     }
     return result;
   };
@@ -80,6 +85,9 @@ function watchGlass() {
   });
   document.addEventListener('pointerdown', ({ target }) => {
     if (target.closest('[data-demo-set="material:glass"]')) stats.press = performance.now();
+    if (followChanges && target.closest('[data-demo-set^="material:"]')) {
+      stats.change = { press: performance.now(), frames: [] };
+    }
   }, true);
 }
 

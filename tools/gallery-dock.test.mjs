@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { preview } from 'astro';
+import sharp from 'sharp';
 import { open } from './shot.mjs';
 
 test('component dock on the built Gallery', async t => {
@@ -70,6 +71,34 @@ test('component dock on the built Gallery', async t => {
     assert.equal(await page.locator('html.is-theming, [data-dock-moving]').count(), 0);
     await toggle(page).click();
     await page.emulateMedia({reducedMotion: 'no-preference'});
+  });
+
+  await t.test('the Stage follows the last material choice even before the dock paints', async () => {
+    const box = await page.locator('[data-room-view=stage]').first().boundingBox();
+    // Exclude the moving reflections at the edge of the device.
+    const clip = { x: box.x + 24, y: box.y + 24, width: box.width - 48, height: box.height - 48 };
+    const pixels = async () => sharp(await page.screenshot({clip})).removeAlpha().raw().toBuffer();
+    const changed = (a, b) => a.reduce((count, value, i) => count + Number(Math.abs(value - b[i]) > 4), 0);
+    const choose = async (...choices) => {
+      await dock.evaluate(async (el, choices) => {
+        for (const choice of choices) {
+          el.querySelector('[data-dock-dial=material] [data-dock-face]').click();
+          el.querySelector('[data-demo-set="material:' + choice + '"]').click();
+          // Let the environment observer process each choice within the same frame.
+          await Promise.resolve();
+        }
+      }, choices);
+      await settled(page);
+      assert.equal(await page.locator('html').getAttribute('data-material'), choices.at(-1));
+      assert.equal(await face('material').getAttribute('aria-expanded'), 'false');
+      return pixels();
+    };
+    const flat = await choose('flat');
+    const glass = await choose('glass');
+    assert.ok(changed(flat, glass) > 100, 'the live material must actually change');
+    assert.equal(changed(glass, await choose('flat', 'glass')), 0);
+    assert.equal(changed(flat, await choose('flat', 'glass', 'flat')), 0);
+    await choose('glass');
   });
 
   await t.test('the phone glow follows its actual colours while chrome stays dark', async () => {
