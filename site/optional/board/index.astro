@@ -2,11 +2,13 @@
 import Demo from '../../layouts/Demo.astro';
 import ReviewHeader from '../../components/ReviewHeader.astro';
 import { components, foundations, layers, specHref, statusLabels, displayName } from '../../lib/specs.ts';
-import { open } from '../../lib/decisions.ts';
+import { review } from '../../lib/navigation.ts';
 import { href } from '../../lib/paths.ts';
 import '../../styles/chip.css';
 import '../../styles/board.css';
 
+const decide = review.find(page => page.route === 'decide');
+const open = decide && (await import('../../lib/decisions.ts')).open;
 const every = [...foundations, ...components];
 const groups = [{ name: 'Foundations', specs: foundations }, ...layers.map(layer => ({ name: `Layer ${layer.n}`, specs: layer.specs }))];
 const filters = [
@@ -22,7 +24,7 @@ const filters = [
     <ReviewHeader page="board">
       <span><strong>{components.length}</strong> components</span>
       <span><strong>{foundations.length}</strong> foundations</span>
-      <a href={href('decide')}><strong>{open}</strong> {open === 1 ? 'open decision' : 'open decisions'}</a>
+      {decide && <a href={href(decide.route)}><strong>{open}</strong> {open === 1 ? 'open decision' : 'open decisions'}</a>}
     </ReviewHeader>
 
     <section aria-labelledby="build-order">

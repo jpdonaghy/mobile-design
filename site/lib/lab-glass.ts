@@ -1,5 +1,5 @@
 /**
- * The liquid glass study (pages/lab/glass): the Slow switch puts every view on the page in its
+ * The liquid glass study (optional/lab/glass): the Slow switch puts every view on the page in its
  * `slow` state, which plays each motion four times slower. `?slow=on` starts with it on.
  *
  * Bound on astro:page-load, let go on astro:before-swap.

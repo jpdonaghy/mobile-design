@@ -1,5 +1,5 @@
 /**
- * The usage cards study (site/pages/lab/when), option D: a line under the hand, or under the
+ * The usage cards study (site/optional/lab/when), option D: a line under the hand, or under the
  * keyboard's focus, puts its answer on the card's one stage. A line that says yes shows the
  * component itself; a line that names another shows that one, live, with the way to its room;
  * a no that names nothing dims the component. The page is whole without this: the first line

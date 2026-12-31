@@ -8,11 +8,11 @@ import { lessonFor } from '../site/lib/foundation-lessons.ts';
 import { designRoute } from '../site/lib/print-id.ts';
 
 const roots = ['specs', 'chrome', 'site', 'features', 'packages/aura/test/goldens', 'tools/art', 'tokens'];
-const extra = [...rendererFiles.map(file => 'site/public/flutter/' + file), 'tools/renderer.ts', 'site/public/flutter/flutter_bootstrap.js', 'tools/quality-scan.mjs', 'tools/quality-state.mjs', 'tools/quality-scripts.mjs', 'tools/flutter-state.mjs', 'tools/spec-header.mjs', 'package-lock.json', 'tools/package-lock.json', 'astro.config.mjs'];
+const extra = [...rendererFiles.map(file => 'site/public/flutter/' + file), 'tools/renderer.ts', 'site/public/flutter/flutter_bootstrap.js', 'tools/gallery-routes.mjs', 'tools/quality-scan.mjs', 'tools/quality-state.mjs', 'tools/quality-scripts.mjs', 'tools/flutter-state.mjs', 'tools/spec-header.mjs', 'package-lock.json', 'tools/package-lock.json', 'astro.config.mjs'];
 export function affectsQuality(file) {
   return file === 'wiki/catalog.md' || /^packages\/aura\/test\/\w+_test\.dart$/.test(file) ||
     flutterInput(file) || extra.includes(file) || (roots.some(root => file.startsWith(root + '/')) &&
-    !/^(site\/(public|pages\/quality)\/|site\/(styles\/quality\.css|lib\/quality-ui\.ts))|\.local\.json$|\.test\.ts$/.test(file) &&
+    !/^(site\/(public|optional\/quality)\/|site\/(styles\/quality\.css|lib\/quality-ui\.ts))|\.local\.json$|\.test\.ts$/.test(file) &&
     /\.(?:astro|[cm]?[jt]s|md|json|css|png|svg|dart|otf|ttf)$/.test(file));
 }
 

@@ -33,8 +33,8 @@ current page or its parent section, including on a written spec. Arrow keys move
 between choices. Home and End go to the first and last. Escape closes the menu.
 
 [Gallery navigation](../../site/lib/navigation.ts) supplies the names and routes
-for the Lab index, Design and Review. Add a study there to list it in both Lab and
-search. Use [the host URL helpers](../../site/lib/paths.ts) for links, including
+for the Lab index, Design and Review. Put a new study under [optional/lab](../../site/optional/lab/)
+and add it to `studyPages` to list it in Lab and search. Use [the host URL helpers](../../site/lib/paths.ts) for links, including
 links to the home page. [Catalog entries](../../site/lib/items.ts) come from specs,
 features and designs. The [masthead menu](../../site/components/GalleryMenu.astro)
 uses the same search groups. The [shared choice](../../site/components/PickerChoice.astro)
@@ -48,7 +48,7 @@ navigation after a build. Use the [gallery type roles](fonts.md) for new pages.
 
 ## Review pages
 
-[Board](../../site/pages/board/index.astro), [Decide](../../site/pages/decide/index.astro)
+[Board](../../site/optional/board/index.astro), [Decide](../../site/optional/decide/index.astro)
 and [Gallery quality](../guides/quality.md) share a [review header](../../site/components/ReviewHeader.astro).
 Board groups foundations and components by build order. Its filters count the current
 specs. Select **In review** and reload to check that the address keeps `?status=review`.
@@ -110,6 +110,16 @@ Related section still lists every declared dependency and reverse dependency.
 ## Gallery publishing
 
 To publish under a different sub-path, run `SITE_BASE=/sites/example/aura npm run build` and serve the contents of `dist/` at `/sites/example/aura/`. The [Astro configuration](../../astro.config.mjs) trims trailing slashes and passes the same base to [spec links](../../site/lib/spec-markdown.mjs) and [site URLs](../../site/lib/paths.ts). For this example, `grep -rl "/sub/path" dist` should find nothing. Leave `SITE_BASE` unset for local development and verification. An unset or empty value keeps `/sub/path`.
+
+For a product team, build without Review and Lab using
+
+```sh
+SITE_BASE=/sites/example/aura SITE_HIDE=board,decide,quality,lab npm run build
+```
+
+Use any subset of those four names. An unknown name stops the build. Leave `SITE_HIDE` unset or empty for the full gallery, including local development and `npm run verify`. Hiding `quality` also omits both JSON reports. Hiding `lab` omits its entire tree and the Room, Parts, Field and Logo studies. The Field component stays at `components/field/`.
+
+The [route integration](../../tools/gallery-routes.mjs) registers only the selected pages and endpoints in [site/optional](../../site/optional/). Use the [filtered navigation lists](../../site/lib/navigation.ts) for links from other pages. The [navigation tests](../../tools/gallery-navigation.test.mjs) run with `npm test`.
 
 A component spec creates the route and search entry. Add the Flutter specimen and run
 `node tools/specimens.mjs` when it is ready. The same page then offers Stage and Variants.
@@ -225,7 +235,7 @@ These go in the address. The first block is read by an inline script in
 | `?logo=<letter or name>` | which logo fan | `lib/head-logo.ts` |
 | `?slow=on` | slow glass, lab glass only | `lib/lab-glass.ts` |
 | `?wash=0..1` | how far scenes wash back, lab scenes only | `lib/lab-scenes.ts` |
-| `?bg=` `?scheme=` | backdrop and glass scheme, lab front page only | `pages/lab/index.astro` |
+| `?bg=` `?scheme=` | backdrop and glass scheme, lab front page only | `optional/lab/index.astro` |
 | `?tilt` `?hole` `?shadow` `?grain` `?view` `?light` | black hole study | `lib/blackhole.ts` |
 | `?habit` `?wind` `?leaves` `?wood` `?moon` `?seed` | maple study | `lib/maple.ts` |
 | `?tilt` `?yaw` `?gap` `?outTilt` `?outYaw` `?most` | exploded view tuning | `lib/exploded.ts` |

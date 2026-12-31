@@ -131,11 +131,11 @@ someone somewhere, and a switch takes effect immediately.
 | --- | --- |
 | Go to a different page | Keep real links and `aria-current` in the top navigation and review navigation. Browser history and link actions still work. |
 | Change how the same content is displayed | Use [SegmentedControl](../../specs/components/02-inputs-and-forms/segmented-control.md). Give each option an equal share. |
-| Narrow a list | Use the [FilterBar](../../specs/components/04-chips-badges-avatars/filter-bar.md) options pattern on the [Board](../../site/pages/board/index.astro). Preserve status, show the result count and make clearing the filter easy. The arrow keys use the same handler as single-choice segments. |
+| Narrow a list | Use the [FilterBar](../../specs/components/04-chips-badges-avatars/filter-bar.md) options pattern on the [Board](../../site/optional/board/index.astro). Preserve status, show the result count and make clearing the filter easy. The arrow keys use the same handler as single-choice segments. |
 | Pick a row or inspect a layer | Show selection with a check or a linked-step icon, text and programmatic state. Keep A and B labels on both sides of a comparison. |
 | Read a decision | Show comment, approval or rejection with an icon and the written outcome. Keep author, time and associated step together. |
 | Recover from a local problem | Use [InlineAlert](../../specs/components/05-banners-and-alerts/inline-alert.md) alongside the relevant field, action or recorded step. Connect a field to its help via `aria-describedby`. Preserve other help when the problem clears. |
-| Understand a page-wide condition | Use [Banner](../../specs/components/05-banners-and-alerts/banner.md) as on the [Quality page](../../site/pages/quality/index.astro). A routine count or progress update only needs a status. |
+| Understand a page-wide condition | Use [Banner](../../specs/components/05-banners-and-alerts/banner.md) as on the [Quality page](../../site/optional/quality/index.astro). A routine count or progress update only needs a status. |
 
 The [message styles](../../site/styles/gallery-messages.css) use `gallery-banner` or
 `gallery-inline` and `data-tone` for neutral, info, success, warning or danger.

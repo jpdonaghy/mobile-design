@@ -25,7 +25,7 @@ site/                    the gallery and docs (Astro, static)
   lib/use-pictures/      the pictures under "Use it when" and "Not when"
   lib/exploded-models/   a component's parts, drawn apart
   decide/                one card per decision the owner is shown
-  pages/lab/             the owner's studies; they stay unless he says otherwise
+  optional/              Review pages, Lab and the owner's studies
 chrome/                  the gallery's own glass material and controls; see wiki/chrome/overview.md
 features/                feature designs: a flow worked out as data before it is built; see
                          wiki/reference/feature-designs.md

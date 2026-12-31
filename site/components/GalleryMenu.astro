@@ -1,6 +1,6 @@
 ---
 import { href } from '../lib/paths.ts';
-import { design, lab, review, studies } from '../lib/navigation.ts';
+import { lab, sections, studies } from '../lib/navigation.ts';
 import { groups } from '../lib/items.ts';
 import { printId } from '../lib/print-id.ts';
 import PickerChevron from './PickerChevron.astro';
@@ -12,7 +12,6 @@ const browse = groups.flatMap(({ label, tag }) => {
   const print = covers[tag];
   return print ? [{ label, tag, print }] : [];
 });
-const sections = [{ label: 'Design', pages: design }, { label: 'Review', pages: review }];
 ---
 
 <button class="gc-wordmark glass glass--capsule" type="button" popovertarget="gallery-menu"
@@ -30,9 +29,9 @@ const sections = [{ label: 'Design', pages: design }, { label: 'Review', pages: 
     <PickerChoice label={label} print={print} data-browse={tag}
       data-section={href(tag + 's')} aria-haspopup="dialog" />
   ))}
-  <PickerChoice label={lab.name} print={printId(href(lab.route))} href={href(lab.route)}
+  {lab && <PickerChoice label={lab.name} print={printId(href(lab.route))} href={href(lab.route)}
     data-destination={lab.route} data-section={href(lab.route)}
-    data-studies={studies.map(study => href(study.route)).join(' ')} />
+    data-studies={studies.map(study => href(study.route)).join(' ')} />}
   {sections.map(({ label, pages }) => (
     <div role="group" aria-label={label}>
       <p aria-hidden="true">{label}</p>
