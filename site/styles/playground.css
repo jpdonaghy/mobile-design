@@ -33,7 +33,7 @@ body:has(.pg) .demo-dust { mask-image:linear-gradient(#0007,#000b); }
 .pg:not([aria-busy=true]) .pg-loading {display:none;}
 .pg :is(button,input):where(:not(.device-example *)) { font:inherit; color:inherit; }
 .pg button:where(:not(.device-example *)) { border:0; background:transparent; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; }
-.pg button:disabled:where(:not(.device-example *)) { opacity:.36; cursor:default; }
+.pg button:disabled:where(:not(.device-example *)) { opacity:.67; cursor:default; }
 .pg :is(button,input):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .pg button:enabled:hover:where(:not(.device-example *)) { color:#fff; }
 .pg svg { flex:none; }

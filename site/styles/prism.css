@@ -74,6 +74,7 @@
         .gc-search-trigger,
         .gc-toggle,
         .masthead-picker,
+        .gallery-options,
         .gc-field__bar,
         .gc-field__group,
         .gc-field__empty,
@@ -149,7 +150,7 @@
         --prism-radius: 19px;
         --prism-opacity: 0.94;
       }
-      &:is(.reel-phone, .ft-phone, .cm-phone, .ls-phone, .lg-phone, .masthead-picker) {
+      &:is(.reel-phone, .ft-phone, .cm-phone, .ls-phone, .lg-phone, .masthead-picker, .gallery-options) {
         --prism-power: 19%;
         --prism-return: 15%;
         --prism-lift: 14px;

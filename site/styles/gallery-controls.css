@@ -303,11 +303,14 @@ aura-segments[role]:not(.room-card__states, .ex-pane, [data-list]) {
   min-block-size: var(--aura-space-segmented-control-track-height);
   border-radius: var(--aura-radius-pill);
 }
-/* On-device inspection controls follow the adaptive glass ink beneath them. */
-aura-segments[role]:not(.xv__states, .room-card__states, .ex-pane, [data-list]) {
-  --segment-ink: var(--control-ink);
+/* The glass can change scheme as the page scrolls. Keep both sets of
+   labels and their currentColor icons on the same scheme as the track. */
+:where(aura-segments.glass[role]) {
+  --segment-ink: var(--glass-ink);
+  --segment-label: var(--glass-ink-quiet);
 }
 aura-segments[role]:not(.glass, .room-card__states, .ex-pane, [data-list]) {
+  --segment-ink: var(--control-ink);
   background: var(--control-track);
   border: 0;
   box-shadow: none;
@@ -347,14 +350,15 @@ aura-segments[role]:not(.room-card__states, .ex-pane, [data-list]) > :is(button,
   background-color: var(--control-wash);
 }
 @media (forced-colors: none) {
+  .glass { --control-focus: var(--glass-ink); }
   :root[data-chrome-theme] :is(.gc-masthead,.gc-field,.pg,.tutorial,.quality,.review-page,.devices,.exhibit,.bn__rail,.dock,.masthead-picker,.room-words,.xv__controls,.lg__switches,.ms,.room-card__states,.board,.type-entry)
-    :is(button, a, summary, input[type=checkbox], input[type=radio], input[type=range]):focus-visible:not(:where([data-aura-view] *, .device-example *, .wire *, .pg-grid-scroll *, aura-segments *)) {
-    outline: var(--control-stroke) solid var(--control-focus);
-    outline-offset: var(--control-stroke);
-  }
+    :is(button, a, summary, input[type=checkbox], input[type=radio], input[type=range]):focus-visible:not(:where([data-aura-view] *, .device-example *, .wire *, .pg-grid-scroll *, aura-segments *)),
   :root[data-chrome-theme] aura-segments:not([data-list], .room-card__states):has(:focus-visible) {
     outline: var(--control-stroke) solid var(--control-focus);
     outline-offset: var(--control-stroke);
+    /* The ink contrasts with the glass itself, even on an opaque sheet
+       floating over a page of the opposite colour. */
+    &.glass { outline-offset: calc(-1 * var(--control-stroke)); }
   }
   :root[data-chrome-theme] aura-segments:not([data-list], .room-card__states) :is(button, a, label, input):is(:focus-visible,:has(:focus-visible)) {
     outline: none;

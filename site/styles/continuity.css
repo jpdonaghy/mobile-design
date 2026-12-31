@@ -21,7 +21,6 @@
 .gc-masthead:has([data-search-return]:not([hidden]), .ana-back) > .gc-wordmark {
   --return-offset: calc(var(--chrome-control-h) + var(--chrome-space-2));
   margin-inline-start: var(--return-offset);
-  max-width: calc(100% - var(--return-offset));
 }
 [dir="rtl"] :is([data-search-return], .ana-back) svg { scale: -1 1; }
 [data-field-veil], [data-field-flight] { display: none; }

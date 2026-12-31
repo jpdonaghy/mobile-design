@@ -145,7 +145,8 @@ Set on `:root`, all computed from tokens:
 | `--glass-blur-gain`, `--glass-blur-rim` | 0.25, 1.25 | how strong the blur is, and how far in from the edge the glass stays clear, in bezels |
 | `--glass-guard` | 1 | over a picture, how much of its fine detail text is guarded against, 0 to 1 ([Chrome decisions](decisions.md), 10) |
 | `--glass-ink`, `--glass-ink-quiet`, `--glass-divider` | ink; ink at 88%; ink at 12% | text and rules on glass. They follow the scheme of the glass, not the page theme |
-| `--glass-ink-faint` | ink at 72% | the hint in a large, empty search box, and nothing else. On an opaque sheet it is `--chrome-ink-3`; with more contrast asked for, the full ink |
+| `--glass-ink-faint` | ink at 72% | hint in a large, empty search box. Opaque sheets use `--chrome-ink-2`. Increased contrast uses full ink. |
+| `--glass-accent` | `--chrome-accent` | caret and selected filter on glass. For light glass over a dark site, set `--chrome-accent-on-light` to a dark accent. It defaults to the glass ink. |
 | `--glass-rim`, `--glass-specular`, `--glass-specular-far`, `--glass-sheen`, `--glass-edge` | per theme | rim |
 | `--glass-shadow-contact`, `--glass-shadow-ambient`, `--glass-press` | per theme | shadow |
 
@@ -226,8 +227,12 @@ Set by the kit, do not set: `--chrome-loupe-from`, `--chrome-bento-cols`,
 | `style="--glass-band-lo; --glass-band-hi"` | written over still pictures, removed elsewhere |
 | `data-glass-adapt="off"` | yours to set, on a surface or around one: the script leaves it alone |
 
-The gallery's own CSS should not key on `data-glass-scheme`; use `--glass-ink`,
-`--glass-ink-quiet` and `--glass-divider` for anything drawn on glass.
+Use `--glass-ink`, `--glass-ink-quiet`, `--glass-accent` and `--glass-divider` on the glass
+element itself. This lets the adapter choose the scheme and respects opaque fallbacks.
+The masthead switches its ink and legibility band in the same frame so they keep their
+contrast when a white section scrolls behind it. Custom controls can follow the
+[segmented control](../../site/styles/gallery-controls.css) and use `currentColor` for
+icons. Check [rendered contrast](../guides/quality.md#check-contrast-on-glass) after changes.
 
 A `<canvas>` or a `<video>` behind glass is read about once a second while glass is over
 it, and each read holds the page for about 20 ms in Chromium ([Chrome decisions](decisions.md), 10). A still

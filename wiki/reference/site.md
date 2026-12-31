@@ -46,6 +46,28 @@ On phones, section links sit in a second row so Search and Back remain reachable
 The [desktop and phone checks](../../tools/gallery-desktop.test.mjs) exercise this
 navigation after a build. Use the [gallery type roles](fonts.md) for new pages.
 
+### Section links and select menus
+
+Keep section targets in the same place when the selection changes. The [section
+rail](../../site/styles/phones.css) reserves space for the page title and the return
+button together. The glass track is 44 px tall. Its links accept presses across
+48 px, including the ends of the track. Check both edges after arriving from
+search, especially at 740 and 1000 px where a long title competes for space.
+
+Use a labelled single `select` in Playground and the Quality filters. The
+[gallery picker](../../site/lib/gallery-select.ts) opens the same glass panel for
+fields added at runtime, including fields inside dialogs. Keep options, disabled
+states and change handlers on the field. The panel reads them on each open and
+commits through the field's `input` and `change` events. Long choices can use more
+room than a narrow table cell. The picker loads the [option panel](../../site/lib/gallery-options.ts)
+on pointer approach or focus so the editor can start without it. Keep the [field styles](../../site/styles/gallery-select.css)
+and picker import together when adding a new gallery control area and extend the
+shared selector in both. Leave controls inside live specimens to Aura.
+
+After building, run `node --test --test-name-pattern='component section links|gallery select panels' tools/gallery-desktop.test.mjs`.
+Try Tab and Escape inside Feature designs. Escape should close the menu, keep
+the dialog open and return focus to the field without changing the design.
+
 ## Review pages
 
 [Board](../../site/optional/board/index.astro), [Decide](../../site/optional/decide/index.astro)

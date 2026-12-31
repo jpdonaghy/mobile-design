@@ -943,15 +943,79 @@ test('section navigation animates only the endpoints and honours the latest inpu
   assert.deepEqual(errors,[]);
 });
 
+function luminance([r,g,b]) {
+  const linear = v => (v /= 255) <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4;
+  return .2126*linear(r) + .7152*linear(g) + .0722*linear(b);
+}
+
+// Hide only the foreground. The pixels underneath include the actual glass,
+// selection thumb and backdrop, which a computed background colour misses.
+async function checkGlassContrast(page, selector, mode) {
+  const sheet = await page.addStyleTag({content: selector+' { visibility: hidden !important; }'});
+  const shot = await page.screenshot({animations:'disabled',scale:'css'});
+  const samples = await page.locator(selector).evaluateAll(elements => {
+    // Resolve both rgb() and translucent color-mix() through the browser.
+    const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+    return elements.filter(el=>el.getClientRects().length).map(el=>{
+      const rect = el.getBoundingClientRect();
+      ctx.clearRect(0,0,1,1);
+      ctx.fillStyle = getComputedStyle(el).color;
+      ctx.fillRect(0,0,1,1);
+      return {
+        name: el.closest('a,button').textContent.trim(), icon: el.matches('svg'),
+        x: Math.floor(rect.x+rect.width/2), y: Math.floor(rect.y+rect.height/2),
+        ink: Array.from(ctx.getImageData(0,0,1,1).data),
+      };
+    });
+  });
+  await sheet.evaluate(el=>el.remove());
+  const {data,info} = await sharp(shot).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.ok(samples.length, mode);
+  for (const {name,icon,x,y,ink} of samples) {
+    const offset = (y*info.width+x)*3;
+    const bg = Array.from(data.subarray(offset,offset+3));
+    const fg = bg.map((v,i)=>v+(ink[i]-v)*ink[3]/255);
+    const [hi,lo] = [luminance(bg),luminance(fg)].sort((a,b)=>b-a);
+    const ratio = (hi+.05)/(lo+.05);
+    assert.ok(ratio >= (icon ? 3 : 4.5), mode+' '+name+' '+(icon?'icon':'label')+' '+ratio.toFixed(2));
+  }
+}
+
+test('exploded header and search filters keep contrast as the glass changes scheme', async t => {
+  const {page,root,errors} = await session(t);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for (const [width,mode] of [[1440,'theme=light'],[1440,'theme=dark'],[1440,'theme=light&glass=solid'],
+    [1440,'theme=light&presentation=afterlight'],[390,'theme=light']]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto(root+'components/segmented-control/index.html?'+mode+'#parts');
+    await page.locator('.xv__names:not([inert])').waitFor();
+    await page.locator('.phone-view [data-look=parts][aria-current]').waitFor();
+    if (mode === 'theme=light') await page.locator('.phone-view[data-glass-scheme=light]').waitFor();
+    await checkGlassContrast(page,'.phone-view a :is(span,svg)',mode+' '+width);
+    // Solid glass keeps light ink even above a white drawing. Keep its
+    // keyboard outline inside the surface that supplies the contrast.
+    await page.locator('.phone-view [data-look=parts]').focus();
+    await page.keyboard.press('Tab');
+    const focused = page.locator('.phone-view:has(:focus-visible)');
+    await focused.waitFor();
+    assert.ok(await focused.evaluate(el=>{
+      const style = getComputedStyle(el);
+      return style.outlineStyle === 'solid' && parseFloat(style.outlineOffset) <= -parseFloat(style.outlineWidth);
+    }),mode);
+    if (width === 390) {
+      await page.locator('.gc-masthead [data-search-trigger]').click();
+      await page.locator('[data-field-group=foundation]').click();
+      await checkGlassContrast(page,'.gc-field__group :is(.gc-field__group-name,svg)','mobile search');
+    }
+  }
+  assert.deepEqual(errors,[]);
+});
+
 test('exploded state labels contrast with their moving glass selection across themes', async t => {
   const {page,root,errors} = await session(t);
   await page.emulateMedia({reducedMotion:'reduce'});
   const active = page.locator('[data-xv-state][aria-pressed=true]');
-  const luminance = rgb => {
-    const [r,g,b] = Array.from(rgb, x => x/255).map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
-    return .2126*r + .7152*g + .0722*b;
-  };
-  for (const mode of ['theme=light&presentation=afterlight', 'theme=dark&presentation=draft', 'theme=light&glass=solid']) {
+  for (const mode of ['theme=light', 'theme=light&presentation=afterlight', 'theme=dark&presentation=draft', 'theme=light&glass=solid']) {
     await page.goto(root+'components/segmented-control/index.html?'+mode+'#parts');
     await page.locator('[data-xv-held] .xv__names:not([inert])').waitFor();
     await active.press('ArrowRight');
@@ -1029,6 +1093,97 @@ test('exploded inspection tracks the chosen layer, pins dimensions and reassembl
     await landed.waitFor({state:'detached'});
   }
   assert.deepEqual(errors,[]);
+});
+
+test('component section links keep the full track clickable and their targets still', async t => {
+  const {page, root, errors} = await session(t);
+  await page.goto(root + 'index.html', {waitUntil:'networkidle'});
+  await page.keyboard.press('/');
+  await page.locator('[data-field-input]').fill('segmented control');
+  await page.locator('a[data-tile][aria-selected=true][href$="/segmented-control/index.html"]').click();
+  await page.locator('html:not([data-field-transit]) [data-search-return]:visible').waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const current = key => page.locator('[data-look="' + key + '"][aria-current=location]').waitFor();
+  await current('stage');
+  await page.evaluate(() => document.fonts.ready);
+  const targets = () => page.locator('.phone-view').evaluate(nav => {
+    const track = nav.getBoundingClientRect();
+    return [...nav.querySelectorAll('a:not([hidden])')].map(a => {
+      const box = a.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const hits = [x, box.left + 1, box.right - 1].every(px =>
+        [y, y - 23, y + 23].every(py => document.elementFromPoint(px, py)?.closest('a') === a));
+      return {key:a.dataset.look, x, top:track.top, bottom:track.bottom, width:box.width, hits};
+    });
+  });
+  for (const width of [320, 390, 740, 900, 1000, 1024, 1320, 1440]) {
+    await page.setViewportSize({width, height:844});
+    const links = await targets();
+    for (const link of links) assert.ok(link.width >= 44 && link.hits, width + ' ' + link.key);
+    const parts = links.find(a => a.key === 'parts');
+    await page.mouse.click(parts.x, parts.top + 1);
+    await current('parts');
+    assert.deepEqual((await targets()).map(a => a.x), links.map(a => a.x), 'moving targets at ' + width);
+    const stage = links.find(a => a.key === 'stage');
+    await page.mouse.click(stage.x, stage.bottom - 2);
+    await current('stage');
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('gallery select panels preserve form changes, keyboard cancellation and modal focus', async t => {
+  const {page, root, errors} = await session(t);
+  await page.goto(root + 'quality/index.html');
+  const kind = page.locator('.q-tools select');
+  const panel = page.locator('.gallery-options:popover-open');
+  const closed = () => panel.waitFor({state:'hidden'});
+  await kind.click();
+  await panel.waitFor();
+  await kind.click();
+  await closed();
+  await kind.press('Space');
+  await panel.waitFor();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  assert.equal(await kind.inputValue(), '');
+  assert.equal(await kind.evaluate(el => el.matches(':focus')), true);
+  await kind.press('ArrowDown');
+  await page.keyboard.type('fea');
+  await page.keyboard.press('Enter');
+  await closed();
+  assert.equal(await kind.inputValue(), 'feature');
+  assert.equal(new URL(page.url()).searchParams.get('kind'), 'feature');
+  await kind.click();
+  await page.keyboard.press('Shift+Tab');
+  await closed();
+  assert.equal(await page.locator('.q-tools input:focus').count(), 1);
+
+  await page.goto(root + 'playground/index.html');
+  await page.locator('[data-playground][data-aura-ready]').waitFor();
+  // State studio creates these fields after the page has mounted.
+  await page.locator('[data-do=studio]').click();
+  const state = page.locator('[data-inspect=requests]');
+  await state.click();
+  await panel.waitFor();
+  await state.evaluate(el => el.closest('.pg-studio-content').scrollBy({top:24, behavior:'instant'}));
+  await panel.getByRole('option', {name:'Empty', exact:true}).click();
+  assert.equal(await state.locator('option:checked').textContent(), 'Empty');
+  await page.locator('[data-do=studio-close]').click();
+  await page.locator('[data-study]').click();
+  await panel.getByRole('group', {name:'Exercises'}).getByRole('option', {name:'Expense report'}).click();
+  await page.locator('[data-select=send]').waitFor();
+  await page.setViewportSize({width:320, height:570});
+  await page.locator('[data-open-library]').click();
+  const feature = page.locator('dialog[open] [data-feature-picker]');
+  await feature.click();
+  await panel.waitFor();
+  assert.ok(await panel.evaluate(el => el.closest('dialog[open]') && el.scrollWidth === el.clientWidth &&
+    el.getBoundingClientRect().right <= innerWidth && el.getBoundingClientRect().bottom <= innerHeight));
+  await page.keyboard.press('Escape');
+  await closed();
+  assert.equal(await feature.evaluate(el => el.matches(':focus')), true);
+  assert.deepEqual(errors, []);
 });
 
 test('component sections skip unused views and preserve an exploded selection', async t => {

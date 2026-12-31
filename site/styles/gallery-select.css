@@ -1,4 +1,4 @@
-/* Keep the native picker and keyboard behavior. Reserve room for the icon
+/* The closed field keeps its form semantics. Reserve room for its chevron
    independently of each control's height and the length of its label. */
 :is(.pg,.quality .q-tools) select:not([multiple]) {
   --select-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23dcdfe9' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
@@ -20,6 +20,70 @@
 :is(.pg,.quality .q-tools) select:disabled {cursor:default;opacity:.55;}
 .pg .pg-grid-scroll select:focus-visible {outline:var(--control-stroke) solid var(--control-focus);outline-offset:-2px;}
 :is(.pg,.quality .q-tools) select option {color:var(--control-ink);background:var(--control-surface);}
+:is(.pg,.quality .q-tools) select[aria-expanded=true] {
+  --field-line:var(--control-primary);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23dcdfe9' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 10 4-4 4 4'/%3E%3C/svg%3E");
+}
+
+/* Select menu rows use the same glass and palette as the masthead picker. */
+.gallery-options.glass {
+  --glass-radius:var(--aura-radius-md);
+  width:max-content;
+  max-width:min(28rem, 100% - var(--aura-space-s4));
+  padding:calc(var(--aura-space-s1) * 1.5) 0;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  outline:none;
+  transform-origin:top;
+  color:var(--control-ink);
+  user-select:none;
+}
+.gallery-options[data-above] {transform-origin:bottom;}
+.gallery-options__group {
+  padding:var(--aura-space-s2) var(--aura-space-s4);
+  font:var(--gallery-kicker);
+  color:var(--control-secondary);
+}
+.gallery-options [role=option] {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  box-sizing:border-box;
+  min-block-size:var(--aura-space-row-h);
+  padding:var(--aura-space-s2) var(--aura-space-s4);
+  gap:var(--aura-space-s2);
+  font:var(--gallery-label);
+  cursor:pointer;
+}
+.gallery-options [role=option]::before {
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:0 var(--aura-space-s3);
+  border-radius:var(--aura-space-s2);
+}
+.gallery-options [role=option] span {
+  overflow-wrap:anywhere;
+}
+.gallery-options [aria-selected=true]::after {
+  content:'';
+  flex:none;
+  margin-inline-start:auto;
+  inline-size:var(--aura-space-s5);
+  block-size:var(--aura-space-s5);
+  background:currentColor;
+  clip-path:var(--gallery-check);
+}
+.gallery-options [aria-disabled=true] {color:var(--control-border);cursor:default;}
+.gallery-options [role=option]:not([aria-disabled]):is(:hover,:active)::before {background:var(--control-hover);}
+.gallery-options [role=option][aria-selected=true]::before {background:var(--control-track);}
+.gallery-options[data-keyboard] [data-active]::before {
+  outline:var(--control-stroke) solid var(--control-focus);
+  outline-offset:calc(-1 * var(--control-stroke));
+}
 @media(forced-colors:active) {
   :is(.pg,.quality .q-tools) select:not([multiple]) {appearance:auto;background-image:none;padding-inline:8px;}
+  .gallery-options [aria-selected=true]::after {forced-color-adjust:none;background:CanvasText;}
+  .gallery-options [data-active] {outline:2px solid Highlight;outline-offset:-2px;}
 }

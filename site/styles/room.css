@@ -105,6 +105,24 @@
   text-wrap: pretty;
 }
 
+/* Feather the ground behind the copy where the particle word crosses it.
+   Keep the rest of the illustration and the glass controls clear. */
+[data-presentation=afterlight] .room-words {
+  isolation: isolate;
+  & :is(.room-words__name, .room-words__summary) {
+    position: relative;
+  }
+  & :is(.room-words__name, .room-words__summary)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--gallery-reading-ground);
+    box-shadow: 0 0 32px 20px var(--gallery-reading-ground);
+    pointer-events: none;
+  }
+}
+
 /* The pager is tucked under the page's words. The variant's name and line are in the phone. */
 .room-words__pager {
   margin-block-start: 40px;

@@ -9,13 +9,13 @@
 /* The rail is centered independently of the title and the tools.
    Allow for its widest chapter list and a return button, when present. */
 @media (width >= 740px) {
-  .gc-masthead[data-has-view] { --chapter-space: 180px; }
+  .gc-masthead[data-has-view] { --chapter-space: 196px; }
   .gc-masthead[data-has-view] > .gc-wordmark {
-    max-width: calc(50vw - var(--chapter-space) - var(--return-offset, 0px));
+    --wordmark-space: calc(50vw - var(--chapter-space));
   }
 }
-@media (width >= 900px) {
-  .gc-masthead[data-has-view] { --chapter-space: 228px; }
+@media (width >= 1000px) {
+  .gc-masthead[data-has-view] { --chapter-space: 300px; }
 }
 @media (width >= 1320px) {
   .gc-masthead[data-has-view] { --chapter-space: 420px; }
@@ -33,9 +33,8 @@
 .gc-masthead[data-has-view] > .gc-search-trigger :is(.gc-search-trigger__label,.gc-kbd) { display: none; }
 .gc-masthead :is(.phone-view,.phone-compare)[hidden] { display: none; }
 .phone-view {
-  --segment-ink: var(--glass-ink);
   --segment-fill: color-mix(in srgb,var(--glass-ink) 12%,transparent);
-  --segment-shadow: inset 0 .6px 0 #ffffff36, 0 1px 4px #03071d35;
+  --segment-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-ink) 55%, transparent), 0 1px 4px #03071d35;
   position:absolute;
   left:50%;
   translate:-50% 0;
@@ -47,7 +46,7 @@
   gap: 2px;
 }
 .phone-view a, .gc-masthead .phone-compare {
-  color: var(--chrome-ink);
+  color: var(--glass-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -59,14 +58,24 @@
 }
 .phone-view a[hidden] { display: none; }
 .phone-view a {
+  position: relative;
   text-decoration:none;
   white-space:nowrap;
   appearance: none;
   border: 0;
   background: transparent;
   border-radius: 99px;
-  color: var(--glass-ink-quiet);
 }
+/* The visual thumb stays inside the glass. The full row accepts a press,
+   including the ends of the track, without overlapping adjacent links. */
+.phone-view a::after {
+  content: '';
+  position: absolute;
+  inset-block: calc((100% - var(--aura-standard-tap-target)) / 2);
+  inset-inline: 0;
+}
+.phone-view a:nth-child(1 of a:not([hidden]))::after { inset-inline-start: calc(-1 * var(--aura-space-segmented-control-inset)); }
+.phone-view a:nth-last-child(1 of a:not([hidden]))::after { inset-inline-end: calc(-1 * var(--aura-space-segmented-control-inset)); }
 .phone-view a:not([aria-current]):hover {
   color: var(--glass-ink);
   background: color-mix(in srgb,var(--glass-ink) 6%,transparent);
@@ -127,23 +136,31 @@
   .phone-compare span { display: none; }
   .gc-masthead .phone-compare { padding: 0; width: var(--chrome-control-h); }
 }
-@media (width < 1320px) {
-  .phone-view a { padding-inline:10px; }
-  .phone-view a:not([aria-current]) span { display:none; }
+/* Never expand only the current link. It moves the next target while
+   someone is scrolling or reaching for another section. */
+@media (1000px <= width < 1320px) {
+  .phone-view a { padding-inline: var(--aura-space-s2); }
+  .phone-view a svg { display:none; }
+}
+@media (width < 1000px) {
+  .phone-view span { display:none; }
+  .phone-view a {
+    padding: 0;
+    inline-size: clamp(var(--aura-touch-target), (100vw - 3 * var(--aura-space-s2)) / 7, var(--aura-standard-tap-target));
+  }
 }
 @media (width < 900px) {
-  .phone-view span { display: none; }
-  .phone-view a { padding: 0 11px; }
-  .gc-masthead[data-has-view] > .gc-wordmark { max-width: 100%; }
   .phone-nav { top: auto; bottom: calc(var(--reel-dock) + 16px); }
 }
 /* Keep both the page title and search accessible above the section rail. */
 @media (width < 740px) {
   :root:has(.gc-masthead[data-has-view]) {
-    --chrome-masthead-h: calc(2 * (var(--chrome-control-h) + var(--chrome-masthead-pad)) + var(--chrome-space-2));
+    --chapter-gap: calc(var(--aura-standard-tap-target) - var(--chrome-control-h));
+    --chrome-masthead-h: calc(2 * (var(--chrome-control-h) + var(--chrome-masthead-pad)) + var(--chapter-gap));
   }
   .gc-masthead[data-has-view] {
     grid-template-rows: repeat(2, var(--chrome-control-h));
+    row-gap: var(--chapter-gap);
     align-content: center;
   }
   .gc-masthead[data-has-view] :is([data-search-return], .ana-back) { inset-block-start: var(--chrome-masthead-pad); }
@@ -154,7 +171,6 @@
     grid-area: 2 / 1 / 3 / -1;
     justify-self: center;
   }
-  .phone-view a { padding-inline: clamp(10px, 3vw, 16px); }
   .phone-nav { inset-inline-start: 10px; width: 36px; height: 36px; }
   .phone-nav[data-step-by="1"] { inset-inline-end: 10px; }
 }
@@ -478,6 +494,7 @@
   }
   & .phone-width,& .phone-height {
     position:absolute;
+    color: var(--aura-ramp-amber-200);
     font-style:normal;
     display:flex;
     align-items:center;
@@ -507,6 +524,15 @@
       repeating-linear-gradient(var(--plan-line) 0 1px,transparent 1px 2%) 0 0 / 3px 100%;
     background-repeat:no-repeat;
     opacity:.54;
+  }
+  /* Inspection leaders enter from the left. Swap the scale and dimension
+     so the line cannot run through the height label. */
+  @media (width >= 1000px) {
+    & :is(.ft,.wild,.room-stage):has(> .ana-wire) .phone-height { inset: 0 -29px 0 auto; }
+    & :is(.ft,.wild,.room-stage):has(> .ana-wire) .phone-plan::after {
+      left: -23px;
+      scale: -1 1;
+    }
   }
   & .phone-rank { color: var(--plan-tick); }
   & .room-phone__aura { visibility: hidden; }

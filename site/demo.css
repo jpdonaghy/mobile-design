@@ -607,6 +607,11 @@ body {
   background: #24262c;
 }
 
+/* The studies put their captions straight over the moving particle word. */
+[data-presentation=afterlight] :is(.demo-parts, .demo-logo) {
+  background: var(--gallery-reading-ground);
+}
+
 /* ------------------------------------------------------------------ logo */
 
 /* Logo studies. Each mark's colours are custom properties set by the page, so a mark on a
