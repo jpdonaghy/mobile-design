@@ -449,3 +449,7 @@ Documented [building under a host's sub-path](reference/site.md#gallery-publishi
 ## [2026-12-31] ingest | Optional gallery sections
 
 Documented [publishing a product team gallery](reference/site.md#gallery-publishing) with `SITE_HIDE`. The default build kept the same routes. Omitting Review and Lab removed 19 pages and both Quality endpoints. Chrome verified the menu and search on Home, Switch and Playground at both the default and custom base paths.
+
+## [2026-12-31] decision | Draft as the default gallery theme
+
+The [gallery presentation](reference/site.md#presentation-themes) starts in Draft on a first visit. Saved preferences and direct preview links still take precedence. The live components keep their own light and dark settings.

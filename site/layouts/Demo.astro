@@ -112,7 +112,7 @@ const backdrop = backdropOf(Astro.url.pathname);
 ---
 
 <!doctype html>
-<html lang="en" data-phones="framed" data-devices={Astro.props.devices || undefined} data-theme="light" data-chrome-theme="dark" data-prism data-prism-scene={backdrop} data-redlines="off" data-dot-picked={pickedDots()?.join(' ')} data-faces={handed}>
+<html lang="en" data-phones="framed" data-devices={Astro.props.devices || undefined} data-presentation="draft" data-theme="light" data-chrome-theme="dark" data-prism data-prism-scene={backdrop} data-redlines="off" data-dot-picked={pickedDots()?.join(' ')} data-faces={handed}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -134,7 +134,7 @@ const backdrop = backdropOf(Astro.url.pathname);
         if (art !== 'draft' && art !== 'afterlight') {
           try { art = localStorage.getItem('aura.presentation'); } catch {}
         }
-        root.dataset.presentation = art === 'draft' ? 'draft' : 'afterlight';
+        if (art === 'draft' || art === 'afterlight') root.dataset.presentation = art;
         if (q.get('theme')) root.dataset.theme = q.get('theme');
         if (q.get('dir')) root.dir = q.get('dir');
         if (q.get('glass')) root.dataset.glass = q.get('glass');

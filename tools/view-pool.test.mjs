@@ -112,7 +112,7 @@ async function directStage(t, { fallback = false, isolated = false } = {}) {
   t.after(() => instance.close());
   page.setDefaultTimeout(12000);
   const base = 'http://127.0.0.1:' + server.port + '/sub/path/';
-  const stage = base + 'components/switch/index.html?material=glass&face=open';
+  const stage = base + 'components/switch/index.html?material=glass&face=open' + (isolated ? '&presentation=afterlight' : '');
   if (isolated) await page.addInitScript(() => {
     // Observe the actual bitmap independently of the engine's ready events.
     const bitmap = ImageBitmapRenderingContext.prototype;

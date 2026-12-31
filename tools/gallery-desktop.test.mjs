@@ -51,7 +51,7 @@ test('the home title opens navigation without restarting the page or flashing a 
   const {page,root,errors}=await session(t);
   const title = page.locator('.gc-masthead .gc-wordmark');
   const menu = page.locator('#gallery-menu');
-  for (const suffix of ['', '?presentation=draft']) {
+  for (const suffix of ['', '?presentation=afterlight']) {
     await page.goto(root+'index.html'+suffix);
     const header = page.locator('.gc-masthead [data-search-trigger]');
     await page.waitForSelector('html[data-search-lead=in]');
@@ -951,7 +951,7 @@ test('exploded state labels contrast with their moving glass selection across th
     const [r,g,b] = Array.from(rgb, x => x/255).map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
     return .2126*r + .7152*g + .0722*b;
   };
-  for (const mode of ['theme=light', 'theme=dark&presentation=draft', 'theme=light&glass=solid']) {
+  for (const mode of ['theme=light&presentation=afterlight', 'theme=dark&presentation=draft', 'theme=light&glass=solid']) {
     await page.goto(root+'components/segmented-control/index.html?'+mode+'#parts');
     await page.locator('[data-xv-held] .xv__names:not([inert])').waitFor();
     await active.press('ArrowRight');
@@ -1059,7 +1059,7 @@ test('component sections skip unused views and preserve an exploded selection', 
   await jump('related');
   assert.ok(await progress() > atAvoid);
   await page.locator('#related a[href$="/button/index.html"]').hover();
-  await page.locator('.cp-preview img[src$="afterlight-button.webp"]').waitFor();
+  await page.locator('.cp-preview img[src$="draft-button.webp"]').waitFor();
   assert.equal(await page.locator('.cp-preview strong').innerText(), 'Button');
   await jump('parts');
   await page.locator('[data-xv-held] .xv__names:not([inert])').waitFor();

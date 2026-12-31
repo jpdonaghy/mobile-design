@@ -23,7 +23,7 @@ function mount() {
   let visible = false;
   function show() {
     if (!visible) return;
-    const style = document.documentElement.dataset.presentation ?? 'afterlight';
+    const style = document.documentElement.dataset.presentation!;
     const url = asset('art/' + style + '-' + printId(selected.pathname) + '.webp');
     if (url === current) return;
     current = url;
