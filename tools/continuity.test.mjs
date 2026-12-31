@@ -60,7 +60,7 @@ test('Continuity uses the real search field, phone and browser history', async t
     assert.equal(await page.locator('dialog[data-search-field]').count(), 1);
     assert.deepEqual(errors, []);
   };
-  await page.goto(base + 'index.html', { waitUntil: 'networkidle' });
+  await page.goto(base + 'index.html?presentation=afterlight', { waitUntil: 'networkidle' });
   await back.waitFor({ state: 'hidden' });
   await page.keyboard.press('/');
   const placeholder = await input.getAttribute('placeholder');

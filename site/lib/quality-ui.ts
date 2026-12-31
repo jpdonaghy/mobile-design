@@ -107,7 +107,7 @@ function mount() {
   function print() {
     if (!selected) return;
     const img = get<HTMLImageElement>('[data-print]');
-    const style = document.documentElement.dataset.presentation === 'draft' ? 'draft' : 'afterlight';
+    const style = document.documentElement.dataset.presentation!;
     const src = asset('art/' + style + '-' + selected + '.webp') + (import.meta.env.DEV ? '?v=' + version : '');
     if (img.getAttribute('src') !== src) img.src = src;
   }

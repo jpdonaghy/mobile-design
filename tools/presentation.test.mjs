@@ -53,6 +53,10 @@ test('the picker switches renderers, pauses for search and survives navigation',
       .map(a => a.playState),
   );
   await page.goto(base + 'index.html?theme=dark');
+  await word.waitFor();
+  assert.equal(await trigger.getAttribute('aria-label'), 'Presentation theme, Draft');
+  assert.equal(await page.evaluate(() => localStorage.getItem('aura.presentation')), null);
+  await choose('afterlight');
   await page.locator('canvas[data-scene]').first().waitFor();
   assert.equal(await page.locator('[data-tile-host] img').count(), 0);
   await trigger.focus();
@@ -86,6 +90,9 @@ test('the picker switches renderers, pauses for search and survives navigation',
   assert.equal(await page.locator('html').getAttribute('data-prism-scene'), nextSubject);
   assert.equal(await page.locator('[data-draft] img').count(), 0);
   assert.equal(await page.evaluate(() => localStorage.getItem('aura.presentation')), 'afterlight');
+  await page.reload();
+  await page.locator('canvas[data-scene]').first().waitFor();
+  assert.equal(await trigger.getAttribute('aria-label'), 'Presentation theme, Afterlight');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(base + 'index.html?presentation=draft');
@@ -112,7 +119,7 @@ test('Prism follows the artwork while protecting search, phone content and opaqu
   page.on('pageerror', (error) => errors.push(error.message));
   const search = page.locator('.gc-search-trigger--lg');
   const rim = (locator) => locator.evaluate(el => getComputedStyle(el, '::before').backgroundImage);
-  await page.goto(base + 'index.html?backdrop=moon-jelly');
+  await page.goto(base + 'index.html?presentation=afterlight&backdrop=moon-jelly');
   await page.locator('canvas[data-scene="moon-jelly"]').first().waitFor();
   const first = await rim(search);
   assert.match(first, /radial-gradient/);

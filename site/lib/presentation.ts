@@ -72,11 +72,11 @@ function chooseBackdrop(page: Document, url: URL) {
   } catch { /* The in-memory choice still covers client navigation. */ }
 }
 
-document.addEventListener('field:cards', () => showPrints(root.dataset.presentation === 'draft' ? 'draft' : 'afterlight'));
+document.addEventListener('field:cards', () => showPrints(root.dataset.presentation!));
 
 function show() {
   chooseBackdrop(document, new URL(location.href));
-  const style = root.dataset.presentation === 'draft' ? 'draft' : 'afterlight';
+  const style = root.dataset.presentation!;
   for (const button of buttons) {
     const chosen = button.dataset.presentationChoice === style;
     button.autofocus = chosen;

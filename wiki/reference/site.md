@@ -164,7 +164,7 @@ is written to the record by the dev endpoints, so it works under `npm run dev` o
 
 ## Presentation themes
 
-Choose **Afterlight** or **Draft** in the masthead. On small screens use the dotted sun or compass button. The choice applies to the gallery art and all search cards. It is independent of the theme of the live components. The gallery remembers the choice in `aura.presentation` when local storage is available. Afterlight is the default. A direct link with `?presentation=draft` or `?presentation=afterlight` previews that choice without changing the saved preference.
+The [gallery layout](../../site/layouts/Demo.astro) opens in **Draft** by default. Choose **Afterlight** or **Draft** in the masthead. On small screens use the dotted sun or compass button. The choice applies to the gallery art and all search cards. It is independent of the theme of the live components. The gallery remembers the choice in `aura.presentation` when local storage is available. A direct link with `?presentation=draft` or `?presentation=afterlight` previews that choice without changing the saved preference.
 
 Both themes follow the same scene order and holds. Draft fades between two static SVG drawings on the main search page. It has no particle worker, WebGL drawing or per-frame script. The gallery pauses the rotation while hidden or searching. Reduced motion keeps the word still on the main page and switches directly between the scroll endpoints on other pages. The Lab keeps its own experimental backgrounds.
 
