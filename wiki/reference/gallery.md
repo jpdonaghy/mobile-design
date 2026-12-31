@@ -311,7 +311,7 @@ Try building a list of training days.
 
 The [guide](../../site/lib/playground/screen-guide.ts) reads the layers on each screen. The [canvas buttons](../../packages/aura_gallery/lib/src/playground_screens.dart) and sidebar use the same [editor](../../site/lib/playground/editor.ts). [Table setup](../../site/lib/playground/table-setup.ts) opens the regular Data editor. Only authored work goes into the [saved design](#persistence-and-sharing). Reopen **Screen guide** after a reload to continue.
 
-On a feature design, select the screen and choose **Compare with** to see a registered scene in **Original**. The comparison leaves the layers untouched. The [former Compose link](../../site/pages/lab/compose/index.astro) opens Playground with guidance, or without it for `?shape=open`. A registered scene named by `match` becomes the comparison. Old browser drafts stay in the browser and are not imported. See the [guided design review](../decisions/playground-workspaces.md#guided-design-review).
+On a feature design, select the screen and choose **Compare with** to see a registered scene in **Original**. The comparison leaves the layers untouched. The [former Compose link](../../site/optional/lab/compose/index.astro) opens Playground with guidance, or without it for `?shape=open`. A registered scene named by `match` becomes the comparison. Old browser drafts stay in the browser and are not imported. See the [guided design review](../decisions/playground-workspaces.md#guided-design-review).
 
 #### Build a flow
 

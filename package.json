@@ -22,7 +22,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --test \"chrome/scripts/**/*.test.ts\"",
+    "test": "node --test \"chrome/scripts/**/*.test.ts\" tools/gallery-navigation.test.mjs",
     "guard": "node tools/guard.mjs",
     "board": "node tools/registry.mjs",
     "pieces": "node tools/pieces.mjs",

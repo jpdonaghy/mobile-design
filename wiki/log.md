@@ -445,3 +445,7 @@ The final normal-speed check met the 50 ms task and 33 ms gap limits on all 22 i
 ## [2026-12-31] ingest | Gallery publishing path
 
 Documented [building under a host's sub-path](reference/site.md#gallery-publishing). The default and custom builds produced the same 220 pages. Chrome loaded the Switch page, its spec, Schedule and Playground under `/sites/example/aura/` with working links, fonts, artwork and live views.
+
+## [2026-12-31] ingest | Optional gallery sections
+
+Documented [publishing a product team gallery](reference/site.md#gallery-publishing) with `SITE_HIDE`. The default build kept the same routes. Omitting Review and Lab removed 19 pages and both Quality endpoints. Chrome verified the menu and search on Home, Switch and Playground at both the default and custom base paths.

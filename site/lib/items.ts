@@ -10,7 +10,7 @@ import type { SearchGroup, SearchItem, TileSize } from '../../chrome/scripts/ran
 import { galleryDesigns } from '../../tools/design-store.mjs';
 import { designs } from '../../features/index.ts';
 import { featureHref, features } from './features.ts';
-import { design, lab, review, studies } from './navigation.ts';
+import { galleryPages } from './navigation.ts';
 import { href } from './paths.ts';
 import { displayName, document, familyOf, foundations, components, specHref, title, type Spec } from './specs.ts';
 
@@ -92,7 +92,7 @@ const specItems: SearchItem[] = [...foundations, ...components].map((s) => ({
   tags: tagsOf(s),
 }));
 
-const galleryItems: SearchItem[] = [...design, ...review, lab, ...studies]
+const galleryItems: SearchItem[] = galleryPages
   .map(({ name, route, summary }) => ({
     name,
     href: href(route),

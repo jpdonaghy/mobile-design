@@ -4,14 +4,14 @@ export const design = [
   { name: 'Tutorials', route: 'playground/build-schedule', summary: 'Learn Playground with Build Schedule and Design a feature.' },
 ];
 
-export const review = [
+const reviewPages = [
   { name: 'Board', route: 'board', summary: 'What is built, and what is next.' },
   { name: 'Decide', route: 'decide', summary: 'The choices waiting on the owner.' },
   { name: 'Gallery quality', route: 'quality', summary: 'Review artwork, anatomy, usage, accessibility and performance.' },
 ];
 
-export const lab = { name: 'Lab', route: 'lab', summary: 'Gallery studies and glass samples.' };
-export const studies = [
+const labPage = { name: 'Lab', route: 'lab', summary: 'Gallery studies and glass samples.' };
+const studyPages = [
   { name: 'Room', route: 'room', summary: 'A component’s room.' },
   { name: 'Parts', route: 'parts', summary: 'The room’s parts, one by one.' },
   { name: 'Search field study', route: 'field', summary: 'Explore the search transition.' },
@@ -25,3 +25,22 @@ export const studies = [
   { name: 'Maple', route: 'lab/maple', summary: 'Grow a tree.' },
   { name: 'Black hole', route: 'lab/blackhole', summary: 'Explore the disk and its light.' },
 ];
+
+/** Route registration and every gallery link use the same selection. */
+export function navigation(hide = '') {
+  const valid = [...reviewPages, labPage].map(page => page.route);
+  const hidden = new Set(hide.split(',').map(name => name.trim()).filter(Boolean));
+  for (const name of hidden) {
+    if (!valid.includes(name)) throw Error(`Unknown SITE_HIDE section "${name}". Valid sections: ${valid.join(', ')}.`);
+  }
+
+  const review = reviewPages.filter(page => !hidden.has(page.route));
+  const lab = hidden.has(labPage.route) ? undefined : labPage;
+  const studies = lab ? studyPages : [];
+  const optional = lab ? [...review, lab, ...studies] : review;
+  const sections = [{ label: 'Design', pages: design }, { label: 'Review', pages: review }]
+    .filter(section => section.pages.length);
+  return { review, lab, studies, sections, optional, galleryPages: [...design, ...optional] };
+}
+
+export const { review, lab, studies, sections, galleryPages } = navigation(import.meta.env?.SITE_HIDE);

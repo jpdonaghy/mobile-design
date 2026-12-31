@@ -723,7 +723,7 @@ body {
 }
 
 /* The mark as the first letter of the word: the rest of the word is type, set on the mark's
-   own baseline. The page works out the sizes; see site/pages/logo. */
+   own baseline. The page works out the sizes; see site/optional/logo. */
 .demo-logo__word {
   display: inline-block;
   max-width: 100%;

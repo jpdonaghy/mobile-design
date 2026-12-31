@@ -223,7 +223,9 @@ const backdrop = backdropOf(Astro.url.pathname);
       // Only Parts and the Lab need the old canvas demonstrations.
       document.addEventListener('astro:page-load', () => {
         if (new URLSearchParams(location.search).get('fps') === '1') void import('../lib/gauge.ts').then(({ mount }) => mount());
-        if (document.querySelector('[data-demo-canvas]')) void import('../lib/canvases.ts').then(({ mount }) => mount());
+        if (import.meta.env.GALLERY_HAS_LAB && document.querySelector('[data-demo-canvas]')) {
+          void import('../lib/canvases.ts').then(({ mount }) => mount());
+        }
       });
       import '../lib/presentation.ts';
       import '../lib/aura-views.ts';

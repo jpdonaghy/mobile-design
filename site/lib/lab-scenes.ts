@@ -1,5 +1,5 @@
 /**
- * The scenes study (pages/lab/scenes): a slot's chip lights that slot in its scene's phone, and
+ * The scenes study (optional/lab/scenes): a slot's chip lights that slot in its scene's phone, and
  * pressed again puts the scene back plain. One slot a phone at a time. `?wash=<0 to 1>` is how
  * far the rest of the scene washes back; without it, the view's own default.
  *

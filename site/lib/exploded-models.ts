@@ -10,7 +10,7 @@ import type { Model } from './exploded-types';
 const files = import.meta.glob<{ default: Model }>('./exploded-models/*.ts');
 
 /** The three the view was worked out on, in the order the study shows them
-    (site/pages/lab/exploded). */
+    (site/optional/lab/exploded). */
 export const STUDY: string[] = ['button', 'switch', 'date-picker'];
 
 /** Those of the three that are on the study's pages only, until the owner moves them to their
