@@ -18,10 +18,12 @@
   --chrome-line: var(--aura-ramp-cool-neutral-700);
   --chrome-line-strong: var(--aura-ramp-cool-neutral-600);
   --chrome-accent: var(--aura-ramp-blue-300);
+  --chrome-accent-on-light: var(--aura-ramp-blue-800);
   --chrome-accent-soft: color-mix(in srgb, var(--aura-ramp-blue-300) 18%, var(--aura-ramp-cool-neutral-950));
   --chrome-alert: var(--aura-ramp-red-300);
   --chrome-scrim: var(--aura-ramp-cool-neutral-950);
   --chrome-shadow: var(--aura-ramp-black);
+  --gallery-reading-ground: color-mix(in srgb, var(--chrome-surface) 75%, transparent);
 
   /* Cool dark control roles stay independent of the specimen theme. */
   --control-primary: var(--aura-ramp-cool-neutral-100);

@@ -60,6 +60,8 @@
 }
 
 .bh-card {
+  /* The bright centre of the disc moves under the captions. */
+  --chrome-tile-frost: 1;
   block-size: 236px;
 }
 

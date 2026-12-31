@@ -453,3 +453,11 @@ Documented [publishing a product team gallery](reference/site.md#gallery-publish
 ## [2026-12-31] decision | Draft as the default gallery theme
 
 The [gallery presentation](reference/site.md#presentation-themes) starts in Draft on a first visit. Saved preferences and direct preview links still take precedence. The live components keep their own light and dark settings.
+
+## [2026-12-31] ingest | Gallery contrast
+
+The [glass controls](chrome/contract.md) follow the surface under the masthead as it crosses the white Exploded drawing. In Chrome the selected section went from 1.18:1 to 13.73:1. Checked all 220 gallery routes and the 57 component pages with Exploded views. Added [rendered contrast checks](guides/quality.md#check-contrast-on-glass) for the section labels, icons and mobile search filters.
+
+## [2026-12-31] ingest | Gallery navigation and select menus
+
+Documented [section links and select menus](reference/site.md#section-links-and-select-menus). The component header reserves room for Back after a search and keeps the links still as the active section changes. Playground and Quality now open the gallery glass panel for single choices. Added browser checks for edge clicks, keyboard cancellation, dialog focus and applying a choice.

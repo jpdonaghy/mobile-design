@@ -30,6 +30,26 @@ A clear check means the measured condition was met. Review items call for judgme
 
 The baseline and latest report live in the ignored `.quality` directory. Use `npm run quality:baseline` only after reviewing and accepting a new reference for **all** pages. A fresh checkout establishes its own reference. Existing findings are advisory. A failed measurement fails the verification gate.
 
+## Check contrast on glass
+
+The dashboard checks the main content. It misses the sticky header, and axe can leave
+contrast unresolved over images and filters. After `npm run build`, run the
+[browser checks](../../tools/gallery-desktop.test.mjs) against the local build.
+
+```sh
+node --test --test-name-pattern='exploded.*contrast' tools/gallery-desktop.test.mjs
+```
+
+Open **Segmented control**, move between **Stage** and **Exploded** in both directions
+and open search over the white drawing. Check selected and inactive sections, focus,
+the narrow icon row and filter names. Try both presentations, dark components and
+solid glass. Sample the background under each label with the foreground hidden,
+including the selection thumb, and blend translucent ink over that pixel. Aim for
+at least 4.5:1 for ordinary text and 3:1 for essential icons and large text per
+[Aura accessibility](../../specs/foundations/interaction-and-accessibility.md).
+The [glass roles](../chrome/contract.md) apply to gallery controls. Flutter apps
+need no migration.
+
 ## Check which page a design opens
 
 A [feature design](features.md#explore-a-flow-before-implementation) may have both an editable document and a review bench. For example, select **All pages**, choose **Performance** and find **Swap and cover**. **Open Playground** opens the editable design. **Open bench** opens the [Schedule bench](../../site/pages/features/schedule/requests/index.astro). Both share the [catalog ID](../../site/lib/print-id.ts) `schedule-requests`. The [scanner](../../tools/quality-scan.mjs) visits both destinations, so its page count can exceed the catalog count.

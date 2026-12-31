@@ -31,20 +31,30 @@
 [popovertarget]:has(+ .masthead-picker:popover-open) .masthead-chevron {
   rotate: 180deg;
 }
-.masthead-picker {
+:is(.masthead-picker, .gallery-options) {
   position: fixed;
   inset: auto;
-  inset-block-start: var(--chrome-masthead-h);
-  inset-inline-end: var(--chrome-masthead-inset);
   margin: 0;
   border: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  color: var(--chrome-ink);
+}
+/* Keep a reading surface under the glass regardless of stylesheet order.
+   The opaque fallback already supplies its own fill. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  @supports (backdrop-filter: blur(1px)) {
+    :root:not([data-glass=solid]) .glass:is(.masthead-picker, .gallery-options) {
+      background-color: color-mix(in srgb, var(--chrome-surface) 88%, transparent);
+    }
+  }
+}
+.masthead-picker {
+  inset-block-start: var(--chrome-masthead-h);
+  inset-inline-end: var(--chrome-masthead-inset);
   padding: var(--chrome-space-2);
   inline-size: min(16.5rem, 90vw);
-  box-sizing: border-box;
   max-block-size: calc(100dvh - var(--chrome-masthead-h) - var(--chrome-space-3));
-  overflow: auto;
-  background-color: color-mix(in srgb, var(--chrome-surface) 88%, transparent);
-  color: var(--chrome-ink);
 }
 #gallery-menu {
   inset-inline: var(--chrome-masthead-inset) auto;
@@ -92,7 +102,7 @@
   color: var(--control-ink);
 }
 .masthead-picker :is(button, a):not([aria-current], [aria-pressed='true']) svg { opacity: 0; }
-.masthead-picker:not(:popover-open) { pointer-events: none; }
+:is(.masthead-picker,.gallery-options):not(:popover-open) { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) {
     & .masthead-chevron { transition: rotate var(--aura-dur-medium) var(--aura-ease-out); }
@@ -103,27 +113,32 @@
     & .masthead-picker :is(button, a) { transition: background-color var(--aura-dur-fast) var(--aura-ease-out); }
     /* Let the browser keep the popover in the top layer for the exit.
        Dismissal, focus restoration and rapid reopening all stay native. */
-    & .masthead-picker {
+    & :is(.masthead-picker, .gallery-options) {
       --menu-time: var(--aura-dur-reveal);
-      transform-origin: 75% top;
+      --menu-start: translateY(-7px) scale(.965);
       opacity: 0;
-      transform: translateY(-7px) scale(.965);
+      transform: var(--menu-start);
       transition-property: opacity, transform, overlay, display;
       transition-duration: var(--menu-time);
       transition-timing-function: var(--aura-ease-out);
       transition-behavior: allow-discrete;
     }
+    & .masthead-picker { transform-origin: 75% top; }
     & .masthead-picker:dir(rtl), & #gallery-menu { transform-origin: 25% top; }
     & #gallery-menu:dir(rtl) { transform-origin: 75% top; }
-    & .masthead-picker:popover-open {
-      --menu-time: var(--aura-dur-medium);
+    & .masthead-picker:popover-open { --menu-time: var(--aura-dur-medium); }
+    & .gallery-options {
+      --menu-time: var(--aura-dur-fast);
+      --menu-start: scale(.96);
+    }
+    & :is(.masthead-picker, .gallery-options):popover-open {
       opacity: 1;
       transform: none;
     }
     @starting-style {
-      & .masthead-picker:popover-open {
+      & :is(.masthead-picker, .gallery-options):popover-open {
         opacity: 0;
-        transform: translateY(-7px) scale(.965);
+        transform: var(--menu-start);
       }
     }
   }
@@ -142,7 +157,8 @@
 }
 .gc-masthead .gc-wordmark {
   min-width: 0;
-  max-width: 100%;
+  /* Back and the section rail can appear together after a search. */
+  max-width: calc(var(--wordmark-space, 100%) - var(--return-offset, 0px));
   box-sizing: border-box;
 }
 .gc-masthead .gc-wordmark__title,
@@ -301,6 +317,11 @@
   :root[data-presentation]:has(.gc-field__groups) {
     --chrome-field-top: calc(var(--chrome-masthead-pad) + 2 * var(--chrome-search-h) + var(--chrome-space-9));
   }
+  /* The labels sit directly on the veil, even over a white specimen. */
+  :root[data-chrome-theme=dark] .gc-field {
+    --chrome-field-veil: var(--chrome-scrim);
+    --chrome-field-veil-a: 76%;
+  }
   .gc-field .gc-field__groups {
     --filter-step: min(6rem, 25vw);
     gap: calc(var(--filter-step) - var(--chrome-search-h));
@@ -315,7 +336,7 @@
     font: var(--gallery-meta);
     color: var(--chrome-ink-2);
   }
-  .gc-field [aria-pressed=true] .gc-field__group-name { color: var(--chrome-accent); }
+  .gc-field [aria-pressed=true] .gc-field__group-name { color: var(--aura-ramp-blue-200); }
 }
 
 /* Start a phone with two whole cards. The track still pans horizontally,

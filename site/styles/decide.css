@@ -11,8 +11,8 @@
 .decide {
   --decide-dur: var(--chrome-dur-slow);
   --decide-ease: var(--chrome-ease-emph);
-  /* How far an option that was not picked recedes. */
-  --decide-dim: 0.48;
+  /* Disabled swatches and controls in colour comparisons. */
+  --decide-dim: 0.62;
 
   position: relative;
   box-sizing: border-box;
@@ -130,16 +130,16 @@
   min-inline-size: 0;
 }
 
-/* The render fills its well, edge to edge. */
+/* Mark the chosen well without fading the other renderings. Labels and
+   colour samples in every option need their original contrast. */
 .decide .gc-tile__stage {
   display: grid;
-  transition: opacity var(--decide-dur) var(--decide-ease);
+  outline: var(--chrome-focus-w) solid transparent;
+  transition: outline-color var(--decide-dur) var(--decide-ease);
 }
 
-/* Not picked: the well and what is in it recede. The glass round it stays as it is (glass is
-   never faded: it would have nothing to frost), and so do its words and its control. */
-.decide-card[data-state='decided'] .decide-option:not([data-picked]) .gc-tile__stage {
-  opacity: var(--decide-dim);
+.decide-card[data-state='decided'] .decide-option[data-picked] .gc-tile__stage {
+  outline-color: var(--chrome-accent);
 }
 
 /* --------------------------------------------------------------- controls */
@@ -286,6 +286,12 @@
 .decide-settled {
   display: grid;
   gap: var(--chrome-space-5);
+}
+
+/* Keep the history readable where it scrolls over the particle word. */
+[data-presentation=afterlight] .decide-settled {
+  background: var(--gallery-reading-ground);
+  box-shadow: 0 0 32px 20px var(--gallery-reading-ground);
 }
 
 .decide-settled[hidden] {

@@ -405,9 +405,10 @@
   .cp-preview { display: none; }
 }
 
-/* Quiet only the reading surface. The same full-strength scene remains at the edges. */
-.demo-main:has(> .doc-body) {
-  background: linear-gradient(90deg, #12152426, #121524be 6%, #121524ba 47%, #12152440 94%, transparent);
+/* Keep the full reading width clear of bright particles, including the
+   last links in the contents and both columns on spec-only pages. */
+.demo-main:has(> .doc-head) {
+  background: linear-gradient(90deg, transparent, var(--gallery-reading-ground) 6% min(94%, 6vw + 1160px), transparent);
 }
 .demo-main:has(> .doc-body) .doc-head { padding-top:calc(var(--chrome-masthead-h) + 56px) }
 .doc-head .doc-toc {max-width:min(100%,1080px);padding-top:16px;}
@@ -428,5 +429,5 @@
 .doc-body .doc-table tbody td:first-child code {background:transparent;padding:0;color:#b6dbff;}
 .doc-body > p, .doc-body > ul, .doc-body > ol {text-wrap:pretty}
 @media (prefers-contrast:more),(prefers-reduced-transparency:reduce) {
-  .demo-main:has(> .doc-body), .doc-body .doc-table {background:#121524}
+  .demo-main:has(> .doc-head), .doc-body .doc-table {background:var(--chrome-surface)}
 }

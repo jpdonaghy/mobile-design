@@ -12,7 +12,7 @@
 
 /* The part of the page: after the name, in the same size, quieter. */
 .head-section {
-  color: color-mix(in srgb, currentColor 62%, transparent);
+  color: var(--glass-ink-quiet);
   font-size: var(--chrome-text-md);
   font-weight: 500;
 }

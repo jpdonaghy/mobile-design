@@ -232,9 +232,9 @@
   transition:
     box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
     background-color var(--chrome-dur-base) var(--chrome-ease-out),
-    color var(--chrome-dur-base) var(--chrome-ease-out),
-    --glass-band-lo var(--chrome-dur-base) var(--chrome-ease-out),
-    --glass-band-hi var(--chrome-dur-base) var(--chrome-ease-out),
+    color var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out)),
+    --glass-band-lo var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out)),
+    --glass-band-hi var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out)),
     opacity var(--chrome-search-swap) var(--chrome-ease-out),
     translate var(--chrome-search-swap) var(--chrome-ease-out),
     visibility 0s;
@@ -469,7 +469,7 @@
   outline: 0;
   background: none;
   color: var(--glass-ink);
-  caret-color: var(--chrome-accent);
+  caret-color: var(--glass-accent);
   font: 500 var(--chrome-text-lg) / 1.2 var(--chrome-font);
   letter-spacing: var(--chrome-track-tight);
 }
@@ -567,10 +567,10 @@
 
 /* Chosen: the glass takes the accent, and so does its glyph. It holds while the pointer is on it. */
 .gc-field .gc-field__group[aria-pressed='true'] {
-  --glass-tint: var(--chrome-accent);
+  --glass-tint: var(--glass-accent);
   --glass-tint-a: 18%;
-  --glass-rim: color-mix(in srgb, var(--chrome-accent) 80%, transparent);
-  color: var(--chrome-accent);
+  --glass-rim: color-mix(in srgb, var(--glass-accent) 80%, transparent);
+  color: var(--glass-accent);
 }
 
 /* A group's name, under its button while the pointer or the keys are on it. Out of sight
@@ -1321,6 +1321,9 @@ a.gc-tile--quiet:focus-visible {
 /* --------------------------------------------------------------- masthead */
 
 .gc-masthead {
+  /* Swap ink and the glass band together over a new section. Tweening
+     through mid-grey loses contrast. Movement and rim lighting still ease. */
+  --glass-tone-ease: step-start;
   position: sticky;
   inset-block-start: 0;
   z-index: var(--chrome-z-masthead);

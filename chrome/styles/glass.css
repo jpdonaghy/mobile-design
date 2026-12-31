@@ -130,6 +130,7 @@
   --glass-guard: 1;
 
   --glass-ink: var(--chrome-ink);
+  --glass-accent: var(--chrome-accent);
   /* Secondary text: nearly the full ink, letting a little of the glass through. A grey
      would need a paler sheet behind it than the band gives. */
   --glass-ink-quiet: color-mix(in srgb, var(--chrome-ink) 88%, transparent);
@@ -189,6 +190,7 @@
   --glass-tint: var(--chrome-scrim);
 
   --glass-ink: var(--chrome-on-inverse);
+  --glass-accent: var(--chrome-accent);
   --glass-ink-quiet: color-mix(in srgb, var(--chrome-on-inverse) 88%, transparent);
   --glass-ink-faint: color-mix(in srgb, var(--chrome-on-inverse) 72%, transparent);
   --glass-divider: color-mix(in srgb, var(--chrome-on-inverse) 14%, transparent);
@@ -209,6 +211,7 @@
   --glass-tint: var(--chrome-on-inverse);
 
   --glass-ink: var(--chrome-scrim);
+  --glass-accent: var(--chrome-accent-on-light, var(--glass-ink));
   --glass-ink-quiet: color-mix(in srgb, var(--chrome-scrim) 88%, transparent);
   --glass-ink-faint: color-mix(in srgb, var(--chrome-scrim) 72%, transparent);
   --glass-divider: color-mix(in srgb, var(--chrome-scrim) 12%, transparent);
@@ -269,7 +272,7 @@
 
 /* Text and icons on glass change with it when it turns from light to dark. */
 .glass :where(*) {
-  transition: color var(--chrome-dur-base) var(--chrome-ease-out);
+  transition: color var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out));
 }
 
 .glass {
@@ -282,9 +285,9 @@
   transition:
     box-shadow var(--chrome-dur-base) var(--chrome-ease-out),
     background-color var(--chrome-dur-base) var(--chrome-ease-out),
-    color var(--chrome-dur-base) var(--chrome-ease-out),
-    --glass-band-lo var(--chrome-dur-base) var(--chrome-ease-out),
-    --glass-band-hi var(--chrome-dur-base) var(--chrome-ease-out);
+    color var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out)),
+    --glass-band-lo var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out)),
+    --glass-band-hi var(--chrome-dur-base) var(--glass-tone-ease, var(--chrome-ease-out));
 }
 
 /* Layer mode: the same material on ::before, behind the element's content. */
@@ -383,7 +386,7 @@
 }
 
 :where(a, button).glass:is(:disabled, [aria-disabled='true']) {
-  opacity: 0.35;
+  opacity: 0.62;
   cursor: default;
 }
 
@@ -399,8 +402,9 @@
     --glass-shadows: 0 var(--glass-shadow-y) var(--glass-shadow-blur) 0 var(--glass-shadow-ambient);
     /* The sheet is the theme's, whatever scheme was asked for: so is the ink. */
     --glass-ink: var(--chrome-ink);
+    --glass-accent: var(--chrome-accent);
     --glass-ink-quiet: var(--chrome-ink-2);
-    --glass-ink-faint: var(--chrome-ink-3);
+    --glass-ink-faint: var(--chrome-ink-2);
     --glass-divider: var(--chrome-line);
   }
 }
@@ -418,6 +422,7 @@
     --glass-rims: inset 0 0 0 calc(var(--glass-hairline) * 2) var(--chrome-ink);
     --glass-shadows: 0 0 0 0 transparent;
     --glass-ink: var(--chrome-ink);
+    --glass-accent: var(--chrome-accent);
     --glass-ink-quiet: var(--chrome-ink);
     --glass-ink-faint: var(--chrome-ink);
     --glass-divider: var(--chrome-line-strong);
@@ -432,8 +437,9 @@
   --glass-rims: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
   --glass-shadows: 0 var(--glass-shadow-y) var(--glass-shadow-blur) 0 var(--glass-shadow-ambient);
   --glass-ink: var(--chrome-ink);
+  --glass-accent: var(--chrome-accent);
   --glass-ink-quiet: var(--chrome-ink-2);
-  --glass-ink-faint: var(--chrome-ink-3);
+  --glass-ink-faint: var(--chrome-ink-2);
   --glass-divider: var(--chrome-line);
 }
 
@@ -443,8 +449,9 @@
     --glass-fill: var(--chrome-surface-raised);
     --glass-rims: inset 0 0 0 var(--glass-hairline) var(--chrome-line-strong);
     --glass-ink: var(--chrome-ink);
+    --glass-accent: var(--chrome-accent);
     --glass-ink-quiet: var(--chrome-ink-2);
-    --glass-ink-faint: var(--chrome-ink-3);
+    --glass-ink-faint: var(--chrome-ink-2);
     --glass-divider: var(--chrome-line);
   }
 }
