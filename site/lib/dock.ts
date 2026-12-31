@@ -80,16 +80,23 @@ function setup(): void {
   onMotionStop(settle, signal);
   window.addEventListener('resize', settle, { signal });
 
+  // Read the current pose before changing the checked key or the face glyph.
+  // Those writes can then share the destination's layout pass.
+  function pose() {
+    const cells = [...track!.children];
+    const before = calm() ? null : dock!.getBoundingClientRect();
+    const boxes = before ? cells.map((cell) => cell.getBoundingClientRect()) : [];
+    return { cells, before, boxes };
+  }
+
   /**
    * Lay out the destination once. The lens fits that real size once, too. Start the glass
    * and each cell at their displayed positions, even when reversing a move halfway through.
    * Only the glass stretches. Counter its scale on the track and on the ends of the capsule,
    * so the ends stay round and a glyph, a focus ring or a line of type stays its real size.
    */
-  function morph(out: HTMLElement[], into: HTMLElement[], reveal?: HTMLElement): void {
-    const cells = [...track!.children];
-    const before = calm() ? null : dock!.getBoundingClientRect();
-    const boxes = before ? cells.map((cell) => cell.getBoundingClientRect()) : [];
+  function morph(out: HTMLElement[], into: HTMLElement[], reveal?: HTMLElement, start = pose()): void {
+    const { cells, before, boxes } = start;
     settle();
     const leaving = out.filter((el) => !el.hidden && !into.includes(el));
     hideHint();
@@ -231,10 +238,14 @@ function setup(): void {
     openDial = null;
     face.setAttribute('aria-expanded', 'false');
     face.removeAttribute('tabindex');
-    for (const radio of radios) radio.tabIndex = radio.ariaChecked === 'true' ? 0 : -1;
+    for (const radio of radios) {
+      const tab = radio.ariaChecked === 'true' ? 0 : -1;
+      if (radio.tabIndex !== tab) radio.tabIndex = tab;
+    }
   }
 
   function unfold(dial: HTMLElement): void {
+    const start = pose();
     const out: HTMLElement[] = [];
     const into: HTMLElement[] = [];
     closeDial(out, into);
@@ -246,18 +257,27 @@ function setup(): void {
     now.face.setAttribute('aria-expanded', 'true');
     now.face.tabIndex = -1;
     openDial = dial;
-    morph(out, into, dial);
+    morph(out, into, dial, start);
     (now.radios.find((r) => r.getAttribute('aria-checked') === 'true') ?? now.radios[0])?.focus({ preventScroll: true });
   }
 
-  function fold(focusFace = false): void {
+  function fold(focusFace = false, choice?: HTMLButtonElement): void {
     const dial = openDial;
     if (!dial) return;
-    const { face } = parts(dial);
+    const start = pose();
+    const { face, radios } = parts(dial);
+    if (choice && radios.includes(choice)) {
+      // The stub sets the value as the click bubbles up. Carry the chosen glyph now.
+      for (const radio of radios) {
+        const checked = String(radio === choice);
+        if (radio.ariaChecked !== checked) radio.ariaChecked = checked;
+      }
+      wear(dial, choice);
+    }
     const out: HTMLElement[] = [];
     const into: HTMLElement[] = [];
     closeDial(out, into);
-    morph(out, into);
+    morph(out, into, undefined, start);
     if (focusFace) face.focus({ preventScroll: true });
   }
 
@@ -376,11 +396,7 @@ function setup(): void {
       if (!on) return;
       const radio = on.closest<HTMLButtonElement>('[role="radio"]');
       if (radio) {
-        // The stub sets the value as the click goes on up; the dial shows it now, and folds.
-        const dial = radio.closest<HTMLElement>('[data-dock-dial]');
-        for (const r of dial ? parts(dial).radios : []) r.setAttribute('aria-checked', String(r === radio));
-        if (dial) wear(dial, radio);
-        fold(true);
+        fold(true, radio);
         return;
       }
       const face = on.closest<HTMLElement>('[data-dock-face]');

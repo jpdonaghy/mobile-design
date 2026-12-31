@@ -282,7 +282,7 @@ class AuraFocusRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final aura = context.aura;
+    final aura = interactionTokensOf(context);
     final Color ink =
         color ?? (destructive ? aura.colors.priority.criticalFill : aura.colors.wayfinding.focus);
     final double stroke = width ?? aura.spacing.s1 / 2;

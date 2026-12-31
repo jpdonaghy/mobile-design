@@ -163,6 +163,61 @@ void main() {
     expect(reads, 12);
   });
 
+  testWidgets('a field captures current content as soon as any lens can see it', (tester) async {
+    final theme = AuraThemeData.compose(material: AuraMaterial.glass);
+    final captures = <int>[];
+    Future<void> show(int content, {double open = 0, double frost = 1, double strength = 0}) =>
+        tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(devicePixelRatio: 1.5),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: AuraTheme(
+                data: theme,
+                child: Center(
+                  child: SizedBox(
+                    width: 130,
+                    height: 48,
+                    child: AuraLensField(
+                      restFrost: frost,
+                      restStrength: strength,
+                      lenses: [
+                        const AuraFieldLens(box: Rect.fromLTWH(8, 8, 32, 32), openness: 0, grow: Offset.zero),
+                        AuraFieldLens(
+                          box: const Rect.fromLTWH(90, 8, 32, 32),
+                          openness: open,
+                          grow: Offset.zero,
+                        ),
+                      ],
+                      look: AuraLensTrackLook(
+                        track: theme.colors.surfaces.surface2,
+                        thumb: theme.colors.surfaces.paper,
+                        line: theme.colors.hairlines.line,
+                        lineWidth: 1,
+                        contentKey: content,
+                      ),
+                      paintBeneath: (canvas, size, layer) {
+                        if (layer == AuraLensLayer.through) captures.add(content);
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    await show(1);
+    await show(2);
+    expect(captures, isEmpty);
+    await show(2, open: 0.001); // Smaller than the first rail swell step.
+    await show(3);
+    expect(captures, [2]);
+    await show(3, open: 0.001);
+    await show(4, frost: 0.9);
+    await show(5, strength: 0.1);
+    expect(captures, [2, 3, 4, 5]);
+  });
+
   group('lens track geometry', () {
     for (final bool rtl in <bool>[false, true]) {
       for (int count = 1; count <= 5; count++) {

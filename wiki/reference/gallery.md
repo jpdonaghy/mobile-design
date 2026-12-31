@@ -40,6 +40,8 @@ The [view readiness check](../../packages/aura_gallery/lib/src/gallery_app.dart)
 
 [ScenePage](../../packages/aura_gallery/lib/src/scene.dart) uses stable keys for the screen, header and bottom bar. It looks up floating controls within their own branches, searching the page only for a floating action button. Its layout reserves the header's natural height in Flat and floats it over scrollable content in Glass. When adding a scene, keep state in those branches and test a scrolled page in both directions with the [scene test](../../packages/aura_gallery/test/scene_page_test.dart).
 
+When the material dial closes, the [dock](../../site/lib/dock.ts) measures its starting position before updating the glyph and selected key. The choice and focus change immediately. The [environment controller](../../packages/aura_gallery/lib/src/environment.dart) gives the browser a frame to start the fold before scheduling the Flutter update. It reads the latest attributes at that point, so a quick reversal wins. Reduced motion and changes outside an animated fold use the usual immediate update. [Measure both feedback and delivery](../guides/quality.md#measure-component-interactions) when changing this sequence.
+
 ## The page-side contract
 
 Everything a page does with a view, and everything a view says back. A page that keeps to this

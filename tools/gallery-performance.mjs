@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { open } from './shot.mjs';
-import { measureGlass } from './gallery-shaders.mjs';
+import { measureGlass, watchGlass } from './gallery-shaders.mjs';
 import { isolateGallery } from './gallery-headers.mjs';
 
 const { values, positionals } = parseArgs({
@@ -20,13 +20,39 @@ const { values, positionals } = parseArgs({
 const runs = Number(values.runs);
 if (values.shaders && values.check) throw Error('Run --shaders separately from --check');
 if (values.shaders && values.isolated) throw Error('WebGL instrumentation requires the single-threaded renderer');
-if (values.shaders && values.materials) throw Error('Run --shaders separately from --materials');
 if (!Number.isInteger(runs) || runs < 1 || positionals.length > 1) throw Error('Expected [prior-dist] [--runs N] [--check]');
 const builds = [...positionals, values.current];
 const cpu = Number(values.cpu);
 if (!Number.isFinite(cpu) || cpu < 1) throw Error('CPU slowdown must be at least 1');
 const viewport = { width: 1440, height: 900 };
 const deviceScaleFactor = 2;
+
+// Attribute wall time inside one renderer task by the callback's script.
+// Sweep clipped intervals so nested calls count once. Give explicit Skwasm
+// callbacks precedence over the Dart wrapper. These include synchronous waits
+// and exclude work on other threads, including the optional raster worker.
+function callbackTimes(events, task) {
+  const boundaries = [];
+  for (const e of events) {
+    if (e.name !== 'FunctionCall' || e.pid !== task.pid || e.tid !== task.tid || !e.dur) continue;
+    const start = Math.max(e.ts, task.ts);
+    const end = Math.min(e.ts + e.dur, task.ts + task.dur);
+    if (end <= start) continue;
+    const script = e.args?.data?.url?.split(/[?#]/, 1)[0] ?? '';
+    const skwasm = /\/flutter\/canvaskit\/skwasm(?:_heavy)?\.js$/.test(script);
+    if (!skwasm && !/\/flutter\/main\.dart\.m?js$/.test(script)) continue;
+    boundaries.push({ at: start, skwasm, delta: 1 }, { at: end, skwasm, delta: -1 });
+  }
+  let last = task.ts, dartDepth = 0, skwasmDepth = 0, dart = 0, raster = 0;
+  for (const { at, skwasm, delta } of boundaries.sort((a, b) => a.at - b.at)) {
+    if (skwasmDepth) raster += at - last;
+    else if (dartDepth) dart += at - last;
+    if (skwasm) skwasmDepth += delta;
+    else dartDepth += delta;
+    last = at;
+  }
+  return { flutterCallback: Math.round(dart / 100) / 10, skwasmCallback: Math.round(raster / 100) / 10 };
+}
 
 // Run in the page. Mark the first frame with a Flutter update or a ready
 // destination. A DOM attribute change alone does not prove a new frame.
@@ -89,18 +115,19 @@ async function trial(instance, server, component, material) {
     page.on('pageerror', error => errors.push(error.message));
     const path = '/sub/path/components/' + component + '/index.html?theme=light&backdrop=moon-jelly&material=' + material;
     const url = 'http://127.0.0.1:' + server.port + path;
-    if (values.shaders) {
+    if (values.shaders && !values.materials) {
       const result = await measureGlass(page, url, material);
       if (errors.length) throw Error(errors.join('\n'));
       return [{ component, material, ...result }];
     }
+    if (values.shaders) await page.addInitScript(watchGlass, true);
     const events = [];
-    const keep = new Set(['RunTask', 'DrawFrame', 'DroppedFrame', 'press', 'updated']);
+    const keep = new Set(['RunTask', 'FunctionCall', 'DrawFrame', 'DroppedFrame', 'press', 'updated']);
     cdp.on('Tracing.dataCollected', ({ value }) => {
       for (const event of value) if (keep.has(event.name)) events.push(event);
     });
     const samples = [];
-    async function measure(name, input) {
+    async function measure(name, input, targetMaterial) {
       events.length = 0;
       await cdp.send('Tracing.start', {
         categories: 'devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline.frame,disabled-by-default-devtools.timeline',
@@ -138,11 +165,30 @@ async function trial(instance, server, component, material) {
         e.ts >= start.ts && e.ts <= until);
       const drops = new Set(signals.map(e => [e.args.layerTreeId, e.args.frameSeqId ?? e.ts].join('/'))).size;
       if (!tasks.length) throw Error('Missing renderer trace for ' + name);
+      // The dispatch task may have started before the press mark. Keep its
+      // full duration for the budget and expose the signed offset separately.
+      const longest = tasks.reduce((a, b) => b.dur > a.dur ? b : a);
+      // Diagnostic only. The dock and a fallback Flutter frame may both
+      // precede the first Stage bitmap containing a lens.
+      let delivery;
+      if (values.shaders && targetMaterial) {
+        const frames = await page.evaluate(() => window.glass.change.frames);
+        const glass = targetMaterial === 'glass';
+        if (frames.at(-1)?.lens !== glass) throw Error('Unexpected Stage bitmap for ' + name);
+        delivery = {
+          stageTransfer: frames[0].ms,
+          transferred: frames.find(frame => frame.lens === glass).ms,
+          stageFrames: frames,
+        };
+      }
       samples.push({
         component, material, name, engine: state.engine, initial: state.initial, views: state.views,
         ready: Math.round(state.ready), sinceReady: Math.round(state.input - state.ready),
         delay: Math.round(state.delay), paint: state.paint,
-        task: Math.round(Math.max(...tasks.map(e => e.dur)) / 1000), gap: Math.round(Math.max(...gaps) / 1000),
+        task: Math.round(longest.dur / 1000), taskStart: Math.round((longest.ts - start.ts) / 1000),
+        ...callbackTimes(events, longest), ...delivery,
+        gap: Math.round(Math.max(...gaps) / 1000), firstGap: Math.round(gaps[0] / 1000),
+        laterGap: Math.round(Math.max(0, ...gaps.slice(1)) / 1000),
         drops, dropSignals: signals.length, drawn: Math.round((drawn - start.ts) / 1000),
         settled: Math.round(Math.max((drawn - start.ts) / 1000, state.settled)),
       });
@@ -197,7 +243,7 @@ async function trial(instance, server, component, material) {
       const change = async (next, name = next) => {
         await click('[data-dock-dial=material] [data-dock-face]')();
         await page.locator('[data-dock-moving]').waitFor({ state: 'detached' });
-        const result = await measure(name, click('[data-demo-set="material:' + next + '"]'));
+        const result = await measure(name, click('[data-demo-set="material:' + next + '"]'), next);
         if (result.material !== next) throw Error('Material unchanged');
       };
       await change('glass');
@@ -241,7 +287,8 @@ try {
           const rows = await trial(instance, servers[index], component, material)
             .finally(() => shared ? undefined : instance.close());
           for (const row of rows) samples.push({ pass, build, ...row });
-          const timing = r => values.shaders ? r.compile + '/' + r.link + '/' + r.transferred : r.task + '/' + r.gap;
+          const timing = r => r.compile != null ? r.compile + '/' + r.link + '/' + r.transferred :
+            r.task + '/' + r.gap + (r.transferred != null ? ' transfer ' + r.transferred : '');
           console.error(pass + 1, build, component, material, rows.map(r => r.name + ' ' + timing(r)).join(', '));
         }
       }
@@ -255,7 +302,7 @@ try {
       return { component, material, name, build, engine, ...Object.fromEntries(numeric.map(k => [k, median(k)])) };
     });
   console.log(JSON.stringify({ chrome, viewport, deviceScaleFactor, cpu, isolated: !!values.isolated,
-    fresh: !!values.fresh, medians, samples }, null, 2));
+    fresh: !!values.fresh, shaders: !!values.shaders, materials: !!values.materials, medians, samples }, null, 2));
   if (values.check && medians.some(row => row.build === 'current' && (row.task > 50 || row.gap > 33))) process.exitCode = 1;
 } finally {
   await shared?.close();

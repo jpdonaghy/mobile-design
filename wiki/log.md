@@ -465,3 +465,11 @@ Documented [section links and select menus](reference/site.md#section-links-and-
 ## [2026-12-31] ingest | Gallery search and return
 
 Updated [finding a page](reference/site.md#find-a-page), the [search contract](chrome/contract.md) and [transition timing](reference/site.md#continuity). Search links directly to references and individual tutorials, preserves the selected design through history and uses the gallery's route timings. Verified unique browser titles across 220 routes and tested a 201-page product build under a custom base path.
+
+## [2026-12-31] decision | Material feedback and visible Glass
+
+The [Gallery dock](reference/gallery.md#rendering-on-a-worker) starts its fold before the Flutter material update. [Retained buttons](reference/flutter.md#first-interaction-in-custom-controls) subscribe to their interaction tokens. A fully frosted, unlit [lens field](guides/glass.md#first-use) on a flat rail can skip capturing the background until a thumb begins to open. Keep the existing shader and motion. Preparing the shader as the picker opened combined work into a longer first task in a single-threaded trial, so loading stays on demand.
+
+Three paired [material runs](guides/quality.md#measure-component-interactions) per build on local Chrome 159 at 1440 × 900, 2× scale and 4× CPU slowdown showed median first Glass feedback changing from 80 to 40 ms on Switch and 88 to 40 ms on Date picker in plain preview. The respective longest main-thread tasks were still 122 and 121 ms. With worker support the longest tasks changed from 36 to 25 ms and 51 to 32 ms. Chrome and WebKit comparisons covered 64 settled captures and six frames of dock motion.
+
+Two separate paired runs with the [bitmap probe](guides/quality.md#measure-the-first-glass-frame) showed similar first Glass delivery times before and after the change, around 230–245 ms. Letting the fold start first delayed the return to Flat by 9–14 ms and repeat Glass by 2–9 ms. The median peak frame gap on repeat Glass fell from 45 to 24 ms on Switch and 59 to 30 ms on Date picker in the regular runs. These measurements cannot establish a cold driver time or the speed of a physical low-end device.

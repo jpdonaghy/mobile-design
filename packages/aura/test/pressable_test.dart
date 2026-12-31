@@ -20,6 +20,74 @@ void main() {
     size: const Size(720, 300),
   );
 
+  testWidgets('a material change leaves press and focus intact while a palette change repaints both', (
+    WidgetTester tester,
+  ) async {
+    const control = AuraShownState(
+      focused: true,
+      child: AuraPressable(
+        onTap: noop,
+        beatBeforeTap: true,
+        enableHaptics: false,
+        treatment: AuraPressTreatment.darken,
+        child: SizedBox(width: 120, height: 48),
+      ),
+    );
+    Future<void> show(AuraThemeData data) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: AuraTheme(data: data, child: control),
+        ),
+      ),
+    );
+    final press = find.descendant(of: find.byType(AuraPressable), matching: find.byType(GestureDetector));
+    final ring = find.descendant(of: find.byType(AuraFocusRing), matching: find.byType(CustomPaint));
+    await show(AuraThemeData.compose());
+    // A release and a delayed tap must not widen the interaction dependency.
+    await tester.tap(press);
+    await tester.pumpAndSettle();
+    final gesture = tester.widget<GestureDetector>(press);
+    final focus = tester.widget<CustomPaint>(ring);
+    await show(AuraThemeData.compose(material: AuraMaterial.glass));
+    expect(tester.widget<GestureDetector>(press), same(gesture));
+    expect(tester.widget<CustomPaint>(ring), same(focus));
+
+    final touch = await tester.startGesture(tester.getCenter(press));
+    await tester.pump();
+    final theme = AuraThemeData.compose(material: AuraMaterial.glass, palette: AuraPalette.black);
+    await show(theme);
+    _expectFills(tester, [theme.colors.brand.press]);
+    expect(tester.renderObject(ring), paints..drrect(color: theme.colors.wayfinding.focus));
+    await touch.up();
+    await tester.pumpAndSettle();
+    _expectFills(tester, [theme.colors.brand.primary]);
+  });
+
+  testWidgets('a focus builder reading the full theme still follows material changes', (tester) async {
+    AuraMaterial? seen;
+    final control = AuraPressable(
+      onTap: noop,
+      focusBuilder: (context, visible, child) {
+        seen = context.aura.material;
+        return child;
+      },
+      child: const SizedBox.square(dimension: 48),
+    );
+    for (final material in [AuraMaterial.flat, AuraMaterial.glass, AuraMaterial.flat]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: AuraTheme(
+            data: AuraThemeData.compose(material: material),
+            child: control,
+          ),
+        ),
+      );
+      expect(seen, material);
+    }
+  });
+
   testWidgets('pressed on the touch-down frame, held, then eased out over durFast', (
     WidgetTester tester,
   ) async {

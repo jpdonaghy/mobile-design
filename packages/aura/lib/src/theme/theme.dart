@@ -9,6 +9,6 @@ export '../tokens/spacing.g.dart';
 export '../tokens/typography.g.dart';
 export 'aura_glass.dart';
 export 'aura_text_style.dart';
-export 'aura_theme.dart';
+export 'aura_theme.dart' hide InteractionTokens, interactionTokensOf;
 export 'aura_theme_data.dart';
 export 'relationships.dart';

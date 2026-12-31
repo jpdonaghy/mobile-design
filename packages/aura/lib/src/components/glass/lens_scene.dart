@@ -300,11 +300,21 @@ class LensSceneCache {
     required double railRadius,
     required bool glassRail,
     required bool railDrawn,
+    bool samplesBackdrop = true,
     required Offset swell,
     required AuraLensTrackLook look,
     required void Function(Canvas canvas) behind,
     required void Function(Canvas canvas) beneath,
   }) {
+    // A fully frosted, unlit lens mixes to its own colour. Keep its exact
+    // shader, mask and edge, but don't record and blur three invisible panels.
+    // The sampler still needs a valid image. Leave the previous cache key
+    // alone so opening again checks the current geometry and content.
+    if (!glassRail && !samplesBackdrop) {
+      if (railPictures != null) dispose();
+      pictures ??= LensPictures(back: LensPictures.picture(const Size(1, 3), 1, (_) {}), softSigma: 0);
+      return;
+    }
     // Pressing or choosing an option changes what the lens sees of the rail. What the rail sees
     // of the page stays the same until its source, position or sampling geometry changes.
     final Object source = (behindKey, quad, devicePixelRatio, glass);

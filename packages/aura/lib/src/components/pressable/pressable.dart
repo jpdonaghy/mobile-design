@@ -261,7 +261,7 @@ class _AuraPressableState extends State<AuraPressable> with TickerProviderStateM
 
   void _release() {
     if (_tapDown || _longPressing) return;
-    final affordance = context.aura.affordance;
+    final affordance = interactionTokensOf(context).affordance;
     if (_reduceMotion) {
       _press.value = 0;
     } else {
@@ -271,7 +271,7 @@ class _AuraPressableState extends State<AuraPressable> with TickerProviderStateM
 
   void _onHover(bool inside) {
     if (!mounted) return;
-    final affordance = context.aura.affordance;
+    final affordance = interactionTokensOf(context).affordance;
     final double target = inside ? 1 : 0;
     if (_reduceMotion) {
       _hover.value = target;
@@ -293,7 +293,7 @@ class _AuraPressableState extends State<AuraPressable> with TickerProviderStateM
       widget.onTap!();
       return;
     }
-    _beat = Timer(context.aura.motion.tapBeat, () {
+    _beat = Timer(interactionTokensOf(context).motion.tapBeat, () {
       _beat = null;
       if (mounted && widget._enabled) widget.onTap?.call();
     });
@@ -337,7 +337,7 @@ class _AuraPressableState extends State<AuraPressable> with TickerProviderStateM
   }
 
   Widget _build(BuildContext context, {required bool focusVisible}) {
-    final aura = context.aura;
+    final aura = interactionTokensOf(context);
     final bool enabled = widget._enabled;
     // Only an enabled pressable can be shown pressed or hovered: an inert or disabled one never is.
     final AuraShownState? shown = enabled ? AuraShownState.maybeOf(context) : null;
