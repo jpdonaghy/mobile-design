@@ -1,7 +1,13 @@
-/** The gallery's own pages. Search, the masthead and the Lab index share these names and routes. */
+import { courses } from './tutorials/courses.ts';
+
+// One Tutorials menu choice opens the first course. Search links to each course directly.
+const playground = { name: 'Playground', route: 'playground', summary: 'Compose screens and connect data.' };
+const tutorials = Object.entries(courses).map(([id, { name, summary }]) => ({
+  name, route: 'playground/' + id, summary,
+}));
 export const design = [
-  { name: 'Playground', route: 'playground', summary: 'Compose screens and connect data.' },
-  { name: 'Tutorials', route: 'playground/build-schedule', summary: 'Learn Playground with Build Schedule and Design a feature.' },
+  playground,
+  { name: 'Tutorials', route: 'playground/build-schedule' },
 ];
 
 const reviewPages = [
@@ -40,7 +46,7 @@ export function navigation(hide = '') {
   const optional = lab ? [...review, lab, ...studies] : review;
   const sections = [{ label: 'Design', pages: design }, { label: 'Review', pages: review }]
     .filter(section => section.pages.length);
-  return { review, lab, studies, sections, optional, galleryPages: [...design, ...optional] };
+  return { review, lab, studies, sections, optional, galleryPages: [playground, ...tutorials, ...optional] };
 }
 
 export const { review, lab, studies, sections, galleryPages } = navigation(import.meta.env?.SITE_HIDE);

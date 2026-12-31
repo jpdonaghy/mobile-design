@@ -8,6 +8,28 @@ function item(name: string, more: Partial<SearchItem> = {}): SearchItem {
 
 const names = (query: string, items: SearchItem[]) => rank(query, items).map((match) => match.item.name);
 
+test('name, summary and additional terms are searchable together without repeating text', () => {
+  const catalog = [item('Design a feature', { summary: 'Build Expense claims.', terms: 'tutorial' })];
+  assert.deepEqual(names('expense tutorial feature', catalog), ['Design a feature']);
+});
+
+test('a trailing spec qualifier chooses the reference without changing the tile or its name spans', () => {
+  const button = item('Button', { specHref: '/button/spec/index.html' });
+  const plain = item('Button specification');
+  const items = [plain, button, item('TextButton', { specHref: '/text-button/spec/index.html' })];
+  for (const text of ['button spec', 'Button  Specs ', 'BUTTON SPECIFICATION', 'button specifications']) {
+    const hits = rank(text, items);
+    assert.equal(hits.length, 2);
+    assert.ok(hits[0]);
+    assert.equal(hits[0].item, button);
+    assert.equal(hits[0].specHref, button.specHref);
+    assert.deepEqual(hits[0].spans, [[0, 6]]);
+  }
+  assert.equal(rank('button', items)[0]?.specHref, undefined);
+  assert.equal(button.href, '/Button/index.html');
+  assert.deepEqual(names('button spec', [plain]), ['Button specification']);
+});
+
 test('exact name, then prefix, then word start, then terms', () => {
   const items = [
     item('Tooltip', { terms: 'tooltip hint button help' }),

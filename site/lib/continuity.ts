@@ -2,6 +2,7 @@ import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from
 import { fieldPosition, openField, placeField, type FieldPosition } from '../../chrome/scripts/field.ts';
 import { journey, prepareInk } from './flight.js';
 import { loadPrint } from './presentation.ts';
+import { milliseconds, onMotionStop, still } from './choreography.ts';
 
 type Visit = { from: string; parent: number; position: FieldPosition };
 type Crossing = { visit: Visit; returning: boolean; motion: boolean; signal: AbortSignal };
@@ -10,8 +11,6 @@ const root = document.documentElement;
 const field = document.querySelector<HTMLElement>('[data-gallery-field]')!;
 const back = document.querySelector<HTMLButtonElement>('[data-search-return]')!;
 const dialog = field.querySelector<HTMLDialogElement>('dialog')!;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => reduced.matches || root.dataset.motion === 'reduced' || document.hidden;
 const cardFor = (href: string) => [...dialog.querySelectorAll<HTMLAnchorElement>('a[data-tile]')].find(a => a.getAttribute('href') === href);
 function printFor(card: HTMLElement) {
   const host = card.querySelector<HTMLElement>('[data-tile-host]');
@@ -77,13 +76,17 @@ async function play(visit: Visit, returning: boolean, signal: AbortSignal) {
       await Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 100))]);
     }
     await slot;
-    if (ticket !== generation || signal.aborted || calm() || !card.isConnected || !image?.naturalWidth || scrollY > 8) return;
+    if (ticket !== generation || signal.aborted || still() || !card.isConnected || !image?.naturalWidth || scrollY > 8) return;
+    // On a phone the surrounding controls settle one beat after the artwork.
+    const enter = milliseconds('route-enter') + (visible ? milliseconds('stagger') : 0);
+    const exit = milliseconds(visible ? 'route-enter' : 'route-exit');
+    if (!(enter > 0 && exit > 0 && Number.isFinite(enter + exit))) return;
     root.dataset.fieldTransit = returning ? 'return' : 'open';
     const trip = journey({
-      card, mark, main, host, title, phone: visible ? phone : null,
+      card, mark, main, host, title, phone: visible ? phone : null, timing: { enter, exit },
       sky: field.querySelector('[data-field-veil]'),
       layer: field.querySelector('[data-field-flight]'),
-      trigger: document.querySelector('.gc-masthead [data-search-trigger]'),
+      controls: document.querySelectorAll('.gc-masthead > :not([hidden], [popover])'),
       bars: dialog.querySelectorAll('[data-field-bar], [data-field-groups]'),
       info: main.querySelectorAll('.room-words > :not(h1), .room-phone__side, .room-phone__aura, .dock, .ft__head > :not(h1), .ft__screens > li:not(:first-child)'),
     }, returning);
@@ -113,16 +116,13 @@ async function reverse(visit: Visit, signal: AbortSignal) {
 
 function prepare(event: TransitionBeforePreparationEvent) {
   const { from, to, signal, navigationType } = event;
+  if (event.defaultPrevented) return;
   generation++;
   pending = undefined;
-  // A new push replaces the forward branch, even if its URL matches an old visit.
-  if (navigationType === 'push') {
-    for (const key of visits.keys()) if (key > index()) visits.delete(key);
-  }
   const returning = navigationType === 'traverse' && here && here.parent === index() && here.from === to.pathname;
   if (returning && here) {
     const visit = here;
-    const motion = !calm() && !dialog.open && scrollY <= 8;
+    const motion = !still() && !dialog.open && scrollY <= 8;
     pending = { visit, returning: true, motion, signal };
     if (motion) {
       const load = event.loader;
@@ -130,30 +130,41 @@ function prepare(event: TransitionBeforePreparationEvent) {
     } else release();
   } else {
     release();
-    if (to.pathname === from.pathname || !dialog.open) return;
-    const position = fieldPosition(to.pathname);
+    if (!dialog.open || to.href === from.href) return;
+    // Saved designs share one editor path. Prefer the exact tile before
+    // trying a page whose own controls may have updated its query string.
+    const previous = navigationType === 'traverse' ? visits.get(index()) : undefined;
+    const position = previous?.position ?? fieldPosition(to.pathname + to.search) ??
+      (to.search ? fieldPosition(to.pathname) : undefined);
     if (!position) return;
     const card = cardFor(position.href);
-    const motion = !calm() && !!card;
+    const motion = !still() && !!card;
     if (motion) {
       card.dataset.fieldLift = '';
       const image = printFor(card);
       if (image?.naturalWidth) prepareInk(image);
     }
-    const previous = navigationType === 'traverse' ? visits.get(index()) : undefined;
     const visit = previous ?? { from: from.pathname, parent: index(), position };
     pending = { visit, returning: false, motion, signal };
   }
-  signal.addEventListener('abort', () => {
+  const cancel = () => {
     if (pending?.signal === signal) {
       generation++;
       release();
       pending = undefined;
     }
-  }, { once: true });
+  };
+  signal.addEventListener('abort', cancel, { once: true });
+  // The editor can veto navigation later in this same event dispatch.
+  queueMicrotask(() => { if (event.defaultPrevented) cancel(); });
 }
 
 function swap(event: TransitionBeforeSwapEvent) {
+  // Only a committed push replaces the forward branch. The editor can
+  // cancel a request while the user decides whether to keep a draft.
+  if (event.navigationType === 'push') {
+    for (const key of visits.keys()) if (key > index()) visits.delete(key);
+  }
   if (!pending || pending.signal !== event.signal) return;
   event.viewTransition.ready.catch(() => {});
   event.viewTransition.skipTransition();
@@ -174,7 +185,7 @@ async function arrive() {
     if (visits.size > 32) visits.delete(visits.keys().next().value!);
   }
   here = visits.get(index());
-  if (here?.position.href !== location.pathname) here = undefined;
+  if (here?.position.href.split('?')[0] !== location.pathname) here = undefined;
   back.hidden = !here;
   if (!crossing) return;
   const { visit, returning, motion, signal } = crossing;
@@ -188,7 +199,7 @@ async function arrive() {
   if (specimen === 'switch' || specimen === 'rating') {
     document.dispatchEvent(new CustomEvent('room:go', { detail: { id: specimen === 'switch' ? 'on' : 'rated' } }));
   }
-  if (motion && !calm() && scrollY <= 8) await play(visit, false, signal);
+  if (motion && !still() && scrollY <= 8) await play(visit, false, signal);
   else release();
   if (ticket === generation && document.activeElement === document.body) back.focus({ preventScroll: true });
 }
@@ -197,8 +208,17 @@ function returnToSearch() {
   if (here && !pending && !dialog.open) history.back();
 }
 
+function interruptEntry() {
+  if (pending || !field.inert) return;
+  generation++;
+  release();
+}
+
 // The standalone comparison has its own field and replay controls.
 if (!root.hasAttribute('data-continuity')) {
+  // Reopening search can interrupt both the live animation and a pending
+  // wait for the first frame. Restore the field before showModal takes focus.
+  dialog.addEventListener('field:opening', interruptEntry);
   back.addEventListener('click', returnToSearch);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing || !here ||
@@ -210,6 +230,11 @@ if (!root.hasAttribute('data-continuity')) {
   document.addEventListener('astro:before-swap', event => swap(event as TransitionBeforeSwapEvent));
   document.addEventListener('astro:page-load', arrive);
   addEventListener('resize', () => active?.finish(), { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) active?.finish(); });
-  reduced.addEventListener('change', () => { if (calm()) active?.finish(); });
+  onMotionStop(() => {
+    if (active) active.finish();
+    else if (still() && root.dataset.fieldTransit === 'prepare') {
+      interruptEntry();
+      if (here && document.activeElement === document.body) back.focus({ preventScroll: true });
+    }
+  });
 }

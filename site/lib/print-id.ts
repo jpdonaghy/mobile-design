@@ -2,7 +2,10 @@
 export function printId(href: string) {
   const design = designRoute(href);
   if (design) return design.replace('/', '-');
-  const route = href.replace(/\/index\.html$/, '');
+  // An explicit spec search still uses the specimen's print.
+  const base = import.meta.env?.BASE_URL?.replace(/\/+$/, '');
+  const local = base && href.startsWith(base + '/') ? href.slice(base.length) : href;
+  const route = local.replace(/\/(?:spec\/)?index\.html$/, '');
   const path = route.match(/\/(?:foundations|components|features)\/(.+)$/)?.[1];
   return path ? path.replaceAll('/', '-') : 'gallery-' + route.split('/').at(-1);
 }

@@ -17,7 +17,7 @@ const names = await Promise.all(STUDY.map(async (id) => (await modelOf(id))!.nam
 const route = (id: string) => href(id === STUDY[0] ? 'lab/exploded/' : `lab/exploded/${id}/`);
 ---
 
-<Demo title="Exploded view" word="lit">
+<Demo title="Exploded view" documentTitle={model.name + ' · Exploded view'} word="lit">
   <Exploded model={model}>
     <aura-segments slot="before" class="xv__states glass glass--capsule" role="navigation" aria-label="Component">
       {

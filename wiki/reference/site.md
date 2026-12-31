@@ -40,6 +40,18 @@ features and designs. The [masthead menu](../../site/components/GalleryMenu.astr
 uses the same search groups. The [shared choice](../../site/components/PickerChoice.astro)
 shows a preview and the current selection in both masthead menus.
 
+Search **Button** for the live page or **Button spec** for its written reference.
+The same rule covers Foundations. **Dark mode** finds Theming. **Schedule requests**
+finds Swap and cover by its feature and design IDs. A design card names its
+destination, including on small screens. Search **Tutorials** to choose a course
+directly. The menu keeps a single Tutorials entry. Add a course to the
+[course catalog](../../site/lib/tutorials/courses.ts) with its own name and summary.
+
+Use `documentTitle` on [Demo](../../site/layouts/Demo.astro) when the short
+masthead label needs more context in tabs and history. Keep a unique title and
+one main heading for every content page. The [chrome search contract](../chrome/contract.md)
+describes optional reference links and compact labels for custom catalogs.
+
 For example, open Components, search for Button, then open its spec. Components
 should still be marked in the menu. Check a narrow phone as well as a desktop.
 On phones, section links sit in a second row so Search and Back remain reachable.
@@ -206,7 +218,20 @@ Choose a search result to see its drawing settle into the live phone. Afterlight
 
 Use the back arrow, Escape or browser Back to return to the same query, group and tile. Reversing mid-flight follows the same path. The gallery remembers up to 32 recent search positions in the current tab, cleared on reload. Direct links keep their usual starting state. Reduced motion skips the animation.
 
-`lib/continuity.ts` coordinates the existing search dialog, Astro history and Flutter's reported bounds. `lib/flight.js` samples just the selected print and draws on one temporary canvas cropped to the path. Only the last drawing is cached for the return. The [Continuity study](../studies/continuity.md) shares that renderer and adds slow motion and replay for review.
+[Continuity](../../site/lib/continuity.ts) coordinates the existing search dialog, Astro history and Flutter's reported bounds. The [renderer](../../site/lib/flight.js) samples just the selected print and draws on one temporary canvas cropped to the path. Only the last drawing is cached for the return. The [Continuity study](../studies/continuity.md) shares that renderer and adds slow motion and replay for review.
+
+The gallery uses the [motion tokens](../../specs/foundations/motion.md) for search.
+A phone enters over `routeEnter` plus one `stagger` (280 ms) and returns over
+`routeEnter` (240 ms). A heading uses `routeEnter` and `routeExit` (240 and 200 ms).
+The study and component previews keep their own timing. When measuring responsiveness,
+include the wait for the live view and the time to restore focus. The animation
+duration alone excludes both. These changes apply to the gallery. Flutter apps
+need no migration.
+
+Try **Schedule requests**, open search again and choose **Workshop desk**.
+Back should restore the first design with the second query and card selected.
+The [editor](../../site/lib/playground/library.ts) checks its browser history entry
+before applying an asynchronous load so it cannot rewrite the page just returned to.
 
 Run `node --test tools/continuity.test.mjs` after building the gallery with Flutter. This exercises both presentations, interrupted navigation, keyboard search, mobile layout and reduced motion in Chrome.
 

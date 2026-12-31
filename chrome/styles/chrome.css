@@ -879,6 +879,7 @@
   color: var(--glass-ink);
   font-size: var(--chrome-text-sm);
 }
+.gc-tile__note--compact { display: none; }
 
 /* The best match, or the one the arrow keys are on. It passes in front of the others. */
 .gc-tile[aria-selected='true'] {

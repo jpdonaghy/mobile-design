@@ -20,7 +20,7 @@ const { Content, headings } = document(id);
 const back = specHref(id);
 ---
 
-<Demo title={display}>
+<Demo title={display} documentTitle={display + ' · Spec'}>
   <section class="doc-head">
     <h1 class="doc-title">{display}</h1>
     {self.summary && <p class="doc-lead">{self.summary}</p>}

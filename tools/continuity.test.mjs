@@ -4,7 +4,7 @@ import test from 'node:test';
 import { preview } from 'astro';
 import { open } from './shot.mjs';
 
-test('Continuity uses the real search field, phone and browser history', async t => {
+async function session(t) {
   const server = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   t.after(() => server.stop());
   const base = 'http://127.0.0.1:' + server.port + '/sub/path/';
@@ -14,6 +14,12 @@ test('Continuity uses the real search field, phone and browser history', async t
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', msg => { if (msg.text().includes('Skipping the search')) errors.push(msg.text()); });
+  page.on('response', response => { if (response.status() >= 400) errors.push(response.url()); });
+  return {base, page, errors};
+}
+
+test('Continuity uses the real search field, phone and browser history', async t => {
+  const {base, page, errors} = await session(t);
   await page.addInitScript(() => {
     window.crossings = [];
     addEventListener('DOMContentLoaded', () => {
@@ -100,6 +106,13 @@ test('Continuity uses the real search field, phone and browser history', async t
   assert.deepEqual(trips.map(t => t.state), Array(6).fill(['open', 'return']).flat());
   const gaps = trips.flatMap(({ times }) => times.slice(1).map((time, i) => time - times[i])).sort((a,b) => a-b);
   t.diagnostic('12 crossings at 1440 × 900, 2×. Frame callback interval p95 ' + gaps[Math.floor(gaps.length * .95)]?.toFixed(1) + ' ms.');
+  for (const state of ['open', 'return']) {
+    const spans = trips.filter(trip => trip.state === state).map(({times}) => times.at(-1) - times[0]);
+    // Allow for dropped frames on loaded machines. A one-frame cut or a
+    // return to the study's one-second clock would both be regressions.
+    const median = spans.sort((a,b) => a-b)[Math.floor(spans.length / 2)];
+    assert.ok(median > 100 && median < 450, state + ' animation span ' + median);
+  }
 
   // An immediate reversal uses the same canvas and puts the carousel back.
   await ready('switch');
@@ -107,6 +120,17 @@ test('Continuity uses the real search field, phone and browser history', async t
   await flight('open');
   await page.goBack();
   await returned('switch');
+  // An explicit search shortcut during an entry should release the
+  // moving card and let the new dialog take focus immediately.
+  await ready('button');
+  await page.keyboard.press('Enter');
+  await flight('open');
+  await page.keyboard.press('Control+k');
+  await returned('');
+  await page.keyboard.press('Escape');
+  await input.waitFor({state:'hidden'});
+  await page.goBack();
+  await returned('button');
   await components.click();
   assert.equal(await input.getAttribute('placeholder'), placeholder);
   await ready('time-off');
@@ -153,5 +177,84 @@ test('Continuity uses the real search field, phone and browser history', async t
   await input.waitFor({ state: 'hidden' });
   await page.goto(base + 'components/rating/index.html', { waitUntil: 'networkidle' });
   assert.equal(await back.isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+test('search remembers the exact spec, course or design across Back and Forward', async t => {
+  const {base, page, errors} = await session(t);
+  const input = page.locator('[data-field-input]');
+  const selected = page.locator('a[data-tile][aria-selected=true]');
+  const back = page.locator('[data-search-return]');
+  const returned = async (text, suffix) => {
+    await page.locator('dialog[open] [data-field-input]:focus').waitFor();
+    assert.equal(await input.inputValue(), text);
+    assert.equal(await selected.evaluate(a => a.href), base + suffix);
+    assert.equal(await page.locator('[data-field-flight] canvas, [data-gallery-field][inert], [data-field-lift]').count(), 0);
+  };
+  const opened = async path => {
+    await page.waitForURL(base + path);
+    await page.locator('html:not([data-field-transit]) [data-search-return]:visible').waitFor();
+  };
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(base + 'index.html', {waitUntil:'networkidle'});
+  await page.keyboard.press('/');
+  const button = 'components/button/index.html', spec = 'components/button/spec/index.html';
+  await input.fill('button');
+  await page.locator('[aria-selected=true][href$="/components/button/index.html"]').waitFor();
+  // Press the existing tile before the pending input debounce fires.
+  const center = await selected.boundingBox();
+  await input.fill('button spec');
+  await page.mouse.click(center.x + center.width / 2, center.y + center.height / 2);
+  await opened(spec);
+  assert.equal(await page.title(), 'Button · Spec');
+  await page.goBack();
+  await returned('button spec', spec);
+  await selected.locator('img[src$="-button.webp"]').waitFor();
+  assert.match(await selected.innerText(), /Written spec/);
+  await input.fill('button');
+  await page.keyboard.press('Enter');
+  await opened(button);
+  await back.click();
+  await returned('button', button);
+  assert.doesNotMatch(await selected.innerText(), /Written spec/);
+
+  const course = 'playground/design-feature/index.html';
+  await input.fill('Design a feature');
+  await page.keyboard.press('Enter');
+  await opened(course);
+  assert.equal(await page.title(), 'Design a feature · Tutorials');
+  await back.click();
+  await returned('Design a feature', course);
+
+  const requests = 'playground/index.html?feature=schedule&design=requests';
+  await input.fill('schedule requests');
+  await page.keyboard.press('Enter');
+  await opened(requests);
+  await page.locator('[data-file-title]:visible').waitFor();
+  assert.match(await page.locator('[data-file-title]').innerText(), /Swap and cover/);
+  await back.click();
+  await returned('schedule requests', requests);
+  await page.goForward();
+  await opened(requests);
+  await page.goBack();
+  await returned('schedule requests', requests);
+  assert.equal(page.url(), base + 'index.html');
+
+  // Two saved designs have the same pathname. Each entry owns its query.
+  await page.keyboard.press('Enter');
+  await opened(requests);
+  await page.locator('[data-file-title]:visible').waitFor();
+  await page.keyboard.press('Control+k');
+  await input.fill('workshop desk');
+  await page.keyboard.press('Enter');
+  const workshop = 'playground/index.html?feature=equipment-reservations&design=workshop-desk';
+  await opened(workshop);
+  await page.locator('[data-file-title]:visible').waitFor();
+  await back.click();
+  await returned('workshop desk', workshop);
+  assert.equal(page.url(), base + requests);
+  await page.locator('[data-field-close]').press('Enter');
+  await input.waitFor({state:'hidden'});
+  assert.equal(page.url(), base + requests);
   assert.deepEqual(errors, []);
 });

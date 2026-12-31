@@ -413,8 +413,8 @@ function apply(f: Field, move: boolean): void {
   // A group with nothing typed is everything in it, closed up as results are.
   const pool = group ? tagged(f.items, group) : f.items;
   const matches = query ? found(query, pool) : group ? rank('', pool) : undefined;
-  const keep = new Map<number, readonly Span[]>();
-  for (const match of matches ?? []) keep.set(f.index.get(match.item) ?? -1, match.spans);
+  const keep = new Map<number, Match>();
+  for (const match of matches ?? []) keep.set(f.index.get(match.item) ?? -1, match);
   // The best match is of what was typed: with nothing typed there is none.
   const best = query ? (matches?.find((match) => match.item.href)?.item ?? matches?.[0]?.item) : undefined;
   const frame = f.view.getBoundingClientRect();
@@ -445,12 +445,23 @@ function apply(f: Field, move: boolean): void {
   let cells = 0;
   let tallest = 1;
   f.cards.forEach((card, n) => {
-    const wanted = !matches || keep.has(n);
+    const match = keep.get(n);
+    const wanted = !matches || !!match;
     const was = before.get(card);
     card.style.removeProperty('--chrome-field-wrap');
     const label = card.querySelector('[data-tile-label]');
-    const name = f.items[n]?.name ?? '';
-    if (label) mark(label, name, wanted ? (keep.get(n) ?? []) : []);
+    const item = f.items[n]!;
+    if (label) mark(label, item.name, match?.spans ?? []);
+    // A real href keeps clicks, keyboard activation and opening in another tab in sync.
+    if (item.specHref && item.href) {
+      const href = match?.specHref ?? item.href;
+      if (card.getAttribute('href') !== href) {
+        card.setAttribute('href', href);
+        const note = card.querySelector('.gc-tile__note')!;
+        note.toggleAttribute('data-reference', !!match?.specHref);
+        note.textContent = match?.specHref ? 'Written spec' : item.note ?? item.summary;
+      }
+    }
     if (wanted) {
       if (card.hidden || card.hasAttribute('data-leaving')) arriving.push(card);
       card.hidden = false;
@@ -855,15 +866,15 @@ export function fieldPosition(href: string): FieldPosition | undefined {
 export function placeField(position: FieldPosition): HTMLElement | undefined {
   const f = field;
   if (!f) return;
-  const index = f.cards.findIndex(el => el.getAttribute('href') === position.href);
-  const card = f.cards[index];
-  if (!card) return;
   f.input.value = position.text;
   query = position.text.trim();
   setGroup(f, position.group);
   f.track.style.removeProperty('--chrome-field-x');
   apply(f, false);
-  if (card.hidden) return;
+  // The query can select a different destination on the same tile.
+  const index = f.cards.findIndex(el => el.getAttribute('href') === position.href);
+  const card = f.cards[index];
+  if (!card || card.hidden) return;
   const b = card.getBoundingClientRect();
   nudge(f, innerWidth * position.center - b.left - b.width / 2);
   setActive(f, index);
@@ -887,7 +898,14 @@ function materialize(f: Field): void {
     el.classList.replace('gc-tile--1x1', 'gc-tile--' + (item.size ?? '1x1'));
     el.querySelector<HTMLElement>('[data-tile-host]')!.dataset.item = item.name;
     el.querySelector('[data-tile-label]')!.textContent = item.name;
-    el.querySelector('.gc-tile__note')!.textContent = item.note ?? item.summary;
+    const note = el.querySelector('.gc-tile__note')!;
+    note.textContent = item.note ?? item.summary;
+    if (item.compactNote) {
+      const short = document.createElement('span');
+      short.className = 'gc-tile__note gc-tile__note--compact';
+      short.textContent = item.compactNote;
+      note.after(short);
+    }
     f.cards.push(el);
     batch.append(el);
     f.watcher.observe(el);
@@ -899,6 +917,8 @@ function materialize(f: Field): void {
 export function openField(source?: HTMLElement | null, position?: FieldPosition, initialGroup = ''): void {
   const f = field;
   if (!f || state !== 'closed') return;
+  f.dialog.dispatchEvent(new CustomEvent('field:opening', { bubbles: true }));
+  if (f.dialog.closest('[inert]')) return;
   materialize(f);
   clearTimeout(shut);
   // A keyboard shortcut opens it from the first trigger on screen.
@@ -1109,8 +1129,8 @@ function mount(): void {
     'keydown',
     (event) => {
       if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-      // On a group's button, Enter presses the button.
-      if (event.key === 'Enter' && event.target instanceof Element && event.target.closest('[data-field-group]')) return;
+      // Enter on a focused control must activate that control.
+      if (event.key === 'Enter' && event.target !== input) return;
       // Enter and the arrows act on the cards for what is typed, so those are found first.
       if (event.key === 'Enter' || event.key.startsWith('Arrow')) settle(f);
       if (event.key === 'Enter' && active >= 0) {
@@ -1129,11 +1149,18 @@ function mount(): void {
     },
     { signal },
   );
-  // A pull that ends is not a press: the click after it is swallowed on the way down.
+  // A link can be pressed before the typing delay ends. Resolve its final
+  // destination before the router reads it, including on modified clicks.
   dialog.addEventListener(
     'click',
     (event) => {
-      if (!dragged) return;
+      if (!dragged) {
+        const tile = event.target instanceof Element && event.target.closest<HTMLElement>('[data-tile]');
+        if (!tile) return;
+        settle(f);
+        if (!tile.hidden && !tile.hasAttribute('data-leaving')) return;
+      }
+      // Swallow the click after a drag or on a result that no longer matches.
       dragged = false;
       event.preventDefault();
       event.stopPropagation();

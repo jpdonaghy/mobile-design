@@ -57,6 +57,18 @@ and `scripts/field.ts` take the place of `SearchPalette.astro` and `scripts/sear
 - Results keep the collection's order and are not put in `rank()` order: the best match is
   brought to the middle of the window and takes the ring.
 - `SearchItem` gains an optional `size`: `'1x1' | '2x1' | '1x2' | '2x2'`.
+- Ranking includes the name and summary automatically. Use `terms` for extra
+  lowercased vocabulary such as aliases and token identifiers. This keeps the
+  embedded catalog smaller on every page. Existing lists can keep repeated terms.
+- Hosts can supply `specHref` on a searchable item with a written reference.
+  Type `Button spec` or `Button specification` to open it. The same card keeps
+  its illustration and selection. Removing the qualifier restores the example.
+  [Ranking](../../chrome/scripts/rank.ts) keeps the original item and returns the
+  alternate URL on the match. The [field](../../chrome/scripts/field.ts) updates
+  the actual link before activation. A host with its own result view can use
+  `match.specHref ?? match.item.href`. Lists without reference URLs keep ordinary
+  text matching. Use `compactNote` for a short destination label when a host hides
+  the full note at phone widths. See the [Gallery example](../reference/site.md#find-a-page).
 - `SearchItem` gains optional `tags`, and `SearchField` takes `groups`: one `SearchGroup`
   (`tag`, `label`, `icon`, `placeholder`, `emptyText`) for each round button at the end of
   the search box. A chosen group narrows the field to the items that carry its tag, and
@@ -349,7 +361,8 @@ turn of the event loop, not within the call. It listens for `astro:before-swap` 
 
 `scripts/field.ts` exports `startField()` (`SearchField` calls it; safe to call again),
 `openField(trigger?)` and `closeField()`. It binds on `astro:page-load` and lets go on
-`astro:before-swap`. While the field is left alone nothing of its runs per frame; a frame
+`astro:before-swap`. The dialog emits `field:opening` before taking focus so a
+host can finish an interrupted transition and release the field. A frame
 loop runs only while a field that was let go is coasting, and for the 0.9 s the drift takes
 to gather or lose speed. `scripts/morph.ts` holds the pieces of its opening morph.
 

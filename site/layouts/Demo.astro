@@ -33,6 +33,8 @@ import type { Hue } from '../lib/hues.ts';
 
 interface Props {
   title: string;
+  /** Disambiguate tabs and history without making the masthead longer. */
+  documentTitle?: string;
   /**
    * The word, in particles, on the dust field behind this page: in full colour, a few shades
    * off the page, or quiet with its colours lit. `field`: no word, for a page whose hero is the
@@ -116,7 +118,7 @@ const backdrop = backdropOf(Astro.url.pathname);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
+    <title>{Astro.props.documentTitle ?? title}</title>
     <link rel="icon" href="data:," />
     {faces.map(({ url }) => <link rel="preload" as="font" type="font/otf" href={url} crossorigin />)}
     {typeface && <style is:inline set:html={typeface} />}
@@ -213,7 +215,7 @@ const backdrop = backdropOf(Astro.url.pathname);
     <div data-gallery-field transition:persist="gallery-field">
       <div data-field-veil aria-hidden="true"></div>
       <SearchField items={items} groups={groups} tile={item => ({
-        note: (item.href && captions[printId(item.href)]) || item.summary,
+        note: item.note || (item.href && captions[printId(item.href)]) || item.summary,
         span: '1x1',
       })} />
       <div data-field-flight aria-hidden="true"></div>

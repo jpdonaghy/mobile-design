@@ -14,6 +14,9 @@ test('the full gallery index has a unique pair of static prints per page', async
   const items = JSON.parse(html.match(/data-search-items[^>]*>(.*?)<\/script>/s)[1]);
   const ids = items.map((item) => printId(item.href));
   assert.equal(new Set(ids).size, items.length);
+  for (const item of items) {
+    if (item.specHref) assert.equal(printId(item.specHref), printId(item.href), item.name);
+  }
   for (const id of ids) {
     assert.ok(items[ids.indexOf(id)].note?.trim(), id);
     for (const style of ['afterlight', 'draft']) {

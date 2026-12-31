@@ -11,6 +11,7 @@ export interface Lesson {
 export const courses = {
   'build-schedule': {
     name: 'Build Schedule',
+    summary: 'Build a schedule for iPhone and Duo.',
     media: 'schedule',
     scope: 'iPhone and Duo',
     editor: 'Open Schedule in Playground',
@@ -19,6 +20,7 @@ export const courses = {
   },
   'design-feature': {
     name: 'Design a feature',
+    summary: 'Design Expense claims in a local workspace.',
     media: 'feature',
     scope: 'Local workspace',
     editor: 'Open Playground',

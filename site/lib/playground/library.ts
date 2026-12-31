@@ -81,6 +81,10 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     busy = false;
   let last: Content | undefined;
   const params = new URLSearchParams(location.search);
+  // Back or Forward changes the current entry before Astro swaps the DOM.
+  // A late file response still has a live editor until that swap.
+  const entry = history.state?.index;
+  const ownsEntry = () => !signal.aborted && history.state?.index === entry;
   // The same feature/design pair may exist in both stores. Keep navigation, the editor's
   // history and its cached scenarios separate, including after switching stores.
   const key = () => active
@@ -156,12 +160,13 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     activity.sync();
   }
   function setUrl() {
+    if (!ownsEntry()) return;
     const url = new URL(location.href);
     for (const k of ['review', 'example', 'workspace', 'feature', 'design', 'preview', 'point', 'compose', 'match']) url.searchParams.delete(k);
     if (active?.store === 'workspace') url.searchParams.set('workspace', 'local');
     if (active?.store === 'workspace' || active?.revision) url.searchParams.set('feature', active.feature);
     if (active?.revision) url.searchParams.set('design', active.id);
-    history.replaceState(history.state, '', url);
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
   }
   const leave = () => (!decisions || decisions.mayLeave()) &&
     (!dirty || confirm('Discard unsaved changes to ' + active!.document.name + '?'));
@@ -169,6 +174,7 @@ export function designLibrary(root: HTMLElement, signal: AbortSignal, editor: Ed
     if (dirty && active?.store === 'workspace') void session.clear();
   }
   function mount(file: File, guided?: boolean, draft?: ListedDraft) {
+    if (!ownsEntry()) return;
     const content = deserialize(draft?.document ?? file.document);
     discardActive();
     session.begin();
